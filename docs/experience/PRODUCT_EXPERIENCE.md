@@ -171,3 +171,9 @@ Neptlium's desired character is:
 | Web acquisition                      | Make audience, proposition and next action clear. Validate primary conversion routes, mobile navigation, keyboard access and the public build independently of operational services.                         |
 
 Evaluate changed journeys at supported narrow and wide viewports, with touch and keyboard, browser zoom, visible focus, reduced motion and each supported appearance. Verify error announcements and status updates with assistive technology. Follow the owning surface's acceptance suite and record the viewports and browsers tested. Source review and automated checks complement manual interaction and accessibility verification.
+
+### WCAG 2.2 AA evidence
+
+Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) for criterion scope and exceptions. Check text contrast at 4.5:1 for ordinary text and 3:1 for large text, with applicable 3:1 non-text contrast for control boundaries and meaningful graphics. Check visible, unobscured focus, accessible names, semantic landmarks, status announcements, field errors and dialog dismissal and focus restoration. Verify reflow at 320 CSS px, text resizing to 200%, and the 24 CSS px minimum target or an applicable WCAG exception. Preserve Web's larger local touch-target rule. For charts and financial tables, include units, headers, named series and an equivalent readable data view when needed.
+
+Run the owning automated suite. For Web use the documented 360, 390, 768, 1280 and 1440 px viewports and exercise representative tablet and desktop layouts. Record manual keyboard, screen-reader, zoom and reduced-motion evidence separately from automated results.

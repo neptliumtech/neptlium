@@ -168,6 +168,10 @@ A build or execution is not complete merely because local validation passes. Com
 - All product surfaces are modes of one Neptlium experience system. Different density is allowed; independent brands, provider-themed product UI and competing application design systems are not.
 - Replacing a provider must not require redesigning Neptlium identity, account model, navigation, customer-state vocabulary, canonical financial representation or visual system.
 
+## Interrupted work
+
+When work must pause, preserve its checkpoint in the existing PR description or durable task record. Include mission, current phase, repository, branch, exact commit, PR, completed work, executed validation, defects, blockers, next executable action, independent review state and release authorization. On resumption, fetch current refs and verify the checkpoint before reusing results.
+
 ## Scope discipline
 
 Classify ownership before editing. Keep work in the owning application (`apps/web`, `apps/app`, `apps/treasury`, `apps/pay`, `apps/admin`, `apps/api`, `apps/docs`, or `apps/status`) unless evidence establishes a genuine cross-boundary requirement. DO NOT CREATE A SECOND AUTHORITY TO AVOID UNDERSTANDING THE FIRST. Record adjacent improvements as follow-up work instead of silently expanding scope.

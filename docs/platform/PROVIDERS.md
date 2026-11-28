@@ -193,3 +193,15 @@ Ordinary customer experiences receive normalized Neptlium state. Provider-native
 Replacing a provider MUST NOT require a new Neptlium identity, account model, primary navigation, customer financial-state vocabulary, visual system, or financial-truth model.
 
 Provider brand colors and visual grammar MUST NOT become Neptlium application theme semantics. Provider identity may appear in a materially required disclosure or entity context without becoming the surrounding product identity.
+
+## Infrastructure ownership and recovery
+
+| Integration                | Owning boundary                                           | First recovery evidence                                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub                     | Repository, CI and review controls                        | Check the exact candidate SHA, applicable workflows and protected-branch review state in [GitHub governance](../engineering/GITHUB_GOVERNANCE.md).                                                                   |
+| Vercel                     | Independent application builds, runtime scope and domains | Check project, target, deployment SHA, alias and protected Preview bindings in [Vercel operations](../operations/VERCEL.md).                                                                                         |
+| Supabase                   | Auth and PostgreSQL                                       | Check exact project, key class and credential scope, then confirm migration and recovery state through the [database guide](../../supabase/README.md).                                                               |
+| Stripe, Circle and Alchemy | API integrations and provider evidence                    | Use the [capability registry](CAPABILITIES.md) and [incident workflow](../operations/OPERATIONS.md). Confirm environment and request correlation before retrying. Preserve event and ledger reconciliation evidence. |
+| Resend                     | Unsupported as a current application integration          | Verify the configured Supabase Auth mail path independently. Use [authentication email guidance](AUTH_EMAILS.md) for delivery evidence.                                                                              |
+
+For replacement, map current consumers, evidence schemas and feature gates first. Keep the normalized domain contract stable, certify isolation in Preview, and review data continuity and rollback before turning on the replacement.

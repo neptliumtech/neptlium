@@ -39,3 +39,7 @@ Keep visual work inside its owning asset directory. Use descriptive, stable file
 | Editorial                         | Topic-led crops for articles, events, social previews and announcements.                                            |
 
 Preserve meaningful subjects at mobile and desktop crops. Set aspect ratio and dimensions to avoid layout shifts, use compressed responsive formats and defer below-fold media. Write descriptive alt text for informative images and empty alt text for decorative ones. Distinguish authentic corporate photography, licensed stock, generated concepts and actual product screenshots in the asset record. Generated concepts may illustrate an idea without representing actual personnel, locations, customers or partnerships.
+
+## Brand downloads
+
+Use the checked-in SVG icon links above for their stated distribution roles. A broader brand download set needs an approved primary lockup, symbol, monochrome variants and usage terms. Publish approved vector exports as SVG and supply transparent PNGs where SVG is unsuitable, such as social upload and some email clients. Ship a usage sheet with background examples, approved clear space, minimum size and co-branding. Generate exports from the approved source and record the release revision alongside them. Keep the mark upright and proportional, with its original stroke geometry and approved tones.

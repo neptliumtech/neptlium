@@ -1,13 +1,14 @@
 # Neptlium
 
-**Capital Operating Platform**  
+**Solutions-led financial technology**
+
 _Capital, intelligently managed._
 
 Neptlium is an operating layer for individual and organizational capital: positions, movements, evidence, policy, and financial operations across governed workflows.
 
 > Every movement has authority. Every position has evidence.
 
-**Production:** [neptlium.com](https://neptlium.com) · **Capital application:** [app.neptlium.com](https://app.neptlium.com)
+**Public Web:** [neptlium.com](https://neptlium.com) · **Capital application:** [app.neptlium.com](https://app.neptlium.com)
 
 Start with [developer onboarding](docs/engineering/DEVELOPMENT.md), the [surface inventory](docs/product/SURFACES.md), and the [agent contract](AGENTS.md). The canonical integration branch is `main` in `neptliumtech/neptlium`.
 
@@ -61,15 +62,9 @@ Governed Posting / Reconciliation
 Canonical Ledger / Customer Projection
 ```
 
-## Identity and infrastructure direction
+## Identity and infrastructure
 
-**Clerk is the designated customer authentication provider** for sign-in, sign-up, sessions, MFA, and recovery. **Supabase remains the PostgreSQL and persistence platform**, including application data, migrations, constraints, and row-level security.
-
-**Current runtime:** The merged Capital entry pages and standard API bearer authentication still use Supabase Auth. Clerk cutover and Preview verification code exist as bounded foundations. A Production instance in Clerk does not establish application activation. See [Identity](docs/platform/IDENTITY.md) for ownership and release evidence.
-
-The API must independently verify identity tokens and resolve them to a stable Neptlium principal. Account ownership is never inferred from email matching, browser claims, or provider sessions alone. Admin and Treasury identity boundaries require separate verification.
-
-See [Provider architecture](docs/platform/PROVIDERS.md) and [Clerk migration contract](docs/security/clerk-primary-auth-migration.md).
+Supabase Auth owns identity and sessions. The API verifies access tokens and resolves them to stable Neptlium principals before applying server-owned role, tenant and financial authorization. Supabase PostgreSQL provides persistence and RLS. Start with the [identity contract](docs/platform/IDENTITY.md) and the [provider registry](docs/platform/PROVIDERS.md).
 
 ## Core invariants
 
@@ -108,7 +103,7 @@ Start at [Documentation index](docs/README.md). Key references:
 - [Provider architecture](docs/platform/PROVIDERS.md)
 - [Security policy](SECURITY.md)
 - [Deployment operations](docs/operations/DEPLOYMENT.md)
-- [Clerk migration safety contract](docs/security/clerk-primary-auth-migration.md)
+- [Design system](docs/experience/DESIGN_SYSTEM.md) and [brand assets](docs/experience/ASSETS.md)
 
 Product, financial-domain, architecture, and design-system specifications are indexed in `docs/README.md`.
 
@@ -122,7 +117,7 @@ See [Deployment operations](docs/operations/DEPLOYMENT.md).
 
 ## Security
 
-Never commit credentials, Clerk secret keys, Supabase service-role keys, provider tokens, wallet signing material, or production session tokens. Report vulnerabilities through the process in [SECURITY.md](SECURITY.md).
+Never commit credentials, Supabase service-role keys, provider tokens, wallet signing material, or production session tokens. Report vulnerabilities through the process in [SECURITY.md](SECURITY.md).
 
 ---
 

@@ -26,16 +26,16 @@ For a focused change, run the workspace's lint, typecheck, test and build script
 
 ## Applications
 
-| Path            | Authority                                      |
-| --------------- | ---------------------------------------------- |
-| `apps/web`      | Public product and marketing experience        |
-| `apps/app`      | Individual Capital operating experience        |
-| `apps/treasury` | Organizational Treasury experience             |
-| `apps/pay`      | Neptlium Pay payment and collection experience |
-| `apps/admin`    | Internal operations and control plane          |
-| `apps/api`      | Server-side API and orchestration boundary     |
-| `apps/docs`     | Developer/platform documentation application   |
-| `apps/status`   | Platform status experience                     |
+| Path                                             | Authority                                      |
+| ------------------------------------------------ | ---------------------------------------------- |
+| [`apps/web`](../../apps/web/README.md)           | Public product and marketing experience        |
+| [`apps/app`](../../apps/app/README.md)           | Individual Capital operating experience        |
+| [`apps/treasury`](../../apps/treasury/README.md) | Organizational Treasury experience             |
+| [`apps/pay`](../../apps/pay/README.md)           | Neptlium Pay payment and collection experience |
+| [`apps/admin`](../../apps/admin/README.md)       | Internal operations and control plane          |
+| [`apps/api`](../../apps/api/README.md)           | Server-side API and orchestration boundary     |
+| [`apps/docs`](../../apps/docs/README.md)         | Developer/platform documentation application   |
+| [`apps/status`](../../apps/status/README.md)     | Platform status experience                     |
 
 Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem.
 

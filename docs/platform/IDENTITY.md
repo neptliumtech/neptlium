@@ -13,6 +13,15 @@ This applies to:
 
 Browser applications use only the Supabase project URL and publishable client key. Service-role credentials remain server-only.
 
+## Capital authentication journeys
+
+- [Signup and sign-in](../../apps/app/app/%28auth%29/components/SupabaseAuthForm.tsx) use Supabase email/password authentication. When no session is returned on signup, the user enters the email verification flow.
+- [Confirmation callback](../../apps/app/app/auth/callback/route.ts) exchanges the returned authorization code for a session. On the inspected main baseline, no typed verification OTP is handled by that form. A separately reviewed OTP candidate needs integration and exact-deployment acceptance.
+- [Password recovery callback](../../apps/app/app/auth/recovery/route.ts) exchanges the recovery code. The [reset action](../../apps/app/app/%28auth%29/reset-password/actions.ts) updates the password and attempts global sign-out. Test both the reset and subsequent sign-in on the target release.
+- Session cookies and refresh follow the owning Supabase clients and proxies. Capital exposes local, other-device and global sign-out through [session controls](../../apps/app/components/settings/SessionControls.tsx). Server authorization remains required after every session transition.
+
+Record delivery, confirmation, onboarding, session renewal, recovery, re-entry and negative tenant/operator checks against the exact deployment in an isolated environment. A prepared email template or configured project does not certify these journeys.
+
 ## Historical identity experiments
 
 The earlier Clerk experiment included a cutover evaluator, isolated Preview middleware and durable subject mapping in the inspected baseline. These artifacts are historical transition evidence. New session, sign-in, recovery and verification work follows the [Supabase Auth and repository authority](../../AGENTS.md). AUTH-00 owns removal of retired integration paths. Preserve existing principals, membership bindings, financial ownership and historical audit attribution during cleanup.

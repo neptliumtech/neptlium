@@ -6,7 +6,7 @@ Environment variables are configuration inputs, not capability or authority.
 
 Use the owning workspace example for local setup and override its canonical origins with local or approved Dev endpoints. Supabase project metadata confirms separate Neptlium Dev and production projects. Preview deployments require independent identity, data and provider bindings. A dedicated staging target was not verified. Production scope, database binding and provider live mode each require separate evidence.
 
-For the complete set of currently parsed API names, including webhook callback environment/identity fields and capability prerequisites, use [API config](../../apps/api/src/config.ts) and the [API template](../../apps/api/.env.example). Consult the [Clerk cutover evaluator](../../apps/app/lib/clerk-cutover.ts) and [Preview gate](../../apps/api/src/clerk-token-boundary.ts) for bounded identity prerequisites. These helpers do not establish active traffic.
+For the complete set of currently parsed API names, including webhook callback environment/identity fields and capability prerequisites, use [API config](../../apps/api/src/config.ts) and the [API template](../../apps/api/.env.example). Follow the [identity contract](../platform/IDENTITY.md) for Supabase session and authorization boundaries.
 
 ## Classification
 
@@ -27,7 +27,7 @@ Provider keys, entity secrets and webhook signing material are server-only secre
 
 ## Supabase naming
 
-Browser applications have converged on `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The API still consumes `SUPABASE_ANON_KEY` for server-side Supabase Auth token verification and also declares `SUPABASE_PUBLISHABLE_KEY`. Do not rename or remove either API variable until runtime consumers and deployed Vercel scopes are migrated deliberately.
+Browser applications have converged on `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The API reads `SUPABASE_ANON_KEY` for the Supabase Auth request header and `SUPABASE_SERVICE_ROLE_KEY` for privileged persistence. The example declares `SUPABASE_PUBLISHABLE_KEY`, but the current config parser has no fallback to that name or to a modern secret-key variable. Browser build guards on App, Admin and Treasury expect the modern `sb_publishable_` prefix for production builds. A configuration-only rename therefore cannot migrate the API.
 
 ## Rules
 

@@ -2,6 +2,12 @@
 
 This is the knowledge router. **Current authority is subject-based.** Files under `archive/**` are historical evidence and compatibility paths at the docs root are not independent authorities.
 
+## Start here
+
+- Company strategy and product naming live in the [product constitution](product/PRODUCT.md) and [product hierarchy](product/HIERARCHY.md). The [Web contract](../apps/web/AGENTS.md) governs the executive-directed public experience.
+- Find each application's working entry point in the [workspace guides](engineering/DEVELOPMENT.md#applications). Read the [engineering constitution](../AGENTS.md) before editing.
+- For brand assets and visual work, start with [asset authority](experience/ASSETS.md) and the [design system](experience/DESIGN_SYSTEM.md).
+
 ## Current authority
 
 - **Product:** [Surface inventory](product/SURFACES.md), [Product constitution](product/PRODUCT.md), [Hierarchy](product/HIERARCHY.md), [Capital](product/CAPITAL.md), [Treasury](product/TREASURY.md), [Pay](product/PAY.md), [Capital/Treasury account boundaries](product/ACCOUNT_BOUNDARIES.md)
