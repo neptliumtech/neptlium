@@ -5,11 +5,21 @@
 
 ## Product
 
-Neptlium is a capital operating platform for individuals and institutions. It makes capital understandable, governable, fundable, transferable, allocatable, and operationally controlled through one coherent system.
+Neptlium is a solutions-led financial technology company. It serves individuals and institutions through commercial solutions, partnerships and a capital operating platform.
+
+Executive direction prioritizes customer outcomes, distribution, institutional relationships, revenue and sustainable growth. Reuse established providers, licensed financial infrastructure and suitable open-source software where commercially, legally and technically appropriate. Build proprietary infrastructure where Neptlium owns the authority, security, differentiation or correctness.
+
+| Decision                                      | Owning evidence                                                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Corporate strategy and commercial positioning | Executive direction and the [Public Web contract](../../apps/web/AGENTS.md)                                                        |
+| Durable product names and boundaries          | [Product hierarchy](HIERARCHY.md) and [surface inventory](SURFACES.md)                                                             |
+| Implemented software                          | Current source, tests, configuration and migrations                                                                                |
+| Provider support and operational availability | [Provider authority](../platform/PROVIDERS.md), [capability registry](../platform/CAPABILITIES.md) and authorized runtime evidence |
+| Financial and regulatory authority            | Applicable domain contracts, verified legal and contractual authority, and governed operational evidence                           |
 
 > Every movement has authority. Every position has evidence.
 
-The universal public proposition is **Capital, intelligently managed.** Audience language then becomes more specific: personal and action-oriented for individuals; operational and authoritative for institutions; technical only inside engineering and internal control boundaries.
+The current Web proposition is **Capital, intelligently managed.** Executive direction governs public positioning and audience language.
 
 Neptlium is not defined by a single asset class, blockchain, authentication vendor, database, custody provider, payment rail, or execution venue. Provider systems extend Neptlium capabilities; they do not become Neptlium's domain authority.
 

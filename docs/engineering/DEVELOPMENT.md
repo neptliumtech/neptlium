@@ -26,19 +26,27 @@ For a focused change, run the workspace's lint, typecheck, test and build script
 
 ## Applications
 
-| Path            | Authority                                      |
-| --------------- | ---------------------------------------------- |
-| `apps/web`      | Public product and marketing experience        |
-| `apps/app`      | Individual Capital operating experience        |
-| `apps/treasury` | Organizational Treasury experience             |
-| `apps/pay`      | Neptlium Pay payment and collection experience |
-| `apps/admin`    | Internal operations and control plane          |
-| `apps/api`      | Server-side API and orchestration boundary     |
-| `apps/docs`     | Developer/platform documentation application   |
-| `apps/status`   | Platform status experience                     |
+| Path                                             | Authority                                      |
+| ------------------------------------------------ | ---------------------------------------------- |
+| [`apps/web`](../../apps/web/README.md)           | Public product and marketing experience        |
+| [`apps/app`](../../apps/app/README.md)           | Individual Capital operating experience        |
+| [`apps/treasury`](../../apps/treasury/README.md) | Organizational Treasury experience             |
+| [`apps/pay`](../../apps/pay/README.md)           | Neptlium Pay payment and collection experience |
+| [`apps/admin`](../../apps/admin/README.md)       | Internal operations and control plane          |
+| [`apps/api`](../../apps/api/README.md)           | Server-side API and orchestration boundary     |
+| [`apps/docs`](../../apps/docs/README.md)         | Developer/platform documentation application   |
+| [`apps/status`](../../apps/status/README.md)     | Platform status experience                     |
 
 Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem.
 
 ## Financial safety
 
 Local development and tests must not require live economic actions. Never use production provider credentials, service-role keys, signing keys, or wallet private keys as ordinary local configuration. Applied Supabase migrations are immutable history; do not rename or rewrite them for repository aesthetics.
+
+## Workspace entry points
+
+Use each workspace's `package.json` as the command contract. Web has separate `test:node` and `test:unit` entry points. Treasury, Pay, Docs and Status provide `dev`, `build`, `lint`, `typecheck` and `test` scripts under their `@neptlium/<workspace>` names. Their default development ports are 3004, 3005, 3006 and 3007 respectively.
+
+For shared code, start with the package README and exports. [UI](../../packages/ui/README.md) owns shared runtime primitives. [Design-system compatibility](../../packages/design-system/README.md), [types](../../packages/types/README.md), [library utilities](../../packages/lib/README.md) and [configuration](../../packages/config/README.md) describe their own interfaces.
+
+Use the [deployment architecture](../operations/DEPLOYMENT_ARCHITECTURE.md) to match surfaces to deployment boundaries and [operations](../operations/OPERATIONS.md) for incident recovery. Record the exact commit, deployment and targeted environment for release evidence.

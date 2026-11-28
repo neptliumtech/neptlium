@@ -21,3 +21,16 @@ The financial-authority-remediation Gate 04/Gate 05 records and security Gate 04
 ## Conflict handling
 
 Chronology, phase number, or filename never establishes current authority. Current subject documents, source, tests, migrations, verified runtime evidence, and the root engineering constitution take precedence according to their domain.
+
+## DOCS-01 routing decisions
+
+| Classification   | Paths or concern                                                                                                        | Handling                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Authoritative    | Root and Web `AGENTS.md`, then subject contracts routed through [the documentation index](README.md)                    | Update the owning document when the decision changes.                                                                                      |
+| Supporting       | Application/package READMEs, environment examples, workflow files, runbooks and operational evidence                    | Use for setup or evidence in their stated scope. Source and exact-environment verification establish behavior.                             |
+| Historical       | `docs/archive/**`, the prior Clerk cutover and safety records, and dated Web audits                                     | Preserve evidence with its original revision and scope. The current [identity contract](platform/IDENTITY.md) governs authentication work. |
+| Duplicated       | Numbered compatibility paths and repeated public hierarchies                                                            | Keep legacy paths as pointers. Maintain current public architecture in the Web contract and route source.                                  |
+| Obsolete         | Earlier direction to move customer authentication from Supabase Auth to Clerk                                           | Current policy is documented in the root agent contract and identity authority. AUTH-00 owns source cleanup.                               |
+| Missing evidence | Approved formal logo specifications, individual media rights and provenance, and browser evidence for theme convergence | Record verified evidence with the relevant asset, design or release contract.                                                              |
+
+For new documentation, link to the owning authority and label dated evidence with its revision and environment. Give implementation references and reproducible verification steps. Record unavailable runtime or approval evidence explicitly. Update affected relative links when moving files.

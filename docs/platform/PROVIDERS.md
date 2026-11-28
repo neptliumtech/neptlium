@@ -2,21 +2,9 @@
 
 Providers are replaceable infrastructure/capability adapters. Neptlium owns stable principal identity, authorization, policy, intents, canonical ledger, reservations, lifecycle, audit, and reconciliation.
 
-## Clerk — canonical customer identity provider (target architecture)
+## Supabase Auth
 
-**Architecture decision:** Clerk is Neptlium's designated customer authentication and session provider. New customer sign-in, sign-up, MFA, recovery and session integrations MUST target Clerk, not Supabase Auth. This target-state decision does **not** mean the production cutover is complete.
-
-**Observed runtime:** Customer-facing `apps/app` still contains Supabase Auth sessions and sign-in flows; `apps/api` still verifies Supabase access tokens. The migration branch contains an independent Clerk JWT verifier and isolated Preview authorization foundations, but has not certified the full replacement. Admin and Treasury authentication must be migrated and verified separately.
-
-The API must verify Clerk-issued tokens independently (issuer, audience, authorized parties, signature, expiration, key rotation) and resolve the verified subject through a unique active link to the stable Neptlium principal. Email equality, untrusted client claims, or Clerk organization claims never establish account ownership. Missing, ambiguous, suspended, revoked or unavailable mappings deny access.
-
-Existing `organization_memberships.user_id` records reference Supabase Auth user UUIDs. During migration, authorization must traverse the same stable principal to the verified legacy user ID and check active organization membership. This transitional data relationship does not make Supabase Auth the intended login provider. Retain the database/RLS dependencies until a certified Clerk-compatible authorization model replaces them.
-
-**Release gate:** Verify account continuity, tenant isolation, API authorization, Supabase RLS, Preview tests/builds, session transition, backups, rollback and independent review before switching production. See [Clerk migration safety contract](../security/clerk-primary-auth-migration.md) and [Preview identity verification ledger](../security/clerk-preview-identity-phase1.md).
-
-## Supabase Auth — legacy dependency being retired
-
-Supabase Auth is **not** the target customer identity provider. Its current runtime/session and `auth.users` foreign-key dependencies remain until the Clerk replacement is verified and released. Do not implement new customer login features on Supabase Auth. Do not remove existing users, mappings, schema or rollback paths prematurely. The production retirement is not yet complete.
+Supabase Auth is the sole active authentication provider for customer and operator surfaces under the [repository constitution](../../AGENTS.md). The [identity contract](IDENTITY.md) owns principal resolution, tenant authorization and the status of historical identity experiments.
 
 ## Supabase — persistence provider
 
@@ -205,3 +193,15 @@ Ordinary customer experiences receive normalized Neptlium state. Provider-native
 Replacing a provider MUST NOT require a new Neptlium identity, account model, primary navigation, customer financial-state vocabulary, visual system, or financial-truth model.
 
 Provider brand colors and visual grammar MUST NOT become Neptlium application theme semantics. Provider identity may appear in a materially required disclosure or entity context without becoming the surrounding product identity.
+
+## Infrastructure ownership and recovery
+
+| Integration                | Owning boundary                                           | First recovery evidence                                                                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub                     | Repository, CI and review controls                        | Check the exact candidate SHA, applicable workflows and protected-branch review state in [GitHub governance](../engineering/GITHUB_GOVERNANCE.md).                                                                   |
+| Vercel                     | Independent application builds, runtime scope and domains | Check project, target, deployment SHA, alias and protected Preview bindings in [Vercel operations](../operations/VERCEL.md).                                                                                         |
+| Supabase                   | Auth and PostgreSQL                                       | Check exact project, key class and credential scope, then confirm migration and recovery state through the [database guide](../../supabase/README.md).                                                               |
+| Stripe, Circle and Alchemy | API integrations and provider evidence                    | Use the [capability registry](CAPABILITIES.md) and [incident workflow](../operations/OPERATIONS.md). Confirm environment and request correlation before retrying. Preserve event and ledger reconciliation evidence. |
+| Resend                     | Unsupported as a current application integration          | Verify the configured Supabase Auth mail path independently. Use [authentication email guidance](AUTH_EMAILS.md) for delivery evidence.                                                                              |
+
+For replacement, map current consumers, evidence schemas and feature gates first. Keep the normalized domain contract stable, certify isolation in Preview, and review data continuity and rollback before turning on the replacement.

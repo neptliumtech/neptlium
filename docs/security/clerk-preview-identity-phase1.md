@@ -1,5 +1,7 @@
 # Clerk Preview identity integration — Phase 1 verification ledger
 
+> Historical identity experiment. Follow the [current identity authority](../platform/IDENTITY.md) for implementation and release decisions.
+
 Status: SOURCE IMPLEMENTED; DATABASE AND RUNTIME NOT CERTIFIED. No production cutover.
 
 ## Resolved relationship

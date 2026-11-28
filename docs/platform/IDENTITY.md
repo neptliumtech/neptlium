@@ -13,11 +13,18 @@ This applies to:
 
 Browser applications use only the Supabase project URL and publishable client key. Service-role credentials remain server-only.
 
-## Clerk transition
+## Capital authentication journeys
 
-Clerk is the approved customer identity direction. The connected Clerk application listed development and production instances on 2026-11-23. Activation at the Capital domain remains unverified. The merged [sign-in](../../apps/app/app/auth/sign-in/page.tsx) and [sign-up](../../apps/app/app/auth/sign-up/page.tsx) pages render Supabase forms. The [production cutover evaluator](../../apps/app/lib/clerk-cutover.ts) is a gate helper. Its existence and flags alone do not switch those pages.
+- [Signup and sign-in](../../apps/app/app/%28auth%29/components/SupabaseAuthForm.tsx) use Supabase email/password authentication. When no session is returned on signup, the user enters the email verification flow.
+- [Confirmation callback](../../apps/app/app/auth/callback/route.ts) exchanges the returned authorization code for a session. On the inspected main baseline, no typed verification OTP is handled by that form. A separately reviewed OTP candidate needs integration and exact-deployment acceptance.
+- [Password recovery callback](../../apps/app/app/auth/recovery/route.ts) exchanges the recovery code. The [reset action](../../apps/app/app/%28auth%29/reset-password/actions.ts) updates the password and attempts global sign-out. Test both the reset and subsequent sign-in on the target release.
+- Session cookies and refresh follow the owning Supabase clients and proxies. Capital exposes local, other-device and global sign-out through [session controls](../../apps/app/components/settings/SessionControls.tsx). Server authorization remains required after every session transition.
 
-The isolated [Preview middleware](../../apps/api/src/clerk-preview-middleware.ts) verifies a Clerk bearer before consulting the [durable identity store](../../apps/api/src/clerk-preview-identity.ts). That store requires a unique active Clerk mapping, an active principal and an active membership tied to the same principal through its Supabase subject. Preview evidence must identify the deployment, issuer and tenant. Standard [API authentication](../../apps/api/src/authentication.ts) still resolves `SUPABASE_AUTH`. Existing account linking requires verified proof of control. Email equality cannot establish ownership.
+Record delivery, confirmation, onboarding, session renewal, recovery, re-entry and negative tenant/operator checks against the exact deployment in an isolated environment. A prepared email template or configured project does not certify these journeys.
+
+## Historical identity experiments
+
+The earlier Clerk experiment included a cutover evaluator, isolated Preview middleware and durable subject mapping in the inspected baseline. These artifacts are historical transition evidence. New session, sign-in, recovery and verification work follows the [Supabase Auth and repository authority](../../AGENTS.md). AUTH-00 owns removal of retired integration paths. Preserve existing principals, membership bindings, financial ownership and historical audit attribution during cleanup.
 
 ## Identity model
 

@@ -41,7 +41,7 @@ These surfaces share one Neptlium identity. They must not be visually or operati
 
 `apps/web` is not an engineering-status surface. Ordinary public Marketing must not be forced to narrate repository progress, build completion, migration state, environment configuration, provider setup, capability flags, deployment health, App/Admin/API readiness, or implementation chronology.
 
-Marketing may independently choose its editorial expression, structure, product narrative, category language, audience framing, information architecture, density, composition, and strategic product expression within the canonical Neptlium design authority. It may be more expressive than operational surfaces, but it does not establish an independent brand, token system, theme authority, or competing design system. Domain truth constrains **factual claims**; it does not require Marketing to publish internal engineering state.
+The CEO directs Public Web positioning, solution presentation, editorial strategy, navigation, creative direction, imagery and conversion goals. Implement these decisions through the [Public Web contract](apps/web/AGENTS.md) and reconcile any changed canonical design decisions with the owning design documentation and implementation. It may be more expressive than operational surfaces, but it does not establish an independent brand, token system, theme authority, or competing design system. Domain truth constrains **factual claims**; it does not require Marketing to publish internal engineering state.
 
 This independence never authorizes fabrication. Customers, AUM, balances, performance, returns, testimonials, partnerships, licences, regulatory status, custody, provider relationships, live execution, settlement, and live availability must not be falsely represented as facts.
 
@@ -167,6 +167,10 @@ A build or execution is not complete merely because local validation passes. Com
 - `docs/platform/PROVIDERS.md` owns provider/capability/evidence/disclosure doctrine. `docs/engineering/ENVIRONMENT.md` owns environment and credential doctrine. `docs/experience/DESIGN_SYSTEM.md` owns experience/theme/component doctrine.
 - All product surfaces are modes of one Neptlium experience system. Different density is allowed; independent brands, provider-themed product UI and competing application design systems are not.
 - Replacing a provider must not require redesigning Neptlium identity, account model, navigation, customer-state vocabulary, canonical financial representation or visual system.
+
+## Interrupted work
+
+When work must pause, preserve its checkpoint in the existing PR description or durable task record. Include mission, current phase, repository, branch, exact commit, PR, completed work, executed validation, defects, blockers, next executable action, independent review state and release authorization. On resumption, fetch current refs and verify the checkpoint before reusing results.
 
 ## Scope discipline
 
