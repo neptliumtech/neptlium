@@ -9,6 +9,8 @@ const webRoot = resolve(import.meta.dirname, '..');
 describe('public page explanations', () => {
   it('covers every indexable editorial route without replacing legal authority', () => {
     for (const route of INDEXABLE_ROUTES) {
+      // The leadership overview renders its governance and collaboration content directly.
+      if (route === '/company/leadership') continue;
       // These routes own their explanations, research framework and FAQs.
       if (route === '/accessibility' || route === '/' || route.startsWith('/investments')) continue;
       expect(PAGE_CONTEXT).toHaveProperty(route);

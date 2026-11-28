@@ -41,6 +41,7 @@ const groups = [
     label: 'Company',
     links: [
       ['Company', '/company'],
+      ['Leadership & partnerships', '/company/leadership'],
       ['Contact', '/contact'],
     ],
   },

@@ -164,6 +164,7 @@ export const COMPANY = [
     description:
       'Neptlium is a capital operating platform spanning Capital, Treasury, Institutional and Infrastructure.',
   },
+  { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Executive responsibilities, governance and collaboration.' },
   { label: 'Contact', href: '/contact', description: 'Start a conversation with Neptlium.' },
 ] as const satisfies readonly NavigationLink[];
 
@@ -244,6 +245,7 @@ export const INDEXABLE_ROUTES = [
   '/payments',
   '/insights',
   '/company',
+  '/company/leadership',
   '/learn',
   '/security',
   '/trust',
@@ -273,6 +275,7 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
   '/payments': 'canonical-indexable',
   '/insights': 'canonical-indexable',
   '/company': 'canonical-indexable',
+  '/company/leadership': 'canonical-indexable',
   '/learn': 'canonical-indexable',
   '/security': 'canonical-indexable',
   '/trust': 'canonical-indexable',
