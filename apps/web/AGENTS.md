@@ -51,6 +51,8 @@ Differentiate journeys through product content, information density, rail varian
 
 Avoid crypto-exchange styling, fake trading terminals, decorative token imagery, excessive gradients, glassmorphism, fabricated dashboards, unsupported partner marks and card-per-concept layouts.
 
+Use original Neptlium imagery under the [asset authority](../../docs/experience/ASSETS.md). Apply CEO-approved creative direction to conceptual people, locations, events and product scenes independently of backend readiness. Use the surrounding copy, caption and placement to keep their conceptual meaning clear where a viewer could reasonably read them as documentary evidence. Actual portraits require authorized likenesses.
+
 ## Product visualization
 
 Preferred Personal concepts: capital state, portfolio intelligence, allocation lifecycle, activity and documents.

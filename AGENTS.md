@@ -155,6 +155,8 @@ A build or execution is not complete merely because local validation passes. Com
 - Financial UI must preserve provider-evidence versus canonical-ledger boundaries and must not visually upgrade pending/provider-observed state into available/reconciled state.
 - Design work never authorizes provider activation, financial execution, migration changes or secret changes.
 
+Follow the [brand and asset authority](docs/experience/ASSETS.md) for original AI-assisted media, provenance and approved usage. The CEO directs Public Web creative expression. Conceptual imagery may depict future-facing experiences while keeping factual claims about people, places, events and capabilities accurate.
+
 ## Unified provider and experience invariants
 
 - A provider is infrastructure beneath a Neptlium-owned domain; provider identity never becomes product identity, primary navigation, customer account identity or canonical financial truth.

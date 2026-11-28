@@ -13,6 +13,8 @@
 Neptlium is advanced, precise, calm, premium, financial, institutional, responsive, evidence-aware and human-controlled. Avoid generic fintech dashboards, exchange aesthetics, neon crypto styling, pervasive glassmorphism/gradients, random card grids, oversized rounded rectangles, SaaS-template composition and gamification.
 Marketing and authenticated products share one identity but intentionally differ in density. Marketing is editorial and spacious. Capital and Treasury are operational, evidence-aware and denser.
 
+Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Mineral Teal roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
+
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
