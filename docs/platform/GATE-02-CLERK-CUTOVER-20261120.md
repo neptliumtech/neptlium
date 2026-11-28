@@ -1,5 +1,7 @@
 # Gate 02 — Clerk authentication cutover (implementation gate)
 
+> Historical identity experiment. Follow the [current identity authority](IDENTITY.md) for implementation and release decisions.
+
 Status: **PRODUCTION-TARGET ARCHITECTURE APPROVED; RELEASE BLOCKED pending implementation and security certification.**
 
 Decision (2026-11-20): Adopt Clerk as the production customer authentication provider at `https://app.neptlium.com`; retain Supabase as the database and Neptlium as the ledger and authorization authority. This approves the architecture and work on draft PR #162, not an immediate production traffic switch, merge, or database mutation.

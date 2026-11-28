@@ -1,21 +1,41 @@
-# Asset authority
+# Neptlium brand and asset authority
 
-Audit date: 2026-09-24.
+[Product naming](../product/HIERARCHY.md) governs the Neptlium master brand and product names. The [design system](DESIGN_SYSTEM.md) governs typography, colour, interactive iconography and motion. Executive direction governs public creative expression and approves changes to the corporate identity.
 
-## Runtime canonical
+## Marks and distribution
 
-`packages/ui/src/shell/NeptliumMark.tsx` is the canonical runtime mark geometry. Web, App, Admin, Treasury and shared shells consume or re-export this component rather than maintaining competing SVG geometry.
+| Asset               | Current source                                                                                            | Use                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Three-stroke symbol | [NeptliumMark](../../packages/ui/src/shell/NeptliumMark.tsx)                                              | Canonical SVG geometry. The component provides teal, ink, paper and current-colour tones. |
+| Mark and name       | [Shared identity components](../../packages/ui/src/components/Identity.tsx) and owning shell compositions | Preserve the rendered symbol’s proportions and readable Neptlium name.                    |
+| Web icon            | [Web SVG](../../apps/web/public/icon.svg)                                                                 | Public favicon and application metadata asset.                                            |
+| App icon            | [App SVG](../../apps/app/public/icon.svg)                                                                 | Customer application icon with its own background treatment.                              |
 
-## Required public/distribution assets
+Use scalable SVG for digital marks and choose a tone with sufficient contrast on the actual background. Preserve the view box and proportions. Keep text or partner marks outside the mark’s clear space. At small sizes use the symbol and provide an accessible product name. Where adjacent text already names the mark, avoid duplicate announcements. Loading treatments should respect reduced motion and preserve accessible progress feedback.
 
-- `apps/web/public/icon.svg` — Web favicon/icon format using the canonical three-stroke geometry in brand teal.
-- `apps/app/public/icon.svg` — App favicon/icon format using the same geometry with an application background/tone.
-- `apps/web/public/marketing/{overview,capital-account,allocation,company-intelligence,treasury}.webp` — marketing imagery consumed by the public experience.
+Numeric clear space, minimum sizes, formal lockups, social exports and co-branding configurations need documented approval before becoming permanent specifications. The component’s default 22 px size describes a runtime default. Confirm usage rights and approval for partner marks. Keep co-branding legible and avoid layout or wording that implies an unverified relationship.
 
-The two SVG icons intentionally share geometry but differ in presentation/background; they are legitimate public-format variants, not independent mark authorities.
+## Media inventory
 
-No `assets/brand` directory is introduced because the audited reference/distribution set is small and already has runtime/framework consumers. Moving it would add indirection without eliminating an authority conflict.
+| Tracked family                                             | Use and evidence                                                                                                                                                                     |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Marketing WebP](../../apps/web/public/marketing)          | Corporate overview and product storytelling for Capital Account, Allocation, Intelligence and Treasury. Confirm the source and classification of each asset before new distribution. |
+| [Investment imagery](../../apps/web/public/invest)         | Compute and power sector imagery used in editorial and investment content. Confirm rights and context before reuse.                                                                  |
+| [Tidal Arc video and poster](../../apps/web/public/motion) | Editorial home background with a static alternative. See the [implementation record](../../apps/web/docs/TIDAL_ARC.md).                                                              |
 
-## Rule
+Keep visual work inside its owning asset directory. Use descriptive, stable filenames. Record the original, owner, source, license or permission, attribution, asset class, intended placements and replacement history. The table inventories tracked families. Rights and provenance for individual files require source records.
 
-New mark geometry belongs in the shared UI authority first. Framework-required public files may duplicate the geometry only as generated/controlled distribution variants. Do not introduce `logo-final`, `logo-new`, `logo-v2`, or application-local production marks.
+## Art direction and usage
+
+| Subject                           | Emphasis                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Corporate presence                | Institutional architecture and restrained compositions with space for editorial text.                               |
+| People and culture                | Authentic leadership, teams and collaboration where release rights are documented.                                  |
+| Global commerce                   | Real infrastructure, trade, payments and international business context.                                            |
+| Treasury and financial operations | Credible operating environments and recognizable workflow detail.                                                   |
+| Capital and markets               | Institutional context and useful scale without implying returns or assets under management.                         |
+| Technology and intelligence       | Infrastructure, data and security with legible spatial structure.                                                   |
+| Product                           | Verified screenshots or approved conceptual work. Remove customer data and clarify illustrative state where needed. |
+| Editorial                         | Topic-led crops for articles, events, social previews and announcements.                                            |
+
+Preserve meaningful subjects at mobile and desktop crops. Set aspect ratio and dimensions to avoid layout shifts, use compressed responsive formats and defer below-fold media. Write descriptive alt text for informative images and empty alt text for decorative ones. Distinguish authentic corporate photography, licensed stock, generated concepts and actual product screenshots in the asset record. Generated concepts may illustrate an idea without representing actual personnel, locations, customers or partnerships.

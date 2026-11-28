@@ -158,3 +158,16 @@ Execution quality should synthesize principles from Robinhood, Mercury, Brex, Ra
 Neptlium's desired character is:
 
 **Large but controlled. Quiet but confident. Technical but human. Premium but functional. Dense when necessary. Spacious when communicating.**
+
+## Interaction and responsive acceptance
+
+| Journey or state                     | Expected behavior                                                                                                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Navigation and account switching     | Maintain orientation, keyboard access and clear destination labels. Keep individual and organization contexts explicit. Restore focus after dismissing an overlay and identify the active route.             |
+| Authentication and onboarding        | Preserve recoverable progress, label each input, associate errors with fields and give a clear recovery action for expired links or sessions.                                                                |
+| Loading, empty and disconnected      | State what is loading or unavailable. Keep unknown values distinct from zero and reserve empty states for successful reads with no entries. Preserve user input where retry is safe.                         |
+| Confirmation and destructive actions | Show amount, asset, destination and consequence when material. Require explicit confirmation and explain cancellability and recovery.                                                                        |
+| Financial mutations                  | Use server-confirmed lifecycle states. Pending, submitted, settled and reconciled each require their own evidence. Optimistic interaction may acknowledge receipt of a click while the operation is pending. |
+| Web acquisition                      | Make audience, proposition and next action clear. Validate primary conversion routes, mobile navigation, keyboard access and the public build independently of operational services.                         |
+
+Evaluate changed journeys at supported narrow and wide viewports, with touch and keyboard, browser zoom, visible focus, reduced motion and each supported appearance. Verify error announcements and status updates with assistive technology. Follow the owning surface's acceptance suite and record the viewports and browsers tested. Source review and automated checks complement manual interaction and accessibility verification.

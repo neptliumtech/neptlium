@@ -8,9 +8,16 @@ Canonical design authority is `docs/experience/DESIGN_SYSTEM.md` with runtime to
 
 Before Web work, follow root `AGENTS.md`, `docs/product/PRODUCT.md`, canonical `docs/experience/DESIGN_SYSTEM.md`, current Web source/tests/configuration and relevant open PRs. Do not change App, Admin, API, migrations, providers, remote environments or shared packages unless a verified dependency requires it and task scope explicitly authorizes it.
 
-## Canonical public architecture
+## Executive direction
 
-Primary capability hierarchy:
+The CEO directs positioning, messaging, solution presentation, audiences, editorial strategy, navigation, page structure, visual presentation, photography and calls to action. Implement approved commercial narratives and conceptual product experiences independently of authenticated application readiness, provider activation, database migrations and Production deployment evidence.
+
+Keep static content and public builds independent of App, API, Admin, Treasury and provider runtime wherever appropriate. For transactional calls to action, use the owning surface and its verified operational authority. When direction changes the shared brand or design contract, update its canonical documentation and affected consumers together.
+
+## Current public architecture
+
+Current capability hierarchy in the implementation:
+
 1. Capital → `/capital`
 2. Portfolio → `/portfolio`
 3. Investments → `/investments`
@@ -32,7 +39,7 @@ Route taxonomy and classification are centralized in `lib/content/public-archite
 
 Public Web must not expose repository progress, migration state, provider setup or deployment health as ordinary marketing content. It must not invent customers, balances, AUM, performance, returns, payment history, testimonials, partnerships, licences, regulatory status, custody, provider capability, live execution, settlement or investment availability.
 
-Investment and business capabilities must be qualified as live, limited, informational, developing, illustrative or unavailable when required by product truth.
+Qualify claims where needed to keep them accurate. Identify a concept or illustration when readers could mistake it for live service or actual customer data. Keep internal implementation status and provider configuration out of ordinary marketing copy.
 
 `UNKNOWN != ZERO`. Provider evidence is not canonical state. Configured is not live. Modeled is not executed. Submitted is not settled. Settled is not reconciled. Wallet observation is not canonical treasury truth by display convention.
 

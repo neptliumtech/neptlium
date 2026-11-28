@@ -2,21 +2,9 @@
 
 Providers are replaceable infrastructure/capability adapters. Neptlium owns stable principal identity, authorization, policy, intents, canonical ledger, reservations, lifecycle, audit, and reconciliation.
 
-## Clerk — canonical customer identity provider (target architecture)
+## Supabase Auth
 
-**Architecture decision:** Clerk is Neptlium's designated customer authentication and session provider. New customer sign-in, sign-up, MFA, recovery and session integrations MUST target Clerk, not Supabase Auth. This target-state decision does **not** mean the production cutover is complete.
-
-**Observed runtime:** Customer-facing `apps/app` still contains Supabase Auth sessions and sign-in flows; `apps/api` still verifies Supabase access tokens. The migration branch contains an independent Clerk JWT verifier and isolated Preview authorization foundations, but has not certified the full replacement. Admin and Treasury authentication must be migrated and verified separately.
-
-The API must verify Clerk-issued tokens independently (issuer, audience, authorized parties, signature, expiration, key rotation) and resolve the verified subject through a unique active link to the stable Neptlium principal. Email equality, untrusted client claims, or Clerk organization claims never establish account ownership. Missing, ambiguous, suspended, revoked or unavailable mappings deny access.
-
-Existing `organization_memberships.user_id` records reference Supabase Auth user UUIDs. During migration, authorization must traverse the same stable principal to the verified legacy user ID and check active organization membership. This transitional data relationship does not make Supabase Auth the intended login provider. Retain the database/RLS dependencies until a certified Clerk-compatible authorization model replaces them.
-
-**Release gate:** Verify account continuity, tenant isolation, API authorization, Supabase RLS, Preview tests/builds, session transition, backups, rollback and independent review before switching production. See [Clerk migration safety contract](../security/clerk-primary-auth-migration.md) and [Preview identity verification ledger](../security/clerk-preview-identity-phase1.md).
-
-## Supabase Auth — legacy dependency being retired
-
-Supabase Auth is **not** the target customer identity provider. Its current runtime/session and `auth.users` foreign-key dependencies remain until the Clerk replacement is verified and released. Do not implement new customer login features on Supabase Auth. Do not remove existing users, mappings, schema or rollback paths prematurely. The production retirement is not yet complete.
+Supabase Auth is the sole active authentication provider for customer and operator surfaces under the [repository constitution](../../AGENTS.md). The [identity contract](IDENTITY.md) owns principal resolution, tenant authorization and the status of historical identity experiments.
 
 ## Supabase — persistence provider
 
