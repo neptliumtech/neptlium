@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 import type { OrganizationMembership, PlatformOwnerRef, OrganizationRole } from './platform-core-domain.js';
 
@@ -38,8 +39,7 @@ export class SupabasePlatformCoreRepository implements PlatformCoreRepository {
 
   private headers(): HeadersInit {
     return {
-      authorization: `Bearer ${this.serviceRoleKey}`,
-      apikey: this.serviceRoleKey,
+      ...supabaseServerHeaders(this.serviceRoleKey),
       'content-type': 'application/json',
     };
   }

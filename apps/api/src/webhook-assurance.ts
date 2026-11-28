@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 import { stripeIngressDisposition, type StripeIngressDisposition } from './stripe-webhook.js';
 import {
@@ -130,8 +131,7 @@ export class SupabaseFencedWebhookStore implements FencedWebhookStore {
     const response = await this.request(`${this.url}/rest/v1/rpc/${name}`, {
       method: 'POST',
       headers: {
-        apikey: this.key,
-        authorization: `Bearer ${this.key}`,
+        ...supabaseServerHeaders(this.key),
         'content-type': 'application/json',
       },
       body: JSON.stringify(body),

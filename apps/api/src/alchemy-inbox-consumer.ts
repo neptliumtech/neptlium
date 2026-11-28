@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 import { BASE_MAINNET_USDC_CONTRACT, type AlchemyTransferObservation } from './alchemy-observer.js';
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
@@ -106,8 +107,7 @@ export class AlchemyInboxConsumer {
           `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.live&network=eq.BASE&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
           {
             headers: {
-              apikey: this.config.serviceRoleKey,
-              authorization: `Bearer ${this.config.serviceRoleKey}`,
+              ...supabaseServerHeaders(this.config.serviceRoleKey),
             },
             signal: AbortSignal.timeout(5_000),
             redirect: 'error',

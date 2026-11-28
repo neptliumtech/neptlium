@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './errors.js';
 import type { RevealedThesisObservation } from './thesis-revealed.js';
@@ -14,7 +15,7 @@ const map = (row: Row): RevealedObservationSnapshot => ({ id: row.id, ownerId: r
 
 export class SupabaseRevealedThesisRepository implements RevealedThesisRepository {
   constructor(private readonly url: string, private readonly serviceRoleKey: string, private readonly request: Fetch = fetch) {}
-  private headers(extra: HeadersInit = {}): HeadersInit { return { authorization: `Bearer ${this.serviceRoleKey}`, apikey: this.serviceRoleKey, 'content-type': 'application/json', ...extra }; }
+  private headers(extra: HeadersInit = {}): HeadersInit { return { ...supabaseServerHeaders(this.serviceRoleKey), 'content-type': 'application/json', ...extra }; }
   private async rest(path: string, init: RequestInit = {}) { return this.request(`${this.url}/rest/v1/${path}`, { ...init, headers: this.headers(init.headers), signal: AbortSignal.timeout(8_000) }); }
   async saveSnapshot(input: { ownerId: string; thesisId: string; thesisVersion: number; observations: readonly RevealedThesisObservation[]; computedAt: string }) {
     if (!input.observations.length) return [];

@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 import { reconcileEvidence, type FundingState, type SettlementEvidence } from './funding-domain.js';
 
@@ -26,8 +27,7 @@ export class SupabaseFinancialOperations {
 
   private headers(extra: HeadersInit = {}): HeadersInit {
     return {
-      authorization: `Bearer ${this.serviceRoleKey}`,
-      apikey: this.serviceRoleKey,
+      ...supabaseServerHeaders(this.serviceRoleKey),
       'content-type': 'application/json',
       ...extra,
     };

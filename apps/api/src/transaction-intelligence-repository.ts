@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './errors.js';
 import type { TransactionIntelligence } from './transaction-intelligence.js';
@@ -142,8 +143,7 @@ export class SupabaseTransactionIntelligenceRepository implements TransactionInt
 
   private headers(extra: HeadersInit = {}): HeadersInit {
     return {
-      authorization: `Bearer ${this.serviceRoleKey}`,
-      apikey: this.serviceRoleKey,
+      ...supabaseServerHeaders(this.serviceRoleKey),
       'content-type': 'application/json',
       ...extra,
     };

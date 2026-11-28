@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from './errors.js';
 import type { ThesisDecisionEvent, ThesisDecisionStatus } from './thesis-compounding.js';
@@ -94,7 +95,7 @@ function safeLimit(value: number | undefined, fallback = 100) { return Math.max(
 
 export class SupabaseThesisRepository implements ThesisRepository {
   constructor(private readonly url: string, private readonly serviceRoleKey: string, private readonly request: Fetch = fetch) {}
-  private headers(extra: HeadersInit = {}): HeadersInit { return { authorization: `Bearer ${this.serviceRoleKey}`, apikey: this.serviceRoleKey, 'content-type': 'application/json', ...extra }; }
+  private headers(extra: HeadersInit = {}): HeadersInit { return { ...supabaseServerHeaders(this.serviceRoleKey), 'content-type': 'application/json', ...extra }; }
   private async rest(path: string, init: RequestInit = {}) { return this.request(`${this.url}/rest/v1/${path}`, { ...init, headers: this.headers(init.headers), signal: AbortSignal.timeout(8_000) }); }
   private async rows<T>(path: string, message: string): Promise<T[]> { const response = await this.rest(path); if (!response.ok) throw new ApiError(503, 'data_unavailable', message); return await response.json() as T[]; }
   async ready() { try { return (await this.rest('theses?select=id&limit=1')).ok && (await this.rest('thesis_evaluations?select=id&limit=1')).ok; } catch { return false; } }

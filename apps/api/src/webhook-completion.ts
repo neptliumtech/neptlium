@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 
 type Fetch = typeof fetch;
@@ -20,8 +21,7 @@ export async function completeWebhookWithDisposition(input: {
     {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${input.serviceRoleKey}`,
-        apikey: input.serviceRoleKey,
+        ...supabaseServerHeaders(input.serviceRoleKey),
         'content-type': 'application/json',
       },
       body: JSON.stringify({

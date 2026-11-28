@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 
 type Fetch = typeof fetch;
@@ -63,8 +64,7 @@ export class SupabaseAdminRepository implements AdminRepository {
     return this.request(`${this.url}/rest/v1/${path}`, {
       ...init,
       headers: {
-        authorization: `Bearer ${this.serviceRoleKey}`,
-        apikey: this.serviceRoleKey,
+        ...supabaseServerHeaders(this.serviceRoleKey),
         'content-type': 'application/json',
         ...init.headers,
       },

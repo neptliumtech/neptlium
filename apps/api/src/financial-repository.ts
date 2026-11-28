@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { ApiError } from './errors.js';
 import type {
@@ -278,8 +279,7 @@ export class SupabaseFinancialRepository implements FinancialRepository {
   ) {}
   private headers(extra: HeadersInit = {}): HeadersInit {
     return {
-      authorization: `Bearer ${this.serviceRoleKey}`,
-      apikey: this.serviceRoleKey,
+      ...supabaseServerHeaders(this.serviceRoleKey),
       'content-type': 'application/json',
       ...extra,
     };

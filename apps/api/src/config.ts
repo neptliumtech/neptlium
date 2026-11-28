@@ -11,10 +11,10 @@ function providerEnvironment(value: string | undefined, name: string): ProviderR
 
 const DEV_SUPABASE_ORIGIN = 'https://ntbaoylcrwkowqqvzkno.supabase.co';
 
-function assertPreviewIsolation(env: NodeJS.ProcessEnv) {
+function assertPreviewIsolation(env: NodeJS.ProcessEnv, publicKey?: string, serverKey?: string) {
   if (env.SUPABASE_URL !== DEV_SUPABASE_ORIGIN && env.SUPABASE_URL !== DEV_SUPABASE_ORIGIN + '/')
     throw new Error('Vercel Preview requires the Dev Supabase URL');
-  if (!env.SUPABASE_ANON_KEY || !env.SUPABASE_SERVICE_ROLE_KEY)
+  if (!publicKey || !serverKey)
     throw new Error('Vercel Preview requires Dev Supabase credentials');
 
   const origins = env.API_ALLOWED_ORIGINS?.split(',').map((origin) => origin.trim()) ?? [];
@@ -32,7 +32,15 @@ function assertPreviewIsolation(env: NodeJS.ProcessEnv) {
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
-  if (env.VERCEL_ENV === 'preview') assertPreviewIsolation(env);
+  const publicKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
+  const serverKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  if ((env.SUPABASE_PUBLISHABLE_KEY && !env.SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')) ||
+      publicKey?.startsWith('sb_secret_'))
+    throw new Error('Invalid API configuration: Supabase public credential');
+  if ((env.SUPABASE_SECRET_KEY && !env.SUPABASE_SECRET_KEY.startsWith('sb_secret_')) ||
+      serverKey?.startsWith('sb_publishable_'))
+    throw new Error('Invalid API configuration: Supabase server credential');
+  if (env.VERCEL_ENV === 'preview') assertPreviewIsolation(env, publicKey, serverKey);
   const environment = env.VERCEL_ENV === 'preview' ? 'preview' : (env.NODE_ENV ?? 'development');
   if (!['development', 'test', 'preview', 'production'].includes(environment))
     throw new Error('Invalid API configuration: NODE_ENV');
@@ -103,7 +111,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     NODE_ENV: environment as Environment,
     API_HOST: env.API_HOST ?? '0.0.0.0', API_PORT: port, API_LOG_LEVEL: env.API_LOG_LEVEL ?? 'info', API_BUILD_ID: env.API_BUILD_ID ?? env.VERCEL_GIT_COMMIT_SHA ?? 'local',
     ENABLE_MAINNET: mainnetPermitted,
-    SUPABASE_URL, SUPABASE_ANON_KEY: env.SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+    SUPABASE_URL, SUPABASE_ANON_KEY: publicKey, SUPABASE_SERVICE_ROLE_KEY: serverKey,
     AUTH_MODE,
     ALCHEMY_RPC_URL, ALCHEMY_API_KEY: env.ALCHEMY_API_KEY, ALCHEMY_ENVIRONMENT,
     ALCHEMY_WEBHOOK_ID: env.ALCHEMY_WEBHOOK_ID,
@@ -128,8 +136,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
         ? 'https://app.neptlium.com,https://admin.neptlium.com'
         : 'http://localhost:3000,http://localhost:3002')
     ).split(',').map((v) => v.trim()).filter(Boolean),
-    databaseConfigured: Boolean(SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY),
-    supabaseAuthConfigured: Boolean(SUPABASE_URL && env.SUPABASE_ANON_KEY),
+    databaseConfigured: Boolean(SUPABASE_URL && serverKey),
+    supabaseAuthConfigured: Boolean(SUPABASE_URL && publicKey),
     alchemyConfigured: Boolean(env.ALCHEMY_API_KEY && ALCHEMY_RPC_URL && ALCHEMY_ENVIRONMENT),
     circleConfigured: Boolean(circleCredentialsPresent && CIRCLE_ENVIRONMENT),
     stripeConfigured: Boolean(env.STRIPE_WEBHOOK_SECRET),
