@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { ApiError } from './errors.js';
 import type {
@@ -79,7 +80,7 @@ function event(row: EventRow): AllocationEventRecord {
 
 export class SupabaseAllocationRepository implements AllocationRepository {
   constructor(private readonly url: string, private readonly serviceRoleKey: string, private readonly request: Fetch = fetch) {}
-  private headers(extra: HeadersInit = {}): HeadersInit { return { authorization: `Bearer ${this.serviceRoleKey}`, apikey: this.serviceRoleKey, 'content-type': 'application/json', ...extra }; }
+  private headers(extra: HeadersInit = {}): HeadersInit { return { ...supabaseServerHeaders(this.serviceRoleKey), 'content-type': 'application/json', ...extra }; }
   private async rest(path: string, init: RequestInit = {}) { return this.request(`${this.url}/rest/v1/${path}`, { ...init, headers: this.headers(init.headers), signal: AbortSignal.timeout(8_000) }); }
   private async rows<T>(path: string, message: string): Promise<T[]> { const response = await this.rest(path); if (!response.ok) throw new ApiError(503, 'allocation_storage_unavailable', message); return await response.json() as T[]; }
   private async rpc<T>(name: string, body: Record<string, unknown>, message: string): Promise<T> {

@@ -37,3 +37,21 @@ test('the Vercel Preview policy leaves the Production config path intact', () =>
   assert.equal(config.NODE_ENV, 'production');
   assert.equal(config.SUPABASE_URL, 'https://udghxwlhztwxvkjaefjh.supabase.co');
 });
+
+test('native Supabase keys satisfy Preview isolation without legacy credentials', () => {
+  const native = {
+    ...env,
+    SUPABASE_ANON_KEY: undefined,
+    SUPABASE_SERVICE_ROLE_KEY: undefined,
+    SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+    SUPABASE_SECRET_KEY: 'sb_secret_fixture',
+  };
+  const config = loadConfig(native);
+  assert.equal(config.SUPABASE_ANON_KEY, native.SUPABASE_PUBLISHABLE_KEY);
+  assert.equal(config.SUPABASE_SERVICE_ROLE_KEY, native.SUPABASE_SECRET_KEY);
+  assert.equal(config.supabaseAuthConfigured, true);
+  assert.equal(config.databaseConfigured, true);
+  assert.throws(() => loadConfig({ ...native, SUPABASE_SECRET_KEY: native.SUPABASE_PUBLISHABLE_KEY }), /server credential/);
+  assert.throws(() => loadConfig({ ...native, SUPABASE_PUBLISHABLE_KEY: native.SUPABASE_SECRET_KEY }), /public credential/);
+  assert.throws(() => loadConfig({ ...native, SUPABASE_URL: 'https://udghxwlhztwxvkjaefjh.supabase.co' }), /Dev Supabase URL/);
+});

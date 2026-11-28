@@ -1,3 +1,4 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 
 export type IdentityProvider = 'SUPABASE_AUTH';
@@ -51,8 +52,7 @@ export class SupabaseIdentityPrincipalResolver implements IdentityPrincipalResol
 
   private headers(): HeadersInit {
     return {
-      authorization: `Bearer ${this.serviceRoleKey}`,
-      apikey: this.serviceRoleKey,
+      ...supabaseServerHeaders(this.serviceRoleKey),
       'content-type': 'application/json',
     };
   }
