@@ -15,6 +15,12 @@ Use scalable SVG for digital marks and choose a tone with sufficient contrast on
 
 Numeric clear space, minimum sizes, formal lockups, social exports and co-branding configurations need documented approval before becoming permanent specifications. The component’s default 22 px size describes a runtime default. Confirm usage rights and approval for partner marks. Keep co-branding legible and avoid layout or wording that implies an unverified relationship.
 
+## Original asset strategy
+
+Create custom Neptlium media by default. Use approved OpenAI image-generation capabilities within allocated API credits. Codex supports production planning, organization, optimization, integration and automation. Ripple, Stripe, Apple, Palantir, Vercel and BlackRock set a benchmark for visual quality and presentation. Use Neptlium-owned concepts and inputs with appropriate permissions.
+
+Target premium institutional quality. Prefer photorealism where it serves the subject, natural light, credible materials and anatomy, restrained colour grading, editorial composition, and a coherent visual atmosphere. Compose for narrow and wide crops, preserve room for copy where needed, and retain high-resolution masters. Review for synthetic artefacts, distracting effects and inconsistent brand treatment.
+
 ## Media inventory
 
 | Tracked family                                             | Use and evidence                                                                                                                                                                     |
@@ -23,22 +29,34 @@ Numeric clear space, minimum sizes, formal lockups, social exports and co-brandi
 | [Investment imagery](../../apps/web/public/invest)         | Compute and power sector imagery used in editorial and investment content. Confirm rights and context before reuse.                                                                  |
 | [Tidal Arc video and poster](../../apps/web/public/motion) | Editorial home background with a static alternative. See the [implementation record](../../apps/web/docs/TIDAL_ARC.md).                                                              |
 
-Keep visual work inside its owning asset directory. Use descriptive, stable filenames. Record the original, owner, source, license or permission, attribution, asset class, intended placements and replacement history. The table inventories tracked families. Rights and provenance for individual files require source records.
+The table inventories existing tracked families. Verify each existing file’s provenance before extending its usage. Purchased stock licences are unnecessary for original production. Third-party inputs and marks still require applicable permissions.
 
-## Art direction and usage
+## Collection and art direction
 
-| Subject                           | Emphasis                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Corporate presence                | Institutional architecture and restrained compositions with space for editorial text.                               |
-| People and culture                | Authentic leadership, teams and collaboration where release rights are documented.                                  |
-| Global commerce                   | Real infrastructure, trade, payments and international business context.                                            |
-| Treasury and financial operations | Credible operating environments and recognizable workflow detail.                                                   |
-| Capital and markets               | Institutional context and useful scale without implying returns or assets under management.                         |
-| Technology and intelligence       | Infrastructure, data and security with legible spatial structure.                                                   |
-| Product                           | Verified screenshots or approved conceptual work. Remove customer data and clarify illustrative state where needed. |
-| Editorial                         | Topic-led crops for articles, events, social previews and announcements.                                            |
+| Family                    | Coverage                                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Corporate presence        | Architecture, headquarters and office concepts, institutional interiors and boardrooms                    |
+| People and culture        | Executive concepts, professional workers, collaboration and workplace culture                             |
+| Events and communications | Conferences, presentations, editorial features and corporate announcements                                |
+| Commerce and operations   | Global trade, payments infrastructure, treasury and financial operations                                  |
+| Capital and technology    | Institutional markets, investments, wealth infrastructure, digital assets, fintech, data and intelligence |
+| Product and brand         | Illustrations, conceptual product views, abstract compositions and website heroes                         |
+| Distribution and motion   | Social and Open Graph variants, brand video and motion assets, with still posters                         |
 
-Preserve meaningful subjects at mobile and desktop crops. Set aspect ratio and dimensions to avoid layout shifts, use compressed responsive formats and defer below-fold media. Write descriptive alt text for informative images and empty alt text for decorative ones. Distinguish authentic corporate photography, licensed stock, generated concepts and actual product screenshots in the asset record. Generated concepts may illustrate an idea without representing actual personnel, locations, customers or partnerships.
+Generated offices, staff, executives and events are conceptual. Use authorized likenesses for actual executive portraits. Keep copy, captions and placement accurate so fictional people, facilities and events cannot be mistaken for real Neptlium operations, customers or partners. Public Web may use approved concepts independently of backend readiness. Distinguish screenshots of implemented products from conceptual illustrations.
+
+## Provenance and delivery
+
+Maintain one collection manifest alongside the existing owning asset structure. Record asset ID, category, creation method, model where known, creation date, original source, intended use, executive approval, applicable restrictions, and master and derivative paths. Record rights and attribution where relevant and distinguish original generation, procedural artwork, documentary material, and actual screenshots. Check the [OpenAI Services Agreement](https://openai.com/policies/services-agreement/) and [Usage Policies](https://openai.com/policies/usage-policies/) applicable to the generation workflow. Respect intellectual property, privacy and likeness rights. Generated outputs may be similar to other outputs. Assess exclusivity and copyright separately before making ownership claims.
+
+Keep masters outside deployable public paths in an approved source location. Reuse Web’s existing marketing, investment and motion locations for optimized files where they fit. Use descriptive kebab-case IDs and consistent suffixes for responsive, appearance and poster variants. Share a single source for reused assets. Store crop, dimensions, format and placement metadata in the manifest. Strip sensitive metadata from public derivatives while preserving relevant provenance. Use compressed responsive WebP or equivalent image formats, explicit dimensions, deferred below-fold loading, and informative alt text or empty alt text for decorative media. Verify overlays and theme-dependent variants against the design system. Update consuming components and manifest references together when replacing assets. Retire stale derivatives after verifying references and retaining the master and provenance record.
+
+## Separate original asset production gate
+
+1. Audit existing assets and placements. Create a shot list by collection family, with dimensions, crops, themes, placement intent and documentary or conceptual classification. Approve a pilot brief and select representative corporate, people, product and motion concepts.
+2. Before generation, record the approved generation tools, maximum spend, maximum variants and retry allowance per batch. Track consumption and stop at the first limit. Present pilot selects for executive review before expanding the collection.
+3. Curate the approved masters, register provenance, then export optimized variants and motion posters. Check anatomy, materials, brand consistency, misleading details, responsiveness, contrast and accessibility.
+4. Integrate approved assets in a separate change. Check component references, file sizes and load behavior, static Web builds, mobile and desktop rendering, light and dark treatments when relevant, and reduced-motion fallbacks. Supply approved selects, the manifest, asset paths, validation evidence and a replacement or rollback record for review.
 
 ## Brand downloads
 
