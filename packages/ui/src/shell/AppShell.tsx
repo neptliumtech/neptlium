@@ -10,6 +10,7 @@ export interface AppShellProps {
   readonly header?: ReactNode;
   readonly brandDescriptor?: string;
   readonly brandTone?: NeptliumMarkTone;
+  readonly className?: string;
 }
 
 export function AppShell({
@@ -21,9 +22,10 @@ export function AppShell({
   header,
   brandDescriptor,
   brandTone = 'paper',
+  className,
 }: AppShellProps): ReactElement {
   return (
-    <div className="neptlium-environment min-h-screen overflow-x-hidden text-text-primary">
+    <div className={`neptlium-environment min-h-screen overflow-x-hidden text-text-primary${className ? ` ${className}` : ''}`}>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[68px] flex-col border-r border-sidebar-border-hairline bg-sidebar lg:flex xl:w-[228px]">
         <div className="flex h-[64px] shrink-0 items-center justify-center gap-2.5 border-b border-sidebar-border-hairline px-3 xl:justify-start xl:px-5">
           <NeptliumMark size={22} tone={brandTone} />

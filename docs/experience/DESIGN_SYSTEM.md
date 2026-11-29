@@ -1,4 +1,4 @@
-# Neptlium Canonical Design System
+# Neptlium Experience System (NXS)
 
 **Status:** Authoritative
 **Runtime token authority:** `packages/ui/src/styles/tokens.css`
@@ -14,6 +14,14 @@ Neptlium is advanced, precise, calm, premium, financial, institutional, responsi
 Marketing and authenticated products share one identity but intentionally differ in density. Marketing is editorial and spacious. Capital and Treasury are operational, evidence-aware and denser.
 
 Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Mineral Teal roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
+
+### Capital application shell
+
+The authenticated Capital layout opts into the shared `nxs-capital` theme scope through `AppShell`. The shared token file owns the light and dark surface, navigation and accent roles. The shared theme provider continues to own appearance preference and initialization. Capital uses the existing navigation routes, with a visible focus treatment and a 44px minimum sidebar row height at default text size.
+
+Financial headlines use the shared numeric font with tabular figures. Overview and Capital target 30–36px on desktop and 26–32px on mobile at default text size. Long values may wrap. A recorded zero, an uninitialized balance and unavailable data each retain their existing domain state.
+
+Capital link and button feedback uses the shared fast motion duration and easing, including the reduced-motion token overrides. Check both themes and keyboard focus on Overview, Portfolio, Invest, Capital, Activity, Support and Settings. Include long financial values and unavailable data when comparing the same authenticated fixtures at mobile, tablet and desktop widths.
 
 ## 2. Token authority
 

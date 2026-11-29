@@ -269,6 +269,48 @@ html[data-theme='light'] {
 
 html[data-theme='dark'] { color-scheme: dark; }
 
+/* NXS Capital uses the shared roles with a quieter operational surface hierarchy. */
+html[data-theme='light'] .nxs-capital {
+  --color-canvas: #e9ede7;
+  --color-background: var(--color-canvas);
+  --color-surface-1: #f4f6f0;
+  --color-surface-2: #e8eee7;
+  --color-surface-3: #dce6dd;
+  --color-surface-inset: #e1e8e1;
+  --color-surface-floating: #f4f6f0;
+  --color-dialog: var(--color-surface-floating);
+  --color-text-muted: #50635a;
+  --color-sidebar: #e0e8df;
+  --color-sidebar-surface-secondary: #d8e4d9;
+  --color-sidebar-surface-raised: #cbded0;
+  --color-sidebar-text-primary: #18382c;
+  --color-sidebar-text-secondary: #2e4b40;
+  --color-sidebar-text-muted: #476056;
+  --color-accent-primary: #235742;
+  --color-accent-primary-hover: #184333;
+  --color-accent-primary-pressed: #123326;
+  --color-border-hairline: rgb(24 56 44 / 14%);
+  --color-sidebar-border-hairline: var(--color-border-hairline);
+}
+
+html[data-theme='dark'] .nxs-capital {
+  --color-surface-2: #181e1c;
+  --color-surface-3: #222b27;
+  --color-surface-floating: #222b27;
+  --color-dialog: var(--color-surface-floating);
+  --color-sidebar-surface-secondary: #18221f;
+  --color-sidebar-surface-raised: #20342e;
+}
+
+.nxs-capital {
+  --color-surface-primary: var(--color-surface-1);
+  --color-surface-secondary: var(--color-surface-2);
+  --color-surface-raised: var(--color-surface-3);
+  --color-card: var(--color-surface-1);
+  --color-panel: var(--color-surface-1);
+  --color-primary: var(--color-accent-primary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-duration-immediate: 1ms;

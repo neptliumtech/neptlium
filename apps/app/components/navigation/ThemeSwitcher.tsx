@@ -12,7 +12,7 @@ export function ThemeSwitcher() {
     ['system', Laptop, 'System'],
   ];
 
-  return <div className="theme-switcher" aria-label="Appearance">
-    {items.map(([value, Icon, label]) => <button key={value} type="button" onClick={() => setPreference(value)} aria-pressed={preference === value} aria-label={label} title={label}><Icon size={15}/><span>{label}</span></button>)}
+  return <div className="theme-switcher" role="group" aria-label="Appearance">
+    {items.map(([value, Icon, label]) => <button key={value} type="button" onClick={() => setPreference(value)} aria-pressed={preference === value} aria-label={label} title={label}><Icon size={15} aria-hidden="true"/><span>{label}</span></button>)}
   </div>;
 }

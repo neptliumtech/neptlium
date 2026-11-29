@@ -47,6 +47,7 @@ export default async function DashboardLayout({ children }: { readonly children:
         Skip to application workspace
       </Link>
       <AppShell
+        className="nxs-capital"
         brandDescriptor="Personal investing"
         brandTone="teal"
         sidebar={<Sidebar items={navItems} />}

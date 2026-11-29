@@ -50,3 +50,13 @@ test('settings index keeps every destination removed from the compact hub', () =
     assert.ok(shell.includes(`'${href}'`), `settings navigation is missing ${href}`);
   }
 });
+
+
+test('settings detail navigation exposes the current page and visible keyboard focus', () => {
+  const navLink = read('components/settings/SettingsNavLink.tsx');
+  const styles = read('app/global.css');
+  assert.match(shell, /<SettingsNavLink key={href} href={href}>/);
+  assert.match(navLink, /aria-current={pathname === href \? 'page' : undefined}/);
+  assert.match(styles, /settings-navigation a\[aria-current='page'\]/);
+  assert.match(styles, /settings-navigation a:focus-visible\{outline:2px/);
+});

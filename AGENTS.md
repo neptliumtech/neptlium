@@ -65,7 +65,7 @@ Never design or report repository behavior from historical chat context, screens
 ## Documentation authority
 
 - `docs/README.md` is the current documentation router. Subject documents linked by `docs/README.md` are current authority; chronology and compatibility paths do not establish authority.
-- `docs/experience/DESIGN_SYSTEM.md` is the central Neptlium design authority.
+- `docs/experience/DESIGN_SYSTEM.md` is the central Neptlium Experience System (NXS) authority.
 - A nested `AGENTS.md` specializes local implementation but cannot weaken repository-wide security, financial, migration, validation, or Git rules.
 - Source, tests, configuration, and authorized runtime evidence determine what is actually implemented or live.
 - Documentation must distinguish **CURRENT**, **TRANSITION**, and **TARGET** where engineering/product architecture state is being documented. This classification is not a required public-Marketing content model.

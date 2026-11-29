@@ -161,7 +161,7 @@ test('Portfolio remains evidence-aware and contains no execution authority', () 
   const experience = read('components/product/OperatingExperience.tsx');
   assert.match(page, /PortfolioExperience/);
   assert.match(experience, /Your portfolio value is not available to display right now/);
-  assert.match(experience, /Your performance chart will appear when verified valuation history is available/);
+  assert.match(experience, /<PerformanceHistory state={performanceState}/);
   assert.match(experience, /Your investments could not be loaded/);
   assert.match(experience, /Your portfolio breakdown will appear when your investments have verified values/);
   assert.doesNotMatch(experience, />Buy<|>Sell<|>Trade<|Execute allocation/);
@@ -190,4 +190,22 @@ test('legacy detailed capital workspace remains governed and provider-neutral', 
 test('dashboard loading does not impersonate financial state', () => {
   const loading = read('app/dashboard/loading.tsx');
   assert.doesNotMatch(loading, /\$0|0\.00%|Total balance|Net worth/);
+});
+
+test('Overview suppresses freshness for unknown balances and omits empty attention sections', () => {
+  const experience = read('components/product/OperatingExperience.tsx');
+  const overview = experience.slice(
+    experience.indexOf('export function OverviewExperience'),
+    experience.indexOf('export function CapitalExperience'),
+  );
+  assert.match(overview, /balanceView.kind === 'ZERO' \|\| balanceView.kind === 'SINGLE' \|\| balanceView.kind === 'MULTIPLE' \? \([\s\S]*?<time/);
+  assert.match(overview, /pendingTransfers.length > 0 \|\| unread.length > 0/);
+});
+
+test('Support topics link to existing authenticated destination pages', () => {
+  const support = read('app/dashboard/support/page.tsx');
+  const links = [...support.matchAll(/href: '([^']+)'/g)].map(([, href]) => href);
+  assert.equal(links.length, 5);
+  for (const href of links) assert.doesNotThrow(() => read(`app${href}/page.tsx`));
+  assert.match(support, /<Link key={href} href={href}>/);
 });
