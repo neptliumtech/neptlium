@@ -2,10 +2,10 @@ import { SettingsShell } from '@/components/settings/SettingsShell';
 import { ThemeSwitcher } from '@/components/navigation/ThemeSwitcher';
 
 export default function Page() {
-  return <SettingsShell title="Appearance" description="Light, dark and system appearance follow the canonical Neptlium theme authority.">
+  return <SettingsShell title="Appearance" description="Choose how Neptlium Capital looks on this device.">
     <section className="op-panel" aria-label="Appearance preferences">
       <h2>Choose your appearance</h2>
-      <p>Select Light, Dark or System. Your preference is saved on this device.</p>
+      <p>System follows your device’s light or dark setting.</p>
       <ThemeSwitcher />
     </section>
   </SettingsShell>;

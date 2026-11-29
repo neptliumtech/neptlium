@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SettingsNavLink } from './SettingsNavLink';
 
 export const settingsDestinations = [
   ['Profile', '/dashboard/settings/profile'],
@@ -34,7 +34,7 @@ export function SettingsShell({
       <div className="settings-layout">
         <nav aria-label="Settings navigation" className="settings-navigation">
           {settingsDestinations.map(([label, href]) => (
-            <Link key={href} href={href}>{label}</Link>
+            <SettingsNavLink key={href} href={href}>{label}</SettingsNavLink>
           ))}
         </nav>
         <div className="settings-content">{children}</div>
