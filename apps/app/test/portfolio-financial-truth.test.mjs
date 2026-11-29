@@ -60,7 +60,8 @@ test('Portfolio distinguishes unavailable canonical state from authoritative abs
   assert.match(portfolioExperience, /Your portfolio value is not available to display right now/);
   assert.match(portfolioExperience, /Your investments could not be loaded/);
   assert.match(portfolioExperience, /Your portfolio breakdown will appear when your investments have verified values/);
-  assert.match(portfolioExperience, /Your performance chart will appear when verified valuation history is available/);
+  assert.match(portfolioExperience, /<PerformanceHistory state={performanceState}/);
+  assert.match(experience, /state !== 'EMPTY'[\s\S]*?Performance unavailable/);
 });
 
 test('Portfolio does not manufacture valuation, performance, or risk scores', () => {
@@ -79,7 +80,7 @@ test('Portfolio does not manufacture valuation, performance, or risk scores', ()
     assert.doesNotMatch(surface, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
 
   assert.match(portfolioExperience, /Portfolio value<\/span>[\s\S]*?<strong>—<\/strong>/);
-  assert.match(portfolioExperience, /No performance history yet/);
+  assert.match(experience, /No performance history yet/);
 });
 
 test('Portfolio holdings remain absent until authoritative positions exist', () => {

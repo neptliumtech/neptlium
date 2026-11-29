@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useProductBootstrap } from './ProductBootstrapProvider';
 import { FinancialValue, ProductStateBadge, type ProductStateName } from './ProductState';
+import type { ResourceState } from '@/lib/api/client';
 import type { CanonicalBalance, FundingCapability } from '@/lib/api/financial';
 import { customerStateFromCapability, customerStateFromLifecycle } from './customer-state';
 import { capitalBalanceView, type CapitalBalanceView } from './capital-balance';
@@ -286,6 +287,37 @@ function ActivityRows({ limit }: { readonly limit?: number }) {
   );
 }
 
+function PerformanceHistory({ state }: { readonly state: ResourceState['state'] | undefined }) {
+  if (state === 'VALUE')
+    return (
+      <EmptyCanvas
+        title="Chart unavailable"
+        detail="Performance history is recorded for this account."
+      />
+    );
+  if (state === 'PENDING')
+    return (
+      <EmptyCanvas
+        title="Performance history pending"
+        detail="Verified investment valuations are still pending."
+      />
+    );
+  if (state !== 'EMPTY')
+    return (
+      <EmptyCanvas
+        title="Performance unavailable"
+        detail="We could not load your performance history right now."
+      />
+    );
+
+  return (
+    <EmptyCanvas
+      title="No performance history yet"
+      detail="Recorded investment valuations will appear here when available."
+    />
+  );
+}
+
 export function OverviewExperience() {
   const { snapshot } = useProductBootstrap();
   const balanceView = capitalBalanceView(snapshot.balanceSummary);
@@ -347,17 +379,7 @@ export function OverviewExperience() {
             </Link>
           }
         />
-        {portfolio?.performance.state === 'VALUE' ? (
-          <div className="op-empty-row">
-            <strong>Performance chart coming soon</strong>
-            <span>Your recorded performance history is available, but chart visualization is not supported yet.</span>
-          </div>
-        ) : (
-          <EmptyCanvas
-            title="No performance history yet"
-            detail="Once your investments have recorded valuation history, you’ll see it here."
-          />
-        )}
+        <PerformanceHistory state={portfolio?.performance.state} />
       </section>
       <section className="op-grid-2">
         <article className="op-panel">
@@ -706,10 +728,7 @@ export function PortfolioExperience() {
       </section>
       <section className="op-panel op-chart-panel" id="performance">
         <SectionHeading label="Performance" title="Portfolio value over time" />
-        <EmptyCanvas
-          title="No performance history yet"
-          detail="Your performance chart will appear when verified valuation history is available."
-        />
+        <PerformanceHistory state={performanceState} />
       </section>
       <section className="op-grid-2">
         <article className="op-panel">

@@ -161,7 +161,7 @@ test('Portfolio remains evidence-aware and contains no execution authority', () 
   const experience = read('components/product/OperatingExperience.tsx');
   assert.match(page, /PortfolioExperience/);
   assert.match(experience, /Your portfolio value is not available to display right now/);
-  assert.match(experience, /Your performance chart will appear when verified valuation history is available/);
+  assert.match(experience, /<PerformanceHistory state={performanceState}/);
   assert.match(experience, /Your investments could not be loaded/);
   assert.match(experience, /Your portfolio breakdown will appear when your investments have verified values/);
   assert.doesNotMatch(experience, />Buy<|>Sell<|>Trade<|Execute allocation/);
