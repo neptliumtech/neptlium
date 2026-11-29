@@ -62,3 +62,40 @@
 .nxs-capital .op-section-nav {
   scroll-padding-inline: var(--space-2);
 }
+
+.nxs-capital .op-overview > .op-page-header {
+  align-items: center;
+}
+.nxs-capital .op-overview .op-hero {
+  min-height: unset;
+}
+.nxs-capital .op-overview .op-hero-primary {
+  justify-content: center;
+}
+.nxs-capital .op-overview .op-evidence-canvas {
+  min-height: 8rem;
+}
+.nxs-capital .op-overview .op-evidence-grid {
+  display: none;
+}
+@media (max-width: 700px) {
+  .nxs-capital .op-overview > .op-page-header {
+    align-items: stretch;
+  }
+  .nxs-capital .op-overview .op-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nxs-capital .op-overview .op-header-actions .op-button {
+    justify-content: center;
+    min-block-size: 2.75rem;
+  }
+}
+
+.nxs-capital .op-support-topics > a {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-block-size: 2.75rem;
+}
+.nxs-capital .op-support-topics > a:hover {
+  color: var(--color-accent-primary);
+}

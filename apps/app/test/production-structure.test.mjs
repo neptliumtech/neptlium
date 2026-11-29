@@ -191,3 +191,21 @@ test('dashboard loading does not impersonate financial state', () => {
   const loading = read('app/dashboard/loading.tsx');
   assert.doesNotMatch(loading, /\$0|0\.00%|Total balance|Net worth/);
 });
+
+test('Overview suppresses freshness for unknown balances and omits empty attention sections', () => {
+  const experience = read('components/product/OperatingExperience.tsx');
+  const overview = experience.slice(
+    experience.indexOf('export function OverviewExperience'),
+    experience.indexOf('export function CapitalExperience'),
+  );
+  assert.match(overview, /balanceView.kind === 'ZERO' \|\| balanceView.kind === 'SINGLE' \|\| balanceView.kind === 'MULTIPLE' \? \([\s\S]*?<time/);
+  assert.match(overview, /pendingTransfers.length > 0 \|\| unread.length > 0/);
+});
+
+test('Support topics link to existing authenticated destination pages', () => {
+  const support = read('app/dashboard/support/page.tsx');
+  const links = [...support.matchAll(/href: '([^']+)'/g)].map(([, href]) => href);
+  assert.equal(links.length, 5);
+  for (const href of links) assert.doesNotThrow(() => read(`app${href}/page.tsx`));
+  assert.match(support, /<Link key={href} href={href}>/);
+});

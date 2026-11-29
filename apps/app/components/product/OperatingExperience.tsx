@@ -13,7 +13,6 @@ import {
   Landmark,
   Layers3,
   MoveRight,
-  Search,
   ShieldCheck,
   SlidersHorizontal,
   TrendingUp,
@@ -61,7 +60,7 @@ function PageHeader({
   description,
   actions,
 }: {
-  readonly eyebrow: string;
+  readonly eyebrow?: string;
   readonly title: string;
   readonly description: string;
   readonly actions?: ReactNode;
@@ -69,7 +68,7 @@ function PageHeader({
   return (
     <header className="op-page-header">
       <div>
-        <p className="op-eyebrow">{eyebrow}</p>
+        {eyebrow ? <p className="op-eyebrow">{eyebrow}</p> : null}
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
@@ -342,21 +341,22 @@ export function OverviewExperience() {
   const unread = notifications.filter((item) => !item.readAt);
 
   return (
-    <div className="op-stack">
+    <div className="op-stack op-overview">
       <PageHeader
-        eyebrow="Overview"
         title="Overview"
         description={`Welcome back, ${firstName(snapshot.account.fullName ?? snapshot.account.displayName)}.`}
         actions={<PrimaryActions />}
       />
-      <section className="op-hero">
+      <section className="op-hero" aria-labelledby="overview-capital-label">
         <div className="op-hero-primary">
-          <span>Your capital</span>
+          <span id="overview-capital-label">Your capital</span>
           <CapitalHeadline
             view={balanceView}
             multipleNote="Shown separately because no verified combined valuation is available."
           />
-          <small>{relativeFreshness(snapshot.asOf)}</small>
+          {balanceView.kind === 'ZERO' || balanceView.kind === 'SINGLE' || balanceView.kind === 'MULTIPLE' ? (
+            <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
+          ) : null}
         </div>
         <div className="op-metric-grid">
           <Metric
@@ -375,55 +375,13 @@ export function OverviewExperience() {
           title="Performance"
           action={
             <Link href="/dashboard/portfolio">
-              View portfolio <ArrowRight size={14} />
+              View portfolio <ArrowRight size={14} aria-hidden="true" />
             </Link>
           }
         />
         <PerformanceHistory state={portfolio?.performance.state} />
       </section>
-      <section className="op-grid-2">
-        <article className="op-panel">
-          <SectionHeading
-            label="Invest"
-            title="Discover investments"
-            action={
-              <Link href="/dashboard/invest">
-                Explore <ArrowRight size={14} />
-              </Link>
-            }
-          />
-          <div className="op-state-focus">
-            <Search size={19} />
-            <div>
-              <strong>Explore investments when they become available</strong>
-              <p>
-                Discover investment opportunities and review their details before making a decision.
-              </p>
-            </div>
-          </div>
-        </article>
-        <article className="op-panel">
-          <SectionHeading
-            label="Portfolio"
-            title="Your investments"
-            action={
-              <Link href="/dashboard/portfolio">
-                View <ArrowRight size={14} />
-              </Link>
-            }
-          />
-          <div className="op-state-focus">
-            <Wallet size={19} />
-            <div>
-              <strong>
-                {portfolio ? 'Your portfolio overview' : 'Your portfolio is waiting'}
-              </strong>
-              <p>Your holdings and returns will appear here when investments are recorded.</p>
-            </div>
-          </div>
-        </article>
-      </section>
-      {pendingTransfers.length || unread.length ? (
+      {pendingTransfers.length > 0 || unread.length > 0 ? (
         <section className="op-panel">
           <SectionHeading label="Next actions" title="Needs your attention" />
           <div className="op-action-list">
