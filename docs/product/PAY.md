@@ -42,3 +42,6 @@ All gates NOT RUN for this mission. Provider evidence and blockers: [Providers](
 ## Superseding PAY gate sequence — 2026-12-01
 
 PAY-01 repository, merchant ownership and provider audit; PAY-02 unified architecture and API contracts; PAY-03 commercial Checkout and links; PAY-04 Link continuity; PAY-05 products, subscriptions, invoices and customers; PAY-06 webhooks and durable records; PAY-07 refunds, settlement and reconciliation; PAY-08 eligible Stripe Crypto and Alchemy; PAY-09 ecosystem integration; PAY-10 security, independent review and controlled release. This sequence replaces the earlier gate numbering. Unaffected commercial engineering must not wait for Crypto approval. Circle is retired from target architecture. Investment deposits remain disabled until separately authorized.
+
+## PAY provider checkpoint — 2026-12-01
+Preferred live merchant Crypto capability active and default configuration available/on, Link available/on, independently verified. Live document capture past due; merchant eligibility, settlement ownership and USDC address purpose remain gates. Alchemy Base observation webhook inactive after too many errors. No funding, custody or live transaction activation. Continue sandbox commercial implementation after P0 acceptance.
