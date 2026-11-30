@@ -99,3 +99,21 @@
 .nxs-capital .op-support-topics > a:hover {
   color: var(--color-accent-primary);
 }
+
+/* CAP-UX-03: scoped financial presentation using canonical NXS roles. */
+.op-overview .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.op-overview .op-hero{min-height:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.op-overview .op-hero-primary{justify-content:flex-start;padding:1.25rem}
+.op-overview .op-hero-primary>strong{font-size:clamp(1.75rem,2.5vw,2.25rem)!important;font-weight:550}
+.op-recorded-capital{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--color-border-hairline);min-width:0}
+.op-recorded-capital>span:first-child{font-size:.8rem;color:var(--color-text-secondary)}
+.op-recorded-capital>strong,.op-recorded-capital>.op-value{display:block;font-size:1.125rem!important;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.op-recorded-capital>p{font-size:.75rem;color:var(--color-text-secondary);margin:.25rem 0}
+.op-signature-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.op-signature-actions .op-button{min-height:44px;text-align:center;white-space:normal}
+.op-button:disabled{cursor:not-allowed;color:var(--color-text-secondary);background:var(--color-surface-inset);border-color:var(--color-border-hairline)}
+.op-overview .op-evidence-canvas{min-height:7rem;background:transparent;border:0}
+.op-overview .op-evidence-grid{display:none}
+.op-overview .op-evidence-message{padding:1rem}
+.op-overview .op-section-heading span{display:none}
+@media(max-width:767px){.op-overview .op-hero{grid-template-columns:minmax(0,1fr)}.op-overview .op-hero-primary{border-right:0;border-bottom:1px solid var(--color-border-hairline)}.op-signature-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
