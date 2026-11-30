@@ -76,7 +76,12 @@ test('portfolio and allocation surfaces fail truthfully when canonical data is u
 });
 
 test('high-value actions are capability gated', () => {
-  assert.match(experience, /const canMove = transfers\.length > 0/);
+  const actions = experience.slice(experience.indexOf('function PrimaryActions()'), experience.indexOf('function ActivityRows('));
+  assert.match(actions, /snapshot\.fundingCapabilities\.state === 'READY'/);
+  assert.match(actions, /enabled\(snapshot\.fundingCapabilities\.data\) : \[\]/);
+  assert.match(actions, /funding\.length \? \(/);
+  assert.match(actions, /<button[^>]* disabled>[^\n]*Transfer · unavailable/);
+  assert.match(actions, /<button[^>]* disabled>[^\n]*Withdraw · unavailable/);
   assert.match(experience, /state === 'ENABLED'/);
   assert.match(experience, /Add funds/);
   assert.doesNotMatch(experience, /Review funding/);
