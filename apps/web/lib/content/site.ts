@@ -4,7 +4,7 @@ export const SITE = {
   domain: 'neptlium.com',
   positioning: 'Capital, intelligently managed.',
   description:
-    'Neptlium is a capital operating platform for individuals and institutions, connecting investing, portfolio, treasury, intelligence and financial infrastructure.',
+    'Neptlium is a solutions-led financial technology company serving individuals, businesses and institutions through capital, treasury, intelligence and financial infrastructure.',
   supportEmail: 'support@neptlium.com',
   personalAppUrl: 'https://app.neptlium.com',
   personalSignInUrl: 'https://app.neptlium.com/auth/sign-in',
