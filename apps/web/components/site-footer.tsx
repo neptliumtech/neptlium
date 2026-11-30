@@ -1,12 +1,11 @@
 import Link from 'next/link';
-import { COLLECTIONS } from '@/lib/content/invest';
 import { Brand } from './brand';
-import { SOLUTIONS } from '@/lib/content/public-architecture';
+import { COMMERCIAL_SOLUTIONS } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
 const groups = [
   {
-    label: 'Product',
+    label: 'Products',
     links: [
       ['Capital', '/capital'],
       ['Portfolio', '/portfolio'],
@@ -16,7 +15,7 @@ const groups = [
       ['Pay', SITE.payUrl],
     ],
   },
-  { label: 'Solutions', links: SOLUTIONS.map(({ label, href }) => [label, href] as const) },
+  { label: 'Solutions', links: COMMERCIAL_SOLUTIONS.map(({ label, href }) => [label, href] as const) },
   {
     label: 'Platform',
     links: [
@@ -24,10 +23,6 @@ const groups = [
       ['Infrastructure', '/infrastructure'],
       ['Security', '/security'],
     ],
-  },
-  {
-    label: 'Research collections',
-    links: COLLECTIONS.map(({ title, slug }) => [title, `/investments/${slug}`] as const),
   },
   {
     label: 'Resources',
@@ -42,7 +37,7 @@ const groups = [
     links: [
       ['Company', '/company'],
       ['Leadership & partnerships', '/company/leadership'],
-      ['Contact', '/contact'],
+      ['Contact sales', '/contact'],
     ],
   },
 ] as const;
@@ -67,7 +62,7 @@ export function SiteFooter() {
           <div className="neptlium-minimal-footer__identity">
             <Brand tone="teal" />
             <p>Capital, intelligently managed.</p>
-            <span>One capital operating platform for individuals and organizations.</span>
+            <span>Financial technology for individuals, businesses and institutions.</span>
           </div>
           {groups.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
@@ -93,10 +88,10 @@ export function SiteFooter() {
               </details>
             ))}
           </div>
-          <nav className="footer-account-group" aria-label="Account">
-            <strong>Account</strong>
+          <nav className="footer-account-group" aria-label="Account access">
+            <strong>Account access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <a href={SITE.personalSignUpUrl}>Get started</a>
+            <a href={SITE.personalSignUpUrl}>Open Capital</a>
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
