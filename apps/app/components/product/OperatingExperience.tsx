@@ -208,37 +208,22 @@ function CapitalHeadline({
 
 function PrimaryActions() {
   const { snapshot } = useProductBootstrap();
-  const funding =
-    snapshot.fundingCapabilities.state === 'READY'
-      ? enabled(snapshot.fundingCapabilities.data)
-      : [];
-  const transfers =
-    snapshot.transferCapabilities.state === 'READY'
-      ? enabled(snapshot.transferCapabilities.data)
-      : [];
-  const canMove = transfers.length > 0;
-
+  const funding = snapshot.fundingCapabilities.state === 'READY'
+    ? enabled(snapshot.fundingCapabilities.data) : [];
   return (
     <>
-      <Link
-        className="op-button op-button-primary"
-        href="/dashboard/deposit"
-      >
-        <ArrowDownToLine size={15} />
-        Add funds
-      </Link>
+      {funding.length ? (
+        <Link className="op-button op-button-primary" href="/dashboard/deposit">
+          <ArrowDownToLine size={15} aria-hidden="true" /> Add funds
+        </Link>
+      ) : (
+        <button className="op-button" disabled><ArrowDownToLine size={15} aria-hidden="true" /> Add funds · unavailable</button>
+      )}
       <Link className="op-button" href="/dashboard/invest">
-        <TrendingUp size={15} />
-        Invest
+        <TrendingUp size={15} aria-hidden="true" /> Explore investments
       </Link>
-      <Link className="op-button" href={canMove ? '/dashboard/transfer' : '/dashboard/capital'}>
-        <MoveRight size={15} />
-        Transfer
-      </Link>
-      <Link className="op-button" href={canMove ? '/dashboard/withdrawals' : '/dashboard/capital'}>
-        <CircleDollarSign size={15} />
-        Withdraw
-      </Link>
+      <button className="op-button" disabled><MoveRight size={15} aria-hidden="true" /> Transfer · unavailable</button>
+      <button className="op-button" disabled><CircleDollarSign size={15} aria-hidden="true" /> Withdraw · unavailable</button>
     </>
   );
 }
