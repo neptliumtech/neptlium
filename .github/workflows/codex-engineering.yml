@@ -206,4 +206,64 @@ jobs:
           pnpm --filter @neptlium/docs test
           pnpm --filter @neptlium/status test
       - name: Record validation
-        run: echo 'Candidate validation passed; independent review and publication still required.' >> "$GITHUB_STEP_SUMMARY"
+        run: echo 'Candidate validation passed; independent review still required.' >> "$GITHUB_STEP_SUMMARY"
+
+  publish-certification:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cei-candidate
+          path: /tmp/cei-publish
+      - name: Publish bounded certification record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = feat/cei-01c-certification
+          python3 - <<'PY'
+          import pathlib, re, os, json, subprocess, hashlib, base64
+          root = pathlib.Path('/tmp/cei-publish')
+          base = (root/'base').read_text().strip()
+          target = os.environ['TARGET']
+          assert re.fullmatch('[0-9a-f]{40}', base)
+          assert (root/'target').read_text().strip() == target
+          patch = (root/'candidate.patch').read_bytes()
+          assert 0 < len(patch) <= 16384
+          path = 'docs/engineering/cei-certification.md'
+          # Only a new plain-text certification file is accepted in this initial gate.
+          lines = patch.decode('utf-8').splitlines()
+          assert lines[0] == f'diff --git a/{path} b/{path}'
+          assert lines[1] == 'new file mode 100644'
+          assert re.fullmatch(r'index 0+\.\.[0-9a-f]+', lines[2])
+          assert lines[3:5] == ['--- /dev/null', f'+++ b/{path}']
+          assert re.fullmatch(r'@@ -0,0 \+1(?:,[0-9]+)? @@', lines[5])
+          assert all(line.startswith('+') for line in lines[6:])
+          body = '\n'.join(line[1:] for line in lines[6:]) + '\n'
+          # Restrict initial publication to a small ASCII record; reject credential-like strings.
+          assert re.fullmatch(r'[A-Za-z0-9 .,:;#_()/\n-]{1,4096}', body)
+          assert not re.search(r'(?i)(secret|password|token|api.key|credential|sk_live|whsec|ghp_)', body)
+          assert not re.search(r'[A-Za-z0-9_-]{48,}', body)
+          repo = os.environ['GITHUB_REPOSITORY']
+          def api(endpoint, method='GET', data=None):
+              args = ['gh','api',endpoint,'--method',method]
+              if data is not None: args += ['--input','-']
+              return json.loads(subprocess.check_output(args,input=json.dumps(data).encode() if data is not None else None))
+          ref = f'repos/{repo}/git/ref/heads/{target}'
+          assert api(ref)['object']['sha'] == base
+          parent = api(f'repos/{repo}/git/commits/{base}')
+          blob = api(f'repos/{repo}/git/blobs','POST',{'content':base64.b64encode(body.encode()).decode(),'encoding':'base64'})
+          tree = api(f'repos/{repo}/git/trees','POST',{'base_tree':parent['tree']['sha'],'tree':[{'path':path,'mode':'100644','type':'blob','sha':blob['sha']}]})
+          commit = api(f'repos/{repo}/git/commits','POST',{'message':'CEI isolated certification '+os.environ['GITHUB_RUN_ID'],'tree':tree['sha'],'parents':[base]})
+          assert api(ref)['object']['sha'] == base
+          result = api(f'repos/{repo}/git/refs/heads/{target}','PATCH',{'sha':commit['sha'],'force':False})
+          assert result['object']['sha'] == commit['sha']
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
+              out.write(f"Certification publication: {base} -> {commit['sha']}\\nPatch SHA256: {hashlib.sha256(patch).hexdigest()}\\n")
+          PY
