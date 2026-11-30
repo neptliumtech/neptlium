@@ -1,0 +1,34 @@
+# Unified platform integration — CEI-01C
+
+Status: TARGET governance; runtime certification outstanding. Baseline main a1fe593d7481131537e84f99e7feadbe8a34c1d8. All eight workspace manifests inspected; this does not certify deployment. Existing authority: [surfaces](../product/SURFACES.md), [API](../architecture/API.md), [deployment](../operations/DEPLOYMENT_ARCHITECTURE.md), [CI](CI.md).
+
+| Workspace | Ownership | Target domain | Baseline limitation |
+| --- | --- | --- | --- |
+| web | Public corporate content | neptlium.com | Runtime not reverified |
+| app | Capital customer experience | app.neptlium.com | Runtime not reverified |
+| treasury | Organization experience | treasury.neptlium.com | Durable membership and projections require evidence |
+| pay | Public payment presentation | pay.neptlium.com | Execution unavailable in documented baseline |
+| api | Privileged domain and integration boundary | api.neptlium.com | Capability and durable operation gates apply |
+| docs | Public developer contracts | docs.neptlium.com | Source-authored guide; contract generation unverified |
+| status | Public operational evidence | status.neptlium.com | No verified monitoring backend in baseline |
+| admin | Authorized operations | admin.neptlium.com | Runtime and operator authorization not reverified |
+
+## Integration rules
+
+Supabase Auth owns sessions; API owns principal resolution, authorization, tenant isolation, privileged domain operations and canonical financial projections. Ledger and durable database remain authoritative. No new direct privileged database clients in public surfaces. Reuse existing types, UI, lib and design-system packages; avoid cross-app imports and circular dependencies.
+
+## Developer documentation
+
+Docs must derive public versioned contracts from reviewed route implementations and schemas, with explicit public allowlisting. Cover quickstart, authentication, errors, rate limits, idempotency, webhooks, payments, treasury, security, versions, changelogs and migrations only where supported. Never publish private routes, secrets or unsupported SDK claims. Contract changes require consumer tests and documentation drift checks. Link Status and support.
+
+## Operational transparency
+
+Status must use independently collected sanitized external probes, not depend on API/database availability to render. Monitor verified public domains and applicable authentication, payment and email signals without customer data or privileged credentials. Distinguish operational, degraded, unavailable, maintenance, unknown and not monitored. Record observation timestamps, incident history and maintenance separately; calculate uptime only from sufficient real observations. Missing or stale evidence is unknown, not healthy. Monitoring implementation and hosting remain outstanding.
+
+## Engineering impact and release
+
+For every mission record changed workspaces, transitive package consumers, API contract changes, Docs/Status impact, environment and database compatibility, applicable tests, review and rollback. API/shared changes require affected consumer checks; use full workspace typechecks conservatively until dependency-aware selection is certified. Release only affected applications, in compatible order, through established protected controls. Record exact reviewed and integrated SHA, deployment ID, canonical domain, runtime/customer acceptance and previous known-good revision. Never infer runtime readiness from build success.
+
+## Certification register
+
+For each surface record source revision, build/typecheck/tests, security, accessibility, responsive/browser checks, API/auth integration, domain and environment isolation, monitoring, docs accuracy, deployment provenance and recovery. Use PASS/FAIL/BLOCKED/NOT RUN per gate; classify operational, partially operational, blocked, disabled or not implemented only from evidence. All runtime gates in this record are NOT RUN. Preserve Capital PR #192 and Web PR #191; coordinate rather than overwrite.
