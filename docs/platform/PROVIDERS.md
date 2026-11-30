@@ -205,3 +205,13 @@ Provider brand colors and visual grammar MUST NOT become Neptlium application th
 | Resend                     | Unsupported as a current application integration          | Verify the configured Supabase Auth mail path independently. Use [authentication email guidance](AUTH_EMAILS.md) for delivery evidence.                                                                              |
 
 For replacement, map current consumers, evidence schemas and feature gates first. Keep the normalized domain contract stable, certify isolation in Preview, and review data continuity and rollback before turning on the replacement.
+
+## Stripe — reported live-account inspection, 2026-11-30
+
+Source: executive-supplied direct inspection record; not independently refreshed in this change. Display name Neptlium, US individual account, software merchant category MCC 5734, website neptlium.com; charges and payouts enabled, details submitted. Display name is not verified registered legal identity. Account identifier intentionally omitted from repository pending confirmation of restricted access.
+
+Reported active capabilities (19): crypto, Link, cards, US ACH, Pay by Bank, transfers, Cash App Pay, Amazon Pay, Affirm, Klarna, Afterpay/Clearpay, Canadian bank debit, Bancontact, BLIK, EPS, MB WAY, Pix, Satispay, app distribution. Cartes Bancaires pending.
+
+Four live payment-method configurations reported. Account default enables Crypto, Link, cards, Apple Pay, Google Pay, Cash App Pay, Amazon Pay, Affirm, Klarna, Bancontact, BLIK, EPS, MB WAY, Pix and Satispay. Crypto unavailable/disabled in three application-associated configurations. Account capability is not universal checkout eligibility; verify configuration, currency, location, use case and transaction type.
+
+Outstanding: past-due identity verification, legal identity, permitted commercial scope and merchant category, explicit funding eligibility and settlement destination. Default USD payout destination reported as The Bancorp Bank, status new; Bluevine ownership/mapping unverified. Charges/payouts enabled does not guarantee continuing availability. Refresh via authorized read-only inspection before PAY-01 and release. Do not change live settings or activate funding. See [Pay](../product/PAY.md). Recover by verifying environment, provider references, signed evidence and bank receipt; do not retry ambiguous financial operations blindly.
