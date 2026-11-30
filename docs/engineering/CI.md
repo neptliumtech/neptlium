@@ -16,8 +16,18 @@ A green check proves only the scope that workflow actually executed. Skipped or 
 
 Main-branch protection should require stable applicable checks only after their exact GitHub check names and skip behavior have been verified. Do not configure required checks in a way that deadlocks documentation-only or path-filtered pull requests.
 
-## Codex engineering runner (activation pending validation)
+## Codex engineering runner — CEI-01C candidate
 
-Manual dispatch on main only: `gh workflow run codex-engineering.yml -R neptliumtech/neptlium --ref main -f task=smoke`. After a successful smoke test, use `task=release-gate-01`. Download the report with `gh run download RUN_ID -R neptliumtech/neptlium -n codex-engineering-report`.
+The existing read-only runner passed CEI-01B (run 46500758374). The CEI-01C implementation and validation jobs are TRANSITION until independently reviewed and executed.
 
-The runner uses an isolated hosted Linux job, the official Codex action, read-only sandbox, drop-sudo, nonpersistent checkout credentials, and an API key scoped to the action step. No deployment, database, provider or write authority is granted. Reports are retained seven days; access follows repository artifact permissions. Review reports before sharing. The workflow uses major-version action tags; immutable pinning and runtime validation remain review requirements. Medium reasoning and a 30-minute timeout limit execution duration, not API spend. GitHub metadata is bounded and live provider evidence is unavailable. Do not treat an audit as release certification.
+Open [Codex Engineering Runner](https://github.com/neptliumtech/neptlium/actions/workflows/codex-engineering.yml), select main, task implementation, an existing authorized target branch, a bounded mission, minutes (15/30/60), and medium or high effort. Never put secrets in inputs. The certification branch must exist first. Existing Capital #192 and Web #191 are supported as candidate targets. Audit tasks smoke and release-gate-01 remain read-only.
+
+Engineering runs have read-only repository permissions and workspace-write sandbox access; the official action proxies API authentication. Validation runs separately without API or Production secrets. Candidate patches are untrusted and must be inspected before sharing or applying. Artifacts expire after seven days. A passing validation does not authorize publication or release.
+
+Decision classes: A inspection; B reversible standard implementation; C sensitive authentication, financial, security or provider changes requiring enhanced validation and independent review; D release through established protected integration and deployment controls; E restricted operations fail closed. The candidate runner does not authorize C/D/E execution or automatic publication. Path filtering is not a semantic security review.
+
+For each mission maintain its PR checkpoint: task ID, objective, acceptance criteria, branch and exact SHA, current stage, verified current versus target state, defects, validation, review, recovery and next action. Resume from the latest reviewed commit, not an expired artifact. Failed or stale validation prevents candidate acceptance. Never force-push or bypass review.
+
+Release eligibility requires exact reviewed and integrated SHA, applicable checks, independent review, build and deployment provenance, canonical domain, runtime and customer acceptance, previous known-good deployment and compatible rollback. Existing release controls remain authoritative; no Vercel or Supabase mutation is performed by this runner.
+
+Global concurrency and bounded job time limit execution, not API spend. No automatic retries. API usage must be reconciled in the OpenAI project usage dashboard. CLI package version pinning, automated publication, browser certification, artifact sanitization and technical release enforcement remain outstanding certification requirements.
