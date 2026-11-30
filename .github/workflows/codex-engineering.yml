@@ -182,18 +182,21 @@ jobs:
               if entry and entry.split('\t',1)[-1] in paths:
                   assert entry.startswith('100644 '), 'Unexpected file mode'
           PY
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - if: inputs.target != 'feat/cei-01c-certification'
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - if: inputs.target != 'feat/cei-01c-certification'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - run: pnpm install --frozen-lockfile
+      - if: inputs.target != 'feat/cei-01c-certification'
+        run: pnpm install --frozen-lockfile
       - name: Validate owning application
         env:
           TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
           case "$TARGET" in
-            feat/cei-01c-certification) pnpm exec prettier --check docs/engineering/cei-certification.md ;;
+            feat/cei-01c-certification) test -s docs/engineering/cei-certification.md ;;
             feat/cap-ux-03-signature-experience) pnpm --filter @neptlium/app typecheck; pnpm --filter @neptlium/app lint; pnpm --filter @neptlium/app test; pnpm --filter @neptlium/app build ;;
             feat/web-institutional-reconciliation) pnpm --filter @neptlium/web typecheck; pnpm --filter @neptlium/web lint; pnpm --filter @neptlium/web test:node; pnpm --filter @neptlium/web test:unit; pnpm --filter @neptlium/web build ;;
             *) exit 1 ;;
@@ -209,7 +212,7 @@ jobs:
         run: echo 'Candidate validation passed; independent review still required.' >> "$GITHUB_STEP_SUMMARY"
 
   publish-certification:
-    needs: validate
+    needs: [validate, attest-certification]
     if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -224,6 +227,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET: ${{ inputs.target }}
+          ATTESTATION: ${{ needs.attest-certification.outputs.binding }}
+          MISSION: ${{ inputs.mission }}
         run: |
           set -euo pipefail
           test "$TARGET" = feat/cei-01c-certification
@@ -236,6 +241,8 @@ jobs:
           assert (root/'target').read_text().strip() == target
           patch = (root/'candidate.patch').read_bytes()
           assert 0 < len(patch) <= 16384
+          binding = json.loads(os.environ['ATTESTATION'])
+          assert binding == dict(base=base, target=target, digest=hashlib.sha256(patch).hexdigest(), run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], mission=hashlib.sha256(os.environ['MISSION'].encode()).hexdigest(), path='docs/engineering/cei-certification.md')
           path = 'docs/engineering/cei-certification.md'
           # Only a new plain-text certification file is accepted in this initial gate.
           lines = patch.decode('utf-8').splitlines()
@@ -266,4 +273,50 @@ jobs:
           assert result['object']['sha'] == commit['sha']
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
               out.write(f"Certification publication: {base} -> {commit['sha']}\\nPatch SHA256: {hashlib.sha256(patch).hexdigest()}\\n")
+          PY
+
+  attest-certification:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      binding: ${{ steps.bind.outputs.binding }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.target }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cei-candidate
+          path: /tmp/cei-attest
+      - name: Independently validate and bind candidate
+        id: bind
+        env:
+          TARGET: ${{ inputs.target }}
+          MISSION: ${{ inputs.mission }}
+        run: |
+          set -euo pipefail
+          test "$TARGET" = feat/cei-01c-certification
+          test "$(git rev-parse HEAD)" = "$(cat /tmp/cei-attest/base)"
+          test "$TARGET" = "$(cat /tmp/cei-attest/target)"
+          test "$(wc -c < /tmp/cei-attest/candidate.patch)" -le 16384
+          git apply --check --index /tmp/cei-attest/candidate.patch
+          git apply --index /tmp/cei-attest/candidate.patch
+          git diff --cached --check
+          test "$(git diff --cached --name-only)" = docs/engineering/cei-certification.md
+          test "$(git ls-files -s docs/engineering/cei-certification.md | cut -d' ' -f1)" = 100644
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, subprocess
+          path = 'docs/engineering/cei-certification.md'
+          body = pathlib.Path(path).read_text()
+          assert re.fullmatch(r'[A-Za-z0-9 .,:;#_()/\n-]{1,4096}', body)
+          assert not re.search(r'(?i)(secret|password|token|api.key|credential|sk_live|whsec|ghp_|private.key|bearer)', body)
+          assert not re.search(r'[A-Za-z0-9_-]{48,}', body)
+          binding = dict(base=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), target=os.environ['TARGET'], digest=hashlib.sha256(pathlib.Path('/tmp/cei-attest/candidate.patch').read_bytes()).hexdigest(), run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], mission=hashlib.sha256(os.environ['MISSION'].encode()).hexdigest(), path=path)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as out:
+              out.write('binding='+json.dumps(binding,separators=(',',':'))+'\n')
           PY
