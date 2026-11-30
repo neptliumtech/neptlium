@@ -32,3 +32,24 @@ For every mission record changed workspaces, transitive package consumers, API c
 ## Certification register
 
 For each surface record source revision, build/typecheck/tests, security, accessibility, responsive/browser checks, API/auth integration, domain and environment isolation, monitoring, docs accuracy, deployment provenance and recovery. Use PASS/FAIL/BLOCKED/NOT RUN per gate; classify operational, partially operational, blocked, disabled or not implemented only from evidence. All runtime gates in this record are NOT RUN. Preserve Capital PR #192 and Web PR #191; coordinate rather than overwrite.
+
+## Permanent executive mission registry — 2026-11-30
+
+Canonical sequence; supporting API, Docs, Status, security and shared packages remain continuous. Executive authority is conditional on independent review, provider eligibility and protected release controls.
+
+| Mission | Priority | Owner | Branch / PR | Last observed checkpoint | Next action |
+| --- | --- | --- | --- | --- | --- |
+| CEI-01C | P0 | Engineering | feat/cei-01c-governed-runner / #193 | 103e746a (before this update) | Harden publication, validate on hosted runner, independent review |
+| CAP-UX-03 | P1 | app | feat/cap-ux-03-signature-experience / #192 | 170568b6587cb3169bbce533af2a8c3d5798ea85 | Complete rendered and authenticated acceptance |
+| WEB | P1 | web | feat/web-institutional-reconciliation / #191 | 67cd47a4ded36e2fa6507732a931b180e5ff7e61 | Resolve assertions and certify corporate experience |
+| PAY | P2 | pay, api | proposed feat/pay-stripe-collections; reconcile before creation | November 29 audit reported; refresh required | PAY-01 after P1 acceptance; documentation preparation permitted now |
+| TREASURY / ADMIN | P3 | treasury, admin, api | reconcile existing work | NOT RUN | Verify membership, controls, reconciliation and operator authority |
+| ECOSYSTEM | P4 | all eight | selective reviewed PRs | NOT RUN | Certify integration, monitoring and recovery |
+
+All three current PRs were observed open and draft; no independent review or release certified by this record. Main observed protected at a1fe593d7481131537e84f99e7feadbe8a34c1d8. Each mission must update its checkpoint, dependencies, validation, review, blockers and release status before handoff. No automatic unbounded loops.
+
+Capital acceptance: authoritative Available/Invested/Reserved and portfolio states, holdings, discovery, funding entry, activity, settings, support and complete Supabase Auth journey. Unknown valuation is not zero; pending is not invested. Web acceptance: seven approved solution divisions, institutional navigation, corporate narrative, sales and individual acquisition, original imagery, truthful claims, SEO and accessibility. Both require actual rendered evidence at 360/390/768/1024/1280/1440 px, applicable light/dark/system, keyboard, focus and reduced motion, WCAG 2.2 AA target.
+
+Pay gates and ownership are defined in [Pay](../product/PAY.md); provider evidence belongs in [Providers](../platform/PROVIDERS.md). No live funding activation from this roadmap. Treasury and Admin must reuse stable principals, memberships, API policy and ledger; no administrative bypass. Maintain all five shared packages (config, design-system, lib, types, ui) with explicit ownership. Cross-domain sessions require reviewed mechanisms, not indiscriminate cookie sharing.
+
+Release evidence must include exact reviewed and integrated SHA, CI, independent review, provider eligibility, financial correctness, rendered acceptance, documentation and monitoring, environment/domain/TLS, deployment ID, customer acceptance and compatible rollback. Production Supabase is live authority; isolated fixtures for mutating tests. No automatic release if any mandatory gate is missing.
