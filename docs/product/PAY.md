@@ -38,3 +38,7 @@ Settlement stages: initiation, authorization, capture, provider balance availabi
 | PAY-10 | Conditional release and controlled live activation |
 
 All gates NOT RUN for this mission. Provider evidence and blockers: [Providers](../platform/PROVIDERS.md). No live activation authorized by this document.
+
+## Superseding PAY gate sequence — 2026-12-01
+
+PAY-01 repository, merchant ownership and provider audit; PAY-02 unified architecture and API contracts; PAY-03 commercial Checkout and links; PAY-04 Link continuity; PAY-05 products, subscriptions, invoices and customers; PAY-06 webhooks and durable records; PAY-07 refunds, settlement and reconciliation; PAY-08 eligible Stripe Crypto and Alchemy; PAY-09 ecosystem integration; PAY-10 security, independent review and controlled release. This sequence replaces the earlier gate numbering. Unaffected commercial engineering must not wait for Crypto approval. Circle is retired from target architecture. Investment deposits remain disabled until separately authorized.
