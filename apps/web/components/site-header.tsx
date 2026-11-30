@@ -61,6 +61,7 @@ export function SiteHeader() {
       navRef.current
         ?.querySelector<HTMLButtonElement>(`[data-menu-trigger="${openMenu}"]`)
         ?.focus();
+      setOpenMenu(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -155,16 +156,12 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="command-actions">
-            <Link className="command-contact-action" href="/contact">Contact sales</Link>
+            <a className="command-contact-action" href={SITE.businessAppUrl}>Treasury access</a>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <a className="command-primary-action" href={SITE.personalSignUpUrl}>
-              Get started
-            </a>
+            <Link className="command-primary-action" href="/contact">Contact sales</Link>
           </div>
           <div className="elite-header-actions">
-            <a className="elite-header-entry" href={SITE.personalSignUpUrl}>
-              Get started
-            </a>
+            <Link className="elite-header-entry" href="/contact">Contact sales</Link>
             <button
               ref={trigger}
               className="elite-menu-trigger"
