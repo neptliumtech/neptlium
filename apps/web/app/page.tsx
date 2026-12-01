@@ -60,6 +60,10 @@ export default function HomePage() {
         <div className={styles.shell}>
           <p className={styles.eyebrow}>05 / Connected products</p><h2 id="products-title">One identity. Distinct financial experiences.</h2>
           <div className={styles.audienceRows}>{PRODUCTS.map((product) => <Link href={product.href} key={product.href}><div><h3>{product.label}</h3><p>{product.description}</p></div><ArrowUpRight aria-hidden="true" /></Link>)}</div>
+          <div className={styles.actions}>
+            <Link className={styles.secondary} href="https://app.neptlium.com/auth/sign-up">Create a Capital account <ArrowRight aria-hidden="true" /></Link>
+            <Link className={styles.textLink} href="https://app.neptlium.com/auth/sign-in">Sign in to Capital <ArrowRight aria-hidden="true" /></Link>
+          </div>
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="trust-title">
