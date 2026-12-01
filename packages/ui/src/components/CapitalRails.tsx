@@ -100,6 +100,7 @@ export function CapitalRails({
               key={`${node.label}-${index}`}
               cx={cx}
               cy={cy}
+              transform={transforms[index < 3 ? 0 : index < 6 ? 1 : 2]}
               r={node.state === 'active' ? 1.8 : 1.35}
               fill={nodeTone[node.state ?? 'neutral']}
               className="n-capital-rails__node"
