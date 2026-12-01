@@ -1,0 +1,25 @@
+name: CEI security tests
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/codex-engineering.yml'
+      - '.github/workflows/cei-security-tests.yml'
+      - 'scripts/test-cei-publication.py'
+  push:
+    branches: [feat/cei-01c-governed-runner]
+permissions:
+  contents: read
+jobs:
+  security-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Execute actual publisher in isolated test harness
+        run: python3 scripts/test-cei-publication.py -v
+      - name: Parse workflow YAML
+        run: |
+          ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml
+          ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/cei-security-tests.yml
