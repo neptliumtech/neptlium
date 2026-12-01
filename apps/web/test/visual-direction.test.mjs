@@ -30,11 +30,11 @@ test('homepage is a distinct brand story rather than a copied product index', ()
   assert.equal((home.match(/<h1/g) ?? []).length, 1);
   for (const copy of [
     'Capital, intelligently managed',
-    'Know where your capital stands',
-    'Discover investments with a clearer view',
-    'A clearer path from investing',
-    'Treasury & institutional',
-    'Understand the market',
+    'Start with the financial needs that matter',
+    'Connect commerce with financial context',
+    'Make financial complexity more legible',
+    'A clearer perspective on capital',
+    'Understand the ideas shaping finance',
   ])
     assert.match(home, new RegExp(copy, 'i'));
   for (const destination of [
@@ -42,7 +42,7 @@ test('homepage is a distinct brand story rather than a copied product index', ()
     '/treasury',
     '/institutional',
     '/investments',
-    '/portfolio',
+    '/intelligence',
   ])
     assert.match(home, new RegExp(destination.replaceAll('/', '\\/')));
   assert.doesNotMatch(
@@ -138,7 +138,8 @@ test('canonical public navigation uses progressive product discovery', () => {
     assert.match(architecture, new RegExp(label));
   for (const route of ['/capital','/portfolio','/investments','/treasury','/intelligence','/infrastructure'])
     assert.match(architecture, new RegExp(route.replaceAll('/', '\\\/')));
-  assert.match(header, /Sign up/);
+  assert.match(header, /Contact sales/);
+  assert.match(header, /SITE\.personalSignInUrl/);
   assert.match(header, /data-surface=/);
   assert.match(header, /window\.scrollY > 18/);
   assert.match(mobile, /document\.body\.style\.overflow = 'hidden'/);
@@ -179,7 +180,8 @@ test('marketing typography inherits Treasury sans authority without changing the
   assert.match(shell, /--web-type-heading-track: -0\.047em/);
   assert.match(shell, /font-variant-numeric: tabular-nums/);
   assert.match(header, /<Brand tone="teal" \/>/);
-  assert.match(header, /Sign up/);
+  assert.match(header, /Contact sales/);
+  assert.match(header, /SITE\.personalSignInUrl/);
 });
 
 

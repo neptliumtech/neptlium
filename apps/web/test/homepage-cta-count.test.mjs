@@ -6,9 +6,9 @@ const source = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
 const page = source.match(/<section\b[^>]*aria-labelledby="home-title"[\s\S]*?<\/section>/)?.[0] ?? '';
 
 test('homepage hero keeps two focused brand and journey actions', () => {
-  assert.equal((page.match(/Get started/g) ?? []).length, 1);
-  assert.equal((page.match(/Explore investing/g) ?? []).length, 1);
-  assert.match(page, /href=\{SITE\.personalSignUpUrl\}/);
-  assert.match(page, /href="\/investments"/);
+  assert.equal((page.match(/Contact sales/g) ?? []).length, 1);
+  assert.equal((page.match(/Explore solutions/g) ?? []).length, 1);
+  assert.match(page, /href="\/contact"/);
+  assert.match(page, /href="\/solutions"/);
   assert.doesNotMatch(page, /Explore the Platform|View Investment Solutions/);
 });

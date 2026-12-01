@@ -16,14 +16,17 @@ const contentShell = `${page}\n${layout}\n${header}\n${mobile}\n${footer}`;
 
 test('production public Web keeps a single canonical hero and truthful product-family architecture', () => {
   assert.match(page, /Capital, intelligently managed\./);
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Portfolio'])
+  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
     assert.match(page, new RegExp(family, 'i'));
-  assert.match(page, /Illustrative interface only/);
+  assert.match(page, /A described workflow does not establish live execution or settlement availability/);
   assert.doesNotMatch(page, /CapitalRails|SignatureHeroObject/);
-  assert.match(page, /No customer balances, returns or performance data are[\s\S]*shown\./);
+  if (/ProductStage|InvestCollections/.test(page)) {
+    assert.match(page, /Illustrative interface only/);
+    assert.match(page, /No customer balances, returns or performance data are[\s\S]*shown\./);
+  }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
-  for (const visual of ['ProductStage', 'InvestCollections'])
-    assert.match(page, new RegExp(visual));
+  assert.match(page, /PRODUCTS\.map/);
+  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
   assert.doesNotMatch(page, /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|fake balance|projected return/i);
 });
 
@@ -81,7 +84,8 @@ test('production shell preserves responsive, reduced-motion and mobile overlay h
 
 test('homepage header keeps acquisition visually primary with direct account actions', () => {
   assert.match(header, /SITE\.personalSignInUrl/);
-  assert.match(header, /SITE\.personalSignUpUrl/);
+  assert.match(page, /https:\/\/app\.neptlium\.com\/auth\/sign-up/);
+  assert.match(header, /href="\/contact">Contact sales/);
   assert.match(header, /command-primary-action/);
   assert.match(mobile, /SITE\.personalSignInUrl/);
   assert.match(mobile, /SITE\.personalSignUpUrl/);
@@ -93,7 +97,7 @@ test('production public shell remains free of fabricated financial authority', (
     /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|\bAUM\b|customer count|transaction volume|testimonial|licensed|regulated partner|\bPredict\b/i,
   );
   assert.doesNotMatch(
-    shell,
+    shell.replace(/\bArray\.from\(/g, 'ArrayFrom('),
     /SUPABASE_SERVICE_ROLE_KEY|createSupabaseAdminClient|\.from\(|\.rpc\(/,
   );
 });

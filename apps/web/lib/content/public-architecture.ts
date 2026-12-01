@@ -124,6 +124,17 @@ export const SOLUTIONS = [
   },
 ] as const satisfies readonly NavigationLink[];
 
+// Commercial inquiry categories, not a claim of live financial services.
+export const COMMERCIAL_SOLUTIONS = [
+  { label: 'Global Payments', href: '/payments', description: 'Explore payment coordination, movement records and reconciliation.' },
+  { label: 'Business Treasury', href: '/treasury', description: 'Explore liquidity visibility, obligations and organizational controls.' },
+  { label: 'Financial Operations', href: '/solutions/treasury-coordination', description: 'Connect financial context, approvals and operating workflows.' },
+  { label: 'Investment Solutions', href: '/investments', description: 'Explore investment research, objectives and risk context.' },
+  { label: 'Hedge Fund Solutions', href: '/institutional', description: 'Discuss complex mandates and institutional reporting requirements.' },
+  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore portfolio composition and capital visibility.' },
+  { label: 'Tokenized Assets', href: '/infrastructure', description: 'Discuss digital-asset infrastructure requirements and eligibility.' },
+] as const satisfies readonly NavigationLink[];
+
 export const INSIGHTS = [
   {
     label: 'Insights',
@@ -204,30 +215,11 @@ export const PRODUCT_LINKS = [
 ] as const satisfies readonly NavigationLink[];
 
 export const NAVIGATION = [
-  {
-    label: 'Products',
-    href: '/capital',
-    description: 'Explore connected Neptlium capabilities.',
-    links: PRODUCT_LINKS,
-  },
-  {
-    label: 'Solutions',
-    href: '/solutions',
-    description: 'Capital visibility and treasury coordination.',
-    links: SOLUTIONS,
-  },
-  {
-    label: 'Institutional',
-    href: '/institutional',
-    description: 'Capital systems for complex organizations.',
-    links: INSTITUTIONAL_LINKS,
-  },
-  {
-    label: 'Insights',
-    href: '/insights',
-    description: 'Capital, treasury, investing and infrastructure perspectives.',
-    links: INSIGHTS,
-  },
+  { label: 'Solutions', href: '/solutions', description: 'Explore financial needs and commercial solutions.', links: COMMERCIAL_SOLUTIONS },
+  { label: 'Products', href: '/platform', description: 'Explore connected Neptlium capabilities.', links: PRODUCT_LINKS },
+  { label: 'Platform', href: '/infrastructure', description: 'Technology, institutional architecture and safeguards.', links: [...INFRASTRUCTURE_LINKS, ...INSTITUTIONAL_LINKS, RESOURCES[2]] },
+  { label: 'Resources', href: '/insights', description: 'Research, learning and financial perspectives.', links: INSIGHTS },
+  { label: 'Company', href: '/company', description: 'Meet Neptlium and explore our approach.', links: COMPANY },
 ] as const;
 
 export const INDEXABLE_ROUTES = [

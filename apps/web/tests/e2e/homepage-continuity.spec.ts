@@ -25,18 +25,23 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'dark' ? 'dark' : 'light');
     await expect(header).toHaveCSS('background-color', 'rgb(11, 12, 14)');
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Invest with clarity. Build with confidence.');
-    await expect(hero.getByRole('link', { name: 'Get started' })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
-    await expect(hero.getByRole('link', { name: 'Explore investing' })).toHaveAttribute('href', '/investments');
-    await expect(page.locator('main')).toContainText('Illustrative interface');
-    await expect(page.locator('main')).toContainText('No customer balances, returns or performance data');
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Connecting capital, commerce and opportunity.');
+    await expect(hero.getByRole('link', { name: 'Contact sales' })).toHaveAttribute('href', '/contact');
+    await expect(hero.getByRole('link', { name: 'Explore solutions' })).toHaveAttribute('href', '/solutions');
+    const productsSection = page.getByRole('region', { name: 'One identity. Distinct financial experiences.' });
+    await expect(productsSection.getByRole('link', { name: 'Create a Capital account' })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
+    await expect(productsSection.getByRole('link', { name: 'Sign in to Capital' })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-in');
+    await expect(page.locator('main')).toContainText('A described workflow does not establish live execution or settlement availability.');
+    await expect(page.locator('main')).toContainText('subject to availability and eligibility');
+    await expect(page.locator('section[aria-labelledby="solutions-title"] h3')).toHaveCount(7);
     expect(await contrast(page, '#home-title', '#main-content > div')).toBeGreaterThan(7);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     expect(await contrast(page, '[class*="hero"] [class*="lead"]', '#main-content > div')).toBeGreaterThan(4.5);
-    expect(await contrast(page, '[class*="portfolioBar"]', '[class*="portfolio"]')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="products-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="products-title"] [class*="audienceRows"] p', '#main-content > div')).toBeGreaterThan(4.5);
 
-    const primary = hero.getByRole('link', { name: 'Get started' });
-    const secondary = hero.getByRole('link', { name: 'Explore investing' });
+    const primary = hero.getByRole('link', { name: 'Contact sales' });
+    const secondary = hero.getByRole('link', { name: 'Explore solutions' });
     for (const action of [primary, secondary]) {
       expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await action.focus();
@@ -49,7 +54,7 @@ for (const preference of ['light', 'dark', 'system'] as const) {
       const solutions = nav.getByRole('link', { name: 'Solutions', exact: true });
       const a = (await products.boundingBox())!;
       const b = (await solutions.boundingBox())!;
-      expect(b.x - a.x - a.width).toBeGreaterThanOrEqual(12);
+      expect(a.x - b.x - b.width).toBeGreaterThanOrEqual(12);
       expect(await contrast(page, '.command-nav-group > a', '.site-header')).toBeGreaterThan(4.5);
       await products.focus();
       await expect(nav.getByRole('link', { name: /Portfolio/ }).first()).toBeVisible();

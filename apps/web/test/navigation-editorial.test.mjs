@@ -9,10 +9,11 @@ test('primary navigation uses canonical progressive product discovery', () => {
     architecture.indexOf('export const NAVIGATION'),
     architecture.indexOf('export const INDEXABLE_ROUTES'),
   );
-  for (const label of ['Products', 'Solutions', 'Institutional', 'Insights']) {
+  for (const label of ['Solutions', 'Products', 'Platform', 'Resources', 'Company']) {
     assert.match(navBlock, new RegExp(`label: '${label}'`));
   }
-  assert.doesNotMatch(navBlock, /label: 'Individuals'|label: 'Institutions'|label: 'Company'/);
+  assert.ok(navBlock.indexOf("label: 'Solutions'") < navBlock.indexOf("label: 'Products'"));
+  assert.doesNotMatch(navBlock, /label: 'Individuals'|label: 'Institutions'/);
 });
 
 test('product discovery exposes the six canonical capabilities', () => {

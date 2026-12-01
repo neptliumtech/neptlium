@@ -10,20 +10,19 @@ test('current homepage states a concise capital proposition and focused explorat
   assert.match(page, /Capital, intelligently managed\./);
   assert.match(
     page,
-    /Discover the ideas behind an investment/i,
+    /Connecting capital, commerce and opportunity/i,
   );
-  assert.match(page, /href=\{SITE\.personalSignUpUrl\}[\s\S]*Get started/);
-  assert.match(page, /href="\/investments"[\s\S]*Explore investing/);
+  assert.match(page, /href="\/contact"[\s\S]*Contact sales/);
+  assert.match(page, /href="\/solutions"[\s\S]*Explore solutions/);
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
 });
 
 test('homepage uses clearly illustrative product compositions without fabricated customer state', () => {
-  for (const visual of ['ProductStage', 'InvestCollections'])
-    assert.match(page, new RegExp(visual));
-  assert.match(
-    page,
-    /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i,
-  );
+  assert.match(page, /<HomeBackground/);
+  assert.match(page, /DISCLOSURES\.investment/);
+  if (/ProductStage|InvestCollections/.test(page)) {
+    assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
+  }
   assert.doesNotMatch(
     page,
     /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|guaranteed returns?|projected returns?|customer AUM/i,
@@ -41,20 +40,21 @@ test('elite homepage styling is scoped and responsive after the established glob
 
 test('homepage architecture introduces financial world, product families, movement, product character, coherence and intelligence', () => {
   for (const context of [
-    'Know where your capital stands',
-    'Discover investments with a clearer view',
-    'A clearer path from investing',
-    'Treasury & institutional',
-    'Understand the market',
+    'Start with the financial needs that matter',
+    'Connect commerce with financial context',
+    'Make financial complexity more legible',
+    'A clearer perspective on capital',
+    'Understand the ideas shaping finance',
   ]) {
     assert.match(page, new RegExp(context.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'i'));
   }
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Portfolio'])
+  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
     assert.match(page, new RegExp(family, 'i'));
-  for (const href of ['/capital', '/treasury', '/institutional', '/investments', '/portfolio'])
+  for (const href of ['/capital', '/treasury', '/institutional', '/investments', '/intelligence'])
     assert.match(page, new RegExp(href.replaceAll('/', '\\/')));
-  assert.match(page, /InvestCollections/);
-  assert.match(page, /Research & intelligence/);
+  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(page, /PRODUCTS\.map/);
+  assert.match(page, /Financial operations & intelligence/);
   assert.doesNotMatch(
     page,
     /currently available public capability|not configured|capability unavailable/i,

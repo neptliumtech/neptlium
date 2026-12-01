@@ -14,14 +14,14 @@ test('homepage states the canonical capital proposition without fabricated finan
   assert.match(page, /Capital, intelligently managed\./);
   assert.match(
     page,
-    /Discover the ideas behind an investment/i,
+    /Connecting capital, commerce and opportunity/i,
   );
-  assert.match(page, /Get started/);
-  assert.match(page, /Explore investing/);
-  assert.match(
-    page,
-    /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i,
-  );
+  assert.match(page, /Contact sales/);
+  assert.match(page, /Explore solutions/);
+  assert.match(page, /A described workflow does not establish live execution or settlement availability/);
+  if (/ProductStage|InvestCollections/.test(page)) {
+    assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
+  }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
   assert.doesNotMatch(
     page,
@@ -30,12 +30,13 @@ test('homepage states the canonical capital proposition without fabricated finan
 });
 
 test('homepage exposes the four canonical product families and contextual intelligence', () => {
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Portfolio'])
+  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
     assert.match(page, new RegExp(family, 'i'));
   for (const href of ['/capital', '/treasury', '/institutional', '/investments'])
     assert.match(page, new RegExp(href.replaceAll('/', '\\/')));
-  assert.match(page, /InvestCollections/);
-  assert.match(page, /Research & intelligence/);
+  assert.match(page, /PRODUCTS\.map/);
+  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(page, /Financial operations & intelligence/);
   assert.match(page, /DISCLOSURES\.general/);
 });
 
@@ -43,7 +44,8 @@ test('public conversion keeps account actions separate from product discovery', 
   assert.match(site, /personalSignInUrl:\s*'https:\/\/app\.neptlium\.com\/auth\/sign-in'/);
   assert.match(site, /personalSignUpUrl:\s*'https:\/\/app\.neptlium\.com\/auth\/sign-up'/);
   assert.match(header, /SITE\.personalSignInUrl/);
-  assert.match(header, /SITE\.personalSignUpUrl/);
+  assert.match(page, /href="https:\/\/app\.neptlium\.com\/auth\/sign-up">Create a Capital account/);
+  assert.match(header, /Contact sales/);
   assert.match(header, /command-primary-action/);
 });
 
