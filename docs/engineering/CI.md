@@ -1,6 +1,6 @@
 # Continuous integration
 
-GitHub Actions is the repository validation authority for pull requests.
+GitHub Actions is the repository validation authority for pull requests and integrated main revisions. The CI workflow runs on pull requests targeting main, pushes to main, and manual dispatch. Manual release certification must select main and record the exact checked-out SHA. This trigger expansion does not grant deployment authority or replace specialized checks, independent review, or runtime acceptance.
 
 Current specialized workflows:
 
