@@ -84,7 +84,7 @@
   --color-danger-foreground: #240707;
   --color-info: #78a9bd;
   --color-info-foreground: #06151b;
-  --color-status-offline: #747a7d;
+  --color-status-offline: #92999d;
   --color-status-pending: #c3a66d;
   --color-status-processing: #78a9bd;
   --color-status-complete: #64b58d;
@@ -262,6 +262,29 @@ html[data-theme='light'] {
   --color-primary-foreground: #ffffff;
   --color-brand: #006e65;
   --color-brand-emphasis: #006e65;
+  /* Semantic ink must remain legible on the darkest light surface.
+   * Filled status controls pair these colors with their explicit foregrounds. */
+  --color-success: #125b39;
+  --color-success-foreground: #ffffff;
+  --color-danger: #992031;
+  --color-danger-foreground: #ffffff;
+  --color-warning: #704600;
+  --color-warning-foreground: #ffffff;
+  --color-info: #365d70;
+  --color-info-foreground: #ffffff;
+  --color-status-offline: #465364;
+  --color-status-pending: #654b00;
+  --color-status-processing: #365d70;
+  --color-status-complete: #125b39;
+  --color-status-failed: #992031;
+  --color-status-restricted: #59447a;
+  --color-status-reconciling: #365f59;
+  --color-financial-positive: var(--color-success);
+  --color-financial-negative: var(--color-danger);
+  --color-financial-neutral: #465364;
+  --color-chart-positive: var(--color-financial-positive);
+  --color-chart-negative: var(--color-financial-negative);
+  --color-chart-projected: #006e65;
   --color-border-focus: #006e65;
   --color-border-interactive: #006e65;
   --color-border-selected: #006e65;
