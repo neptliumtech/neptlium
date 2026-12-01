@@ -25,10 +25,11 @@ export interface CapitalRailNode {
   readonly state?: CapitalRailNodeState;
 }
 
+// Functional rail centerlines derived from the approved geometric emblem.
 const markPaths = [
-  'M9 17.5C23 17.5 38 13.5 54 6.5',
-  'M10 38.5C19.5 36.5 25.5 28.5 34.5 27.5C43 26.5 49 21.5 54.5 16',
-  'M30.5 52C35.5 45.5 44.5 45.5 50.5 51.5',
+  'M15.2 48.8L32.8 15.2',
+  'M25.6 26.4L42.4 42.4',
+  'M36 49.6L53.6 16',
 ] as const;
 
 const variantTransform: Record<CapitalRailVariant, readonly [string, string, string]> = {
@@ -69,9 +70,9 @@ export function CapitalRails({
 }): ReactElement {
   const transforms = variantTransform[variant];
   const positions = [
-    [18, 17], [31, 15], [45, 11],
-    [17, 36], [34, 28], [49, 20],
-    [35, 49], [49, 51],
+    [15.2, 48.8], [24, 32], [32.8, 15.2],
+    [25.6, 26.4], [34, 34.4], [42.4, 42.4],
+    [36, 49.6], [53.6, 16],
   ] as const;
   return (
     <figure
