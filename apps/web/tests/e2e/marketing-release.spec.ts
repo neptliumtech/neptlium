@@ -159,25 +159,28 @@ test.describe('Neptlium unified marketing release', () => {
 
   test('homepage brand and journey CTAs remain canonical', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
-    await expect(
-      page.getByRole('heading', { name: 'Invest with clarity. Build with confidence.' }),
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: /Get started/i }).first()).toHaveAttribute(
-      'href',
-      'https://app.neptlium.com/auth/sign-up',
-    );
-    await expect(page.getByRole('link', { name: /Explore investing/i })).toHaveAttribute(
-      'href',
-      '/investments',
-    );
-    await expect(page.getByRole('link', { name: /Discover Neptlium Capital/i }).first()).toHaveAttribute(
-      'href',
-      '/capital',
-    );
-    await expect(page.locator('main').getByRole('link', { name: /^Treasury\s/ }).first()).toHaveAttribute(
-      'href',
-      '/treasury',
-    );
+    const main = page.locator('main');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Connecting capital, commerce and opportunity.');
+    await expect(main.getByRole('link', { name: 'Contact sales', exact: true })).toHaveAttribute('href', '/contact');
+    await expect(main.getByRole('link', { name: 'Explore solutions', exact: true })).toHaveAttribute('href', '/solutions');
+    const solutions = main.getByRole('region', { name: 'Start with the financial needs that matter.' });
+    for (const [label, href] of [
+      ['Global Payments', '/payments'],
+      ['Business Treasury', '/treasury'],
+      ['Financial Operations', '/solutions/treasury-coordination'],
+      ['Investment Solutions', '/investments'],
+      ['Hedge Fund Solutions', '/institutional'],
+      ['Wealth Infrastructure', '/portfolio'],
+      ['Tokenized Assets', '/infrastructure'],
+    ]) {
+      await expect(solutions.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', href);
+    }
+    const products = main.getByRole('region', { name: 'One identity. Distinct financial experiences.' });
+    await expect(products.getByRole('link', { name: /^Neptlium Capital/ })).toHaveAttribute('href', '/capital');
+    await expect(products.getByRole('link', { name: /^Neptlium Treasury/ })).toHaveAttribute('href', '/treasury');
+    await expect(products.getByRole('link', { name: 'Create a Capital account' })).toHaveAttribute('href', personalSignUpUrl);
+    await expect(products.getByRole('link', { name: 'Sign in to Capital' })).toHaveAttribute('href', personalSignInUrl);
+    await expectNoHorizontalOverflow(page);
   });
 
   test('legacy product identities redirect to canonical Capital and Treasury', async ({ page }) => {
