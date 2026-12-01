@@ -92,10 +92,11 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-    for (const label of ['Products', 'Solutions', 'Institutional', 'Insights']) {
+    for (const label of ['Solutions', 'Products', 'Platform', 'Resources', 'Company']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
-    await nav.getByRole('link', { name: 'Institutional', exact: true }).click();
+    await nav.getByRole('link', { name: 'Platform', exact: true }).focus();
+    await nav.getByRole('link', { name: /^Institutional/ }).click();
     await expect(page).toHaveURL(/\/institutional\/?$/);
   });
 
@@ -114,12 +115,18 @@ test.describe('Neptlium unified marketing release', () => {
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Explore Products' })).toBeVisible();
-    await dialog.getByRole('button', { name: 'Explore Institutional' }).click();
-    await expect(dialog.getByRole('heading', { name: 'Institutional' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: /Institutional/ })).toBeVisible();
-    await dialog.getByRole('button', { name: /Back/ }).click();
+    const solutions = dialog.getByRole('button', { name: 'Explore Solutions' });
+    await solutions.click();
+    await expect(dialog.getByRole('heading', { name: 'Solutions' })).toBeVisible();
+    const back = dialog.getByRole('button', { name: /Back/ });
+    await expect(back).toBeFocused();
+    for (const label of ['Global Payments', 'Business Treasury', 'Financial Operations', 'Investment Solutions', 'Hedge Fund Solutions', 'Wealth Infrastructure', 'Tokenized Assets']) {
+      await expect(dialog.getByRole('link', { name: new RegExp(label) })).toBeVisible();
+    }
+    await back.click();
+    await expect(solutions).toBeFocused();
     await expect(dialog.getByRole('button', { name: 'Explore Products' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Get started', exact: false })).toHaveAttribute(
+    await expect(dialog.getByRole('link', { name: 'Open Capital', exact: false })).toHaveAttribute(
       'href',
       personalSignUpUrl,
     );
