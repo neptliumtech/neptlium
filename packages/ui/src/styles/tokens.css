@@ -236,7 +236,7 @@ html[data-theme='light'] {
   --color-dialog: #ffffff;
   --color-text-primary: #101b2b;
   --color-text-secondary: #394554;
-  --color-text-muted: #536276;
+  --color-text-muted: #465364;
   --color-text-disabled: #9ba19f;
   --color-text-inverse: #f8f8f8;
   --color-border-hairline: rgb(16 27 43 / 8%);
@@ -250,7 +250,7 @@ html[data-theme='light'] {
   --color-sidebar-surface-raised: #d0d7de;
   --color-sidebar-text-primary: #101b2b;
   --color-sidebar-text-secondary: #394554;
-  --color-sidebar-text-muted: #536276;
+  --color-sidebar-text-muted: #465364;
   --color-sidebar-border-hairline: rgb(16 27 43 / 8%);
   --color-sidebar-border-default: rgb(16 27 43 / 14%);
   --color-sidebar-border-strong: rgb(16 27 43 / 24%);
