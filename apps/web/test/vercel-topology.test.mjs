@@ -8,7 +8,6 @@ const web = JSON.parse(read('../vercel.json'));
 const projects = [
   ['app', read('../../app/vercel.json')],
   ['admin', read('../../admin/vercel.json')],
-  ['api', read('../../api/vercel.json')],
 ];
 
 test('Web Vercel detection compares against the last successful deployment', () => {
@@ -28,6 +27,11 @@ test('remaining Vercel projects use path-aware ignored-build detection', () => {
     assert.match(config.ignoreCommand, /\.\.\/\.\.\/pnpm-lock\.yaml/, `${name} must include the workspace lockfile`);
     assert.match(config.ignoreCommand, /\.\.\/\.\.\/turbo\.json/, `${name} must include root build configuration`);
   }
+});
+
+test('API recovery always permits builds instead of skipping changed serverless initialization', () => {
+  const api = JSON.parse(read('../../api/vercel.json'));
+  assert.equal(api.ignoreCommand, undefined);
 });
 
 test('application production API boundary remains explicit', () => {

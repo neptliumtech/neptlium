@@ -77,6 +77,32 @@ async function buildProductionApplication() {
 
 let productionHandler: ReturnType<typeof createServerlessHandler> | undefined;
 export async function serverlessHandler(req: IncomingMessage, res: ServerResponse) {
-  productionHandler ??= createServerlessHandler(buildProductionApplication());
-  return productionHandler(req, res);
+  try {
+    productionHandler ??= createServerlessHandler(buildProductionApplication());
+    return await productionHandler(req, res);
+  } catch (error) {
+    productionHandler = undefined;
+    const message = error instanceof Error ? error.message : '';
+    const category = message.startsWith('Vercel Preview requires') ? 'preview_configuration'
+      : message.startsWith('Invalid API configuration:') ? 'invalid_configuration'
+      : message === 'Production serverless runtime requires durable Supabase credentials' ? 'missing_storage_configuration'
+      : 'runtime_failure';
+    const knownConfigurationErrors = new Map([
+      ['Vercel Preview requires the Dev Supabase URL', 'preview_database_url'],
+      ['Vercel Preview requires Dev Supabase credentials', 'preview_database_credentials'],
+      ['Vercel Preview requires explicit Vercel application origins', 'preview_origins'],
+      ['Vercel Preview cannot enable live financial providers or execution', 'preview_live_execution'],
+      ['Invalid API configuration: Supabase public credential', 'public_credential_format'],
+      ['Invalid API configuration: Supabase server credential', 'server_credential_format'],
+      ['Production serverless runtime requires durable Supabase credentials', 'missing_storage_configuration'],
+    ]);
+    const diagnostic = knownConfigurationErrors.get(message) ?? category;
+    console.error('Neptlium API request failed', { category, diagnostic });
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ error: { code: 'service_unavailable', message: 'API temporarily unavailable' } }));
+  }
 }
