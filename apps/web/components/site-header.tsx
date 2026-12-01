@@ -21,6 +21,7 @@ export function SiteHeader() {
   const [topSurface, setTopSurface] = useState<MarketingSurface>('carbon');
   const trigger = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const hoverOpened = useRef<string | null>(null);
   const lastPointerType = useRef<string | null>(null);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
@@ -95,9 +96,13 @@ export function SiteHeader() {
                   className="command-nav-group"
                   key={item.label}
                   onPointerEnter={(event) => {
-                    if (hasMenu && event.pointerType === 'mouse') setOpenMenu(item.label);
+                    if (hasMenu && event.pointerType === 'mouse') {
+                      hoverOpened.current = item.label;
+                      setOpenMenu(item.label);
+                    }
                   }}
                   onPointerLeave={(event) => {
+                    hoverOpened.current = null;
                     if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) {
                       setOpenMenu(null);
                     }
@@ -126,7 +131,12 @@ export function SiteHeader() {
                       aria-expanded={openMenu === item.label}
                       aria-controls={menuId}
                       data-menu-trigger={item.label}
-                      onClick={() => {
+                      onClick={(event) => {
+                        if (event.detail > 0 && lastPointerType.current === 'mouse' && hoverOpened.current === item.label && openMenu === item.label) {
+                          hoverOpened.current = null;
+                          return;
+                        }
+                        hoverOpened.current = null;
                         setOpenMenu((current) => current === item.label ? null : item.label);
                       }}
                     >
