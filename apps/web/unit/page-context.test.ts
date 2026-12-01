@@ -20,7 +20,13 @@ describe('public page explanations', () => {
   it('connects each explanation to a real route with a route-owned rendering', () => {
     for (const [route, content] of Object.entries(PAGE_CONTEXT)) {
       const source = readFileSync(resolve(webRoot, `app/${route.slice(1)}/page.tsx`), 'utf8');
-      if (route === '/' || route === '/investments') {
+      if (route === '/') {
+        expect(source).toContain('COMMERCIAL_SOLUTIONS.map');
+        expect(source).toContain('PRODUCTS.map');
+        expect(source).toContain('DISCLOSURES.investment');
+        expect(source).toContain('DISCLOSURES.business');
+        expect(source).toContain('DISCLOSURES.general');
+      } else if (route === '/investments') {
         expect(source).toContain('INVEST_FAQS');
         expect(source).toContain('DISCLOSURES.investment');
       } else {
