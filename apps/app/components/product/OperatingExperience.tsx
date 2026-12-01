@@ -25,10 +25,6 @@ import type { CanonicalBalance, FundingCapability } from '@/lib/api/financial';
 import { customerStateFromCapability, customerStateFromLifecycle } from './customer-state';
 import { capitalBalanceView, type CapitalBalanceView } from './capital-balance';
 
-function firstName(name: string | null | undefined) {
-  return name?.trim().split(/\s+/)[0] || 'there';
-}
-
 function relativeFreshness(value: string) {
   const delta = Date.now() - new Date(value).getTime();
   if (!Number.isFinite(delta) || delta < 0) return 'Updated recently';
@@ -212,37 +208,22 @@ function CapitalHeadline({
 
 function PrimaryActions() {
   const { snapshot } = useProductBootstrap();
-  const funding =
-    snapshot.fundingCapabilities.state === 'READY'
-      ? enabled(snapshot.fundingCapabilities.data)
-      : [];
-  const transfers =
-    snapshot.transferCapabilities.state === 'READY'
-      ? enabled(snapshot.transferCapabilities.data)
-      : [];
-  const canMove = transfers.length > 0;
-
+  const funding = snapshot.fundingCapabilities.state === 'READY'
+    ? enabled(snapshot.fundingCapabilities.data) : [];
   return (
     <>
-      <Link
-        className="op-button op-button-primary"
-        href="/dashboard/deposit"
-      >
-        <ArrowDownToLine size={15} />
-        Add funds
-      </Link>
+      {funding.length ? (
+        <Link className="op-button op-button-primary" href="/dashboard/deposit">
+          <ArrowDownToLine size={15} aria-hidden="true" /> Add funds
+        </Link>
+      ) : (
+        <button className="op-button" disabled><ArrowDownToLine size={15} aria-hidden="true" /> Add funds · unavailable</button>
+      )}
       <Link className="op-button" href="/dashboard/invest">
-        <TrendingUp size={15} />
-        Invest
+        <TrendingUp size={15} aria-hidden="true" /> Explore investments
       </Link>
-      <Link className="op-button" href={canMove ? '/dashboard/transfer' : '/dashboard/capital'}>
-        <MoveRight size={15} />
-        Transfer
-      </Link>
-      <Link className="op-button" href={canMove ? '/dashboard/withdrawals' : '/dashboard/capital'}>
-        <CircleDollarSign size={15} />
-        Withdraw
-      </Link>
+      <button className="op-button" disabled><MoveRight size={15} aria-hidden="true" /> Transfer · unavailable</button>
+      <button className="op-button" disabled><CircleDollarSign size={15} aria-hidden="true" /> Withdraw · unavailable</button>
     </>
   );
 }
@@ -260,8 +241,8 @@ function ActivityRows({ limit }: { readonly limit?: number }) {
   if (!rows.length)
     return (
       <div className="op-empty-row">
-        <strong>No account activity yet</strong>
-        <span>Governed capital events will appear after they are recorded.</span>
+        <strong>No transactions yet</strong>
+        <span>Recorded transactions will appear here.</span>
       </div>
     );
   return (
@@ -320,12 +301,6 @@ function PerformanceHistory({ state }: { readonly state: ResourceState['state'] 
 export function OverviewExperience() {
   const { snapshot } = useProductBootstrap();
   const balanceView = capitalBalanceView(snapshot.balanceSummary);
-  const balances =
-    balanceView.kind === 'SINGLE'
-      ? [balanceView.balance]
-      : balanceView.kind === 'MULTIPLE'
-        ? balanceView.balances
-        : [];
   const balance = balanceView.kind === 'SINGLE' ? balanceView.balance : undefined;
   const portfolio = snapshot.portfolio.state === 'READY' ? snapshot.portfolio.data : undefined;
   const notifications = snapshot.notifications.state === 'READY' ? snapshot.notifications.data : [];
@@ -342,18 +317,18 @@ export function OverviewExperience() {
 
   return (
     <div className="op-stack op-overview">
-      <PageHeader
-        title="Overview"
-        description={`Welcome back, ${firstName(snapshot.account.fullName ?? snapshot.account.displayName)}.`}
-        actions={<PrimaryActions />}
-      />
+      <h1 className="sr-only">Overview</h1>
       <section className="op-hero" aria-labelledby="overview-capital-label">
         <div className="op-hero-primary">
-          <span id="overview-capital-label">Your capital</span>
+          <span id="overview-capital-label">Portfolio balance</span>
+          <strong aria-label="Portfolio balance unavailable">—</strong>
+          <p>Portfolio valuation unavailable</p>
+          <div className="op-recorded-capital"><span>Recorded capital</span>
           <CapitalHeadline
             view={balanceView}
             multipleNote="Shown separately because no verified combined valuation is available."
           />
+          </div>
           {balanceView.kind === 'ZERO' || balanceView.kind === 'SINGLE' || balanceView.kind === 'MULTIPLE' ? (
             <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
           ) : null}
@@ -365,8 +340,8 @@ export function OverviewExperience() {
             field="available_atomic"
             state="AVAILABLE"
           />
+          <div className="op-metric"><span>Invested</span><strong>—</strong><ProductStateBadge state="UNAVAILABLE" /></div>
           <Metric label="Reserved" balance={balance} field="reserved_atomic" state="RESERVED" />
-          <Metric label="Pending" balance={balance} field="pending_atomic" state="PENDING" />
         </div>
       </section>
       <section className="op-panel op-chart-panel">
@@ -380,6 +355,11 @@ export function OverviewExperience() {
           }
         />
         <PerformanceHistory state={portfolio?.performance.state} />
+      </section>
+      <div className="op-signature-actions" aria-label="Financial actions"><PrimaryActions /></div>
+      <section className="op-panel">
+        <SectionHeading label="Portfolio" title="Holdings" action={<Link href="/dashboard/portfolio">View holdings <ArrowRight size={14} aria-hidden="true" /></Link>} />
+        <div className="op-empty-row"><strong>{portfolio?.positions.state === "EMPTY" ? "No holdings yet" : portfolio?.positions.state === "VALUE" ? "View recorded holdings" : "Holdings unavailable"}</strong></div>
       </section>
       {pendingTransfers.length > 0 || unread.length > 0 ? (
         <section className="op-panel">
