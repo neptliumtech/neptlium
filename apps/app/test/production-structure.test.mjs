@@ -17,8 +17,12 @@ test('authenticated application enforces neutral operating authority', () => {
   assert.doesNotMatch(global, /--color-sidebar:\s*#[0-9a-f]/i);
   assert.doesNotMatch(global, /#258BE5|#319EED/);
   assert.match(uiPackage, /"\.\/styles\/brand\.css"/);
-  assert.match(icon, /#101214/);
-  assert.match(icon, /#F5F3EE/);
+  assert.match(icon, /#090C11/);
+  assert.match(icon, /#EEF0F3/);
+  const master = read('../../packages/ui/assets/brand/neptlium-mark-ink.svg');
+  const geometry = master.match(/<path[^>]* d="([^"]+)"/);
+  assert.ok(geometry);
+  assert.ok(icon.includes(`d="${geometry[1]}"`));
   assert.doesNotMatch(global, /gradient|radial|crystalline|glow/i);
 });
 
