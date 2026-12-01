@@ -17,18 +17,8 @@ export default function AppleIcon() {
           borderRadius: 36,
         }}
       >
-        <svg width="112" height="112" viewBox="0 0 64 64" aria-hidden="true">
-          <g
-            fill="none"
-            stroke="#F5F3EE"
-            strokeWidth="7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M9 17.5C23 17.5 38 13.5 54 6.5" />
-            <path d="M10 38.5C19.5 36.5 25.5 28.5 34.5 27.5C43 26.5 49 21.5 54.5 16" />
-            <path d="M30.5 52C35.5 45.5 44.5 45.5 50.5 51.5" />
-          </g>
+        <svg width="112" height="112" viewBox="0 0 40 40" aria-hidden="true">
+          <path fill="#EEF0F3" d="M5 28L16 7L25 12L14 33Z M17 29L28 8L35 12L24 33Z M12 13L29 27L24 34L7 20Z" />
         </svg>
       </div>
     ),
