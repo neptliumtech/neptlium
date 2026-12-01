@@ -57,7 +57,6 @@ export function SiteHeader() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      setOpenMenu(null);
       navRef.current
         ?.querySelector<HTMLButtonElement>(`[data-menu-trigger="${openMenu}"]`)
         ?.focus();
@@ -104,7 +103,7 @@ export function SiteHeader() {
                     }
                   }}
                   onFocusCapture={() => {
-                    if (hasMenu && lastPointerType.current !== 'touch') setOpenMenu(item.label);
+                    if (hasMenu && lastPointerType.current === null) setOpenMenu(item.label);
                   }}
                   onBlurCapture={(event) => {
                     const nextTarget = event.relatedTarget as Node | null;
@@ -128,7 +127,6 @@ export function SiteHeader() {
                       aria-controls={menuId}
                       data-menu-trigger={item.label}
                       onClick={() => {
-                        lastPointerType.current = null;
                         setOpenMenu((current) => current === item.label ? null : item.label);
                       }}
                     >
@@ -136,7 +134,7 @@ export function SiteHeader() {
                     </button>
                   ) : null}
                   {hasMenu ? (
-                    <div id={menuId} className="command-nav-menu" data-open={openMenu === item.label ? 'true' : 'false'}>
+                    <div id={menuId} className="command-nav-menu" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
                       <div>
                         <Link href={item.href}>
                           <span>Overview</span>
