@@ -191,3 +191,7 @@ When work must pause, preserve its checkpoint in the existing PR description or 
 ## Scope discipline
 
 Classify ownership before editing. Keep work in the owning application (`apps/web`, `apps/app`, `apps/treasury`, `apps/pay`, `apps/admin`, `apps/api`, `apps/docs`, or `apps/status`) unless evidence establishes a genuine cross-boundary requirement. DO NOT CREATE A SECOND AUTHORITY TO AVOID UNDERSTANDING THE FIRST. Record adjacent improvements as follow-up work instead of silently expanding scope.
+
+## Engineering intelligence (NEI-01)
+
+For every material mission automatically apply [NEI](docs/engineering/NEI.md): inspect existing capabilities and reuse records, evaluate reuse before new implementation, use authorized technical investigation only when justified, and preserve verified findings and lifecycle economics. REA is optional; independent review and existing release gates remain mandatory where applicable.

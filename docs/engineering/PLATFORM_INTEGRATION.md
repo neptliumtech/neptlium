@@ -65,3 +65,7 @@ Commercial mission: MKT-01A audit, B positioning, C distribution, D CRM/lifecycl
 Capital headline target PORTFOLIO BALANCE, with authoritative Available, Invested and Reserved; unknown remains unavailable. Web retains seven solution divisions and truthful capability disclosures. Core Web Vitals targets LCP <= 2.5s, INP <= 200ms, CLS <= 0.1; measure rather than infer.
 
 Refreshed checkpoint: main a1fe593d7481131537e84f99e7feadbe8a34c1d8 protected; PR193 f1dd1fd5f1d6562311a5ae6acd15db156c61876a eight successful checks and one skipped; no reviews. PR192 validate-app failed; PR191 validate, validate-web and browser QA failed. No independent reviews on any of the three. Hosted CEI write certification NOT RUN. Circle path inventory on main includes apps/api/src/circle.ts, apps/api/src/circle-webhook.ts and archived migration supabase/archive/superseded/20260810120000_circle_provider_foundation.sql; content-wide and external dependency audit outstanding.
+
+## NEI-01 integration
+
+Apply the [NEI operating contract](NEI.md) across existing workspaces; reuse the existing registry and CEI runner. P0 customer release gates remain unchanged. Optional REA must not block unrelated releases. Record affected consumers, selected acquisition approach, validation, independent review and runtime evidence in the existing mission record.

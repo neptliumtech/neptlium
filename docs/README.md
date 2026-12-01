@@ -27,3 +27,5 @@ This is the knowledge router. **Current authority is subject-based.** Files unde
 ## Authority rule
 
 Chronology does not establish authority. When documentation conflicts with current source, tests, configuration, migrations, or verified runtime state, investigate the conflict rather than creating another authority. Correct the current authoritative document in the same change when practical.
+
+Engineering intelligence: [NEI operating contract](engineering/NEI.md) and [open-source reuse registry](engineering/OPEN_SOURCE_REUSE.md).

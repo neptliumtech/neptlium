@@ -25,3 +25,7 @@ Baseline: 2026-12-01. Repository-level license metadata is preliminary, not lega
 ## Status
 
 Candidate discovery only. No module-level clearance, dependency installation, copied code or runtime certification yet. Corporate Web PR #191 and Capital PR #192 remain independent delivery workstreams. CEI is supporting infrastructure, not a prerequisite for product changes.
+
+## NEI acquisition records
+
+Apply [NEI](NEI.md) before adoption. Extend this registry with evidence-backed capability, exact source revision, authorization/license, limitations, owning consumers, implementation and validation status, and measured lifecycle costs where available. Candidate entries do not authorize installation or production use.
