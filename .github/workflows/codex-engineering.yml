@@ -260,14 +260,19 @@ jobs:
           ref = f'repos/{repo}/git/ref/heads/{target}'
           assert api(ref)['object']['sha'] == base
           parent = api(f'repos/{repo}/git/commits/{base}')
+          # GitHub GraphQL createCommitOnBranch performs an atomic expected-head check.
+          # Verify the prospective tree before the atomic mutation.
           blob = api(f'repos/{repo}/git/blobs','POST',{'content':base64.b64encode(body.encode()).decode(),'encoding':'base64'})
           tree = api(f'repos/{repo}/git/trees','POST',{'base_tree':parent['tree']['sha'],'tree':[{'path':path,'mode':'100644','type':'blob','sha':blob['sha']}]})
           assert tree['sha'] == binding['tree'], 'Validated tree mismatch'
           assert tree['sha'] != parent['tree']['sha'], 'No-op candidate'
-          commit = api(f'repos/{repo}/git/commits','POST',{'message':'CEI isolated certification '+os.environ['GITHUB_RUN_ID'],'tree':tree['sha'],'parents':[base]})
-          assert api(ref)['object']['sha'] == base
-          result = api(f'repos/{repo}/git/refs/heads/{target}','PATCH',{'sha':commit['sha'],'force':False})
-          assert result['object']['sha'] == commit['sha']
+          query = 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input:$input) { commit { oid tree { oid } } } }'
+          data = {'query':query,'variables':{'input':{'branch':{'repositoryNameWithOwner':repo,'branchName':target},'expectedHeadOid':base,'message':{'headline':'CEI isolated certification '+os.environ['GITHUB_RUN_ID']},'fileChanges':{'additions':[{'path':path,'contents':base64.b64encode(body.encode()).decode()}]}}}}
+          result = api('graphql','POST',data)
+          assert not result.get('errors'), 'Atomic publication rejected'
+          published = result['data']['createCommitOnBranch']['commit']
+          assert published['tree']['oid'] == binding['tree']
+          commit = {'sha':published['oid']}
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out:
               out.write(f"Certification publication: {base} -> {commit['sha']}\\nPatch SHA256: {hashlib.sha256(patch).hexdigest()}\\n")
           PY
