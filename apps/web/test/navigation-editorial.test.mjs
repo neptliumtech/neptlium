@@ -25,3 +25,15 @@ test('product discovery exposes the six canonical capabilities', () => {
     assert.match(productBlock, new RegExp(`label: '${label}'`));
   }
 });
+
+
+test('footer preserves native disclosure and canonical Docs destination', () => {
+  const footer = readFileSync(new URL('../components/site-footer.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(footer, /<details key=\{group.label\}>\s*<summary>\{group.label\}<\/summary>/);
+  assert.match(footer, /\['Docs', SITE.docsUrl\]/);
+  assert.match(architecture, /label: 'Docs',\s*href: 'https:\/\/docs.neptlium.com'/);
+  assert.match(css, /\.footer-mobile-directory summary::after\{[^}]*border-bottom:1px solid currentColor/);
+  assert.match(css, /\.footer-mobile-directory details\[open\]>summary::after\{transform:rotate\(225deg\)\}/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{\.footer-mobile-directory summary::after\{transition:none\}\}/);
+});
