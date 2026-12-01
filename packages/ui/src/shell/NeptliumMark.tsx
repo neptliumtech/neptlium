@@ -17,11 +17,8 @@ const toneColor: Record<NeptliumMarkTone, string> = {
 };
 
 /**
- * Canonical Neptlium flow mark.
- *
- * Three independent structural strokes express capital movement, coordination,
- * and convergence. This is the sole production mark geometry across Web, App,
- * Admin, icons, and generated brand assets.
+ * Canonical Neptlium geometric N mark.
+ * Executive-approved filled geometry for the unified platform and brand assets.
  */
 export function NeptliumMark({
   size = 22,
@@ -38,7 +35,7 @@ export function NeptliumMark({
 
   return (
     <svg
-      viewBox="0 0 64 64"
+      viewBox="0 0 40 40"
       width={size}
       height={size}
       className={className}
@@ -47,17 +44,7 @@ export function NeptliumMark({
       aria-label="Neptlium"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M9 17.5C23 17.5 38 13.5 54 6.5" />
-        <path d="M10 38.5C19.5 36.5 25.5 28.5 34.5 27.5C43 26.5 49 21.5 54.5 16" />
-        <path d="M30.5 52C35.5 45.5 44.5 45.5 50.5 51.5" />
-      </g>
+      <path fill="currentColor" d="M5 28L16 7L25 12L14 33Z M17 29L28 8L35 12L24 33Z M12 13L29 27L24 34L7 20Z" />
     </svg>
   );
 }
