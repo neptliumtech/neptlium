@@ -243,17 +243,11 @@ jobs:
           assert 0 < len(patch) <= 16384
           binding = json.loads(os.environ['ATTESTATION'])
           assert re.fullmatch('[0-9a-f]{40}', binding['tree'])
-          assert {k:v for k,v in binding.items() if k != 'tree'} == dict(base=base, target=target, digest=hashlib.sha256(patch).hexdigest(), run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], mission=hashlib.sha256(os.environ['MISSION'].encode()).hexdigest(), path='docs/engineering/cei-certification.md')
+          assert {k:v for k,v in binding.items() if k not in ('tree','body','body_digest')} == dict(base=base, target=target, digest=hashlib.sha256(patch).hexdigest(), run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], mission=hashlib.sha256(os.environ['MISSION'].encode()).hexdigest(), path='docs/engineering/cei-certification.md')
           path = 'docs/engineering/cei-certification.md'
-          # Only a new plain-text certification file is accepted in this initial gate.
-          lines = patch.decode('utf-8').splitlines()
-          assert lines[0] == f'diff --git a/{path} b/{path}'
-          assert lines[1] == 'new file mode 100644'
-          assert re.fullmatch(r'index 0+\.\.[0-9a-f]+', lines[2])
-          assert lines[3:5] == ['--- /dev/null', f'+++ b/{path}']
-          assert re.fullmatch(r'@@ -0,0 \+1(?:,[0-9]+)? @@', lines[5])
-          assert all(line.startswith('+') for line in lines[6:])
-          body = '\n'.join(line[1:] for line in lines[6:]) + '\n'
+          # Publish the exact independently attested staged file, never execute it.
+          body = base64.b64decode(binding['body'], validate=True).decode('ascii')
+          assert hashlib.sha256(body.encode()).hexdigest() == binding['body_digest']
           # Restrict initial publication to a small ASCII record; reject credential-like strings.
           assert re.fullmatch(r'[A-Za-z0-9 .,:;#_()/\n-]{1,4096}', body)
           assert not re.search(r'(?i)(secret|password|token|api.key|credential|sk_live|whsec|ghp_)', body)
@@ -269,6 +263,7 @@ jobs:
           blob = api(f'repos/{repo}/git/blobs','POST',{'content':base64.b64encode(body.encode()).decode(),'encoding':'base64'})
           tree = api(f'repos/{repo}/git/trees','POST',{'base_tree':parent['tree']['sha'],'tree':[{'path':path,'mode':'100644','type':'blob','sha':blob['sha']}]})
           assert tree['sha'] == binding['tree'], 'Validated tree mismatch'
+          assert tree['sha'] != parent['tree']['sha'], 'No-op candidate'
           commit = api(f'repos/{repo}/git/commits','POST',{'message':'CEI isolated certification '+os.environ['GITHUB_RUN_ID'],'tree':tree['sha'],'parents':[base]})
           assert api(ref)['object']['sha'] == base
           result = api(f'repos/{repo}/git/refs/heads/{target}','PATCH',{'sha':commit['sha'],'force':False})
@@ -312,13 +307,15 @@ jobs:
           test "$(git diff --cached --name-only)" = docs/engineering/cei-certification.md
           test "$(git ls-files -s docs/engineering/cei-certification.md | cut -d' ' -f1)" = 100644
           python3 - <<'PY'
-          import hashlib, json, os, pathlib, re, subprocess
+          import hashlib, json, os, pathlib, re, subprocess, base64
           path = 'docs/engineering/cei-certification.md'
-          body = pathlib.Path(path).read_text()
+          body = subprocess.check_output(['git','show',':'+path]).decode('ascii')
           assert re.fullmatch(r'[A-Za-z0-9 .,:;#_()/\n-]{1,4096}', body)
           assert not re.search(r'(?i)(secret|password|token|api.key|credential|sk_live|whsec|ghp_|private.key|bearer)', body)
           assert not re.search(r'[A-Za-z0-9_-]{48,}', body)
           binding = dict(base=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(), target=os.environ['TARGET'], digest=hashlib.sha256(pathlib.Path('/tmp/cei-attest/candidate.patch').read_bytes()).hexdigest(), run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'], mission=hashlib.sha256(os.environ['MISSION'].encode()).hexdigest(), path=path)
+          binding['body'] = base64.b64encode(body.encode()).decode('ascii')
+          binding['body_digest'] = hashlib.sha256(body.encode()).hexdigest()
           binding['tree'] = subprocess.check_output(['git','write-tree'],text=True).strip()
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:
               out.write('binding='+json.dumps(binding,separators=(',',':'))+'\n')
