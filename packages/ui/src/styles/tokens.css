@@ -6,30 +6,30 @@
 @theme {
   /* Core canvas */
   --n-absolute: #000000;
-  --n-canvas: #0b0c0e;
-  --n-canvas-deep: var(--n-canvas);
-  --n-surface: #111214;
-  --n-surface-raised: #111214;
-  --n-graphite-1: #141414;
-  --n-graphite-2: #202020;
-  --n-graphite-3: #2c2c30;
-  --n-graphite-4: #404040;
-  --n-graphite-5: #585858;
+  --n-canvas: #090c11;
+  --n-canvas-deep: #0c1625;
+  --n-surface: #10151e;
+  --n-surface-raised: #182231;
+  --n-graphite-1: #0c1625;
+  --n-graphite-2: #182231;
+  --n-graphite-3: #293342;
+  --n-graphite-4: #394554;
+  --n-graphite-5: #536276;
 
   /* Text */
-  --n-warm-white: #f0f0e8;
+  --n-warm-white: #eef0f3;
   --n-high-white: #f8f8f8;
   --n-white: #ffffff;
-  --n-secondary: #a0a0a0;
-  --n-subdued: #b8b8b8;
+  --n-secondary: #9ca8b8;
+  --n-subdued: #b5bfcd;
 
-  /* Mineral teal identity */
+  /* Sovereign teal identity; legacy token names retained for compatibility. */
   --n-teal-deep: #0c3434;
-  --n-teal-mid: #1f6666;
+  --n-teal-mid: #006e65;
   --n-teal-mineral: #387068;
-  --n-teal-primary: #4a9992;
-  --n-teal-bright: #59b7ae;
-  --n-teal-luminous: #00cec5;
+  --n-teal-primary: #70c9b9;
+  --n-teal-bright: #8bd9ca;
+  --n-teal-luminous: #70c9b9;
 
   /* Semantic roles */
   --color-canvas: var(--n-canvas);
@@ -41,9 +41,9 @@
   --color-surface-primary: var(--color-surface-1);
   --color-surface-secondary: var(--color-surface-2);
   --color-surface-raised: var(--color-surface-3);
-  --color-surface-inset: #060a0d;
+  --color-surface-inset: #090c11;
   --color-surface-floating: var(--color-surface-3);
-  --color-surface-interactive: #101a1d;
+  --color-surface-interactive: #182231;
   --color-surface-overlay: rgb(0 0 0 / 78%);
   --color-card: var(--color-surface-1);
   --color-panel: var(--color-surface-1);
@@ -58,7 +58,7 @@
 
   --color-accent-primary: var(--n-teal-primary);
   --color-accent-primary-hover: var(--n-teal-bright);
-  --color-accent-primary-pressed: var(--n-teal-mineral);
+  --color-accent-primary-pressed: var(--n-teal-primary);
   --color-accent-primary-foreground: #041014;
   --color-brand: var(--n-teal-primary);
   --color-brand-emphasis: var(--n-teal-bright);
@@ -66,14 +66,14 @@
   --color-primary: var(--color-accent-primary);
   --color-primary-foreground: var(--color-accent-primary-foreground);
 
-  --color-border-hairline: rgb(240 240 232 / 8%);
-  --color-border-default: rgb(240 240 232 / 14%);
-  --color-border-strong: rgb(240 240 232 / 24%);
-  --color-border-hover: rgb(89 183 174 / 45%);
+  --color-border-hairline: rgb(238 240 243 / 8%);
+  --color-border-default: rgb(238 240 243 / 14%);
+  --color-border-strong: rgb(238 240 243 / 24%);
+  --color-border-hover: rgb(112 201 185 / 45%);
   --color-border-interactive: var(--n-teal-primary);
   --color-border-focus: var(--n-teal-bright);
   --color-border-selected: var(--n-teal-primary);
-  --color-border-whisper: rgb(240 240 232 / 5%);
+  --color-border-whisper: rgb(238 240 243 / 5%);
 
   /* Status colors are semantic only. Never use them as decoration. */
   --color-success: #64b58d;
@@ -100,27 +100,27 @@
   --color-chart-neutral: #778083;
   --color-chart-projected: var(--n-teal-primary);
   --color-chart-historical-average: #70787a;
-  --color-chart-allocation-1: #4a9992;
+  --color-chart-allocation-1: #70c9b9;
   --color-chart-allocation-2: #387068;
-  --color-chart-allocation-3: #59b7ae;
-  --color-chart-allocation-4: #1f6666;
+  --color-chart-allocation-3: #8bd9ca;
+  --color-chart-allocation-4: #006e65;
   --color-chart-allocation-5: #6f7778;
 
   /* Shell */
-  --color-sidebar: #060a0d;
-  --color-sidebar-surface-secondary: #0c1215;
-  --color-sidebar-surface-raised: #101a1d;
+  --color-sidebar: #090c11;
+  --color-sidebar-surface-secondary: #10151e;
+  --color-sidebar-surface-raised: #182231;
   --color-sidebar-text-primary: var(--n-warm-white);
   --color-sidebar-text-secondary: var(--n-subdued);
   --color-sidebar-text-muted: var(--n-secondary);
   --color-sidebar-border-hairline: var(--color-border-hairline);
   --color-sidebar-border-default: var(--color-border-default);
   --color-sidebar-border-strong: var(--color-border-strong);
-  --color-topnav: rgb(11 12 14 / 94%);
+  --color-topnav: rgb(9 12 17 / 94%);
 
   /* Typography */
   --font-sans: var(--font-geist, var(--font-inter-sans, Inter)), "Helvetica Neue", Arial, system-ui, sans-serif;
-  --font-display: Georgia, "Times New Roman", serif;
+  --font-display: var(--font-sans);
   --font-mono: var(--font-geist-mono, var(--font-ibm-plex-mono, "IBM Plex Mono")), ui-monospace, "SFMono-Regular", monospace;
   --font-numeric: var(--font-sans);
 
@@ -160,7 +160,7 @@
   --shadow-sm: var(--shadow-elevation-1);
   --shadow-md: var(--shadow-elevation-2);
   --shadow-lg: var(--shadow-elevation-3);
-  --shadow-focus-ring: 0 0 0 3px rgb(89 183 174 / 26%);
+  --shadow-focus-ring: 0 0 0 3px rgb(112 201 185 / 26%);
   --shadow-focus-ring-emerald: var(--shadow-focus-ring);
   --shadow-glow: none;
   --shadow-glow-emerald: none;
@@ -189,10 +189,10 @@
   --header-marketing: 5.5rem;
   --header-product: 4rem;
   --motion-duration-immediate: 100ms;
-  --motion-duration-fast: 140ms;
-  --motion-duration-normal: 200ms;
+  --motion-duration-fast: 180ms;
+  --motion-duration-normal: 240ms;
   --motion-duration-slow: 320ms;
-  --motion-ease-out: cubic-bezier(.16,1,.3,1);
+  --motion-ease-out: cubic-bezier(.22,1,.36,1);
   --motion-ease-in-out: cubic-bezier(.65,0,.35,1);
   --z-base: 0;
   --z-sticky: 20;
@@ -218,90 +218,63 @@
 /* Light is derived semantically, not by inversion. */
 html[data-theme='light'] {
   color-scheme: light;
-  --color-canvas: #f4f5f2;
-  --color-background: #f4f5f2;
-  --color-background-deep: #eceeea;
-  --color-surface-1: #fbfcf9;
-  --color-surface-2: #f0f2ee;
-  --color-surface-3: #e8ece7;
+  --color-canvas: #f1f2f3;
+  --color-background: #f1f2f3;
+  --color-background-deep: #e5e9ed;
+  --color-surface-1: #fafbfc;
+  --color-surface-2: #e5e9ed;
+  --color-surface-3: #dce2e9;
   --color-surface-primary: var(--color-surface-1);
   --color-surface-secondary: var(--color-surface-2);
   --color-surface-raised: var(--color-surface-3);
-  --color-surface-inset: #e4e8e3;
+  --color-surface-inset: #e0e5eb;
   --color-surface-floating: #ffffff;
-  --color-surface-interactive: #eef2ee;
-  --color-surface-overlay: rgb(11 12 14 / 46%);
+  --color-surface-interactive: #e5e9ed;
+  --color-surface-overlay: rgb(9 12 17 / 46%);
   --color-card: var(--color-surface-1);
   --color-panel: var(--color-surface-1);
   --color-dialog: #ffffff;
-  --color-text-primary: #101413;
-  --color-text-secondary: #444b49;
-  --color-text-muted: #69716f;
+  --color-text-primary: #101b2b;
+  --color-text-secondary: #394554;
+  --color-text-muted: #536276;
   --color-text-disabled: #9ba19f;
   --color-text-inverse: #f8f8f8;
-  --color-border-hairline: rgb(16 20 19 / 8%);
-  --color-border-default: rgb(16 20 19 / 14%);
-  --color-border-strong: rgb(16 20 19 / 24%);
-  --color-border-hover: rgb(31 102 102 / 38%);
+  --color-border-hairline: rgb(16 27 43 / 8%);
+  --color-border-default: rgb(16 27 43 / 14%);
+  --color-border-strong: rgb(16 27 43 / 24%);
+  --color-border-hover: rgb(0 110 101 / 38%);
   /* Marketing navigation intentionally remains in the canonical dark capital environment even when product theme is light. */
-  --color-topnav: rgb(11 12 14 / 94%);
-  --color-sidebar: #eef0ec;
-  --color-sidebar-surface-secondary: #e7eae5;
-  --color-sidebar-surface-raised: #dde3de;
-  --color-sidebar-text-primary: #101413;
-  --color-sidebar-text-secondary: #444b49;
-  --color-sidebar-text-muted: #69716f;
-  --color-sidebar-border-hairline: rgb(16 20 19 / 8%);
-  --color-sidebar-border-default: rgb(16 20 19 / 14%);
-  --color-sidebar-border-strong: rgb(16 20 19 / 24%);
-  --color-accent-primary: #1f6666;
+  --color-topnav: rgb(9 12 17 / 94%);
+  --color-sidebar: #e5e9ed;
+  --color-sidebar-surface-secondary: #dce2e9;
+  --color-sidebar-surface-raised: #d0d7de;
+  --color-sidebar-text-primary: #101b2b;
+  --color-sidebar-text-secondary: #394554;
+  --color-sidebar-text-muted: #536276;
+  --color-sidebar-border-hairline: rgb(16 27 43 / 8%);
+  --color-sidebar-border-default: rgb(16 27 43 / 14%);
+  --color-sidebar-border-strong: rgb(16 27 43 / 24%);
+  --color-accent-primary: #006e65;
   --color-accent-primary-hover: #0c4e4d;
   --color-accent-primary-pressed: #0c3434;
   --color-accent-primary-foreground: #ffffff;
   --color-primary: var(--color-accent-primary);
   --color-primary-foreground: #ffffff;
-  --shadow-focus-ring: 0 0 0 3px rgb(31 102 102 / 22%);
-  --shadow-elevation-1: 0 1px 2px rgb(16 20 19 / 6%);
-  --shadow-elevation-2: 0 6px 18px rgb(16 20 19 / 8%);
-  --shadow-elevation-3: 0 14px 36px rgb(16 20 19 / 10%);
+  --color-brand: #006e65;
+  --color-brand-emphasis: #006e65;
+  --color-border-focus: #006e65;
+  --color-border-interactive: #006e65;
+  --color-border-selected: #006e65;
+  --shadow-focus-ring: 0 0 0 3px rgb(0 110 101 / 22%);
+  --shadow-elevation-1: 0 1px 2px rgb(16 27 43 / 6%);
+  --shadow-elevation-2: 0 6px 18px rgb(16 27 43 / 8%);
+  --shadow-elevation-3: 0 14px 36px rgb(16 27 43 / 10%);
   --shadow-card-floating: var(--shadow-elevation-2);
 }
 
 html[data-theme='dark'] { color-scheme: dark; }
 
-/* NXS Capital uses the shared roles with a quieter operational surface hierarchy. */
-html[data-theme='light'] .nxs-capital {
-  --color-canvas: #e9ede7;
-  --color-background: var(--color-canvas);
-  --color-surface-1: #f4f6f0;
-  --color-surface-2: #e8eee7;
-  --color-surface-3: #dce6dd;
-  --color-surface-inset: #e1e8e1;
-  --color-surface-floating: #f4f6f0;
-  --color-dialog: var(--color-surface-floating);
-  --color-text-muted: #50635a;
-  --color-sidebar: #e0e8df;
-  --color-sidebar-surface-secondary: #d8e4d9;
-  --color-sidebar-surface-raised: #cbded0;
-  --color-sidebar-text-primary: #18382c;
-  --color-sidebar-text-secondary: #2e4b40;
-  --color-sidebar-text-muted: #476056;
-  --color-accent-primary: #235742;
-  --color-accent-primary-hover: #184333;
-  --color-accent-primary-pressed: #123326;
-  --color-border-hairline: rgb(24 56 44 / 14%);
-  --color-sidebar-border-hairline: var(--color-border-hairline);
-}
-
-html[data-theme='dark'] .nxs-capital {
-  --color-surface-2: #181e1c;
-  --color-surface-3: #222b27;
-  --color-surface-floating: #222b27;
-  --color-dialog: var(--color-surface-floating);
-  --color-sidebar-surface-secondary: #18221f;
-  --color-sidebar-surface-raised: #20342e;
-}
-
+/* Capital inherits the canonical neutral theme; retain semantic aliases. */
 .nxs-capital {
   --color-surface-primary: var(--color-surface-1);
   --color-surface-secondary: var(--color-surface-2);
@@ -345,7 +318,7 @@ html[data-theme='light'] {
   --rail-shadow: #d6e3df;
   --rail-structural: #39736d;
   --rail-secondary: #2f665f;
-  --rail-active: #1f6666;
+  --rail-active: #006e65;
   --rail-evidence: #175c57;
   --rail-node: #39736d;
 }
