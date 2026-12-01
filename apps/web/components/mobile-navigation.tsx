@@ -10,6 +10,8 @@ import { SITE } from '@/lib/content/site';
 export function MobileNavigation({ path, onClose, triggerRef }: { path: string; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null>; }) {
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sectionTrigger = useRef<string | null>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const activeNavigation = activeSection
     ? NAVIGATION.find((section) => section.label === activeSection)
@@ -40,6 +42,14 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
     };
   }, [onClose, triggerRef]);
 
+  useEffect(() => {
+    if (activeSection) backRef.current?.focus();
+    else if (sectionTrigger.current) {
+      const buttons = panelRef.current?.querySelectorAll<HTMLButtonElement>('.mobile-section-label');
+      Array.from(buttons ?? []).find((button) => button.getAttribute('aria-label') === sectionTrigger.current)?.focus();
+    }
+  }, [activeSection]);
+
   return <div
     className="mobile-command-wrap"
     role="dialog"
@@ -54,7 +64,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
       <nav className="mobile-command-nav" aria-label="Mobile navigation">
         {activeSection ? (
           <div className="mobile-nav-detail">
-            <button className="mobile-nav-back" type="button" aria-label="Back to main navigation" onClick={() => setActiveSection(null)}><ChevronLeft aria-hidden="true" /> Back</button>
+            <button ref={backRef} className="mobile-nav-back" type="button" aria-label="Back to main navigation" onClick={() => setActiveSection(null)}><ChevronLeft aria-hidden="true" /> Back</button>
             <h2>{activeSection}</h2>
             <div className="mobile-nav-detail-links">
               {activeNavigation ? (
@@ -72,7 +82,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           </div>
         ) : (
           <div className="mobile-nav-grid">{NAVIGATION.map((section) => <section key={section.label}>
-            <button className="mobile-section-label" type="button" onClick={() => setActiveSection(section.label)} aria-label={`Explore ${section.label}`}>
+            <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
               <span>{section.label}</span><ArrowRight aria-hidden="true" />
             </button>
           </section>)}</div>
