@@ -21,9 +21,10 @@ test('Capital Rails use canonical semantic tokens and reduced motion', () => {
   assert.match(tokens, /\.n-capital-rails/);
 });
 
-test('homepage uses portfolio overview rather than Capital Rails', () => {
-  assert.match(home, /<ProductStage \/>/);
-  assert.match(home, /Portfolio overview/);
+test('institutional homepage uses commercial discovery rather than Capital Rails', () => {
+  assert.match(home, /<HomeBackground \/>/);
+  assert.match(home, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(home, /PRODUCTS\.map/);
   assert.doesNotMatch(home, /CapitalRails|SignatureHeroObject/);
 });
 
