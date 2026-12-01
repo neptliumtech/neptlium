@@ -153,13 +153,18 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(page.locator('[class*="treasuryHero"]').first()).toHaveCSS('background-color', 'rgb(11, 12, 14)');
     await expect(page.getByRole('heading', { name: 'See treasury clearly.' })).toBeVisible();
     await page.goto('/solutions');
-    await expect(page.getByRole('heading', { name: 'Two operating needs. One coherent platform.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The operating principles behind our solutions.' })).toBeVisible();
+    const index = page.getByRole('region', { name: 'Solution index' });
+    for (const label of ['Global Payments', 'Business Treasury', 'Financial Operations', 'Investment Solutions', 'Hedge Fund Solutions', 'Wealth Infrastructure', 'Tokenized Assets']) {
+      await expect(index.getByRole('link', { name: new RegExp(label) })).toBeVisible();
+    }
+    await expect(page.locator('main').getByRole('link', { name: 'Contact sales', exact: true })).toHaveAttribute('href', '/contact');
     const footer = page.getByRole('contentinfo', { name: 'Neptlium footer' });
-    await expect(footer.getByRole('link', { name: 'Risk disclosure' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Risk disclosures' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Accessibility' })).toBeVisible();
     if (['mobile-390', 'mobile-360'].includes(testInfo.project.name)) {
       await footer.locator('details').filter({ has: page.locator('summary', { hasText: 'Solutions' }) }).locator('summary').click();
-      await expect(footer.getByRole('navigation', { name: 'Solutions' }).last().getByRole('link', { name: 'Capital visibility' })).toBeVisible();
+      await expect(footer.getByRole('navigation', { name: 'Solutions' }).last().getByRole('link', { name: 'Global Payments' })).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
   });
