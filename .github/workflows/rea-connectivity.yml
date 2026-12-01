@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '24'
+          node-version: '24.22.1'
       - name: Isolate and install REA
         shell: bash
         run: |
@@ -18,12 +18,17 @@ jobs:
           export HOME="$RUNNER_TEMP/rea-home"
           export CODEX_HOME="$HOME/.codex"
           cd "$RUNNER_TEMP/rea-work"
-          npm view rea-agents@latest version dist.integrity repository.url --json
-          VERSION="$(npm view rea-agents@latest version)"
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          npx -y "rea-agents@$VERSION" setup --client codex --dry-run --json
-          npx -y "rea-agents@$VERSION" setup --client codex --yes --json
-          npx -y "rea-agents@$VERSION" doctor --client codex --json
+          VERSION=7.0.0
+          INTEGRITY='sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng=='
+          test "$(npm view "rea-agents@$VERSION" dist.integrity)" = "$INTEGRITY"
+          test "$(npm view "rea-agents@$VERSION" repository.url)" = 'git+https://github.com/morluto/rea.git'
+          curl --fail --silent --show-error --location "https://registry.npmjs.org/rea-agents/-/rea-agents-$VERSION.tgz" -o rea.tgz
+          test "sha512-$(openssl dgst -sha512 -binary rea.tgz | openssl base64 -A)" = "$INTEGRITY"
+          npm install --ignore-scripts --omit=optional --no-audit --no-fund --engine-strict ./rea.tgz
+          REA="$PWD/node_modules/.bin/rea-agents"
+          "$REA" setup --client codex --dry-run --json
+          "$REA" setup --client codex --yes --json
+          "$REA" doctor --client codex --json
           echo "REA_VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "HOME=$HOME" >> "$GITHUB_ENV"
           echo "CODEX_HOME=$CODEX_HOME" >> "$GITHUB_ENV"
