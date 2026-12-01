@@ -46,8 +46,8 @@ for (const route of routes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', resolved);
       await expect(page.locator('html')).toHaveAttribute('data-theme-preference', preference);
       const family = page.locator('.family-page');
-      await expect(family).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(11, 12, 14)' : 'rgb(244, 245, 242)');
-      await expect(page.locator('.family-grid')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(17, 18, 20)' : 'rgb(251, 252, 249)');
+      await expect(family).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(9, 12, 17)' : 'rgb(241, 242, 243)');
+      await expect(page.locator('.family-grid')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
       await expect(page.locator('h1')).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
       const shell = await page.locator('.family-shell').boundingBox();
@@ -56,7 +56,7 @@ for (const route of routes) {
       expect(await contrast(page, '.family-label', '.family-page')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card > p', '.family-grid')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card h2', '.family-grid')).toBeGreaterThanOrEqual(4.5);
-      await expect(page.locator('.site-header')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(17, 18, 20)' : 'rgb(251, 252, 249)');
+      await expect(page.locator('.site-header')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
       expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThanOrEqual(4.5);
       if (testInfo.project.use.viewport!.width >= 980) {
         expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
@@ -83,7 +83,7 @@ for (const route of routes) {
         await page.mouse.up();
       }
       const closing = page.locator('.marketing-conversion');
-      await expect(closing).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(17, 18, 20)' : 'rgb(251, 252, 249)');
+      await expect(closing).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
       expect(await contrast(page, '.elite-conversion-primary', '.elite-conversion-primary')).toBeGreaterThanOrEqual(4.5);
       await page.mouse.click(2, 2);
       await page.evaluate(() => document.fonts.ready);

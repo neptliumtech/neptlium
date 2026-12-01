@@ -23,7 +23,7 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     const hero = page.locator('section[aria-labelledby="home-title"]');
     const header = page.locator('.site-header');
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'dark' ? 'dark' : 'light');
-    await expect(header).toHaveCSS('background-color', 'rgb(11, 12, 14)');
+    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
     await expect(page.locator('h1')).toHaveCount(1);
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Connecting capital, commerce and opportunity.');
     await expect(hero.getByRole('link', { name: 'Contact sales' })).toHaveAttribute('href', '/contact');
@@ -72,11 +72,11 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     await page.screenshot({ path: testInfo.outputPath(`css-baseline-homepage-${preference}-${testInfo.project.name}.png`), animations: 'disabled' });
     await page.evaluate(() => scrollTo(0, 700));
     await expect(header).toHaveAttribute('data-scrolled', 'true');
-    await expect(header).toHaveCSS('background-color', 'rgb(11, 12, 14)');
+    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'system' ? 'dark' : preference);
-    await expect(header).toHaveCSS('background-color', 'rgb(11, 12, 14)');
+    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
     await page.getByRole('link', { name: 'Neptlium home' }).first().focus();
   });
 }

@@ -13,7 +13,7 @@
 Neptlium is advanced, precise, calm, premium, financial, institutional, responsive, evidence-aware and human-controlled. Avoid generic fintech dashboards, exchange aesthetics, neon crypto styling, pervasive glassmorphism/gradients, random card grids, oversized rounded rectangles, SaaS-template composition and gamification.
 Marketing and authenticated products share one identity but intentionally differ in density. Marketing is editorial and spacious. Capital and Treasury are operational, evidence-aware and denser.
 
-Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Mineral Teal roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
+Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Sovereign Teal roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
 
 ### Capital application shell
 
@@ -26,16 +26,17 @@ Capital link and button feedback uses the shared fast motion duration and easing
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
-The approved dark foundation is:
+The approved NXS Sovereign foundation is:
 
 - Absolute `#000000` — cinematic/deep transitions only.
-- Owner-approved canonical dark canvas `#0B0C0E` (RGB 11, 12, 14); deep canvas resolves to the same base wherever a dark canvas is intended.
-- Supporting elevated surface `#111214` (RGB 17, 18, 20), used for appropriate panels, cards and inputs. These values supersede the historical `#080C10`, `#041014`, `#0C1014` and `#0C1C20` guidance for those roles.
-- Runtime authority: `packages/ui/src/styles/tokens.css`; preserve deliberately light sections, semantic status colors, approved teal accents and unrelated historical records.
-- Graphite `#141414 #202020 #2C2C30 #404040 #585858`.
-- Text `#F0F0E8 #F8F8F8 #FFFFFF #A0A0A0 #B8B8B8`.
-- Mineral Teal `#0C3434 #1F6666 #387068 #4A9992 #59B7AE`.
-- Luminous `#00CEC5` is exceptional, not ambient decoration.
+- Sovereign Obsidian `#090C11` — primary dark canvas.
+- Midnight Sovereign `#0C1625` — deep canvas.
+- Carbon Slate `#10151E` — primary surface; elevated surface `#182231`.
+- Liquid Platinum `#EEF0F3` — primary dark text; Titanium Silver `#9CA8B8` — muted text.
+- Sovereign Teal `#006E65` — light-theme accent; Ion Signature `#70C9B9` — dark-theme accent.
+- Light Canvas `#F1F2F3` — neutral light foundation. Capital inherits the shared neutral theme without green-tinted overrides.
+- Existing financial and operational status meanings remain unchanged. Existing logo and corporate positioning remain authoritative.
+- Runtime authority: `packages/ui/src/styles/tokens.css`. Legacy token names are compatibility aliases, not separate palettes.
   Semantic tokens include background/surface/foreground, brand, border/divider, success/warning/danger/info, financial positive/negative/neutral and lifecycle states. Color is never the only status cue.
   Subtle dark canvas signatures are defined centrally for Home, Capital, Portfolio, Allocation, Investments, Intelligence, Treasury, Institutional, Infrastructure, Security, Insights and Company. They are not independent page themes.
 
@@ -53,7 +54,7 @@ Use labels or symbols alongside color for critical states. Distinguish chart ser
 
 ## 3. Themes
 
-Dark is the primary Neptlium experience. Light and System are first-class. System follows `prefers-color-scheme`; the explicit preference persists under `neptlium-theme`. Light uses a deliberately derived neutral/mineral palette and is not an inversion.
+Dark is the primary Neptlium experience. Light and System are first-class. System follows `prefers-color-scheme`; the explicit preference persists under `neptlium-theme`. Light uses a deliberately derived neutral Sovereign palette and is not an inversion.
 All themes must preserve status meaning, focus visibility, financial legibility, tables, forms, overlays and charts.
 
 **CURRENT:** Web, App and Treasury use the shared [ThemeProvider and boot script](../../packages/ui/src/providers/ThemeProvider.tsx). On first paint the boot script resolves the browser preference or stored choice, sets `data-theme`, `data-theme-preference` and browser `color-scheme`. The provider reapplies preference during hydration and follows system changes in System mode. Storage is per browser origin. Admin explicitly renders Light. Pay, Docs and Status retain local styling. Browser theme-color metadata belongs to each application layout.
@@ -68,7 +69,7 @@ Two roles govern typography:
 2. Product sans — navigation, controls, forms, labels, tables, operational content and numerical data.
    Use repository/project-available licensed families and safe fallbacks. Do not claim proprietary third-party fonts.
    Canonical roles: Display XL/L/M, H1/H2/H3, Body XL/L/Body/Small, Label/Eyebrow/Caption, Financial XL/L/M/S and Mono/Data. Financial/data values use tabular numerals where alignment matters. Authenticated surfaces must not inherit poster-scale marketing type.
-   Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack uses Georgia and Times New Roman. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
+   Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack inherits the shared sans stack. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
 
 ## 5. Geometry
 

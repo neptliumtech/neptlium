@@ -87,10 +87,10 @@ test('high-value actions are capability gated', () => {
   assert.doesNotMatch(experience, /Review funding/);
 });
 
-test('authenticated product keeps the carbon and mineral-teal system', () => {
-  assert.match(tokens, /--n-canvas:\s*#0b0c0e/);
-  assert.match(tokens, /--n-warm-white:\s*#f0f0e8/);
-  assert.match(tokens, /--n-teal-primary:\s*#4a9992/);
+test('authenticated product keeps the canonical Sovereign system', () => {
+  assert.match(tokens, /--n-canvas:\s*#090c11/);
+  assert.match(tokens, /--n-warm-white:\s*#eef0f3/);
+  assert.match(tokens, /--n-teal-primary:\s*#70c9b9/);
   assert.match(css, /var\(--color-accent-primary\)/);
   assert.match(css, /\.neptlium-environment main\{background:var\(--color-canvas\)\}/);
   assert.doesNotMatch(css, /--color-canvas:|--color-surface-2:|--color-text-secondary:#/);
