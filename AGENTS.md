@@ -170,6 +170,20 @@ Follow the [brand and asset authority](docs/experience/ASSETS.md) for original A
 - All product surfaces are modes of one Neptlium experience system. Different density is allowed; independent brands, provider-themed product UI and competing application design systems are not.
 - Replacing a provider must not require redesigning Neptlium identity, account model, navigation, customer-state vocabulary, canonical financial representation or visual system.
 
+
+## Sovereign autonomous engineering protocol
+
+Executive-approved operating standard: Discover → Reuse → Execute → Validate → Remediate → Certify → Publish → Verify.
+
+- Own complete business and product milestones, not isolated coding activity. Inspect existing source, active work, infrastructure, provider capabilities and runtime truth before changing the owning subsystem. Reuse verified implementations and established providers.
+- Coordinate independent workstreams by explicit ownership, branch and exact revision. Use available authorized Codex, GitHub Actions and connected infrastructure; prefer dependency-aware validation, caching and bounded execution. Avoid duplicate builds, deployments, competing changes and unnecessary credit consumption.
+- Inspect actual failures, identify root causes, correct genuine defects and revalidate. Never weaken legitimate tests or security gates. While validation is pending, advance independent work without invalidating active candidates.
+- Continue authorized work until the milestone is complete or a genuine external dependency prevents further progress. Routine decisions within approved scope need no repeated approval. Existing Git, security, provider, financial and release restrictions remain binding; independent review cannot be self-attested.
+- Report substantial completed milestones, material security findings and unavoidable blockers rather than routine activity or unchanged workflow states. Preserve durable checkpoints even when no user-facing report is needed.
+- Completion evidence includes exact source and integrated revisions, PRs, executed checks and test counts where available, actual rendered acceptance, independent review, deployment IDs, working URLs, runtime/customer acceptance and rollback evidence as applicable. Explicitly identify PASS, FAIL, BLOCKED and NOT RUN. Never substitute plans or synthetic evidence for implemented behavior.
+- Use authorized scheduled runners to resume pending work and reconcile current refs. Prefer completion-driven orchestration where implemented and reviewed; scheduled recovery checks are not proof of continuous execution. Bound retries and resource consumption. Do not claim unavailable agent capabilities or automatic release authority.
+- Final milestone reports state completed outcomes, published artifacts, actual validation, production/runtime status, limitations and the next executable milestone. Release independently deployable surfaces only when their applicable gates are satisfied.
+
 ## Interrupted work
 
 When work must pause, preserve its checkpoint in the existing PR description or durable task record. Include mission, current phase, repository, branch, exact commit, PR, completed work, executed validation, defects, blockers, next executable action, independent review state and release authorization. On resumption, fetch current refs and verify the checkpoint before reusing results.
