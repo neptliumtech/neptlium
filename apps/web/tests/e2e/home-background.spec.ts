@@ -11,7 +11,7 @@ test('homepage background plays, pauses, and suspends outside the viewport', asy
   await page.getByRole('button', { name: 'Play background motion' }).click();
   await expect(video).toHaveJSProperty('paused', false);
   await page
-    .getByRole('heading', { name: 'Confidence begins with understanding.' })
+    .getByRole('heading', { name: 'Understand the ideas shaping finance.' })
     .scrollIntoViewIfNeeded();
   await expect(video).toHaveJSProperty('paused', true);
   await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
