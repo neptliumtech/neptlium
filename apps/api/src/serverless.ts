@@ -103,6 +103,6 @@ export async function serverlessHandler(req: IncomingMessage, res: ServerRespons
       return;
     }
     res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ error: { code: 'service_unavailable', message: 'API temporarily unavailable', ...(process.env.VERCEL_ENV === 'preview' ? { diagnostic } : {}) } }));
+    res.end(JSON.stringify({ error: { code: 'service_unavailable', message: 'API temporarily unavailable' } }));
   }
 }
