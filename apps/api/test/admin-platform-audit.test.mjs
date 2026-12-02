@@ -48,3 +48,32 @@ test('admin audit fails closed when canonical append-only audit storage is unava
     (error) => error.code === 'audit_unavailable' && error.status === 503,
   );
 });
+
+
+test('admin audit listing queries canonical append-only events with bounded paging', async () => {
+  const calls = [];
+  const repository = new SupabaseAdminRepository(
+    'https://example.supabase.co',
+    'service-role-test-key',
+    async (url, init) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify([{ id: 'event-1', event_type: 'admin.read' }]), {
+        status: 200,
+        headers: { 'content-range': '0-0/1' },
+      });
+    },
+  );
+
+  const result = await repository.listPlatformAuditEvents(
+    new URLSearchParams('page=0&event_type=admin.read&resource_type=admin_session'),
+  );
+
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].url, /platform_audit_events/);
+  assert.match(calls[0].url, /event_type=eq.admin.read/);
+  assert.match(calls[0].url, /resource_type=eq.admin_session/);
+  assert.deepEqual(result, {
+    rows: [{ id: 'event-1', event_type: 'admin.read' }],
+    total: 1,
+  });
+});

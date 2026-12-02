@@ -37,6 +37,7 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
     listReconciliationRuns: async () => ({ rows: [], total: 0 }),
     listReconciliationItems: async () => ({ rows: [], total: 0 }),
     listProviderWebhooks: async () => ({ rows: [], total: 0 }),
+    listPlatformAuditEvents: async () => ({ rows: [], total: 0 }),
     audit: async (...args) => {
       auditEntries.push(args);
     },
@@ -318,4 +319,17 @@ test('legacy allocation authorization remains fail closed and audited', async ()
       String(entry[1]).includes('allocation.approve.blocked'),
     ),
   );
+});
+
+
+test('platform audit evidence route returns persisted records and records its own read', async () => {
+  const repository = fakeRepository();
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/audit/events?page=0' },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(response.body), { rows: [], total: 0 });
+  assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.audit.events.list'));
 });
