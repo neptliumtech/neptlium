@@ -384,11 +384,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$BASE_SHA"
           gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
           python3 scripts/codex/nea_review.py --verify
-      - name: Enforce non-bypassable PASS gate
-        env:
-          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
-          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
-        run: python3 scripts/codex/nea_review.py --gate
+      # PASS adjudication is performed in record-independent-review after the
+      # immutable report artifact is available for separate human inspection.
       - name: Upload complete bounded assurance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
