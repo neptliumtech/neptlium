@@ -40,6 +40,42 @@ def api_response(report=None, model=MODEL):
     }
 
 class AssuranceContract(unittest.TestCase):
+    def test_merged_pr_binding_requires_exact_two_parent_merge(self):
+        info = {"state": "closed", "merged": True,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
+                "base": {"sha": "a" * 40, "ref": "main"},
+                "merge_commit_sha": "c" * 40}
+        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]}
+        nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                               "merged", "c" * 40, commit)
+        for bad in (
+            {"sha": "c" * 40, "parents": [{"sha": "x" * 40}, {"sha": "b" * 40}]},
+            {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "x" * 40}]},
+            {"sha": "c" * 40, "parents": [{"sha": "a" * 40}]},
+            {"sha": "d" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]},
+        ):
+            with self.subTest(commit=bad), self.assertRaises(ValueError):
+                nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                       "merged", "c" * 40, bad)
+
+    def test_merged_pr_rejects_open_or_wrong_repository(self):
+        info = {"state": "open", "merged": False,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "other/repo"}},
+                "base": {"sha": "a" * 40, "ref": "main"},
+                "merge_commit_sha": None}
+        with self.assertRaises(ValueError):
+            nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                   "merged", "c" * 40,
+                                   {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]})
+
+    def test_open_pr_mode_rejects_merged_pr(self):
+        info = {"state": "closed", "merged": True,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
+                "base": {"sha": "a" * 40, "ref": "main"}}
+        with self.assertRaises(ValueError):
+            nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                   "open")
+
     def rejects(self, report):
         with self.assertRaises((ValueError, TypeError, KeyError)):
             nea.validate(report, ["a.py"])
@@ -256,6 +292,7 @@ class EvidenceBinding(unittest.TestCase):
         self.binding = {
             "repository": "neptliumtech/neptlium", "pr": 202,
             "head": "b" * 40, "base": "a" * 40,
+            "mode": "open", "merge_commit": None,
             "trusted_revision": "a" * 40, "merge_base": "a" * 40,
             "run": "123", "attempt": "1",
             "diff_sha256": nea.digest(self.diff),
@@ -290,7 +327,43 @@ class EvidenceBinding(unittest.TestCase):
         (self.root / "attestation.json").write_bytes(nea.encoded(self.att))
 
     def test_binding_positive(self):
-        nea.verify(gate=True)
+        with patch.object(nea, "independent_adjudication", return_value=None):
+            nea.verify(gate=True)
+
+    def test_independent_adjudication_requires_exact_authenticated_reviewer(self):
+        b = {"pr": 202, "head": "b" * 40, "merge_commit": "c" * 40}
+        sha = "d" * 64
+        pr = {"user": {"login": "author"}}
+        good = {"body": "\n".join((
+                    "NEA-INDEPENDENT-ADJUDICATION: PASS",
+                    "Repository: neptliumtech/neptlium",
+                    "PR: #202",
+                    "Reviewed commit: " + "c" * 40,
+                    "Report SHA256: " + sha)),
+                "user": {"login": "reviewer"}, "author_association": "MEMBER"}
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([good])]):
+            nea.independent_adjudication(b, sha)
+        author_comment = dict(good, user={"login": "author"})
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([author_comment])]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
+        stale = dict(good, body=good["body"].replace(sha, "e" * 64))
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([stale])]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
+        duplicate = [good, dict(good, user={"login": "reviewer2"})]
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded(duplicate)]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
+
+    def test_record_rerun_keeps_original_review_attempt_binding(self):
+        os.environ["GITHUB_RUN_ATTEMPT"] = "2"
+        with patch.object(nea, "independent_adjudication", return_value=None):
+            nea.verify(gate=True)
 
     def test_diff_substitution(self):
         (self.root / "candidate.diff").write_bytes(b"altered")

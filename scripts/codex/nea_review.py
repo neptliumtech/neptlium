@@ -95,17 +95,41 @@ def git_blob(sha, path):
     except subprocess.CalledProcessError as exc:
         raise ValueError("Unusable candidate context") from exc
 
+def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None):
+    require(type(info) is dict and info.get("head", {}).get("sha") == head)
+    require(info.get("base", {}).get("sha") == base and info.get("base", {}).get("ref") == "main")
+    require(info.get("head", {}).get("repo", {}).get("full_name") == repo)
+    if mode == "open":
+        require(info.get("state") == "open" and info.get("merged") is False)
+        require(not merge_sha and not merge_commit)
+    elif mode == "merged":
+        require(info.get("state") == "closed" and info.get("merged") is True)
+        require(SHA_RE.fullmatch(merge_sha or "") and info.get("merge_commit_sha") == merge_sha)
+        require(type(merge_commit) is dict and merge_commit.get("sha") == merge_sha)
+        parents = merge_commit.get("parents")
+        require(type(parents) is list and len(parents) == 2)
+        require(parents[0].get("sha") == base and parents[1].get("sha") == head)
+    else:
+        raise ValueError("Unsupported NEA review mode")
+
+
 def collect():
     repo, base, head = (os.environ[k] for k in
                         ("GITHUB_REPOSITORY", "BASE_SHA", "HEAD_SHA"))
     pr = os.environ["PR"]
+    mode = os.environ.get("REVIEW_MODE", "open")
+    merge_sha = os.environ.get("MERGE_SHA", "")
     require(re.fullmatch(r"[1-9][0-9]*", pr) is not None)
     require(SHA_RE.fullmatch(base) and SHA_RE.fullmatch(head))
-    require(run("git", "rev-parse", "HEAD").decode().strip() == base == os.environ["GITHUB_SHA"])
+    trusted_revision = os.environ["GITHUB_SHA"]
+    require(SHA_RE.fullmatch(trusted_revision))
+    require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + pr))
-    require(info["state"] == "open" and info["head"]["sha"] == head
-            and info["base"]["sha"] == base and info["base"]["ref"] == "main"
-            and info["head"]["repo"]["full_name"] == repo)
+    merge_commit = None
+    if mode == "merged":
+        require(SHA_RE.fullmatch(merge_sha))
+        merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + merge_sha))
+    validate_pr_target(info, repo, base, head, mode, merge_sha, merge_commit)
     run("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
         "-c", "core.hooksPath=/dev/null", "fetch", "--no-tags", "origin", "refs/pull/" + pr + "/head")
     require(run("git", "rev-parse", "FETCH_HEAD").decode().strip() == head)
@@ -128,7 +152,8 @@ def collect():
     screen(encoded(context))
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     binding = {"repository": repo, "pr": int(pr), "head": head, "base": base,
-               "trusted_revision": base, "merge_base": base,
+               "mode": mode, "merge_commit": merge_sha or None,
+               "trusted_revision": trusted_revision, "merge_base": base,
                "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"],
                "diff_sha256": digest(diff), "paths_sha256": digest(encoded(paths)),
                "context_sha256": digest(encoded(context)),
@@ -139,7 +164,7 @@ def collect():
         output = ROOT / name
         output.write_bytes(content)
         output.chmod(0o400)
-    require(run("git", "rev-parse", "HEAD").decode().strip() == base)
+    require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     require(not run("git", "status", "--porcelain").strip())
 
 def approved_model():
@@ -155,8 +180,16 @@ def files():
     context = json.loads((ROOT / "context.json").read_text())
     diff = (ROOT / "candidate.diff").read_bytes()
     require(b["repository"] == os.environ["GITHUB_REPOSITORY"])
-    require(b["base"] == b["trusted_revision"] == b["merge_base"] == os.environ["GITHUB_SHA"])
-    require(b["run"] == os.environ["GITHUB_RUN_ID"] and b["attempt"] == os.environ["GITHUB_RUN_ATTEMPT"])
+    require(b["base"] == b["merge_base"] and b["trusted_revision"] == os.environ["GITHUB_SHA"])
+    require(b.get("mode") in ("open", "merged"))
+    require((b.get("merge_commit") is None) == (b["mode"] == "open"))
+    if b["mode"] == "merged":
+        require(SHA_RE.fullmatch(b["merge_commit"]))
+    require(b["run"] == os.environ["GITHUB_RUN_ID"])
+    require(re.fullmatch(r"[1-9][0-9]*", b["attempt"]) is not None)
+    # Record jobs may be rerun after human adjudication. The artifact remains
+    # bound to its original run/attempt and upstream_succeeded() verifies that
+    # exact source attempt; it must not be rebound to the rerun attempt.
     require(b["diff_sha256"] == digest(diff) and b["paths_sha256"] == digest(encoded(paths)))
     require(b["context_sha256"] == digest(encoded(context)))
     require(b["policy_sha256"] == digest(INSTRUCTIONS.encode()))
@@ -301,6 +334,35 @@ def review():
            "certification_ready": report["outcome"] == "PASS"}
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
+def independent_adjudication(b, report_sha256):
+    # A model-generated PASS is not sufficient: require an authenticated,
+    # separately attributable GitHub adjudication tied to this exact target/report.
+    repo = os.environ["GITHUB_REPOSITORY"]
+    pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
+    author = pr.get("user", {}).get("login")
+    actor = os.environ.get("GITHUB_ACTOR", "")
+    target = b.get("merge_commit") or b["head"]
+    comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/205/comments?per_page=100"))
+    require(type(comments) is list and len(comments) < 100)
+    marker = (
+        "NEA-INDEPENDENT-ADJUDICATION: PASS",
+        "Repository: " + repo,
+        "PR: #" + str(b["pr"]),
+        "Reviewed commit: " + target,
+        "Report SHA256: " + report_sha256,
+    )
+    approvals = []
+    for comment in comments:
+        body = comment.get("body", "")
+        user = comment.get("user", {}).get("login", "")
+        association = comment.get("author_association", "")
+        if (all(line in body.splitlines() for line in marker)
+                and user and user not in (author, actor)
+                and association in ("OWNER", "MEMBER")):
+            approvals.append(comment)
+    require(len(approvals) == 1)
+
+
 def verify(gate=False):
     b, paths, context, diff = files()
     model, policy = approved_model()
@@ -327,6 +389,7 @@ def verify(gate=False):
     require(parse_response(response, model, paths, context) == report)
     if gate:
         require(report["outcome"] == "PASS")
+        independent_adjudication(b, att["report_sha256"])
     return b, report, att
 
 def upstream_succeeded(b):
@@ -347,8 +410,11 @@ def record():
     upstream_succeeded(b)
     repo = os.environ["GITHUB_REPOSITORY"]
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
-    require(info["state"] == "open" and info["head"]["sha"] == b["head"]
-            and info["base"]["sha"] == b["base"] and info["base"]["ref"] == "main")
+    merge_commit = None
+    if b["mode"] == "merged":
+        merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["merge_commit"]))
+    validate_pr_target(info, repo, b["base"], b["head"], b["mode"],
+                       b["merge_commit"], merge_commit)
     # No untrusted model prose is published, only validated fixed-format metadata.
     lines = ["NEA automated static review evidence record (NOT independent certification)",
              "Outcome: " + report["outcome"], "Repository: " + repo,
