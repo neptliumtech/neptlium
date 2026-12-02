@@ -334,7 +334,7 @@ class EvidenceBinding(unittest.TestCase):
         b = {"pr": 202, "head": "b" * 40, "merge_commit": "c" * 40}
         sha = "d" * 64
         pr = {"user": {"login": "author"}}
-        good = {"body": "\\n".join((
+        good = {"body": "\n".join((
                     "NEA-INDEPENDENT-ADJUDICATION: PASS",
                     "Repository: neptliumtech/neptlium",
                     "PR: #202",
