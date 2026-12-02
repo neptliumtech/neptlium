@@ -247,8 +247,14 @@ export class SupabaseAdminRepository implements AdminRepository {
       }),
     });
     if (response.ok) return;
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
     const message = payload.message ?? '';
+    // approve_transfer_execution locks the row and raises distinct exceptions; map them
+    // rather than duplicating a racy pre-check outside the database transaction.
+    if (/governed transfer not found/i.test(message) || payload.code === '22P02')
+      throw new ApiError(404, 'governed_withdrawal_not_found', 'No governed withdrawal (transfer execution) exists for this identifier');
+    if (/transfer must be pending approval/i.test(message))
+      throw new ApiError(409, 'withdrawal_not_pending_approval', 'This governed withdrawal is not pending approval');
     if (/governed transfer not found|pending approval|active reservation|already approved|idempotency|super_admin|self-approve/i.test(message))
       throw new ApiError(409, 'withdrawal_approval_unavailable', 'This withdrawal is not in an approvable governed state');
     throw new ApiError(503, 'withdrawal_approval_unavailable', 'Governed withdrawal approval is unavailable');
