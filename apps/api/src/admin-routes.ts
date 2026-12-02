@@ -1,5 +1,7 @@
 import { ApiError } from './errors.js';
 import type { AdminRepository } from './admin-repository.js';
+import { buildAdminOverview } from './admin-overview.js';
+import type { ProductHealthReader } from './product-health.js';
 import type { AuthenticatorAssuranceLevel } from './authentication.js';
 import type { TreasuryDestinationRepository } from './treasury-destination-repository.js';
 import { governedAssetDefinition } from './asset-registry.js';
@@ -47,6 +49,7 @@ export async function handleAdminRoute(
     principal: User;
     accessToken: string;
     environment: ProviderEnvironment;
+    productHealth: ProductHealthReader;
   },
 ): Promise<{ status?: number; data: unknown }> {
   const actor = deps.principal;
@@ -101,6 +104,16 @@ export async function handleAdminRoute(
     await audit('admin.session.read', 'admin_session', actor.id);
     return { data: await deps.repository.getSession(actor.id) };
   }
+  // Executive overview: read-only aggregation behind the super_admin check above.
+  // Deliberately writes no audit row so that viewing it never manufactures audit evidence;
+  // each panel fails independently inside buildAdminOverview.
+  if (method === 'GET' && path === '/v1/admin/overview')
+    return {
+      data: await buildAdminOverview({
+        repository: deps.repository,
+        productHealth: deps.productHealth,
+      }),
+    };
   if (method === 'GET' && path === '/v1/admin/treasury-destinations')
     return { data: await deps.treasuryRepository.list() };
 

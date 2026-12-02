@@ -10,6 +10,10 @@ import {
 } from './admin-repository.js';
 import { handleAdminRoute } from './admin-routes.js';
 import { MemoryRateLimiter, SupabaseRateLimiter, type RateLimiter } from './security.js';
+import { readApiReadiness } from './api-health.js';
+import { SupabaseRepository } from './supabase-repository.js';
+import { SupabaseFinancialRepository } from './financial-repository.js';
+import { createProductHealthMonitor, type ProductHealthReader } from './product-health.js';
 import {
   DisabledTreasuryDestinationRepository,
   SupabaseTreasuryDestinationRepository,
@@ -55,6 +59,31 @@ function repositoryFor(config: Config): AdminRepository {
   return repository;
 }
 
+// Module-level so the TTL cache survives across requests: the serverless entry
+// point loads a fresh Config object per request, so a Config-keyed cache would
+// never be reused. Rebuilt only if the effective target configuration changes.
+let productHealthMonitor: { key: string; reader: ProductHealthReader } | undefined;
+
+function productHealthFor(config: Config): ProductHealthReader {
+  const key = JSON.stringify([config.PRODUCT_HEALTH_TARGETS, config.SUPABASE_URL ?? null, config.databaseConfigured]);
+  if (productHealthMonitor?.key === key) return productHealthMonitor.reader;
+  const url = config.SUPABASE_URL;
+  const serverKey = config.SUPABASE_SERVICE_ROLE_KEY;
+  const unavailableStorage = { ready: async () => false };
+  const reader = createProductHealthMonitor({
+    targets: config.PRODUCT_HEALTH_TARGETS,
+    // Same readiness logic as GET /v1/health, against the same durable storage the API uses.
+    readiness: () =>
+      readApiReadiness({
+        config,
+        repository: url && serverKey ? new SupabaseRepository(url, serverKey) : unavailableStorage,
+        financialRepository: url && serverKey ? new SupabaseFinancialRepository(url, serverKey) : unavailableStorage,
+      }),
+  });
+  productHealthMonitor = { key, reader };
+  return reader;
+}
+
 function rateLimiterFor(config: Config): RateLimiter {
   const existing = rateLimiters.get(config);
   if (existing) return existing;
@@ -95,6 +124,7 @@ export async function executeAdminHttp(
     authenticate?: (token: string) => Promise<AdminPrincipal | null>;
     rateLimiter?: RateLimiter;
     treasuryRepository?: TreasuryDestinationRepository;
+    productHealth?: ProductHealthReader;
   },
 ): Promise<AdminHttpResponse> {
   const target = new URL(input.url, 'http://localhost');
@@ -153,6 +183,8 @@ export async function executeAdminHttp(
         principal,
         accessToken: authorization.slice(7),
         environment: config.NODE_ENV === 'production' ? 'LIVE' : 'TEST',
+        // Resolved lazily so only the overview route touches the monitor.
+        productHealth: injected?.productHealth ?? { read: () => productHealthFor(config).read() },
       },
     );
     return { statusCode: result.status ?? 200, headers: responseHeaders, body: JSON.stringify(result.data) };

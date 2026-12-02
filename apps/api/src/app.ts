@@ -22,6 +22,7 @@ import { publicFundingDefinitions } from './asset-registry.js';
 import { createPrincipalAuthenticator } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
+import { readApiReadiness } from './api-health.js';
 import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
@@ -187,8 +188,7 @@ export async function buildApp(deps: Dependencies = {}) {
     if (financialResult) return financialResult;
 
     if (method === 'GET' && (path === '/health' || path === '/v1/health')) {
-      const repositoryReady = await repository.ready();
-      const governedFinancialStorageReady = await financialRepository.ready();
+      const readiness = await readApiReadiness({ config, repository, financialRepository });
       return {
         data: {
           status: 'ok',
@@ -196,12 +196,8 @@ export async function buildApp(deps: Dependencies = {}) {
           version: '1.0.0',
           uptime: process.uptime(),
           build_id: config.API_BUILD_ID,
-          database: !config.databaseConfigured
-            ? 'not_configured'
-            : repositoryReady
-              ? 'ready'
-              : 'degraded',
-          governed_financial_storage: governedFinancialStorageReady ? 'ready' : 'not_ready',
+          database: readiness.database,
+          governed_financial_storage: readiness.governed_financial_storage,
           providers: {
             alchemy:
               config.alchemyConfigured && Boolean(config.ALCHEMY_WEBHOOK_SIGNING_KEY)
