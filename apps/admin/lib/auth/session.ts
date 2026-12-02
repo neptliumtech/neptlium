@@ -12,7 +12,16 @@ export interface AdminSessionContext {
   role: Role;
 }
 
-export async function getCurrentAdminUser() {
+export type AdminAssuranceLevel = "aal1" | "aal2";
+
+export interface AdminAuthUser {
+  id: string;
+  email: string | null;
+  currentLevel: AdminAssuranceLevel | null;
+  nextLevel: AdminAssuranceLevel | null;
+}
+
+export async function getCurrentAdminUser(): Promise<AdminAuthUser | null> {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
