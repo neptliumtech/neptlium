@@ -280,7 +280,12 @@ test('treasury super-admin assertion requires an aal2 session and fails closed',
   assert.match(body, /p\.compliance_status in \('suspended', 'revoked'\)/);
   assert.ok(
     migrationStatements.includes(
-      'revoke all on function public.assert_treasury_super_admin(uuid) from public, anon',
+      'revoke all on function public.assert_treasury_super_admin(uuid) from public, anon, service_role',
+    ),
+  );
+  assert.ok(
+    migrationStatements.includes(
+      'grant execute on function public.assert_treasury_super_admin(uuid) to authenticated',
     ),
   );
   for (const name of laterMigrations) {
