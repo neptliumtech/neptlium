@@ -30,6 +30,9 @@ export interface AdminRepository {
 
 export const MAX_RECENT_PLATFORM_AUDIT_EVENTS = 50;
 const RECENT_PLATFORM_AUDIT_EVENT_COLUMNS = 'id,actor_user_id,event_type,resource_type,resource_id,created_at';
+// Operator page views (admin.session.read and *.list reads) are audited but are not
+// important company events; excluding them keeps the panel from showing the viewer's own reads.
+const RECENT_PLATFORM_AUDIT_EVENT_FILTER = 'event_type=neq.admin.session.read&event_type=not.like.*.list';
 
 export function recentAuditEventLimit(limit: number): number {
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_RECENT_PLATFORM_AUDIT_EVENTS)
@@ -351,7 +354,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   /** Read-only: latest append-only platform audit events with limited, non-payload columns. */
   async listRecentPlatformAuditEvents(limit: number) {
     return this.rows<Row>(
-      `platform_audit_events?select=${RECENT_PLATFORM_AUDIT_EVENT_COLUMNS}&order=created_at.desc&limit=${recentAuditEventLimit(limit)}`,
+      `platform_audit_events?select=${RECENT_PLATFORM_AUDIT_EVENT_COLUMNS}&${RECENT_PLATFORM_AUDIT_EVENT_FILTER}&order=created_at.desc&limit=${recentAuditEventLimit(limit)}`,
     );
   }
 }

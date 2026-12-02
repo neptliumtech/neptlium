@@ -318,7 +318,7 @@ test('overview remains behind exact super_admin authority', async () => {
   assert.equal(unauthenticated.statusCode, 401);
 });
 
-test('recent platform audit events are read-only, column-limited and limit-validated', async () => {
+test('recent platform audit events are read-only, exclude operator reads, column-limited and limit-validated', async () => {
   const calls = [];
   const repository = new SupabaseAdminRepository(
     'https://example.supabase.co',
@@ -332,7 +332,7 @@ test('recent platform audit events are read-only, column-limited and limit-valid
   assert.equal(calls.length, 1);
   assert.equal(
     calls[0].url,
-    'https://example.supabase.co/rest/v1/platform_audit_events?select=id,actor_user_id,event_type,resource_type,resource_id,created_at&order=created_at.desc&limit=10',
+    'https://example.supabase.co/rest/v1/platform_audit_events?select=id,actor_user_id,event_type,resource_type,resource_id,created_at&event_type=neq.admin.session.read&event_type=not.like.*.list&order=created_at.desc&limit=10',
   );
   assert.equal(calls[0].init.method, undefined, 'GET only; no audit write');
   assert.equal(calls[0].init.body, undefined);
