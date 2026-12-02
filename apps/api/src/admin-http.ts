@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Config } from './config.js';
 import { ApiError } from './errors.js';
-import { createPrincipalAuthenticator } from './authentication.js';
+import { createPrincipalAuthenticator, type AuthenticatorAssuranceLevel } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import {
   DisabledAdminRepository,
@@ -109,9 +109,11 @@ function identityResolverFor(config: Config): SupabaseIdentityPrincipalResolver 
   return resolver;
 }
 
-async function authenticate(config: Config, token: string): Promise<{ id: string } | null> {
+type AdminPrincipal = { id: string; assuranceLevel: AuthenticatorAssuranceLevel };
+
+async function authenticate(config: Config, token: string): Promise<AdminPrincipal | null> {
   const principal = await createPrincipalAuthenticator(config, identityResolverFor(config))(token);
-  return principal ? { id: principal.id } : null;
+  return principal ? { id: principal.id, assuranceLevel: principal.assuranceLevel } : null;
 }
 
 export async function executeAdminHttp(
@@ -119,7 +121,7 @@ export async function executeAdminHttp(
   input: AdminHttpInput,
   injected?: {
     repository?: AdminRepository;
-    authenticate?: (token: string) => Promise<{ id: string } | null>;
+    authenticate?: (token: string) => Promise<AdminPrincipal | null>;
     rateLimiter?: RateLimiter;
     treasuryRepository?: TreasuryDestinationRepository;
     productHealth?: ProductHealthReader;

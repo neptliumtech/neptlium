@@ -526,21 +526,19 @@ export class SupabaseRepository implements ApiRepository {
   }
 
   async audit(input: Omit<AuditEvent, 'id' | 'createdAt'>) {
-    const response = await this.rest('api_audit_events', {
+    const response = await this.rest('platform_audit_events', {
       method: 'POST',
+      headers: { prefer: 'return=minimal' },
       body: JSON.stringify({
-        actor_id: input.actorId,
-        actor_type: 'user',
-        operation: input.operation,
+        actor_user_id: input.actorId,
+        event_type: input.operation,
         resource_type: 'capital_provider_wallet',
-        resource_id: input.resourceId,
-        old_state: input.oldState ?? null,
-        new_state: input.newState ?? null,
+        resource_id: input.resourceId || 'collection',
         request_id: input.requestId,
+        metadata: { old_state: input.oldState ?? null, new_state: input.newState ?? null },
       }),
     });
-    if (!response.ok)
-      throw new ApiError(503, 'provider_unavailable', 'Audit storage is unavailable');
+    if (!response.ok) throw new ApiError(503, 'audit_unavailable', 'Audit storage is unavailable');
   }
 
   async recordWebhook(_record: WebhookRecord, _requestId: string): Promise<WebhookInsertResult> {

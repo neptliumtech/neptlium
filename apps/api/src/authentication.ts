@@ -2,10 +2,13 @@ import { ApiError } from './errors.js';
 import type { Config } from './config.js';
 import type { IdentityPrincipalResolver } from './identity-principal.js';
 
+export type AuthenticatorAssuranceLevel = 'aal1' | 'aal2';
+
 export type AuthenticatedPrincipal = {
   id: string;
   provider: 'SUPABASE_AUTH';
   providerSubject: string;
+  assuranceLevel: AuthenticatorAssuranceLevel;
 };
 
 type Fetch = typeof fetch;
@@ -41,6 +44,30 @@ export async function verifySupabaseSubject(
   return typeof payload?.id === 'string' && payload.id ? payload.id : null;
 }
 
+// Reads the Supabase `aal` claim from an access token that Supabase Auth has
+// ALREADY verified (signature, expiry and session) through `/auth/v1/user` in
+// the verifier above. This function performs no signature verification and must
+// never be called before that verification succeeds for the same token. The
+// claim is trusted only when the token `sub` equals the subject Supabase returned
+// for that token; anything other than an exact `aal2` claim fails closed to `aal1`.
+function assuranceLevelOfVerifiedToken(
+  verifiedToken: string,
+  verifiedSubject: string,
+): AuthenticatorAssuranceLevel {
+  try {
+    const segments = verifiedToken.split('.');
+    if (segments.length !== 3 || !segments[1]) return 'aal1';
+    const claims = JSON.parse(Buffer.from(segments[1], 'base64url').toString('utf8')) as {
+      sub?: unknown;
+      aal?: unknown;
+    } | null;
+    if (claims?.sub !== verifiedSubject) return 'aal1';
+    return claims.aal === 'aal2' ? 'aal2' : 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
 export function createPrincipalAuthenticator(
   config: Config,
   resolver: IdentityPrincipalResolver | undefined,
@@ -48,6 +75,7 @@ export function createPrincipalAuthenticator(
   verifier: SupabaseVerifier = verifySupabaseSubject,
 ) {
   return async (token: string): Promise<AuthenticatedPrincipal | null> => {
+    // Supabase must verify this exact token before any of its claims are read.
     const subject = await verifier(token, config, request);
     if (!subject) return null;
     if (!resolver)
@@ -59,6 +87,7 @@ export function createPrincipalAuthenticator(
       id: resolved.principal.id,
       provider: 'SUPABASE_AUTH',
       providerSubject: subject,
+      assuranceLevel: assuranceLevelOfVerifiedToken(token, subject),
     };
   };
 }

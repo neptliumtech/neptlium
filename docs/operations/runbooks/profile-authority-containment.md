@@ -87,6 +87,6 @@ Run `get_advisors` (security) and confirm no new findings for `profiles`.
 
 ## Follow-ups outside this release
 
-- `api_audit_events` is written by the API for every admin action but no migration creates it; admin status changes are applied before the audit write. Needs a reviewed migration and an ordering fix.
+- `api_audit_events` was written by the API for every admin action but no migration creates it (absent in production and Dev, verified 2026-12-02). TRANSITION: both API writers now target the existing append-only `platform_audit_events`. Admin status changes are still applied before the audit write; the ordering fix remains open.
 - Review the 3 `active` accounts with the account owner/operator and record the outcome.
 - Schema-wide default privileges grant browser roles ALL (including `TRUNCATE`, which bypasses RLS) on new tables; tighten with a reviewed migration.
