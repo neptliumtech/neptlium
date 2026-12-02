@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'admin_storage_unavailable'
   | 'admin_data_unavailable'
   | 'admin_role_ambiguous'
+  | 'admin_mfa_required'
   | 'admin_delegation_disabled'
   | 'admin_route_not_found'
   | 'role_state_ambiguous'

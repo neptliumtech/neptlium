@@ -1,5 +1,6 @@
 import { ApiError } from './errors.js';
 import type { AdminRepository } from './admin-repository.js';
+import type { AuthenticatorAssuranceLevel } from './authentication.js';
 import type { TreasuryDestinationRepository } from './treasury-destination-repository.js';
 import { governedAssetDefinition } from './asset-registry.js';
 import {
@@ -21,7 +22,7 @@ type AdminContext = {
   requestId: string;
   clientAddress: string;
 };
-type User = { id: string };
+type User = { id: string; assuranceLevel: AuthenticatorAssuranceLevel };
 
 function assertObject(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -49,6 +50,22 @@ export async function handleAdminRoute(
   },
 ): Promise<{ status?: number; data: unknown }> {
   const actor = deps.principal;
+  // Every /v1/admin/* route requires a Supabase-verified AAL2 (MFA) session.
+  // Checked before role lookup so a password-only session never reaches authorization state.
+  if (actor.assuranceLevel !== 'aal2') {
+    await deps.repository
+      .audit(actor.id, 'admin.mfa.required', 'admin_console', null, context.requestId, {
+        required_assurance_level: 'aal2',
+        actual_assurance_level: actor.assuranceLevel,
+      })
+      .catch(() => undefined);
+    throw new ApiError(
+      403,
+      'admin_mfa_required',
+      'Multi-factor authentication (AAL2) is required for administrative access',
+    );
+  }
+
   const role = await deps.repository.getRole(actor.id);
   if (role !== 'super_admin') {
     await deps.repository

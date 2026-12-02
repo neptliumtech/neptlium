@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadConfig } from '../dist/config.js';
 import { executeAdminHttp } from '../dist/admin-http.js';
+import { createPrincipalAuthenticator } from '../dist/authentication.js';
 import { SupabaseTreasuryDestinationRepository } from '../dist/treasury-destination-repository.js';
 
 function fakeRepository(role = 'super_admin', sessionEmail = null) {
@@ -44,7 +45,7 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
 }
 const config = loadConfig({ NODE_ENV: 'test', API_ALLOWED_ORIGINS: 'http://localhost:3002' });
 const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: '127.0.0.1' };
-const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1' } : null);
+const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
 const treasuryRepository = {
   list: async () => [{ id: 'destination-1', status: 'inactive' }],
 };
@@ -318,4 +319,103 @@ test('legacy allocation authorization remains fail closed and audited', async ()
       String(entry[1]).includes('allocation.approve.blocked'),
     ),
   );
+});
+
+const aal1Authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal1' } : null);
+
+test('super_admin is denied with admin_mfa_required until the verified session reaches AAL2', async () => {
+  const repository = fakeRepository('super_admin');
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/session' },
+    { repository, authenticate: aal1Authenticate },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error.code, 'admin_mfa_required');
+  assert.ok(
+    repository.auditEntries.some(
+      (entry) => entry[1] === 'admin.mfa.required' && entry[5]?.actual_assurance_level === 'aal1',
+    ),
+  );
+});
+
+test('AAL2 is enforced on every admin route, including governed mutations, and fails closed without a level', async () => {
+  for (const authenticateWithoutAal2 of [aal1Authenticate, async () => ({ id: 'user-1' })]) {
+    for (const [method, url] of [
+      ['GET', '/v1/admin/session'],
+      ['GET', '/v1/admin/treasury-destinations'],
+      ['GET', '/v1/admin/reconciliation/runs'],
+      ['POST', '/v1/admin/withdrawals/transfer-1/approve'],
+      ['GET', '/v1/admin/does-not-exist'],
+    ]) {
+      const repository = fakeRepository('super_admin');
+      const response = await executeAdminHttp(
+        config,
+        {
+          ...base,
+          method,
+          url,
+          headers: { ...base.headers, 'idempotency-key': 'approval-transfer-1' },
+          ...(method === 'POST' ? { payload: '{}' } : {}),
+        },
+        { repository, treasuryRepository, authenticate: authenticateWithoutAal2 },
+      );
+      assert.equal(response.statusCode, 403, `${method} ${url}`);
+      assert.equal(JSON.parse(response.body).error.code, 'admin_mfa_required', `${method} ${url}`);
+      assert.equal(repository.approvals.length, 0, `${method} ${url}`);
+    }
+  }
+});
+
+test('AAL2 does not substitute for the persisted super_admin role', async () => {
+  const repository = fakeRepository('admin');
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/session' },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error.code, 'admin_forbidden');
+  assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.authorization.denied'));
+});
+
+function unsignedToken(claims) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(claims)}.signature`;
+}
+
+function principalAuthenticator(verifier) {
+  return createPrincipalAuthenticator(
+    config,
+    { resolveActivePrincipal: async () => ({ principal: { id: 'principal-1' } }) },
+    undefined,
+    verifier,
+  );
+}
+
+test('assurance level is read only from a token Supabase Auth has verified for the same subject', async () => {
+  const aal2Token = unsignedToken({ sub: 'subject-1', aal: 'aal2' });
+
+  const verifiedCalls = [];
+  const verified = principalAuthenticator(async (token) => {
+    verifiedCalls.push(token);
+    return 'subject-1';
+  });
+  const principal = await verified(aal2Token);
+  assert.deepEqual(verifiedCalls, [aal2Token]);
+  assert.equal(principal.id, 'principal-1');
+  assert.equal(principal.assuranceLevel, 'aal2');
+
+  const rejected = principalAuthenticator(async () => null);
+  assert.equal(await rejected(aal2Token), null);
+
+  const otherSubject = principalAuthenticator(async () => 'subject-2');
+  assert.equal((await otherSubject(aal2Token)).assuranceLevel, 'aal1');
+
+  const accept = principalAuthenticator(async () => 'subject-1');
+  assert.equal((await accept(unsignedToken({ sub: 'subject-1', aal: 'aal1' }))).assuranceLevel, 'aal1');
+  assert.equal((await accept(unsignedToken({ sub: 'subject-1' }))).assuranceLevel, 'aal1');
+  assert.equal((await accept(unsignedToken({ sub: 'subject-1', aal: 'AAL2' }))).assuranceLevel, 'aal1');
+  assert.equal((await accept('not-a-jwt')).assuranceLevel, 'aal1');
+  assert.equal((await accept('a.%%%.c')).assuranceLevel, 'aal1');
 });

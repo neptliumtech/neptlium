@@ -16,7 +16,17 @@ export async function getCurrentAdminUser() {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
-  return { id: user.id, email: user.email ?? null };
+  // Assurance level steers the operator to enrollment/challenge only; apps/api
+  // independently enforces AAL2 on every /v1/admin/* route.
+  const { data: assurance, error: assuranceError } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError || !assurance) return null;
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    currentLevel: assurance.currentLevel,
+    nextLevel: assurance.nextLevel,
+  };
 }
 
 export async function getCurrentAdminContext(): Promise<AdminSessionContext | null> {
