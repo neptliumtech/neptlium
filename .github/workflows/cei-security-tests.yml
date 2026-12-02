@@ -5,6 +5,8 @@ on:
       - '.github/workflows/codex-engineering.yml'
       - '.github/workflows/cei-security-tests.yml'
       - 'scripts/test-cei-publication.py'
+      - 'scripts/codex/nea_review.py'
+      - 'scripts/codex/test_nea_review.py'
   push:
     branches: [feat/cei-01c-governed-runner]
 permissions:
@@ -19,6 +21,10 @@ jobs:
           persist-credentials: false
       - name: Execute actual publisher in isolated test harness
         run: python3 scripts/test-cei-publication.py -v
+      - name: Test NEA review pipeline without secrets or API calls
+        run: |
+          python3 -m unittest discover -s scripts/codex -p 'test_nea_review.py' -v
+          python3 scripts/codex/nea_review.py --self-test
       - name: Parse workflow YAML
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml
