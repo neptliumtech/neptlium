@@ -360,6 +360,11 @@ class EvidenceBinding(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nea.independent_adjudication(b, sha)
 
+    def test_record_rerun_keeps_original_review_attempt_binding(self):
+        os.environ["GITHUB_RUN_ATTEMPT"] = "2"
+        with patch.object(nea, "independent_adjudication", return_value=None):
+            nea.verify(gate=True)
+
     def test_diff_substitution(self):
         (self.root / "candidate.diff").write_bytes(b"altered")
         with self.assertRaises(ValueError):

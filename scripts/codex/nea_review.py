@@ -185,7 +185,11 @@ def files():
     require((b.get("merge_commit") is None) == (b["mode"] == "open"))
     if b["mode"] == "merged":
         require(SHA_RE.fullmatch(b["merge_commit"]))
-    require(b["run"] == os.environ["GITHUB_RUN_ID"] and b["attempt"] == os.environ["GITHUB_RUN_ATTEMPT"])
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) is not None)
+    require(re.fullmatch(r"[1-9][0-9]*", b["attempt"]) is not None)
+    # Record jobs may be rerun after human adjudication. The artifact remains
+    # bound to its original run/attempt and upstream_succeeded() verifies that
+    # exact source attempt; it must not be rebound to the rerun attempt.
     require(b["diff_sha256"] == digest(diff) and b["paths_sha256"] == digest(encoded(paths)))
     require(b["context_sha256"] == digest(encoded(context)))
     require(b["policy_sha256"] == digest(INSTRUCTIONS.encode()))
