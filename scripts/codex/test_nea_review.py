@@ -146,6 +146,11 @@ class AssuranceContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             nea.parse_response(r, MODEL, ["a.py"])
 
+    def test_reasoning_item_precedes_message(self):
+        r = api_response()
+        r["output"].insert(0, {"type": "reasoning", "summary": []})
+        self.assertEqual(nea.parse_response(r, MODEL, ["a.py"])["outcome"], "PASS")
+
     def test_unexpected_tool_message(self):
         r = api_response()
         r["output"].append({"type": "function_call", "name": "shell"})
