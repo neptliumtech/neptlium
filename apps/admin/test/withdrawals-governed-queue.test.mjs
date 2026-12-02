@@ -11,10 +11,11 @@ const actions = read("app/(admin)/dashboard/withdrawals/actions.ts");
 const approve = read("app/(admin)/dashboard/withdrawals/ApproveGovernedWithdrawal.tsx");
 
 test("withdrawal approval queue reads governed transfer executions, not legacy wallet transactions", () => {
-  assert.match(data, /"\/v1\/admin\/withdrawals\/pending\/canonical"/);
+  assert.match(data, /`\/v1\/admin\/withdrawals\/pending\/canonical\?\$\{query\}`/);
   assert.doesNotMatch(data, /["`]\/v1\/admin\/withdrawals\/pending["`?]/);
   assert.match(data, /GOVERNED_APPROVABLE_STATE\s*=\s*"pending_approval"/);
-  assert.match(page, /getGovernedPendingWithdrawals\(\)/);
+  assert.match(page, /getGovernedPendingWithdrawals\(\{ page: governedPage \}\)/);
+  assert.match(page, /param="governedPage"/);
   assert.doesNotMatch(page, /getPendingWithdrawals/);
 });
 

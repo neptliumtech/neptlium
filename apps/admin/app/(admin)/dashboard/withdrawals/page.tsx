@@ -62,16 +62,17 @@ async function settle<T>(request: Promise<T>): Promise<T | null> {
 export default async function WithdrawalsPage({
   searchParams,
 }: {
-  readonly searchParams: Promise<{ page?: string; status?: string }>;
+  readonly searchParams: Promise<{ page?: string; governedPage?: string; status?: string }>;
 }) {
   await requireAdminUser();
   const params = await searchParams;
   const page = Math.max(0, Number(params.page ?? 0) || 0);
+  const governedPage = Math.max(0, Number(params.governedPage ?? 0) || 0);
 
   // Each surface fails closed independently: an unavailable governed queue never
   // falls back to legacy rows, and legacy history never gains actions.
   const [governed, legacy] = await Promise.all([
-    settle(getGovernedPendingWithdrawals()),
+    settle(getGovernedPendingWithdrawals({ page: governedPage })),
     settle(getLegacyWithdrawalHistory({ page, ...(params.status ? { status: params.status } : {}) })),
   ]);
 
@@ -94,7 +95,7 @@ export default async function WithdrawalsPage({
           icon={<Clock className="size-4" />}
         />
         <StatCard
-          label="Awaiting Approval"
+          label="Awaiting Approval (this page)"
           value={governed ? String(awaitingApproval.length) : UNAVAILABLE}
           icon={<CheckCircle className="size-4" />}
         />
@@ -190,11 +191,14 @@ export default async function WithdrawalsPage({
                 )}
               </tbody>
             </table>
-            {governed.total > governedRows.length && (
-              <p className="border-t border-border-hairline px-5 py-3 text-[11px] text-text-muted">
-                Showing the first {governedRows.length} of {governed.total} governed records.
-              </p>
-            )}
+            <div className="px-5 pb-4">
+              <PaginationRow
+                page={governedPage}
+                total={governed.total}
+                pageSize={PAGE_SIZE}
+                param="governedPage"
+              />
+            </div>
           </div>
         )}
       </div>

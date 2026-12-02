@@ -22,8 +22,9 @@ export interface LegacyWithdrawalRow {
   user_email: string | null; user_name: string | null; governed: boolean;
 }
 
-export async function getGovernedPendingWithdrawals() {
-  return adminApiRequest<{ rows: GovernedWithdrawalRow[]; total: number }>("/v1/admin/withdrawals/pending/canonical");
+export async function getGovernedPendingWithdrawals(params: { page?: number } = {}) {
+  const query = new URLSearchParams({ page: String(params.page ?? 0) });
+  return adminApiRequest<{ rows: GovernedWithdrawalRow[]; total: number }>(`/v1/admin/withdrawals/pending/canonical?${query}`);
 }
 export async function getLegacyWithdrawalHistory(params: { page?: number; status?: string }) {
   const query = new URLSearchParams({ page: String(params.page ?? 0) });
