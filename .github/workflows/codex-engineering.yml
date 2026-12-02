@@ -21,7 +21,16 @@ on:
         type: string
         default: ''
       review_base:
-        description: Exact base SHA
+        description: Exact original PR base SHA
+        type: string
+        default: ''
+      review_mode:
+        description: Review an open PR or verify a merged PR's exact merge commit
+        type: choice
+        options: [open, merged]
+        default: open
+      review_merge:
+        description: Exact merge commit SHA (required for merged mode)
         type: string
         default: ''
       mission:
@@ -359,6 +368,8 @@ jobs:
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
+          REVIEW_MODE: ${{ inputs.review_mode }}
+          MERGE_SHA: ${{ inputs.review_merge }}
         run: python3 scripts/codex/nea_review.py --collect
       - name: Execute offline assurance regression tests
         run: |
@@ -376,16 +387,23 @@ jobs:
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
+          REVIEW_MODE: ${{ inputs.review_mode }}
+          MERGE_SHA: ${{ inputs.review_merge }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
           NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
-          test "$(git rev-parse HEAD)" = "$BASE_SHA"
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [ "$REVIEW_MODE" = merged ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg m "$MERGE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "closed" and .merged == true and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r and .merge_commit_sha == $m' >/dev/null
+            gh api "repos/$GITHUB_REPOSITORY/commits/$MERGE_SHA" | jq -e --arg b "$BASE_SHA" --arg h "$HEAD_SHA" '.parents | length == 2 and .[0].sha == $b and .[1].sha == $h' >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .merged == false and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
+          fi
           python3 scripts/codex/nea_review.py --verify
-      # PASS adjudication is performed in record-independent-review after the
-      # immutable report artifact is available for separate human inspection.
+      # PASS adjudication runs in record-independent-review after the report artifact
+      # is available for separate human inspection.
       - name: Upload complete bounded assurance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
