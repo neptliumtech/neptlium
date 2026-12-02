@@ -168,7 +168,22 @@ def files():
     screen(encoded(context))
     return b, paths, context, diff.decode("utf-8")
 
-def validate(report, paths):
+def check_reference(reference, paths, context=None, expected_path=None):
+    require(type(reference) is str)
+    matching = [p for p in paths if reference.startswith(p + ":")]
+    require(len(matching) == 1)
+    path = matching[0]
+    require(expected_path is None or path == expected_path)
+    line = reference[len(path) + 1:]
+    require(re.fullmatch(r"[1-9][0-9]*", line) is not None)
+    if context is not None:
+        record = next((f for f in context["files"] if f["path"] == path), None)
+        require(record is not None)
+        limit = max(len((record["base"] or "").splitlines()),
+                    len((record["head"] or "").splitlines()))
+        require(int(line) <= limit)
+
+def validate(report, paths, context=None):
     require(type(report) is dict and set(report) == set(SCHEMA["required"]))
     require(type(report["scope"]) is list and report["scope"] == paths)
     require(type(report["coverage"]) is list and len(report["coverage"]) == len(DIMENSIONS))
@@ -181,17 +196,19 @@ def validate(report, paths):
         require(c["dimension"] in DIMENSIONS and c["dimension"] not in seen)
         seen.add(c["dimension"])
         require(c["status"] in ("VERIFIED", "INSUFFICIENT"))
-        require(type(c["reference"]) is str and c["reference"].strip())
+        check_reference(c["reference"], paths, context)
     evidence_paths = set()
     for e in report["evidence"]:
         require(type(e) is dict and set(e) == {"path", "reference"})
-        require(e["path"] in paths and type(e["reference"]) is str and e["reference"].strip())
+        require(e["path"] in paths)
+        check_reference(e["reference"], paths, context, expected_path=e["path"])
         evidence_paths.add(e["path"])
     require(evidence_paths == set(paths))
     for f in report["findings"]:
         require(type(f) is dict and set(f) == {"severity", "path", "reference", "correction"})
         require(f["severity"] in SEVERITIES and f["path"] in paths)
-        require(all(type(f[k]) is str and f[k].strip() for k in ("reference", "correction")))
+        check_reference(f["reference"], paths, context, expected_path=f["path"])
+        require(type(f["correction"]) is str and f["correction"].strip())
     require(bool(report["limitations"]))
     for item in report["limitations"]:
         require(type(item) is dict and set(item) == {"blocking", "detail"})
@@ -221,7 +238,7 @@ def request_for(model, b, paths, context, diff):
             "text": {"format": {"type": "json_schema", "name": "nea_review",
                                 "strict": True, "schema": SCHEMA}}}
 
-def parse_response(result, model, paths):
+def parse_response(result, model, paths, context=None):
     require(type(result) is dict and result.get("status") == "completed")
     require(result.get("model") == model)
     require(type(result.get("reasoning")) is dict and result["reasoning"].get("effort") == "high")
@@ -239,7 +256,7 @@ def parse_response(result, model, paths):
     part = item["content"][0]
     require(part.get("type") == "output_text" and type(part.get("text")) is str)
     report = json.loads(part["text"])
-    validate(report, paths)
+    validate(report, paths, context)
     return report
 
 def review():
@@ -258,7 +275,7 @@ def review():
                  "Content-Type": "application/json"}, method="POST")
     with opener.open(req, timeout=600) as response:
         result = json.load(response)
-    report = parse_response(result, model, paths)
+    report = parse_response(result, model, paths, context)
     raw = encoded(report)
     (ROOT / "report.json").write_bytes(raw)
     att = {"binding": b, "model": result["model"], "model_policy_sha256": policy,
@@ -274,7 +291,7 @@ def verify(gate=False):
     model, policy = approved_model()
     report_bytes = (ROOT / "report.json").read_bytes()
     report = json.loads(report_bytes)
-    validate(report, paths)
+    validate(report, paths, context)
     att = json.loads((ROOT / "attestation.json").read_text())
     require(att["binding"] == b and att["model"] == model)
     require(att["model_policy_sha256"] == policy and att["effort"] == "high")
