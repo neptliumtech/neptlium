@@ -13,7 +13,7 @@ import {
 
 const config = loadConfig({ NODE_ENV: 'test', API_ALLOWED_ORIGINS: 'http://localhost:3002' });
 const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: '127.0.0.1' };
-const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1' } : null);
+const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
 const readyApi = async () => ({ database: 'ready', governed_financial_storage: 'ready' });
 
 function overviewRepository(overrides = {}) {
