@@ -12,7 +12,9 @@ export interface AdminSessionContext {
   role: Role;
 }
 
-export type AdminAssuranceLevel = "aal1" | "aal2";
+// Supabase types assurance levels as "aal1" | "aal2" | (string & {}); guards
+// compare against the exact "aal2" literal so unknown levels fail closed.
+export type AdminAssuranceLevel = "aal1" | "aal2" | (string & {});
 
 export interface AdminAuthUser {
   id: string;
