@@ -33,7 +33,8 @@ export default function AdminLoginPage() {
       } else if (assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
         router.replace("/mfa/enroll");
       } else {
-        router.replace("/dashboard");
+        const { data: { user } } = await supabase.auth.getUser();
+        router.replace(user?.email?.toLowerCase() === "neptlium@gmail.com" ? "/owner-setup" : "/dashboard");
       }
       router.refresh();
     } finally {

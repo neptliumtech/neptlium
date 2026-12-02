@@ -10,7 +10,10 @@ export async function requireAdminUser() {
   if (user.currentLevel !== "aal2" || user.nextLevel !== "aal2") redirect("/mfa/enroll");
 
   const role = await getCurrentAdminRole(user.id);
-  if (!isGeneralPlatformAdminRole(role)) redirect("/unauthorized");
+  if (!isGeneralPlatformAdminRole(role)) {
+    if (user.email?.toLowerCase() === "neptlium@gmail.com") redirect("/owner-setup");
+    redirect("/unauthorized");
+  }
 
   return { user, role: role as Role };
 }

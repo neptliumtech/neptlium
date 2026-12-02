@@ -39,6 +39,115 @@ function requireIdempotencyKey(context: AdminContext) {
   return value;
 }
 
+const PRIMARY_OWNER_EMAIL = 'neptlium@gmail.com';
+
+async function handlePrimaryOwnerBootstrap(
+  context: AdminContext,
+  deps: {
+    repository: AdminRepository;
+    principal: User;
+    accessToken: string;
+  },
+): Promise<{ status?: number; data: unknown }> {
+  const actor = deps.principal;
+  if (actor.assuranceLevel !== 'aal2') {
+    throw new ApiError(403, 'mfa_required', 'Multi-factor authentication is required for primary owner provisioning');
+  }
+
+  const authenticatedUser = await deps.repository.getAuthenticatedUser(deps.accessToken);
+  if (
+    !authenticatedUser ||
+    authenticatedUser.id !== actor.id ||
+    authenticatedUser.email?.toLowerCase() !== PRIMARY_OWNER_EMAIL ||
+    !authenticatedUser.emailConfirmedAt
+  ) {
+    throw new ApiError(403, 'primary_owner_identity_unverified', 'The verified primary owner identity is required');
+  }
+
+  const role = await deps.repository.getRole(actor.id);
+  if (role === 'super_admin') {
+    return {
+      data: {
+        status: 'provisioned',
+        email_verified: true,
+        assurance_level: 'aal2',
+        super_admin_assigned: true,
+        bootstrap_available: false,
+      },
+    };
+  }
+
+  const superAdminCount = await deps.repository.countSuperAdmins();
+  const bootstrapAvailable = role === null && superAdminCount === 0;
+
+  if (context.method === 'GET') {
+    await deps.repository.audit(
+      actor.id,
+      'admin.primary_owner.bootstrap_status.read',
+      'primary_owner',
+      actor.id,
+      context.requestId,
+      { email_verified: true, assurance_level: 'aal2', bootstrap_available: bootstrapAvailable },
+    );
+    return {
+      data: {
+        status: bootstrapAvailable ? 'available' : 'blocked',
+        email_verified: true,
+        assurance_level: 'aal2',
+        super_admin_assigned: superAdminCount > 0,
+        bootstrap_available: bootstrapAvailable,
+      },
+    };
+  }
+
+  if (context.method !== 'POST') throw new ApiError(405, 'method_not_allowed', 'Method not allowed');
+  assertObject(context.body);
+  if (context.body.confirmOwner !== true) {
+    throw new ApiError(422, 'owner_confirmation_required', 'Explicit primary owner confirmation is required');
+  }
+  if (!bootstrapAvailable) {
+    throw new ApiError(409, 'primary_owner_bootstrap_closed', 'Primary owner provisioning is already assigned or unavailable');
+  }
+
+  await deps.repository.audit(
+    actor.id,
+    'admin.primary_owner.provisioning_started',
+    'primary_owner',
+    actor.id,
+    context.requestId,
+    { email_verified: true, assurance_level: 'aal2', owner_attested: true },
+  );
+  await deps.repository.provisionPrimaryOwner(actor.id);
+  try {
+    await deps.repository.audit(
+      actor.id,
+      'admin.primary_owner.provisioned',
+      'primary_owner',
+      actor.id,
+      context.requestId,
+      { email_verified: true, assurance_level: 'aal2', owner_attested: true },
+    );
+  } catch {
+    try {
+      await deps.repository.revokePrimaryOwner(actor.id);
+    } catch {
+      throw new ApiError(503, 'owner_provisioning_rollback_failed', 'Owner provisioning requires immediate operator reconciliation');
+    }
+    throw new ApiError(503, 'owner_provisioning_audit_failed', 'Owner provisioning was rolled back because audit evidence could not be recorded');
+  }
+
+  return {
+    status: 201,
+    data: {
+      status: 'provisioned',
+      email_verified: true,
+      assurance_level: 'aal2',
+      super_admin_assigned: true,
+      bootstrap_available: false,
+    },
+  };
+}
+
 export async function handleAdminRoute(
   context: AdminContext,
   deps: {
@@ -50,6 +159,12 @@ export async function handleAdminRoute(
   },
 ): Promise<{ status?: number; data: unknown }> {
   const actor = deps.principal;
+  if (
+    (context.method === 'GET' && context.path === '/v1/admin/bootstrap/primary-owner/status') ||
+    (context.method === 'POST' && context.path === '/v1/admin/bootstrap/primary-owner')
+  ) {
+    return handlePrimaryOwnerBootstrap(context, deps);
+  }
   const role = await deps.repository.getRole(actor.id);
   if (role !== 'super_admin') {
     await deps.repository

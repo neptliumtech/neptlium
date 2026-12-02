@@ -64,7 +64,8 @@ export default function MfaEnrollmentPage() {
         setError("Multi-factor verification did not reach the required security level.");
         return;
       }
-      router.replace("/dashboard");
+      const { data: { user } } = await supabase.auth.getUser();
+      router.replace(user?.email?.toLowerCase() === "neptlium@gmail.com" ? "/owner-setup" : "/dashboard");
       router.refresh();
     } catch {
       setError("Multi-factor verification could not be completed.");
