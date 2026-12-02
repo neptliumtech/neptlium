@@ -9,7 +9,8 @@ function withRefreshedCookies(target: NextResponse, refreshed: NextResponse) {
 export default async function proxy(request: NextRequest) {
   const { response, user } = await refreshSupabaseSession(request);
   const { pathname } = request.nextUrl;
-  const protectedRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+  const protectedRoute =
+    pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/mfa/');
 
   if (!user && protectedRoute) {
     const login = request.nextUrl.clone();

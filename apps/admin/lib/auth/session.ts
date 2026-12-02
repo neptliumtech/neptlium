@@ -12,11 +12,32 @@ export interface AdminSessionContext {
   role: Role;
 }
 
-export async function getCurrentAdminUser() {
+// Supabase types assurance levels as "aal1" | "aal2" | (string & {}); guards
+// compare against the exact "aal2" literal so unknown levels fail closed.
+export type AdminAssuranceLevel = "aal1" | "aal2" | (string & {});
+
+export interface AdminAuthUser {
+  id: string;
+  email: string | null;
+  currentLevel: AdminAssuranceLevel | null;
+  nextLevel: AdminAssuranceLevel | null;
+}
+
+export async function getCurrentAdminUser(): Promise<AdminAuthUser | null> {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return null;
-  return { id: user.id, email: user.email ?? null };
+  // Assurance level steers the operator to enrollment/challenge only; apps/api
+  // independently enforces AAL2 on every /v1/admin/* route.
+  const { data: assurance, error: assuranceError } =
+    await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (assuranceError || !assurance) return null;
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    currentLevel: assurance.currentLevel,
+    nextLevel: assurance.nextLevel,
+  };
 }
 
 export async function getCurrentAdminContext(): Promise<AdminSessionContext | null> {
