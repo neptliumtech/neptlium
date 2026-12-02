@@ -16,36 +16,48 @@ Supabase service-role credentials remain server-side infrastructure authority an
 
 ### Super administrator provisioning
 
-**TRANSITION:** there is no in-product owner bootstrap, email-based grant or first-come `super_admin` assignment. A `super_admin` is provisioned out of band, and only for one exact principal UUID:
+**TRANSITION:** there is no in-product owner bootstrap, email-based grant or first-come `super_admin` assignment. A `super_admin` is provisioned out of band for one exact principal UUID. The database allows at most one `super_admin` (`user_roles_single_super_admin_idx`).
 
-1. The operator signs in to Admin and completes MFA enrollment (the API will still deny access).
-2. Executive authorization names the exact Neptlium principal UUID (for Supabase Auth principals this equals the Supabase Auth user ID). Never identify the principal by email alone.
-3. An authorized operator runs the reviewed statement below against that UUID and retains evidence: the authorization record, the reviewed statement, the executing operator, timestamp, and the verification query output.
+Prerequisites. Each one is verified by the statement below, not by assertion:
 
-The template aborts unless the principal is an active `SUPABASE_AUTH` principal with a verified TOTP factor, holds no existing role row, and no `super_admin` exists (the database also enforces a single `super_admin`). If the principal already holds a role row (for example the onboarding `user` row), the API's role lookup fails closed on multiple rows, so replacing that row requires its own reviewed statement under the same authorization. Read-only inspection on 2026-12-02 found no `user_roles` rows in production or Dev, so the insert path applies today; re-verify immediately before execution.
+1. **Canonical audit is working.** PR #208 is merged and deployed to the API that serves Admin, so Admin writes reach `platform_audit_events`.
+2. **MFA is enforced.** PR #218 is merged and deployed.
+3. **Account ownership.** The account holder signs in to Admin, enrolls TOTP and completes the challenge. With no role, the API then records `admin.authorization.denied` for that principal. Because #218 checks AAL2 before role, that row proves a live AAL2 session for the exact principal. The row must be less than 24 hours old.
+4. **Authorization.** The executive supplies the exact principal UUID (the Supabase Auth user ID shown in the Supabase dashboard, never an email) and an authorization reference, for example the approval issue or PR comment URL.
+5. **Review.** A second person reviews the filled statement before it runs. The operator who runs it records their identity.
 
-**TARGET:** a governed, dual-controlled, audited API command replaces this manual procedure.
+The statement aborts unless every check passes, then writes the role and its audit event in one transaction. The audit `actor_user_id` is the authorizing executive's Supabase Auth user ID.
 
 ```sql
 -- REQUIRES EXECUTIVE AUTHORIZATION. DO NOT RUN WITHOUT IT.
--- Replace <PRINCIPAL_UUID> with the exact authorized principal UUID. Never select by email.
+-- Placeholders: <PRINCIPAL_UUID>, <AUTHORIZER_UUID>, <AUTHORIZATION_REFERENCE>, <EXECUTED_BY>.
+-- Never select a principal by email.
 begin;
 
 do $$
 declare
   v_principal uuid := '<PRINCIPAL_UUID>'::uuid;
+  v_authorizer uuid := '<AUTHORIZER_UUID>'::uuid;
+  v_reference text := '<AUTHORIZATION_REFERENCE>';
+  v_executed_by text := '<EXECUTED_BY>';
 begin
+  if v_reference like '<%' or v_executed_by like '<%' or length(trim(v_reference)) = 0 then
+    raise exception 'authorization reference and executing operator are required';
+  end if;
+
   if not exists (
     select 1
     from public.identity_principals p
     join public.identity_provider_subjects s on s.principal_id = p.id
-    where p.id = v_principal
-      and p.status = 'ACTIVE'
-      and s.provider = 'SUPABASE_AUTH'
-      and s.status = 'ACTIVE'
+    where p.id = v_principal and p.status = 'ACTIVE'
+      and s.provider = 'SUPABASE_AUTH' and s.status = 'ACTIVE'
       and s.provider_subject = v_principal::text
   ) then
     raise exception 'principal is not an active Supabase Auth principal';
+  end if;
+
+  if not exists (select 1 from auth.users u where u.id = v_authorizer) then
+    raise exception 'authorizer is not a Supabase Auth user';
   end if;
 
   if not exists (
@@ -55,8 +67,24 @@ begin
     raise exception 'principal has no verified TOTP factor';
   end if;
 
+  if not exists (
+    select 1 from public.platform_audit_events e
+    where e.actor_user_id = v_principal
+      and e.event_type = 'admin.authorization.denied'
+      and e.created_at > now() - interval '24 hours'
+  ) then
+    raise exception 'no recent AAL2 Admin sign-in evidence for principal';
+  end if;
+
+  if exists (
+    select 1 from public.profiles p
+    where p.id = v_principal and p.compliance_status in ('suspended', 'revoked')
+  ) then
+    raise exception 'principal account is suspended or revoked';
+  end if;
+
   if exists (select 1 from public.user_roles r where r.user_id = v_principal) then
-    raise exception 'principal already holds a role row';
+    raise exception 'principal already holds a role row; a replacement needs its own reviewed statement';
   end if;
 
   if exists (select 1 from public.user_roles r where r.role = 'super_admin') then
@@ -64,14 +92,35 @@ begin
   end if;
 
   insert into public.user_roles (user_id, role) values (v_principal, 'super_admin');
+
+  insert into public.platform_audit_events
+    (actor_user_id, event_type, resource_type, resource_id, request_id, metadata)
+  values
+    (v_authorizer, 'admin.super_admin.granted', 'user_role', v_principal::text, v_reference,
+     jsonb_build_object('role', 'super_admin', 'method', 'reviewed_sql',
+                        'executed_by', v_executed_by, 'authorization_reference', v_reference));
 end
 $$;
 
--- Evidence: must return exactly one row with role super_admin; otherwise roll back.
-select user_id, role, created_at from public.user_roles where user_id = '<PRINCIPAL_UUID>'::uuid;
+-- Evidence: exactly one super_admin role row and one matching audit event; otherwise roll back.
+select r.user_id, r.role, r.created_at,
+       (select count(*) from public.platform_audit_events e
+         where e.event_type = 'admin.super_admin.granted'
+           and e.resource_id = r.user_id::text) as grant_audit_events
+from public.user_roles r
+where r.role = 'super_admin';
 
 commit;
 ```
+
+After commit, the principal signs in again and loads the Admin dashboard. Retain these items as evidence with the authorization:
+- the filled statement;
+- the evidence query output;
+- one successful Admin request.
+
+**Revocation** uses the same review and authorization. In one transaction, delete the `user_roles` row and insert an `admin.super_admin.revoked` audit event.
+
+**TARGET:** a governed, dual-controlled, audited API command replaces this manual procedure.
 
 ## Operational surfaces
 
