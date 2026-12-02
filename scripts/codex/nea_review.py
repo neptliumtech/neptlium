@@ -342,7 +342,11 @@ def independent_adjudication(b, report_sha256):
     author = pr.get("user", {}).get("login")
     actor = os.environ.get("GITHUB_ACTOR", "")
     target = b.get("merge_commit") or b["head"]
-    comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/205/comments?per_page=100"))
+    # The adjudication thread is the reviewed PR's own conversation, derived from
+    # the validated binding, never a fixed or dispatcher-selected issue.
+    require(type(b["pr"]) is int and b["pr"] > 0)
+    comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
+                              "/comments?per_page=100"))
     require(type(comments) is list and len(comments) < 100)
     marker = (
         "NEA-INDEPENDENT-ADJUDICATION: PASS",
@@ -405,8 +409,24 @@ def upstream_succeeded(b):
             and upstream[0].get("conclusion") == "success")
 
 
+def artifact_name(run_id, attempt):
+    # Single derivation for the review evidence artifact. The review job uploads
+    # under this name and exports it as a job output; record reruns download the
+    # exported name, which GitHub preserves from the source attempt.
+    require(re.fullmatch(r"[1-9][0-9]*", run_id or "") is not None)
+    require(re.fullmatch(r"[1-9][0-9]*", attempt or "") is not None)
+    return "nea-review-" + run_id + "-" + attempt
+
+def export_artifact_name():
+    name = artifact_name(os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"])
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        out.write("name=" + name + "\n")
+
 def record():
     b, report, att = verify(gate=True)
+    # The downloaded artifact must be exactly the one uploaded by the bound
+    # source attempt, even when only this job is rerun under a later attempt.
+    require(os.environ.get("NEA_ARTIFACT") == artifact_name(b["run"], b["attempt"]))
     upstream_succeeded(b)
     repo = os.environ["GITHUB_REPOSITORY"]
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
@@ -457,6 +477,8 @@ if __name__ == "__main__":
             verify(gate=True)
         elif args == ["--record"]:
             record()
+        elif args == ["--artifact-name"]:
+            export_artifact_name()
         elif not args:
             review()
         else:

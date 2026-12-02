@@ -357,11 +357,17 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      # Preserved from this source attempt when only the record job is rerun.
+      artifact: ${{ steps.artifact.outputs.name }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Derive bound evidence artifact name
+        id: artifact
+        run: python3 scripts/codex/nea_review.py --artifact-name
       - name: Collect bounded evidence without candidate checkout
         env:
           GH_TOKEN: ${{ github.token }}
@@ -408,7 +414,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: nea-review-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ steps.artifact.outputs.name }}
           path: /tmp/nea/
           if-no-files-found: error
           retention-days: 90
@@ -426,13 +432,21 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Require source review artifact name
+        env:
+          NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          # An empty name would make download-artifact fetch every artifact.
+          [[ "$NEA_ARTIFACT" =~ ^nea-review-${GITHUB_RUN_ID}-[1-9][0-9]*$ ]]
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: nea-review-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ needs.independent-review.outputs.artifact }}
           path: /tmp/nea/
       - name: Validate evidence before durable sanitized PR record
         env:
           GH_TOKEN: ${{ github.token }}
+          NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
           NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
         run: |
