@@ -40,6 +40,42 @@ def api_response(report=None, model=MODEL):
     }
 
 class AssuranceContract(unittest.TestCase):
+    def test_merged_pr_binding_requires_exact_two_parent_merge(self):
+        info = {"state": "closed", "merged": True,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
+                "base": {"sha": "a" * 40, "ref": "main"},
+                "merge_commit_sha": "c" * 40}
+        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]}
+        nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                               "merged", "c" * 40, commit)
+        for bad in (
+            {"sha": "c" * 40, "parents": [{"sha": "x" * 40}, {"sha": "b" * 40}]},
+            {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "x" * 40}]},
+            {"sha": "c" * 40, "parents": [{"sha": "a" * 40}]},
+            {"sha": "d" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]},
+        ):
+            with self.subTest(commit=bad), self.assertRaises(ValueError):
+                nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                       "merged", "c" * 40, bad)
+
+    def test_merged_pr_rejects_open_or_wrong_repository(self):
+        info = {"state": "open", "merged": False,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "other/repo"}},
+                "base": {"sha": "a" * 40, "ref": "main"},
+                "merge_commit_sha": None}
+        with self.assertRaises(ValueError):
+            nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                   "merged", "c" * 40,
+                                   {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]})
+
+    def test_open_pr_mode_rejects_merged_pr(self):
+        info = {"state": "closed", "merged": True,
+                "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
+                "base": {"sha": "a" * 40, "ref": "main"}}
+        with self.assertRaises(ValueError):
+            nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                   "open")
+
     def rejects(self, report):
         with self.assertRaises((ValueError, TypeError, KeyError)):
             nea.validate(report, ["a.py"])
