@@ -60,7 +60,8 @@ const REASONS: Record<string, string> = {
 };
 
 const QUEUES: Record<ApprovalQueueSummary["id"], { readonly label: string; readonly href: string }> = {
-  canonical_withdrawals: { label: "Governed withdrawals awaiting approval", href: "/dashboard/withdrawals" },
+  // /dashboard/withdrawals reads legacy wallet_transactions; the operations view reads canonical withdrawals.
+  canonical_withdrawals: { label: "Governed withdrawals awaiting approval", href: "/dashboard/operations" },
   allocation_requests: { label: "Allocation requests pending review", href: "/dashboard/allocations" },
 };
 
