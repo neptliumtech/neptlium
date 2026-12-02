@@ -9,6 +9,7 @@ import {
   Zap,
   Activity,
   FileText,
+  HeartPulse,
 } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -55,6 +56,12 @@ export const adminNavItems: AdminNavItem[] = [
     href: "/dashboard/operations",
     group: "Operations",
     icon: <Activity className="size-4" />
+  },
+  {
+    label: "Product Health",
+    href: "/dashboard/products",
+    group: "Operations",
+    icon: <HeartPulse className="size-4" />
   },
   {
     label: "Transactions",

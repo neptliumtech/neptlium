@@ -1,4 +1,5 @@
 import { ApiError } from './errors.js';
+import { probeProductSurfaces } from './product-health.js';
 import type { AdminRepository } from './admin-repository.js';
 import type { TreasuryDestinationRepository } from './treasury-destination-repository.js';
 import { governedAssetDefinition } from './asset-registry.js';
@@ -451,6 +452,19 @@ export async function handleAdminRoute(
   if (method === 'GET' && path === '/v1/admin/reconciliation/items') {
     const data = await deps.repository.listReconciliationItems(query);
     await audit('admin.reconciliation.items.list', 'reconciliation_items', null);
+    return { data };
+  }
+
+  // Public HTTP reachability probes for the eight registered product surfaces.
+  if (method === 'GET' && path === '/v1/admin/one/product-health') {
+    const data = await probeProductSurfaces();
+    await audit('admin.product_health.probe', 'product_surface', null, {
+      surfaces: data.map((surface) => ({
+        id: surface.id,
+        state: surface.state,
+        http_status: surface.http_status,
+      })),
+    });
     return { data };
   }
 
