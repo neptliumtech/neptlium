@@ -226,10 +226,15 @@ def parse_response(result, model, paths):
     require(result.get("model") == model)
     require(type(result.get("reasoning")) is dict and result["reasoning"].get("effort") == "high")
     require(type(result.get("id")) is str and RESPONSE_RE.fullmatch(result["id"]))
-    require(type(result.get("output")) is list and len(result["output"]) == 1)
-    item = result["output"][0]
-    require(item.get("type") == "message" and item.get("role") == "assistant"
-            and item.get("status") == "completed")
+    # Reasoning-model responses may include reasoning items before the final message.
+    # Only reasoning and exactly one completed assistant message are allowed.
+    require(type(result.get("output")) is list and len(result["output"]) > 0)
+    require(all(type(i) is dict and i.get("type") in ("reasoning", "message")
+                for i in result["output"]))
+    messages = [i for i in result["output"] if i["type"] == "message"]
+    require(len(messages) == 1)
+    item = messages[0]
+    require(item.get("role") == "assistant" and item.get("status") == "completed")
     require(type(item.get("content")) is list and len(item["content"]) == 1)
     part = item["content"][0]
     require(part.get("type") == "output_text" and type(part.get("text")) is str)
