@@ -5,6 +5,7 @@ import { requireAdminUser } from "@/lib/auth";
 import { getDashboardStats } from "@/lib/data/users";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { getProductSurfaceHealth } from "@/lib/data/products";
 
 function formatAmount(amount: number | null, asset: string | null): string {
   if (amount === null) return "—";
@@ -24,7 +25,8 @@ function formatDate(dateStr: string): string {
 
 export default async function DashboardPage() {
   await requireAdminUser();
-  const stats = await getDashboardStats();
+  const [stats, surfaces] = await Promise.all([getDashboardStats(), getProductSurfaceHealth()]);
+  const reachableSurfaces = surfaces.filter((surface) => surface.state === 'REACHABLE').length;
 
   return (
     <div>
@@ -78,6 +80,37 @@ export default async function DashboardPage() {
           </div>
         </div>
       )}
+
+      <section className="mb-8 rounded-lg border border-border-default bg-surface-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-hairline px-5 py-4">
+          <div>
+            <h2 className="text-[14px] font-semibold text-text-primary">Application reachability</h2>
+            <p className="mt-1 text-[11px] text-text-muted">
+              {reachableSurfaces} of {surfaces.length} registered endpoints responded successfully
+            </p>
+          </div>
+          <Link href="/dashboard/products" className="text-[12px] text-accent-primary hover:brightness-110">
+            View product health
+          </Link>
+        </div>
+        <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          {surfaces.map((surface) => (
+            <div key={surface.id} className="rounded-md border border-border-hairline p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] font-medium text-text-primary">{surface.name}</p>
+                <StatusBadge status={surface.state === "REACHABLE" ? "active" : "failed"} />
+              </div>
+              <p className="mt-2 truncate text-[10px] text-text-muted">{surface.domain}</p>
+              <p className="mt-1 font-mono text-[11px] text-text-secondary">
+                {surface.http_status === null ? "No HTTP response" : `HTTP ${surface.http_status} · ${Math.round(surface.latency_ms)} ms`}
+              </p>
+            </div>
+          ))}
+        </div>
+        <p className="px-5 pb-4 text-[10px] leading-4 text-text-muted">
+          Reachability checks only; these do not certify application readiness, provider connectivity or financial processing.
+        </p>
+      </section>
 
       {/* Recent activity */}
       <div className="rounded-lg border border-border-default bg-surface-card">
