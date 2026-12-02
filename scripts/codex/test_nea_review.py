@@ -16,11 +16,12 @@ spec.loader.exec_module(nea)
 MODEL = "gpt-6.2-2026-11-20"
 
 def good_report():
+    refs = ["a.py:" + str(i + 1) for i in range(len(nea.DIMENSIONS))]
     return {
         "scope": ["a.py"],
-        "coverage": [{"dimension": d, "status": "VERIFIED", "reference": "a.py:1"}
-                     for d in nea.DIMENSIONS],
-        "evidence": [{"path": "a.py", "reference": "a.py:1"}],
+        "coverage": [{"dimension": d, "status": "VERIFIED", "reference": refs[i]}
+                     for i, d in enumerate(nea.DIMENSIONS)],
+        "evidence": [{"path": "a.py", "reference": ref} for ref in refs],
         "findings": [],
         "limitations": [{"blocking": False, "detail": "Static inspection only"}],
         "residual_risks": [],
@@ -58,16 +59,37 @@ class AssuranceContract(unittest.TestCase):
         r["limitations"].append({"blocking": True, "detail": "Authorization unknown"})
         self.rejects(r)
 
+    def test_false_pass_reviewer_waives_material_limit(self):
+        for detail in ("Authorization unknown", "Tenant isolation unverified",
+                       "Static inspection only; privileged behavior unverified"):
+            with self.subTest(detail=detail):
+                r = good_report()
+                r["limitations"].append({"blocking": False, "detail": detail})
+                self.rejects(r)
+
+    def test_false_pass_duplicate_dimension_reference(self):
+        r = good_report()
+        r["coverage"][1]["reference"] = r["coverage"][0]["reference"]
+        self.rejects(r)
+
+    def test_false_pass_missing_dimension_evidence(self):
+        r = good_report()
+        r["evidence"].pop()
+        self.rejects(r)
+
+    def test_false_pass_informational_risk(self):
+        r = good_report()
+        r["residual_risks"] = [{"severity": "INFORMATIONAL", "blocking": False,
+                                "detail": "Unverified tenant isolation"}]
+        self.rejects(r)
+
     def test_false_pass_risks(self):
         for severity in nea.SEVERITIES:
             with self.subTest(severity=severity):
                 r = good_report()
                 r["residual_risks"].append(
                     {"severity": severity, "blocking": False, "detail": "Unverified tenant isolation"})
-                if severity != "INFORMATIONAL":
-                    self.rejects(r)
-                else:
-                    nea.validate(r, ["a.py"])
+                self.rejects(r)
                 r["residual_risks"][-1]["blocking"] = True
                 self.rejects(r)
 
@@ -76,10 +98,7 @@ class AssuranceContract(unittest.TestCase):
             r = good_report()
             r["findings"] = [{"severity": severity, "path": "a.py",
                               "reference": "a.py:10", "correction": "Fix"}]
-            if severity == "INFORMATIONAL":
-                nea.validate(r, ["a.py"])
-            else:
-                self.rejects(r)
+            self.rejects(r)
 
     def test_missing_dimensions(self):
         r = good_report()
@@ -103,7 +122,7 @@ class AssuranceContract(unittest.TestCase):
 
     def test_fabricated_source_line_rejected(self):
         r = good_report()
-        context = {"files": [{"path": "a.py", "base": None, "head": "print('safe')"}]}
+        context = {"files": [{"path": "a.py", "base": None, "head": "\n".join("print('safe')" for _ in nea.DIMENSIONS)}]}
         r["evidence"][0]["reference"] = "a.py:99999"
         with self.assertRaises(ValueError):
             nea.validate(r, ["a.py"], context)
@@ -232,7 +251,7 @@ class EvidenceBinding(unittest.TestCase):
         self.addCleanup(self.env.stop)
         self.diff = b"diff --git a/a.py b/a.py\n+print('safe')\n"
         self.paths = ["a.py"]
-        self.context = {"files": [{"path": "a.py", "base": None, "head": "print('safe')"}],
+        self.context = {"files": [{"path": "a.py", "base": None, "head": "\n".join("print('safe')" for _ in nea.DIMENSIONS)}],
                         "trusted_policy": {"AGENTS.md": "trusted"}}
         self.binding = {
             "repository": "neptliumtech/neptlium", "pr": 202,
@@ -253,10 +272,13 @@ class EvidenceBinding(unittest.TestCase):
         (self.root / "report.json").write_bytes(nea.encoded(self.report))
         request = nea.request_for(MODEL, self.binding, self.paths, self.context,
                                   self.diff.decode())
+        self.response = api_response(self.report)
+        (self.root / "response.json").write_bytes(nea.encoded(self.response))
         self.att = {
             "binding": self.binding, "model": MODEL,
             "model_policy_sha256": nea.approved_model()[1], "effort": "high",
-            "response_id": "resp_example", "response_sha256": "f" * 64,
+            "response_id": self.response["id"],
+            "response_sha256": nea.digest(nea.encoded(self.response)),
             "request_sha256": nea.digest(nea.encoded(request)),
             "report_sha256": nea.digest(nea.encoded(self.report)),
             "execution_status": "completed", "evidence_complete": True,
@@ -312,6 +334,53 @@ class EvidenceBinding(unittest.TestCase):
         with self.assertRaises(ValueError):
             nea.verify()
 
+    def test_response_digest_forgery(self):
+        self.att["response_sha256"] = "f" * 64
+        self.write_att()
+        with self.assertRaises(ValueError):
+            nea.verify()
+
+    def test_missing_response_evidence(self):
+        (self.root / "response.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            nea.verify()
+
+    def test_replayed_response(self):
+        replay = api_response(self.report)
+        replay["id"] = "resp_replayed"
+        (self.root / "response.json").write_bytes(nea.encoded(replay))
+        with self.assertRaises(ValueError):
+            nea.verify()
+
+    def test_response_metadata_mismatch_even_with_matching_digest(self):
+        substitute = api_response(self.report)
+        substitute["reasoning"]["effort"] = "low"
+        (self.root / "response.json").write_bytes(nea.encoded(substitute))
+        self.att["response_sha256"] = nea.digest(nea.encoded(substitute))
+        self.write_att()
+        with self.assertRaises(ValueError):
+            nea.verify()
+
+    def test_failed_predecessor_cannot_publish(self):
+        for status in ("failure", "cancelled", "skipped", None):
+            jobs = {"jobs": [{"name": "independent-review", "status": "completed",
+                              "conclusion": status}]}
+            with self.subTest(status=status), patch.object(
+                    nea, "run", return_value=nea.encoded(jobs)):
+                with self.assertRaises(ValueError):
+                    nea.upstream_succeeded(self.binding)
+
+    def test_predecessor_requires_single_exact_success(self):
+        jobs = {"jobs": [{"name": "independent-review", "status": "completed",
+                          "conclusion": "success"}]}
+        with patch.object(nea, "run", return_value=nea.encoded(jobs)) as mocked:
+            nea.upstream_succeeded(self.binding)
+            self.assertIn("/attempts/1/jobs", mocked.call_args.args[-1])
+        jobs["jobs"].append(jobs["jobs"][0])
+        with patch.object(nea, "run", return_value=nea.encoded(jobs)):
+            with self.assertRaises(ValueError):
+                nea.upstream_succeeded(self.binding)
+
     def test_attestation_missing_artifact(self):
         (self.root / "report.json").unlink()
         with self.assertRaises(FileNotFoundError):
@@ -325,6 +394,9 @@ class EvidenceBinding(unittest.TestCase):
         self.att["report_sha256"] = nea.digest(nea.encoded(self.report))
         self.att["outcome"] = "CHANGES REQUIRED"
         self.att["certification_ready"] = False
+        self.response = api_response(self.report)
+        (self.root / "response.json").write_bytes(nea.encoded(self.response))
+        self.att["response_sha256"] = nea.digest(nea.encoded(self.response))
         self.write_att()
         nea.verify()
         with self.assertRaises(ValueError):

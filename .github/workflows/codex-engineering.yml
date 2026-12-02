@@ -400,11 +400,12 @@ jobs:
 
   record-independent-review:
     needs: independent-review
-    if: always() && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    if: needs.independent-review.result == 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       issues: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -423,3 +424,16 @@ jobs:
           set -euo pipefail
           test -z "$(git status --porcelain)"
           python3 scripts/codex/nea_review.py --record
+
+  independent-review-failure-diagnostics:
+    needs: independent-review
+    if: always() && needs.independent-review.result != 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Record blocked run without PR certification
+        run: |
+          printf '%s\n' 'NEA NOT CERTIFIED: the upstream review was not successful.' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' 'Use the bounded artifacts for diagnostics only. Do not infer PASS, merge eligibility or deployment authority.' >> "$GITHUB_STEP_SUMMARY"

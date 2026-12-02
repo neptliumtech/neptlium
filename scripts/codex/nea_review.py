@@ -179,9 +179,8 @@ def check_reference(reference, paths, context=None, expected_path=None):
     if context is not None:
         record = next((f for f in context["files"] if f["path"] == path), None)
         require(record is not None)
-        limit = max(len((record["base"] or "").splitlines()),
-                    len((record["head"] or "").splitlines()))
-        require(int(line) <= limit)
+        lines = ((record["base"] or "").splitlines(), (record["head"] or "").splitlines())
+        require(any(int(line) <= len(src) and src[int(line) - 1].strip() for src in lines))
 
 def validate(report, paths, context=None):
     require(type(report) is dict and set(report) == set(SCHEMA["required"]))
@@ -191,19 +190,27 @@ def validate(report, paths, context=None):
     require(type(report["findings"]) is list and type(report["limitations"]) is list)
     require(type(report["residual_risks"]) is list and report["outcome"] in OUTCOMES)
     seen = set()
+    refs = set()
     for c in report["coverage"]:
         require(type(c) is dict and set(c) == {"dimension", "status", "reference"})
         require(c["dimension"] in DIMENSIONS and c["dimension"] not in seen)
         seen.add(c["dimension"])
         require(c["status"] in ("VERIFIED", "INSUFFICIENT"))
         check_reference(c["reference"], paths, context)
+        if report["outcome"] == "PASS":
+            require(c["reference"] not in refs)
+        refs.add(c["reference"])
     evidence_paths = set()
+    evidence_refs = set()
     for e in report["evidence"]:
         require(type(e) is dict and set(e) == {"path", "reference"})
         require(e["path"] in paths)
         check_reference(e["reference"], paths, context, expected_path=e["path"])
         evidence_paths.add(e["path"])
+        evidence_refs.add(e["reference"])
     require(evidence_paths == set(paths))
+    if report["outcome"] == "PASS":
+        require(refs <= evidence_refs)
     for f in report["findings"]:
         require(type(f) is dict and set(f) == {"severity", "path", "reference", "correction"})
         require(f["severity"] in SEVERITIES and f["path"] in paths)
@@ -219,10 +226,12 @@ def validate(report, paths, context=None):
         require(type(item["detail"]) is str and item["detail"].strip())
     if report["outcome"] == "PASS":
         require(all(c["status"] == "VERIFIED" for c in report["coverage"]))
-        require(not any(f["severity"] != "INFORMATIONAL" for f in report["findings"]))
-        require(not any(l["blocking"] for l in report["limitations"]))
-        require(not any(r["blocking"] or r["severity"] != "INFORMATIONAL"
-                        for r in report["residual_risks"]))
+        # Reviewer-selected blocking flags cannot waive material uncertainty.
+        # Only an exact, deterministic acknowledgement of static scope is allowed.
+        require(not report["findings"])
+        require(all(l == {"blocking": False, "detail": "Static inspection only"}
+                    for l in report["limitations"]))
+        require(not report["residual_risks"])
     elif report["outcome"] == "CHANGES REQUIRED":
         require(bool(report["findings"]) or any(r["blocking"] for r in report["residual_risks"]))
     else:
@@ -276,11 +285,17 @@ def review():
     with opener.open(req, timeout=600) as response:
         result = json.load(response)
     report = parse_response(result, model, paths, context)
+    # Retain actual screened API evidence for digest reconstruction at verify.
+    response_bytes = encoded(result)
+    require(0 < len(response_bytes) <= MAX_CONTEXT)
+    screen(response_bytes)
+    (ROOT / "response.json").write_bytes(response_bytes)
+    (ROOT / "response.json").chmod(0o400)
     raw = encoded(report)
     (ROOT / "report.json").write_bytes(raw)
     att = {"binding": b, "model": result["model"], "model_policy_sha256": policy,
            "effort": result["reasoning"]["effort"], "response_id": result["id"],
-           "response_sha256": digest(encoded(result)), "request_sha256": digest(payload),
+           "response_sha256": digest(response_bytes), "request_sha256": digest(payload),
            "report_sha256": digest(raw), "execution_status": "completed",
            "evidence_complete": True, "outcome": report["outcome"],
            "certification_ready": report["outcome"] == "PASS"}
@@ -301,34 +316,58 @@ def verify(gate=False):
     require(att["outcome"] == report["outcome"])
     require(att["certification_ready"] is (report["outcome"] == "PASS"))
     require(type(att["response_id"]) is str and RESPONSE_RE.fullmatch(att["response_id"]))
-    require(re.fullmatch(r"[0-9a-f]{64}", att["response_sha256"]) is not None)
+    response_bytes = (ROOT / "response.json").read_bytes()
+    require(0 < len(response_bytes) <= MAX_CONTEXT)
+    screen(response_bytes)
+    require(att["response_sha256"] == digest(response_bytes))
+    response = json.loads(response_bytes)
+    require(response.get("id") == att["response_id"])
+    require(response.get("model") == att["model"])
+    require(response.get("reasoning", {}).get("effort") == att["effort"])
+    require(parse_response(response, model, paths, context) == report)
     if gate:
         require(report["outcome"] == "PASS")
     return b, report, att
 
+def upstream_succeeded(b):
+    # Exact-run-attempt predecessor must have completed successfully.
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) is not None)
+    require(re.fullmatch(r"[1-9][0-9]*", b["attempt"]) is not None)
+    endpoint = ("repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" +
+                b["run"] + "/attempts/" + b["attempt"] + "/jobs?per_page=100")
+    jobs = json.loads(run("gh", "api", endpoint))["jobs"]
+    require(type(jobs) is list)
+    upstream = [j for j in jobs if j.get("name") == "independent-review"]
+    require(len(upstream) == 1 and upstream[0].get("status") == "completed"
+            and upstream[0].get("conclusion") == "success")
+
+
 def record():
-    b, report, att = verify()
+    b, report, att = verify(gate=True)
+    upstream_succeeded(b)
     repo = os.environ["GITHUB_REPOSITORY"]
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
     require(info["state"] == "open" and info["head"]["sha"] == b["head"]
             and info["base"]["sha"] == b["base"] and info["base"]["ref"] == "main")
     # No untrusted model prose is published, only validated fixed-format metadata.
-    lines = ["NEA trusted review certification record (automated)",
+    lines = ["NEA automated static review evidence record (NOT independent certification)",
              "Outcome: " + report["outcome"], "Repository: " + repo,
              "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
              "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
              "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
              "Report SHA-256: " + att["report_sha256"],
-             "Certification eligible: " + ("YES" if att["certification_ready"] else "NO"),
-             "A PASS is not merge or deployment authorization."]
+             "Automated static gate passed: YES",
+             "A PASS is not independent certification, merge or deployment authorization."]
     run("gh", "api", "--method", "POST", "repos/" + repo + "/issues/" + str(b["pr"]) + "/comments",
         "-f", "body=" + "\n".join(lines))
 
 def self_test():
+    refs = ["a.py:" + str(i + 1) for i in range(len(DIMENSIONS))]
     good = {"scope": ["a.py"], "coverage": [
-        {"dimension": d, "status": "VERIFIED", "reference": "a.py:1"} for d in DIMENSIONS],
-        "evidence": [{"path": "a.py", "reference": "a.py:1"}],
-        "findings": [], "limitations": [{"blocking": False, "detail": "static only"}],
+        {"dimension": d, "status": "VERIFIED", "reference": refs[i]}
+        for i, d in enumerate(DIMENSIONS)],
+        "evidence": [{"path": "a.py", "reference": ref} for ref in refs],
+        "findings": [], "limitations": [{"blocking": False, "detail": "Static inspection only"}],
         "residual_risks": [], "outcome": "PASS"}
     validate(good, ["a.py"])
     bad = json.loads(json.dumps(good))
