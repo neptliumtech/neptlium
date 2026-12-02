@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@neptlium/lib/supabase/browser";
 
@@ -13,7 +13,7 @@ export default function MfaChallengePage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
 
-  async function startChallenge() {
+  const startChallenge = useCallback(async () => {
     setError(null);
     setBusy(true);
     try {
@@ -40,11 +40,11 @@ export default function MfaChallengePage() {
     } finally {
       setBusy(false);
     }
-  }
+  }, [router, supabase]);
 
   useEffect(() => {
     void startChallenge();
-  }, []);
+  }, [startChallenge]);
 
   async function verifyCode() {
     if (!factorId || !challengeId || !/^\d{6,8}$/.test(code)) {

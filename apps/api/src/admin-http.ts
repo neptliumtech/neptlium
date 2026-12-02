@@ -80,7 +80,7 @@ function identityResolverFor(config: Config): SupabaseIdentityPrincipalResolver 
   return resolver;
 }
 
-async function authenticate(config: Config, token: string): Promise<{ id: string } | null> {
+async function authenticate(config: Config, token: string): Promise<{ id: string; assuranceLevel: 'aal1' | 'aal2' } | null> {
   const principal = await createPrincipalAuthenticator(config, identityResolverFor(config))(token);
   return principal ? { id: principal.id, assuranceLevel: principal.assuranceLevel } : null;
 }
