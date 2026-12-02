@@ -113,7 +113,7 @@ function Panel<T>({
         </div>
         <Badge tone={state.tone}>{state.label}</Badge>
       </div>
-      {panel.state === "available" || panel.state === "partial" ? (
+      {"data" in panel ? (
         children(panel.data)
       ) : (
         <PanelUnavailable state={panel.state} reason={panel.reason} checkedAt={panel.checked_at} />
