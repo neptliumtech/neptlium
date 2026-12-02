@@ -322,7 +322,18 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
 
   async audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata: Record<string, unknown> = {}) {
-    const response = await this.rest('api_audit_events', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ actor_id: actorId, actor_type: 'user', operation, resource_type: resourceType, resource_id: resourceId, old_state: null, new_state: JSON.stringify(metadata), request_id: requestId }) });
+    const response = await this.rest('platform_audit_events', {
+      method: 'POST',
+      headers: { prefer: 'return=minimal' },
+      body: JSON.stringify({
+        actor_user_id: actorId,
+        event_type: operation,
+        resource_type: resourceType,
+        resource_id: resourceId ?? 'collection',
+        request_id: requestId,
+        metadata,
+      }),
+    });
     if (!response.ok) throw new ApiError(503, 'audit_unavailable', 'Administrative audit storage is unavailable');
   }
 }
