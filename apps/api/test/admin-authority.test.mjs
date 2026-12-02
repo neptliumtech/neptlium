@@ -45,7 +45,7 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
 }
 const config = loadConfig({ NODE_ENV: 'test', API_ALLOWED_ORIGINS: 'http://localhost:3002' });
 const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: '127.0.0.1' };
-const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1' } : null);
+const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
 const treasuryRepository = {
   list: async () => [{ id: 'destination-1', status: 'inactive' }],
 };
@@ -332,4 +332,18 @@ test('platform audit evidence route returns persisted records and records its ow
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(response.body), { rows: [], total: 0 });
   assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.audit.events.list'));
+});
+
+
+test('super_admin access is denied until the verified Supabase session reaches AAL2', async () => {
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/session' },
+    {
+      repository: fakeRepository('super_admin'),
+      authenticate: async () => ({ id: 'user-1', assuranceLevel: 'aal1' }),
+    },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error.code, 'mfa_required');
 });

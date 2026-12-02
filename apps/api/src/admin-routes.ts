@@ -22,7 +22,7 @@ type AdminContext = {
   requestId: string;
   clientAddress: string;
 };
-type User = { id: string };
+type User = { id: string; assuranceLevel: 'aal1' | 'aal2' };
 
 function assertObject(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -63,6 +63,15 @@ export async function handleAdminRoute(
       'admin_forbidden',
       'General Platform Administrator authorization is required',
     );
+  }
+
+  if (actor.assuranceLevel !== 'aal2') {
+    await deps.repository
+      .audit(actor.id, 'admin.mfa.required', 'admin_console', null, context.requestId, {
+        assurance_level: actor.assuranceLevel,
+      })
+      .catch(() => undefined);
+    throw new ApiError(403, 'mfa_required', 'Multi-factor authentication is required for administrative access');
   }
 
   const audit = (

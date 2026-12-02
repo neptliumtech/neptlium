@@ -14,9 +14,17 @@ export interface AdminSessionContext {
 
 export async function getCurrentAdminUser() {
   const supabase = await createSupabaseServerClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return null;
-  return { id: user.id, email: user.email ?? null };
+  const [{ data: { user }, error }, { data: assurance, error: assuranceError }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+  if (error || assuranceError || !user) return null;
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    currentLevel: assurance.currentLevel,
+    nextLevel: assurance.nextLevel,
+  };
 }
 
 export async function getCurrentAdminContext(): Promise<AdminSessionContext | null> {

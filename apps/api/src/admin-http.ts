@@ -82,7 +82,7 @@ function identityResolverFor(config: Config): SupabaseIdentityPrincipalResolver 
 
 async function authenticate(config: Config, token: string): Promise<{ id: string } | null> {
   const principal = await createPrincipalAuthenticator(config, identityResolverFor(config))(token);
-  return principal ? { id: principal.id } : null;
+  return principal ? { id: principal.id, assuranceLevel: principal.assuranceLevel } : null;
 }
 
 export async function executeAdminHttp(
@@ -90,7 +90,7 @@ export async function executeAdminHttp(
   input: AdminHttpInput,
   injected?: {
     repository?: AdminRepository;
-    authenticate?: (token: string) => Promise<{ id: string } | null>;
+    authenticate?: (token: string) => Promise<{ id: string; assuranceLevel: 'aal1' | 'aal2' } | null>;
     rateLimiter?: RateLimiter;
     treasuryRepository?: TreasuryDestinationRepository;
   },
