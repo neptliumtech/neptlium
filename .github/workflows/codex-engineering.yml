@@ -340,6 +340,7 @@ jobs:
           PY
 
 
+
   independent-review:
     if: github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
     runs-on: ubuntu-24.04
@@ -352,58 +353,73 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Collect immutable candidate evidence
+      - name: Collect bounded evidence without candidate checkout
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
+        run: python3 scripts/codex/nea_review.py --collect
+      - name: Execute offline assurance regression tests
         run: |
-          set -euo pipefail
-          [[ "$PR" =~ ^[1-9][0-9]*$ ]]
-          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$(git rev-parse HEAD)" = "$BASE_SHA"
-          test "$GITHUB_SHA" = "$BASE_SHA"
-          mkdir -m 700 /tmp/nea
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
-          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' fetch --no-tags origin "refs/pull/$PR/head"
-          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-          test "$(git merge-base "$BASE_SHA" "$HEAD_SHA")" = "$BASE_SHA"
-          git -c core.hooksPath=/dev/null diff --no-ext-diff --no-textconv --binary "$BASE_SHA" "$HEAD_SHA" > /tmp/nea/candidate.diff
-          test -s /tmp/nea/candidate.diff
-          test "$(wc -c < /tmp/nea/candidate.diff)" -le 200000
-          git diff --no-ext-diff --no-textconv --name-only "$BASE_SHA" "$HEAD_SHA" > /tmp/nea/paths
-          jq -n --arg repo "$GITHUB_REPOSITORY" --arg pr "$PR" --arg head "$HEAD_SHA" --arg base "$BASE_SHA" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" --arg digest "$(sha256sum /tmp/nea/candidate.diff | cut -d' ' -f1)" '{repository:$repo,pr:$pr,head:$head,base:$base,trusted_revision:$base,merge_base:$base,run:$run,attempt:$attempt,diff_sha256:$digest,effort:"high"}' > /tmp/nea/binding.json
-          chmod 400 /tmp/nea/candidate.diff /tmp/nea/paths /tmp/nea/binding.json
-      - name: Validate trusted assurance contract
-        run: python3 scripts/codex/nea_review.py --self-test
-      - name: Tool-free independent review
+          python3 -m unittest discover -s scripts/codex -p 'test_nea_review.py' -v
+          python3 scripts/codex/nea_review.py --self-test
+      - name: Review through tool-free Responses API
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
         run: python3 scripts/codex/nea_review.py
-      - name: Recheck live revision and evidence
+      - name: Recheck exact PR revisions and complete evidence
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
           test "$(git rev-parse HEAD)" = "$BASE_SHA"
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" '.state == "open" and .head.sha == $h and .base.sha == $b and .base.ref == "main"' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
           python3 scripts/codex/nea_review.py --verify
-      - name: Upload independent review evidence
+      - name: Enforce non-bypassable PASS gate
+        env:
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
+        run: python3 scripts/codex/nea_review.py --gate
+      - name: Upload complete bounded assurance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: nea-review-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            /tmp/nea/binding.json
-            /tmp/nea/paths
-            /tmp/nea/report.json
-            /tmp/nea/attestation.json
+          path: /tmp/nea/
           if-no-files-found: error
           retention-days: 90
+
+  record-independent-review:
+    needs: independent-review
+    if: always() && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: nea-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/nea/
+      - name: Validate evidence before durable sanitized PR record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          python3 scripts/codex/nea_review.py --record
