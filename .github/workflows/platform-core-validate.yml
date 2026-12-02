@@ -43,3 +43,4 @@ jobs:
       - run: node --test apps/api/test/platform-core-migration-authority.test.mjs
       - run: node --test supabase/test/stripe-webhook-retirement.test.mjs
       - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs
+      - run: node --test supabase/test/legacy-browser-authority.test.mjs
