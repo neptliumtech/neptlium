@@ -327,7 +327,38 @@ class EvidenceBinding(unittest.TestCase):
         (self.root / "attestation.json").write_bytes(nea.encoded(self.att))
 
     def test_binding_positive(self):
-        nea.verify(gate=True)
+        with patch.object(nea, "independent_adjudication", return_value=None):
+            nea.verify(gate=True)
+
+    def test_independent_adjudication_requires_exact_authenticated_reviewer(self):
+        b = {"pr": 202, "head": "b" * 40, "merge_commit": "c" * 40}
+        sha = "d" * 64
+        pr = {"user": {"login": "author"}}
+        good = {"body": "\\n".join((
+                    "NEA-INDEPENDENT-ADJUDICATION: PASS",
+                    "Repository: neptliumtech/neptlium",
+                    "PR: #202",
+                    "Reviewed commit: " + "c" * 40,
+                    "Report SHA256: " + sha)),
+                "user": {"login": "reviewer"}, "author_association": "MEMBER"}
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([good])]):
+            nea.independent_adjudication(b, sha)
+        author_comment = dict(good, user={"login": "author"})
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([author_comment])]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
+        stale = dict(good, body=good["body"].replace(sha, "e" * 64))
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([stale])]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
+        duplicate = [good, dict(good, user={"login": "reviewer2"})]
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded(duplicate)]):
+            with self.assertRaises(ValueError):
+                nea.independent_adjudication(b, sha)
 
     def test_diff_substitution(self):
         (self.root / "candidate.diff").write_bytes(b"altered")

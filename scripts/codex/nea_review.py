@@ -330,6 +330,35 @@ def review():
            "certification_ready": report["outcome"] == "PASS"}
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
+def independent_adjudication(b, report_sha256):
+    # A model-generated PASS is not sufficient: require an authenticated,
+    # separately attributable GitHub adjudication tied to this exact target/report.
+    repo = os.environ["GITHUB_REPOSITORY"]
+    pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
+    author = pr.get("user", {}).get("login")
+    actor = os.environ.get("GITHUB_ACTOR", "")
+    target = b.get("merge_commit") or b["head"]
+    comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/205/comments?per_page=100"))
+    require(type(comments) is list and len(comments) < 100)
+    marker = (
+        "NEA-INDEPENDENT-ADJUDICATION: PASS",
+        "Repository: " + repo,
+        "PR: #" + str(b["pr"]),
+        "Reviewed commit: " + target,
+        "Report SHA256: " + report_sha256,
+    )
+    approvals = []
+    for comment in comments:
+        body = comment.get("body", "")
+        user = comment.get("user", {}).get("login", "")
+        association = comment.get("author_association", "")
+        if (all(line in body.splitlines() for line in marker)
+                and user and user not in (author, actor)
+                and association in ("OWNER", "MEMBER")):
+            approvals.append(comment)
+    require(len(approvals) == 1)
+
+
 def verify(gate=False):
     b, paths, context, diff = files()
     model, policy = approved_model()
@@ -356,6 +385,7 @@ def verify(gate=False):
     require(parse_response(response, model, paths, context) == report)
     if gate:
         require(report["outcome"] == "PASS")
+        independent_adjudication(b, att["report_sha256"])
     return b, report, att
 
 def upstream_succeeded(b):
