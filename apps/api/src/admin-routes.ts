@@ -23,6 +23,8 @@ type AdminContext = {
 };
 type User = { id: string };
 
+const GOVERNED_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function assertObject(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new ApiError(422, 'validation_failed', 'Request body must be an object');
@@ -387,12 +389,37 @@ export async function handleAdminRoute(
     const decision = withdrawalDecision[2];
 
     if (decision === 'approve') {
-      await deps.repository.approveWithdrawal(
-        withdrawalId,
-        actor.id,
-        context.requestId,
-        idempotencyKey,
-      );
+      const auditApprovalFailure = (error: unknown) =>
+        audit('admin.withdrawal.approve.failed', 'transfer_execution', withdrawalId.slice(0, 128), {
+          code: error instanceof ApiError ? error.code : 'internal_error',
+          status: error instanceof ApiError ? error.status : 500,
+          provider_submission: false,
+          settlement: false,
+        }).catch(() => undefined);
+
+      // Only governed transfer_executions (UUID ids) are approvable. Legacy
+      // wallet_transactions identifiers must never reach approve_transfer_execution.
+      if (!GOVERNED_ID_PATTERN.test(withdrawalId)) {
+        const error = new ApiError(
+          404,
+          'governed_withdrawal_not_found',
+          'No governed withdrawal (transfer execution) exists for this identifier. Legacy withdrawal records cannot be approved.',
+        );
+        await auditApprovalFailure(error);
+        throw error;
+      }
+
+      try {
+        await deps.repository.approveWithdrawal(
+          withdrawalId,
+          actor.id,
+          context.requestId,
+          idempotencyKey,
+        );
+      } catch (error) {
+        await auditApprovalFailure(error);
+        throw error;
+      }
       await audit('admin.withdrawal.approve', 'transfer_execution', withdrawalId, {
         result: 'approved_only',
         provider_submission: false,
