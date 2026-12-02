@@ -454,6 +454,17 @@ export async function handleAdminRoute(
     return { data };
   }
 
+  // Append-only platform audit evidence
+  if (method === 'GET' && path === '/v1/admin/audit/events') {
+    const data = await deps.repository.listPlatformAuditEvents(query);
+    await audit('admin.audit.events.list', 'platform_audit_events', null, {
+      page: Number(query.get('page') ?? 0),
+      event_type: query.get('event_type'),
+      resource_type: query.get('resource_type'),
+    });
+    return { data };
+  }
+
   // Provider webhook visibility
   if (method === 'GET' && path === '/v1/admin/webhooks/provider') {
     const data = await deps.repository.listProviderWebhooks(query);
