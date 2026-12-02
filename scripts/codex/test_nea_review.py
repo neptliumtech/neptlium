@@ -292,6 +292,7 @@ class EvidenceBinding(unittest.TestCase):
         self.binding = {
             "repository": "neptliumtech/neptlium", "pr": 202,
             "head": "b" * 40, "base": "a" * 40,
+            "mode": "open", "merge_commit": None,
             "trusted_revision": "a" * 40, "merge_base": "a" * 40,
             "run": "123", "attempt": "1",
             "diff_sha256": nea.digest(self.diff),

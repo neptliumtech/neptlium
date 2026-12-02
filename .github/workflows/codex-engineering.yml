@@ -394,7 +394,7 @@ jobs:
         run: |
           set -euo pipefail
           test -z "$(git status --porcelain)"
-          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           if [ "$REVIEW_MODE" = merged ]; then
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg m "$MERGE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "closed" and .merged == true and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r and .merge_commit_sha == $m' >/dev/null
             gh api "repos/$GITHUB_REPOSITORY/commits/$MERGE_SHA" | jq -e --arg b "$BASE_SHA" --arg h "$HEAD_SHA" '.parents | length == 2 and .[0].sha == $b and .[1].sha == $h' >/dev/null

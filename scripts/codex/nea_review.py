@@ -164,7 +164,7 @@ def collect():
         output = ROOT / name
         output.write_bytes(content)
         output.chmod(0o400)
-    require(run("git", "rev-parse", "HEAD").decode().strip() == base)
+    require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     require(not run("git", "status", "--porcelain").strip())
 
 def approved_model():
