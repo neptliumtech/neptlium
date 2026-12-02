@@ -101,6 +101,18 @@ class AssuranceContract(unittest.TestCase):
         r["evidence"] = [{"path": "unrelated.py", "reference": "unrelated.py:1"}]
         self.rejects(r)
 
+    def test_fabricated_source_line_rejected(self):
+        r = good_report()
+        context = {"files": [{"path": "a.py", "base": None, "head": "print('safe')"}]}
+        r["evidence"][0]["reference"] = "a.py:99999"
+        with self.assertRaises(ValueError):
+            nea.validate(r, ["a.py"], context)
+        r = good_report()
+        r["coverage"][0]["reference"] = "somewhere.py:1"
+        with self.assertRaises(ValueError):
+            nea.validate(r, ["a.py"], context)
+
+
     def test_forged_scope(self):
         r = good_report()
         r["scope"] = ["other.py"]
