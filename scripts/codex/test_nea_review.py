@@ -4,9 +4,12 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 SCRIPT = pathlib.Path(__file__).with_name("nea_review.py")
 spec = importlib.util.spec_from_file_location("nea_review", SCRIPT)
