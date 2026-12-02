@@ -25,6 +25,16 @@ export interface AdminRepository {
   listReconciliationItems(query: URLSearchParams): Promise<Record<string, unknown>>;
   listProviderWebhooks(query: URLSearchParams): Promise<Record<string, unknown>>;
   audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata?: Record<string, unknown>): Promise<void>;
+  listRecentPlatformAuditEvents(limit: number): Promise<Record<string, unknown>[]>;
+}
+
+export const MAX_RECENT_PLATFORM_AUDIT_EVENTS = 50;
+const RECENT_PLATFORM_AUDIT_EVENT_COLUMNS = 'id,actor_user_id,event_type,resource_type,resource_id,created_at';
+
+export function recentAuditEventLimit(limit: number): number {
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_RECENT_PLATFORM_AUDIT_EVENTS)
+    throw new ApiError(422, 'validation_failed', 'Audit event limit must be an integer from 1 to 50');
+  return limit;
 }
 
 export class DisabledAdminRepository implements AdminRepository {
@@ -49,6 +59,7 @@ export class DisabledAdminRepository implements AdminRepository {
   async listReconciliationItems(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async listProviderWebhooks(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async audit(): Promise<void> { return this.unavailable(); }
+  async listRecentPlatformAuditEvents(): Promise<Record<string, unknown>[]> { return this.unavailable(); }
 }
 
 export class SupabaseAdminRepository implements AdminRepository {
@@ -324,5 +335,12 @@ export class SupabaseAdminRepository implements AdminRepository {
   async audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata: Record<string, unknown> = {}) {
     const response = await this.rest('api_audit_events', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ actor_id: actorId, actor_type: 'user', operation, resource_type: resourceType, resource_id: resourceId, old_state: null, new_state: JSON.stringify(metadata), request_id: requestId }) });
     if (!response.ok) throw new ApiError(503, 'audit_unavailable', 'Administrative audit storage is unavailable');
+  }
+
+  /** Read-only: latest append-only platform audit events with limited, non-payload columns. */
+  async listRecentPlatformAuditEvents(limit: number) {
+    return this.rows<Row>(
+      `platform_audit_events?select=${RECENT_PLATFORM_AUDIT_EVENT_COLUMNS}&order=created_at.desc&limit=${recentAuditEventLimit(limit)}`,
+    );
   }
 }

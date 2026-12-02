@@ -26,6 +26,18 @@ Current and target admin surfaces include:
 - capability inventory;
 - reconciliation and provider evidence.
 
+## Executive overview
+
+**CURRENT:** The admin home (`/dashboard`) is the Neptlium One executive overview. It reads only `GET /v1/admin/overview` ([route](../../apps/api/src/admin-routes.ts), [aggregation](../../apps/api/src/admin-overview.ts)), which sits behind the same Supabase Auth + exact `super_admin` chain as every admin route. Every panel carries its own `state` (`available`, `partial`, `unavailable`, `not_configured`) and a reason; a failing or slow source (6 s per-panel deadline) degrades only its panel, and a failed overview request renders every panel unavailable rather than failing the page. Reading the overview writes no audit row.
+
+| Panel | Source |
+| --- | --- |
+| Product health | Server-side HTTP probes of endpoints configured in `NEPTLIUM_PRODUCT_HEALTH_TARGETS` ([product health](../../apps/api/src/product-health.ts)); 3 s probe timeout, 60 s in-memory cache per API instance, each result has `checked_at` and `freshness` (`fresh`/`stale`/`unavailable`). Unset targets report `not_configured`; nothing is probed. The Platform API entry reuses the `/v1/health` storage readiness ([api-health](../../apps/api/src/api-health.ts)). Reachability is not readiness. |
+| Pending approvals | Exact counts of pending canonical withdrawals (`listCanonicalWithdrawals`, as `/v1/admin/withdrawals/pending/canonical`) and allocation requests in `pending_review` (`listAllocations`). Unknown counts are `null`, never zero. |
+| Engineering | `not_configured` (`github_app_not_connected`) until a reviewed GitHub App credential exists. |
+| Deployments | `not_configured` (`vercel_access_unavailable`). |
+| Recent important events | Latest 10 rows of `platform_audit_events` (id, actor, event type, resource, time; no metadata), read with the server credential. |
+
 ## Financial truth boundary
 
 **A database or UI status change does not prove financial execution.**
