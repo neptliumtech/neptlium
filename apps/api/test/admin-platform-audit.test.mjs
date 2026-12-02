@@ -48,3 +48,39 @@ test('admin audit fails closed when canonical append-only audit storage is unava
     (error) => error.code === 'audit_unavailable' && error.status === 503,
   );
 });
+
+test('account repository audit writes to the canonical append-only platform audit table', async () => {
+  const { SupabaseRepository } = await import('../dist/supabase-repository.js');
+  const calls = [];
+  const repository = new SupabaseRepository('https://example.supabase.co', 'service-role-test-key', async (url, init) => {
+    calls.push({ url, init });
+    return new Response(null, { status: 201 });
+  });
+
+  await repository.audit({
+    actorId: 'principal-1',
+    operation: 'capital.provider_wallet.create',
+    resourceId: 'wallet-1',
+    newState: 'created',
+    requestId: 'request-3',
+  });
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://example.supabase.co/rest/v1/platform_audit_events');
+  assert.deepEqual(JSON.parse(calls[0].init.body), {
+    actor_user_id: 'principal-1',
+    event_type: 'capital.provider_wallet.create',
+    resource_type: 'capital_provider_wallet',
+    resource_id: 'wallet-1',
+    request_id: 'request-3',
+    metadata: { old_state: null, new_state: 'created' },
+  });
+});
+
+test('no API source writes to the retired api_audit_events relation', async () => {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const dir = new URL('../src/', import.meta.url);
+  for (const name of readdirSync(dir).filter((file) => file.endsWith('.ts'))) {
+    assert.doesNotMatch(readFileSync(new URL(name, dir), 'utf8'), /api_audit_events/, name);
+  }
+});
