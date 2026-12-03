@@ -342,8 +342,11 @@ class EvidenceBinding(unittest.TestCase):
                     "Report SHA256: " + sha)),
                 "user": {"login": "reviewer"}, "author_association": "MEMBER"}
         with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
-                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([good])]):
+                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([good])]) as mocked:
             nea.independent_adjudication(b, sha)
+            # Adjudication is read from the reviewed PR's own conversation.
+            self.assertEqual(mocked.call_args.args[-1],
+                             "repos/neptliumtech/neptlium/issues/202/comments?per_page=100")
         author_comment = dict(good, user={"login": "author"})
         with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
                 nea, "run", side_effect=[nea.encoded(pr), nea.encoded([author_comment])]):
@@ -360,10 +363,94 @@ class EvidenceBinding(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nea.independent_adjudication(b, sha)
 
+    def test_adjudication_thread_follows_reviewed_pr(self):
+        sha = "d" * 64
+        for number in (7, 202, 999):
+            b = {"pr": number, "head": "b" * 40, "merge_commit": None}
+            comment = {"body": "\n".join((
+                           "NEA-INDEPENDENT-ADJUDICATION: PASS",
+                           "Repository: neptliumtech/neptlium",
+                           "PR: #" + str(number),
+                           "Reviewed commit: " + "b" * 40,
+                           "Report SHA256: " + sha)),
+                       "user": {"login": "reviewer"}, "author_association": "OWNER"}
+            with self.subTest(pr=number), patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), \
+                    patch.object(nea, "run", side_effect=[
+                        nea.encoded({"user": {"login": "author"}}),
+                        nea.encoded([comment])]) as mocked:
+                nea.independent_adjudication(b, sha)
+                self.assertEqual(mocked.call_args.args[-1], "repos/neptliumtech/neptlium/issues/" +
+                                 str(number) + "/comments?per_page=100")
+        for bad in ("202", 0, -1, None):
+            with self.subTest(pr=bad), patch.object(
+                    nea, "run", return_value=nea.encoded({"user": {"login": "author"}})):
+                with self.assertRaises((ValueError, TypeError)):
+                    nea.independent_adjudication({"pr": bad, "head": "b" * 40}, sha)
+
     def test_record_rerun_keeps_original_review_attempt_binding(self):
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
         with patch.object(nea, "independent_adjudication", return_value=None):
             nea.verify(gate=True)
+
+    def test_artifact_name_single_derivation(self):
+        self.assertEqual(nea.artifact_name("123", "1"), "nea-review-123-1")
+        for run_id, attempt in (("", "1"), ("123", ""), ("123", "0"), ("12a", "1"),
+                                ("123", "1/../x"), (None, "1")):
+            with self.subTest(run=run_id, attempt=attempt), self.assertRaises(ValueError):
+                nea.artifact_name(run_id, attempt)
+        with tempfile.NamedTemporaryFile("r") as out, patch.dict(
+                os.environ, {"GITHUB_OUTPUT": out.name, "GITHUB_RUN_ATTEMPT": "3"}):
+            nea.export_artifact_name()
+            self.assertEqual(out.read(), "name=nea-review-123-3\n")
+
+    def record_with(self, artifact):
+        posted = []
+        def fake_run(*args):
+            if args[:4] == ("gh", "api", "--method", "POST"):
+                posted.append(args)
+                return b"{}"
+            return nea.encoded({})
+        env = {"GITHUB_RUN_ATTEMPT": "2"}
+        if artifact is not None:
+            env["NEA_ARTIFACT"] = artifact
+        with patch.dict(os.environ, env), \
+                patch.object(nea, "independent_adjudication", return_value=None), \
+                patch.object(nea, "upstream_succeeded", return_value=None) as upstream, \
+                patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "run", side_effect=fake_run):
+            nea.record()
+            upstream.assert_called_once_with(self.binding)
+        return posted
+
+    def test_record_rerun_downloads_source_attempt_artifact(self):
+        # Record job rerun as attempt 2 consumes the attempt-1 review artifact.
+        posted = self.record_with("nea-review-123-1")
+        self.assertEqual(len(posted), 1)
+        self.assertIn("repos/neptliumtech/neptlium/issues/202/comments", posted[0])
+        self.assertIn("Run: 123/1", posted[0][-1])
+
+    def test_record_rejects_artifact_not_bound_to_source_attempt(self):
+        os.environ.pop("NEA_ARTIFACT", None)
+        for artifact in ("nea-review-123-2", "nea-review-456-1", "", None):
+            with self.subTest(artifact=artifact), self.assertRaises(ValueError):
+                self.record_with(artifact)
+
+    def test_workflow_shares_artifact_name_between_upload_and_download(self):
+        workflow = (SCRIPT.parents[2] / ".github" / "workflows" /
+                    "codex-engineering.yml").read_text()
+        review = workflow.split("\n  independent-review:\n", 1)[1].split(
+            "\n  record-independent-review:\n", 1)[0]
+        record = workflow.split("\n  record-independent-review:\n", 1)[1].split(
+            "\n  independent-review-failure-diagnostics:\n", 1)[0]
+        self.assertIn("artifact: ${{ steps.artifact.outputs.name }}", review)
+        self.assertIn("nea_review.py --artifact-name", review)
+        self.assertIn("name: ${{ steps.artifact.outputs.name }}", review)
+        self.assertIn("name: ${{ needs.independent-review.outputs.artifact }}", record)
+        self.assertIn("NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}", record)
+        # The record job may run under a later attempt; it must not derive the
+        # artifact name from its own attempt.
+        self.assertNotIn("github.run_attempt", record)
+        self.assertNotIn("nea-review-${{", workflow)
 
     def test_diff_substitution(self):
         (self.root / "candidate.diff").write_bytes(b"altered")
