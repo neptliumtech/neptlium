@@ -22,7 +22,20 @@ export default function AdminLoginPage() {
         setError("Authentication failed.");
         return;
       }
-      router.replace('/dashboard');
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) {
+        setError("Sign-in protection could not be verified. Try again.");
+        return;
+      }
+      if (assurance.nextLevel === "aal2" && assurance.currentLevel !== "aal2") {
+        router.replace("/mfa/challenge");
+      } else if (assurance.currentLevel !== "aal2" || assurance.nextLevel !== "aal2") {
+        router.replace("/mfa/enroll");
+      } else {
+        const { data: { user } } = await supabase.auth.getUser();
+        router.replace(user?.email?.toLowerCase() === "neptlium@gmail.com" ? "/owner-setup" : "/dashboard");
+      }
       router.refresh();
     } finally {
       setBusy(false);

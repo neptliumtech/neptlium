@@ -10,6 +10,7 @@ import {
   Activity,
   FileText,
   HeartPulse,
+  ClipboardCheck,
 } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -86,5 +87,11 @@ export const adminNavItems: AdminNavItem[] = [
     href: "/dashboard/audit",
     group: "Governance",
     icon: <FileText className="size-4" />
+  },
+  {
+    label: "Approval Centre",
+    href: "/dashboard/approvals",
+    group: "Governance",
+    icon: <ClipboardCheck className="size-4" />
   }
 ];

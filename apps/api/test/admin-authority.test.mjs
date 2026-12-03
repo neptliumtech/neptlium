@@ -4,13 +4,23 @@ import { loadConfig } from '../dist/config.js';
 import { executeAdminHttp } from '../dist/admin-http.js';
 import { SupabaseTreasuryDestinationRepository } from '../dist/treasury-destination-repository.js';
 
-function fakeRepository(role = 'super_admin', sessionEmail = null) {
+function fakeRepository(role = 'super_admin', sessionEmail = null, options = {}) {
   const auditEntries = [];
   const approvals = [];
+  const provisioned = [];
+  const revoked = [];
+  let currentRole = role;
+  let superAdminCount = role === 'super_admin' ? 1 : 0;
   return {
     auditEntries,
     approvals,
-    getRole: async () => role,
+    provisioned,
+    revoked,
+    getRole: async () => currentRole,
+    getAuthenticatedUser: async () => ({ id: 'user-1', email: sessionEmail, emailConfirmedAt: options.emailConfirmedAt === undefined ? (sessionEmail ? '2026-12-02T00:00:00Z' : null) : options.emailConfirmedAt }),
+    countSuperAdmins: async () => options.superAdminCount ?? superAdminCount,
+    provisionPrimaryOwner: async (id) => { provisioned.push(id); currentRole = 'super_admin'; superAdminCount = 1; },
+    revokePrimaryOwner: async (id) => { revoked.push(id); currentRole = null; superAdminCount = 0; },
     getSession: async (id) => ({
       id,
       email: sessionEmail,
@@ -39,13 +49,14 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
     listProviderWebhooks: async () => ({ rows: [], total: 0 }),
     listPlatformAuditEvents: async () => ({ rows: [], total: 0 }),
     audit: async (...args) => {
+      if (options.failProvisionedAudit && args[1] === 'admin.primary_owner.provisioned') throw new Error('audit unavailable');
       auditEntries.push(args);
     },
   };
 }
 const config = loadConfig({ NODE_ENV: 'test', API_ALLOWED_ORIGINS: 'http://localhost:3002' });
 const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: '127.0.0.1' };
-const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1' } : null);
+const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
 const treasuryRepository = {
   list: async () => [{ id: 'destination-1', status: 'inactive' }],
 };
@@ -332,4 +343,123 @@ test('platform audit evidence route returns persisted records and records its ow
   assert.equal(response.statusCode, 200);
   assert.deepEqual(JSON.parse(response.body), { rows: [], total: 0 });
   assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.audit.events.list'));
+});
+
+
+test('super_admin access is denied until the verified Supabase session reaches AAL2', async () => {
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/session' },
+    {
+      repository: fakeRepository('super_admin'),
+      authenticate: async () => ({ id: 'user-1', assuranceLevel: 'aal1' }),
+    },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error.code, 'mfa_required');
+});
+
+
+test('primary owner bootstrap is available only to the verified designated owner at AAL2', async () => {
+  const repository = fakeRepository(null, 'neptlium@gmail.com');
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/bootstrap/primary-owner/status' },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(response.body), {
+    status: 'available',
+    email_verified: true,
+    assurance_level: 'aal2',
+    super_admin_assigned: false,
+    bootstrap_available: true,
+  });
+});
+
+test('primary owner bootstrap provisions only the authenticated owner identity and records audit evidence', async () => {
+  const repository = fakeRepository(null, 'neptlium@gmail.com');
+  const response = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: '/v1/admin/bootstrap/primary-owner',
+      payload: JSON.stringify({ confirmOwner: true }),
+    },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 201);
+  assert.deepEqual(repository.provisioned, ['user-1']);
+  assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.primary_owner.provisioning_started'));
+  assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.primary_owner.provisioned'));
+});
+
+test('primary owner bootstrap rejects unverified email, non-owner email, and AAL1 sessions', async () => {
+  const wrongEmail = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/bootstrap/primary-owner/status' },
+    { repository: fakeRepository(null, 'other@example.com'), authenticate },
+  );
+  assert.equal(wrongEmail.statusCode, 403);
+
+  const unverified = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/bootstrap/primary-owner/status' },
+    { repository: fakeRepository(null, 'neptlium@gmail.com', { emailConfirmedAt: null }), authenticate },
+  );
+  assert.equal(unverified.statusCode, 403);
+
+  const aal1 = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/bootstrap/primary-owner/status' },
+    {
+      repository: fakeRepository(null, 'neptlium@gmail.com'),
+      authenticate: async () => ({ id: 'user-1', assuranceLevel: 'aal1' }),
+    },
+  );
+  assert.equal(aal1.statusCode, 403);
+});
+
+test('primary owner bootstrap refuses an existing super administrator and requires explicit owner attestation', async () => {
+  const occupied = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: '/v1/admin/bootstrap/primary-owner',
+      payload: JSON.stringify({ confirmOwner: true }),
+    },
+    { repository: fakeRepository(null, 'neptlium@gmail.com', { superAdminCount: 1 }), authenticate },
+  );
+  assert.equal(occupied.statusCode, 409);
+
+  const unattested = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: '/v1/admin/bootstrap/primary-owner',
+      payload: JSON.stringify({ confirmOwner: false }),
+    },
+    { repository: fakeRepository(null, 'neptlium@gmail.com'), authenticate },
+  );
+  assert.equal(unattested.statusCode, 422);
+});
+
+test('primary owner role is rolled back if completion audit evidence cannot be persisted', async () => {
+  const repository = fakeRepository(null, 'neptlium@gmail.com', { failProvisionedAudit: true });
+  const response = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: '/v1/admin/bootstrap/primary-owner',
+      payload: JSON.stringify({ confirmOwner: true }),
+    },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(repository.provisioned, ['user-1']);
+  assert.deepEqual(repository.revoked, ['user-1']);
 });

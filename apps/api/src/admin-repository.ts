@@ -6,6 +6,10 @@ type Row = Record<string, unknown>;
 
 export interface AdminRepository {
   getRole(userId: string): Promise<string | null>;
+  getAuthenticatedUser(accessToken: string): Promise<{ id: string; email: string | null; emailConfirmedAt: string | null } | null>;
+  countSuperAdmins(): Promise<number>;
+  provisionPrimaryOwner(userId: string): Promise<void>;
+  revokePrimaryOwner(userId: string): Promise<void>;
   getSession(userId: string): Promise<Record<string, unknown>>;
   getDashboard(): Promise<Record<string, unknown>>;
   listUsers(query: URLSearchParams): Promise<Record<string, unknown>>;
@@ -31,6 +35,10 @@ export interface AdminRepository {
 export class DisabledAdminRepository implements AdminRepository {
   private unavailable(): never { throw new ApiError(503, 'admin_storage_unavailable', 'Administrative storage is unavailable'); }
   async getRole(): Promise<string | null> { return this.unavailable(); }
+  async getAuthenticatedUser(): Promise<null> { return this.unavailable(); }
+  async countSuperAdmins(): Promise<number> { return this.unavailable(); }
+  async provisionPrimaryOwner(): Promise<void> { return this.unavailable(); }
+  async revokePrimaryOwner(): Promise<void> { return this.unavailable(); }
   async getSession(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async getDashboard(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async listUsers(): Promise<Record<string, unknown>> { return this.unavailable(); }
@@ -92,6 +100,62 @@ export class SupabaseAdminRepository implements AdminRepository {
     if (!ids.length) return new Map<string, Row>();
     const rows = await this.rows<Row>(`profiles?id=in.(${ids.map(encodeURIComponent).join(',')})&select=id,email,full_name`);
     return new Map(rows.map((row) => [String(row.id), row]));
+  }
+
+  async getAuthenticatedUser(accessToken: string) {
+    let response: Response;
+    try {
+      response = await this.request(`${this.url}/auth/v1/user`, {
+        method: 'GET',
+        headers: {
+          ...supabaseServerHeaders(this.serviceRoleKey),
+          authorization: `Bearer ${accessToken}`,
+          accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(8_000),
+      });
+    } catch {
+      throw new ApiError(503, 'owner_identity_unavailable', 'Owner identity verification is unavailable');
+    }
+    if (response.status === 401 || response.status === 403) return null;
+    if (!response.ok) throw new ApiError(503, 'owner_identity_unavailable', 'Owner identity verification is unavailable');
+    const user = (await response.json().catch(() => null)) as {
+      id?: unknown;
+      email?: unknown;
+      email_confirmed_at?: unknown;
+      confirmed_at?: unknown;
+    } | null;
+    if (typeof user?.id !== 'string' || !user.id) return null;
+    return {
+      id: user.id,
+      email: typeof user.email === 'string' ? user.email : null,
+      emailConfirmedAt: typeof user.email_confirmed_at === 'string'
+        ? user.email_confirmed_at
+        : typeof user.confirmed_at === 'string' ? user.confirmed_at : null,
+    };
+  }
+
+  async countSuperAdmins() {
+    const rows = await this.rows<{ user_id: string }>('user_roles?role=eq.super_admin&select=user_id&limit=2');
+    return rows.length;
+  }
+
+  async provisionPrimaryOwner(userId: string) {
+    const response = await this.rest('user_roles', {
+      method: 'POST',
+      headers: { prefer: 'return=minimal' },
+      body: JSON.stringify({ user_id: userId, role: 'super_admin' }),
+    });
+    if (response.status === 409) throw new ApiError(409, 'primary_owner_already_provisioned', 'A primary administrator is already assigned');
+    if (!response.ok) throw new ApiError(503, 'owner_provisioning_unavailable', 'Primary owner provisioning is unavailable');
+  }
+
+  async revokePrimaryOwner(userId: string) {
+    const response = await this.rest(`user_roles?user_id=eq.${encodeURIComponent(userId)}&role=eq.super_admin`, {
+      method: 'DELETE',
+      headers: { prefer: 'return=minimal' },
+    });
+    if (!response.ok) throw new ApiError(503, 'owner_provisioning_rollback_failed', 'Primary owner provisioning rollback failed');
   }
 
   async getRole(userId: string) {

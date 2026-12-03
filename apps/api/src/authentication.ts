@@ -6,6 +6,7 @@ export type AuthenticatedPrincipal = {
   id: string;
   provider: 'SUPABASE_AUTH';
   providerSubject: string;
+  assuranceLevel: 'aal1' | 'aal2';
 };
 
 type Fetch = typeof fetch;
@@ -41,6 +42,21 @@ export async function verifySupabaseSubject(
   return typeof payload?.id === 'string' && payload.id ? payload.id : null;
 }
 
+function verifiedAssuranceLevel(token: string, expectedSubject: string): 'aal1' | 'aal2' {
+  try {
+    const payload = token.split('.')[1];
+    if (!payload) return 'aal1';
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      sub?: unknown;
+      aal?: unknown;
+    };
+    if (claims.sub !== expectedSubject) return 'aal1';
+    return claims.aal === 'aal2' ? 'aal2' : 'aal1';
+  } catch {
+    return 'aal1';
+  }
+}
+
 export function createPrincipalAuthenticator(
   config: Config,
   resolver: IdentityPrincipalResolver | undefined,
@@ -59,6 +75,7 @@ export function createPrincipalAuthenticator(
       id: resolved.principal.id,
       provider: 'SUPABASE_AUTH',
       providerSubject: subject,
+      assuranceLevel: verifiedAssuranceLevel(token, subject),
     };
   };
 }
