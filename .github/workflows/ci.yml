@@ -16,10 +16,10 @@ concurrency:
 
 jobs:
   validate-stripe-ingress:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
       - run: git diff --check "$(git merge-base HEAD origin/main)" HEAD
@@ -39,10 +39,10 @@ jobs:
       - run: node --test supabase/test/legacy-browser-authority.test.mjs
 
   validate-app:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
       - run: git diff --check "$(git merge-base HEAD origin/main)" HEAD
@@ -59,7 +59,7 @@ jobs:
       - run: pnpm --filter @neptlium/app build
 
   validate-canonical-balances:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
       postgres:
@@ -74,7 +74,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node --test supabase/test/canonical-balances.test.mjs
       - name: Canonical balances database contract
         env:
@@ -82,10 +82,10 @@ jobs:
         run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/canonical-balances/run.sql
 
   validate-admin:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
       - run: git diff --check "$(git merge-base HEAD origin/main)" HEAD
@@ -106,10 +106,10 @@ jobs:
           NEPTLIUM_API_URL: https://api.neptlium.com
 
   validate-web:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
       - run: git diff --check
@@ -131,7 +131,7 @@ jobs:
       - run: pnpm --filter @neptlium/web build
 
   validate-profile-authority:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
       postgres:
@@ -146,14 +146,14 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Database authorization for public.profiles (issue #109)
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/profile-authority/run.sql
 
   validate-legacy-browser-authority:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
       postgres:
@@ -168,7 +168,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Database authorization for legacy browser write authority
         env:
           PGPASSWORD: postgres
