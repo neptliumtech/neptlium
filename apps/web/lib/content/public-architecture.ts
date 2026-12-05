@@ -72,7 +72,7 @@ export const INFRASTRUCTURE_LINKS = [
     description: 'Neptlium Pay, API and developer infrastructure.',
   },
   {
-    label: 'Documentation',
+    label: 'Docs',
     href: 'https://docs.neptlium.com',
     description: 'Developer documentation and integration contracts.',
   },

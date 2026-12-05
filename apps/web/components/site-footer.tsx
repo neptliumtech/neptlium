@@ -30,6 +30,7 @@ const groups = [
       ['Insights', '/insights'],
       ['Learn', '/learn'],
       ['Support', '/contact'],
+      ['Docs', SITE.docsUrl],
     ],
   },
   {
