@@ -32,7 +32,8 @@ test('public brand delegates geometry to the shared production mark', async () =
   assert.equal(brand.includes('<svg'), false);
   assert.equal(brand.includes('<path'), false);
   assert.equal(brand.includes('next/image'), false);
-  assert.equal(icon.includes('#4A9992'), true);
+  assert.equal(icon.includes('#006E65'), true);
+  assert.ok(icon.includes('M5 28L16 7L25 12L14 33Z M17 29L28 8L35 12L24 33Z M12 13L29 27L24 34L7 20Z'));
   assert.equal(icon.includes('#0141F3'), false);
   assert.equal(icon.includes('#2764FF'), false);
   assert.equal(icon.includes('linearGradient'), false);
