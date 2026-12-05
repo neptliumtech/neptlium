@@ -16,14 +16,14 @@ permissions:
 
 jobs:
   semantic-surfaces:
-    runs-on: blacksmith-4vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       CI: 'true'
       NEPTLIUM_WEB_BASE_URL: http://127.0.0.1:3000
       BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4

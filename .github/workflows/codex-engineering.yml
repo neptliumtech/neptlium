@@ -67,10 +67,10 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -115,7 +115,7 @@ jobs:
 
   implementation:
     if: github.ref == 'refs/heads/main' && inputs.task == 'implementation'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: ${{ fromJSON(inputs.minutes) }}
     permissions:
       contents: read
@@ -130,7 +130,7 @@ jobs:
             *) exit 1 ;;
           esac
           test -n "$MISSION"
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -169,12 +169,12 @@ jobs:
 
   validate:
     needs: implementation
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -236,7 +236,7 @@ jobs:
   publish-certification:
     needs: [validate, attest-certification]
     if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: write
@@ -302,14 +302,14 @@ jobs:
   attest-certification:
     needs: validate
     if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
       binding: ${{ steps.bind.outputs.binding }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -352,7 +352,7 @@ jobs:
 
   independent-review:
     if: github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -361,7 +361,7 @@ jobs:
       # Preserved from this source attempt when only the record job is rerun.
       artifact: ${{ steps.artifact.outputs.name }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -422,14 +422,14 @@ jobs:
   record-independent-review:
     needs: independent-review
     if: needs.independent-review.result == 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read
       issues: write
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Require source review artifact name
@@ -457,7 +457,7 @@ jobs:
   independent-review-failure-diagnostics:
     needs: independent-review
     if: always() && needs.independent-review.result != 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
