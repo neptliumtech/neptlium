@@ -75,11 +75,10 @@ test('portfolio and allocation surfaces fail truthfully when canonical data is u
   assert.doesNotMatch(experience, /liquidity-curve/);
 });
 
-test('high-value actions are capability gated', () => {
+test('Capital funding discovery is reachable while movement stays gated', () => {
   const actions = experience.slice(experience.indexOf('function PrimaryActions()'), experience.indexOf('function ActivityRows('));
-  assert.match(actions, /snapshot\.fundingCapabilities\.state === 'READY'/);
-  assert.match(actions, /enabled\(snapshot\.fundingCapabilities\.data\) : \[\]/);
-  assert.match(actions, /funding\.length \? \(/);
+  assert.match(actions, /href="\/dashboard\/deposit"/);
+  assert.doesNotMatch(actions, /Add funds · unavailable/);
   assert.match(actions, /<button[^>]* disabled>[^\n]*Transfer · unavailable/);
   assert.match(actions, /<button[^>]* disabled>[^\n]*Withdraw · unavailable/);
   assert.match(experience, /state === 'ENABLED'/);
