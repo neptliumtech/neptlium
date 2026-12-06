@@ -44,13 +44,16 @@
   }
 
   /* The sidebar and top bar are always the dark capital environment (bg-topnav and the
-     sidebar plane stay dark in every theme), so their text and accent tokens must be the
+     sidebar plane stay dark in every theme), so their text, surface and accent tokens must be the
      canonical dark-environment values from tokens.css, not the light page values. */
   .admin-chrome {
     --color-text-primary: var(--n-warm-white);
     --color-text-secondary: var(--n-subdued);
     --color-text-muted: var(--n-secondary);
     --color-accent-primary: var(--n-teal-primary);
+    --color-surface-1: var(--n-surface);
+    --color-surface-2: var(--n-surface-raised);
+    --color-surface-3: var(--n-surface-raised);
     --color-border-hairline: rgb(238 240 243 / 8%);
     color: var(--color-text-primary);
   }

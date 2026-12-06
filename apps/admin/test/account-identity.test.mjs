@@ -23,6 +23,10 @@ test("the always-dark admin chrome uses canonical dark-environment text tokens",
   const chrome = css.match(/\.admin-chrome \{([^}]*)\}/)?.[1] ?? "";
   assert.match(chrome, /--color-text-primary: var\(--n-warm-white\);/);
   assert.match(chrome, /--color-text-muted: var\(--n-secondary\);/);
+  // The active nav item (bg surface-1) and neutral Badge (bg surface-3) sit inside the chrome,
+  // so their surfaces must flip with the text or light text lands on a light fill.
+  assert.match(chrome, /--color-surface-1: var\(--n-surface\);/);
+  assert.match(chrome, /--color-surface-3: var\(--n-surface-raised\);/);
   assert.doesNotMatch(chrome, /#[0-9a-f]{3,8}\b/i, "chrome reuses canonical primitives, no new hex values");
   assert.match(shell, /<aside className="admin-chrome [^"]*bg-\[#030508\]/);
   assert.match(shell, /<header className="admin-chrome [^"]*bg-topnav/);
