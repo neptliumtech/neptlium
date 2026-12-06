@@ -4,14 +4,19 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('hero relief derives its front and depth facets from the same approved emblem', () => {
+test('homepage uses a full-bleed static architectural artwork, not a repeated logo', () => {
   const art = read('components/sovereign-backdrop.tsx');
-  assert.match(art, /NXN_MARK_PATH, NXN_OUTLINE.*@neptlium\/ui/);
-  assert.match(art, /NXN_OUTLINE\.flatMap/);
-  assert.match(art, /<path d=\{NXN_MARK_PATH\} fill=/);
+  const css = read('components/sovereign-backdrop.module.css');
+  assert.match(art, /data-nxn-backdrop data-hero-artwork/);
+  assert.match(art, /home-architecture/);
+  assert.match(art, /<picture/);
+  assert.match(art, /alt="" fill/);
+  assert.match(art, /fetchPriority="high"/);
   assert.match(art, /aria-hidden="true"/);
-  assert.doesNotMatch(art, /animate|requestAnimationFrame|<video|<iframe/);
-  assert.doesNotMatch(read('components/sovereign-backdrop.module.css'), /animation:|transition:/);
+  assert.doesNotMatch(art, /NXN_MARK_PATH|NXN_OUTLINE|<svg|animate|requestAnimationFrame|<video|<iframe/);
+  assert.match(css, /\.art\s*\{[\s\S]*?inset: 0/);
+  assert.match(css, /object-fit: cover/);
+  assert.doesNotMatch(css, /animation:|transition:/);
 });
 
 test('public masthead, mobile navigation and footer share neutral emblem-led lockup', () => {

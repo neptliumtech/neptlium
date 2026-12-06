@@ -139,6 +139,42 @@
         }
       ],
       "prompt": "Landscape 3:2 elegant abstract editorial photograph of a white stone and brushed platinum architectural atrium detail, deep teal glass in one recessed seam, refined geometric intersecting planes and sunlight across immaculate materials. A non-documentary conceptual architectural study emphasizing clarity, precision and responsibility, not an identifiable office or real corporate facility. Soft daylight, premium contemporary architectural photography, realistic materials, subtle shadows. Palette white #FFFFFF brushed platinum #BFC5CB deep teal #005C57 obsidian #101214. No words, signage, logos, humans, financial screens, watermark, recognizable buildings. Center-safe crop."
+    },
+    {
+      "id": "home-architecture",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image editing of the sovereign geometry reference board; one variant, exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "5583f37a-2119-49ee-8987-a7674bd5dc0d",
+      "referenceSourceId": "38b28097-cf77-4089-aae1-23769da706a9",
+      "master": "assets/sovereign-editorial/home-architecture.png",
+      "masterSize": [
+        1672,
+        941
+      ],
+      "sha256": "d1e73ef4da6d55d97ebff899f8813ad96f2bb12d7c70bcd25c3501e549bef06c",
+      "brief": "Remove all presentation text and marks from the NXN reference board; preserve its precise intersecting platinum, graphite and teal planes.",
+      "intendedUse": "Homepage full-bleed decorative background, with separate foreground content.",
+      "classification": "conceptual, not documentary",
+      "approval": "executive direction approved for adaptation; rendered candidate pending visual acceptance",
+      "restrictions": "No embedded lettering or logo; no representation of an actual facility or financial performance.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/home-architecture-640.webp",
+          "width": 640,
+          "height": 762,
+          "bytes": 13186,
+          "crop": "right-aligned portrait crop; architectural junction and teal recess"
+        },
+        {
+          "path": "public/marketing/sovereign/home-architecture-1280.webp",
+          "width": 1280,
+          "height": 720,
+          "bytes": 15112,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Edit the sovereign geometry reference board into a widescreen website background; remove labels, all marks and wordmark, preserve right-hand architectural composition and uninterrupted left Obsidian space. No text or logos."
     }
   ],
   "pilot": {
@@ -148,6 +184,14 @@
     "retries": 0,
     "status": "candidate, no expansion or production distribution until visual approval",
     "tool": "OpenAI image generation",
+    "spend": "Not exposed by the generation tool; no paid add-on or stock purchase authorized."
+  },
+  "homeAdaptation": {
+    "maximumGenerations": 1,
+    "generationsCompleted": 1,
+    "retries": 0,
+    "status": "candidate for executive visual acceptance",
+    "authorization": "Executive request to use the architectural artwork as the homepage background",
     "spend": "Not exposed by the generation tool; no paid add-on or stock purchase authorized."
   }
 }

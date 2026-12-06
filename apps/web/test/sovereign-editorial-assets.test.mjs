@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const { assets } = JSON.parse(read('assets/sovereign-editorial/manifest.json'));
 
 test('editorial masters and responsive derivatives are traceable and bounded', () => {
-  assert.deepEqual(assets.map(a => a.id).sort(), ['capital', 'company', 'institutional', 'treasury']);
+  assert.deepEqual(assets.map(a => a.id).sort(), ['capital', 'company', 'home-architecture', 'institutional', 'treasury']);
   for (const asset of assets) {
     assert.equal(createHash('sha256').update(read(asset.master)).digest('hex'), asset.sha256);
     assert.match(asset.classification, /conceptual/);
