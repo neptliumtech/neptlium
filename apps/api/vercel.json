@@ -6,25 +6,44 @@
       "src": "api/index.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["dist/**"]
+        "includeFiles": [
+          "dist/**"
+        ]
       }
     },
     {
       "src": "api/stripe-webhook.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["dist/**"]
+        "includeFiles": [
+          "dist/**"
+        ]
+      }
+    },
+    {
+      "src": "api/stripe-thin-webhook.js",
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "dist/**"
+        ]
       }
     },
     {
       "src": "api/alchemy-recovery.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["dist/**"]
+        "includeFiles": [
+          "dist/**"
+        ]
       }
     }
   ],
   "routes": [
+    {
+      "src": "/v1/webhooks/stripe/thin",
+      "dest": "/api/stripe-thin-webhook.js"
+    },
     {
       "src": "/v1/webhooks/stripe",
       "dest": "/api/stripe-webhook.js"

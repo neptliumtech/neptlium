@@ -23,6 +23,7 @@ const requiredRuntimeModules = [
   'financial-operations.js',
   'alchemy-observation.js',
   'alchemy-recovery-serverless.js',
+  'stripe-thin-ingress.js',
   'membership-catalog.js',
   'funding-domain.js',
   'allocation-domain.js',

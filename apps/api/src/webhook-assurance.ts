@@ -9,7 +9,7 @@ import {
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
 
 export interface WebhookScope {
-  provider: 'stripe' | 'circle' | 'alchemy';
+  provider: 'stripe' | 'stripe_v2' | 'circle' | 'alchemy';
   environment: 'test' | 'live';
   providerEventId: string;
 }
@@ -64,7 +64,10 @@ export async function processStoredWebhook(
             environment: scope.environment,
             payload: claim.payload,
           })
-        : { action: 'evidence_recorded' as const, reason: 'verified_provider_payload_only' };
+        : scope.provider === 'stripe_v2'
+          ? // Thin events are retrieved evidence only; snapshot events own subscription state.
+            { action: 'evidence_recorded' as const, reason: 'stripe_thin_event_evidence_only' }
+          : { action: 'evidence_recorded' as const, reason: 'verified_provider_payload_only' };
     if (scope.provider === 'alchemy') {
       if (!alchemy || scope.environment !== 'live')
         throw new ApiError(

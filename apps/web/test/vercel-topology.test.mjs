@@ -40,15 +40,17 @@ test('application production API boundary remains explicit', () => {
   assert.match(env, /NEXT_PUBLIC_SITE_URL=https:\/\/app\.neptlium\.com/);
 });
 
-test('API deployment keeps explicit application, Stripe webhook and Alchemy recovery serverless authorities', () => {
+test('API deployment keeps explicit application, Stripe snapshot and thin webhook, and Alchemy recovery serverless authorities', () => {
   const api = JSON.parse(read('../../api/vercel.json'));
   assert.equal(api.framework, null);
   assert.deepEqual(api.builds.map((entry) => entry.src), [
     'api/index.js',
     'api/stripe-webhook.js',
+    'api/stripe-thin-webhook.js',
     'api/alchemy-recovery.js',
   ]);
   assert.deepEqual(api.routes, [
+    { src: '/v1/webhooks/stripe/thin', dest: '/api/stripe-thin-webhook.js' },
     { src: '/v1/webhooks/stripe', dest: '/api/stripe-webhook.js' },
     { src: '/internal/jobs/alchemy-recovery', dest: '/api/alchemy-recovery.js' },
     { src: '/(.*)', dest: '/api/index.js' },
