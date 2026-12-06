@@ -68,7 +68,7 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
       assert.ok(routeSurfaces.includes(expected), `${name} must include ${expected}`);
     assert.ok(new Set(routeSurfaces).size >= 3, `${name} must remain visually multi-surface`);
   }
-  assert.match(company, /styles\.tonal/);
+  for (const plane of ['paper', 'obsidian', 'platinum', 'institutional']) assert.match(company, new RegExp(`data-sovereign-plane="${plane}"`));
   assert.match(company, /id="our-approach"/);
   assert.match(security, /<EditorialPage/);
   assert.match(security, /Control starts with clear authority/);

@@ -1896,3 +1896,7 @@ html[data-neptlium-surface='web'] .mobile-section-label {
   .elite-header-actions { gap: 4px; }
   .elite-menu-trigger { width: 44px; height: 44px; }
 }
+
+/* The dark masthead uses the canonical dark two-colour lockup. */
+.site-header .brand-mark path,
+.mobile-command-head .brand-mark path { fill: var(--nxn-platinum); }

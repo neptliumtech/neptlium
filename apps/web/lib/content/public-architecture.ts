@@ -233,7 +233,7 @@ export const LEARNING_RESOURCES = [
   { label: 'Learn', href: '/learn', description: 'Financial concepts explained plainly.' },
   { label: 'Research', href: '/research', description: 'Our research standard and focus areas.' },
   { label: 'Security', href: '/security', description: 'How access and financial authority are separated.' },
-  { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Responsibilities, governance and collaboration.' },
+  { label: 'Brand assets', href: '/company/brand', description: 'Official logo, wordmark and icon downloads.' },
 ] as const satisfies readonly NavigationLink[];
 
 export type NavigationGroup = { readonly label: string; readonly links: readonly NavigationLink[] };
@@ -247,6 +247,7 @@ export const NAVIGATION = [
   { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
     { label: 'Our approach', href: '/company#our-approach', description: 'Clarity, responsibility and thoughtful technology.' },
+    { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Responsibilities, governance and collaboration.' },
     { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
     { label: 'Contact', href: '/contact', description: 'Speak with Neptlium.' },
   ], groups: [
@@ -260,7 +261,7 @@ export const FOOTER_NAVIGATION = [
   { label: 'Treasury', href: '/treasury', links: TREASURY_CAPABILITIES },
   { label: 'Company', href: '/company', links: [
     ...NAVIGATION[1].links,
-    { label: 'Leadership & partnerships', href: '/company/leadership' },
+    { label: 'Brand assets', href: '/company/brand' },
     { label: 'Press', href: '/press' },
   ] },
   { label: 'Resources', href: '/learn', links: [
@@ -351,6 +352,7 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
   '/resources': 'legacy-redirect',
   '/pricing': 'public-supporting-noindex',
   '/press': 'public-supporting-noindex',
+  '/company/brand': 'public-supporting-noindex',
   '/privacy': 'public-supporting-noindex',
   '/terms': 'public-supporting-noindex',
   '/cookie-policy': 'public-supporting-noindex',
