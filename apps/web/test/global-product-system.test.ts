@@ -32,7 +32,9 @@ test('public brand delegates geometry to the shared production mark', async () =
   assert.equal(brand.includes('<svg'), false);
   assert.equal(brand.includes('<path'), false);
   assert.equal(brand.includes('next/image'), false);
-  assert.equal(icon.includes('#4A9992'), true);
+  assert.equal(icon.includes('#BFC5CB'), true);
+  assert.equal(icon.includes('#101214'), true);
+  assert.equal(icon, await readFile(new URL('../../../packages/ui/assets/brand/neptlium-app-icon.svg', import.meta.url), 'utf8'));
   assert.equal(icon.includes('#0141F3'), false);
   assert.equal(icon.includes('#2764FF'), false);
   assert.equal(icon.includes('linearGradient'), false);

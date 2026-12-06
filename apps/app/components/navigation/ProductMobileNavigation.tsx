@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { NeptliumMark, type NavItem } from '@neptlium/ui';
+import { NeptliumMark, NeptliumWordmark, type NavItem } from '@neptlium/ui';
 
 function active(pathname: string, href: string) {
   return pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
@@ -24,7 +24,7 @@ export function ProductMobileNavigation({
   return <>
     <div className="product-mobile-header">
       <NeptliumMark size={21} tone="teal" />
-      <div><span>NEPTLIUM</span><strong>{title}</strong></div>
+      <div><NeptliumWordmark width={79} className="text-text-muted" decorative /><strong>{title}</strong></div>
       <div className="product-mobile-profile">{profile}</div>
     </div>
     <nav className="product-mobile-bottom" aria-label="Primary navigation">

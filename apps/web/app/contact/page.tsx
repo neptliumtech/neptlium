@@ -1,15 +1,41 @@
 import { PageContext } from '@/components/page-context';
-import { Mail } from 'lucide-react';
-import { PageHeader } from '@/components/page-header';
-import { Section } from '@/components/section';
-import { DisclosureNote } from '@/components/ui/disclosure-note';
-import { COMMERCIAL_SOLUTIONS } from '@/lib/content/public-architecture';
-import { SITE } from '@/lib/content/site';
+import Link from 'next/link';
+import { MarketingIcon } from '@/components/marketing-icon';
 import { createPageMetadata } from '@/lib/seo';
-export const metadata=createPageMetadata({title:'Contact Sales and Support',description:'Contact Neptlium about the product and platform, institutional matters, security, press or general company inquiries.',path:'/contact'});
-const categories=[['Product and platform','Questions about the Neptlium operating model, product architecture or public product information.'],['Institutional inquiries','Conversations about organizational capital workflows and the operating problems Neptlium is designed to address.'],['Security','Responsible questions about supported security boundaries or security-related matters.'],['Press','Requests for verified company information or media inquiries.'],['General inquiries','Company and public-information matters that do not fit the categories above.']] as const;
-function ContactPageContent(){return <><PageHeader eyebrow="Contact sales" title="Start a conversation with Neptlium." intro="Use the public contact channel for product and platform, institutional, security, press or general company inquiries." crumbs={[{label:'Home',href:'/'},{label:'Contact'}]}/><Section tone="surface"><div className="route-split"><div><h2>Direct inquiries to the appropriate context.</h2><p>Email is Neptlium’s supported public contact channel. Do not send passwords, private keys, recovery material or other sensitive authentication information by email.</p><a href={`mailto:${SITE.supportEmail}`} className="button mt-6"><Mail className="h-4 w-4" aria-hidden="true" />{SITE.supportEmail}</a></div><div className="route-rows compact">{categories.map(([title,body])=><article key={title}><h2>{title}</h2><p>{body}</p></article>)}</div></div><div className="mt-10"><h2>Commercial inquiries</h2><p>Select a solution to open a draft in your email client. You must send the message yourself; opening a draft does not deliver an inquiry. Do not include sensitive financial or identity information.</p><div className="route-rows compact">{COMMERCIAL_SOLUTIONS.map((solution) => <article key={solution.label}><h3>{solution.label}</h3><p>{solution.description}</p><a href={`mailto:${SITE.supportEmail}?subject=${encodeURIComponent("Commercial inquiry: " + solution.label)}&body=${encodeURIComponent("Organization: \nBusiness requirements: \nPreferred contact details: ")}`}>Email about {solution.label}</a></article>)}</div><h2>Account access</h2><div className="inline-links"><a href={SITE.personalSignUpUrl}>Open Capital</a><a href={SITE.personalSignInUrl}>Sign in</a><a href={SITE.businessAppUrl}>Treasury access</a></div></div><div className="mt-10"><DisclosureNote>Public correspondence and information from Neptlium is informational and does not constitute investment advice or establish financial authority beyond the product’s documented operating boundaries.</DisclosureNote></div></Section></>}
+import { PRIMARY_SOLUTIONS } from '@/lib/content/public-architecture';
+import { SITE } from '@/lib/content/site';
+import styles from '../home-elite.module.css';
+
+export const metadata = createPageMetadata({
+  title: 'Contact Neptlium',
+  description: 'Ask about Neptlium Capital, Treasury, planned Institutional solutions or general support.',
+  path: '/contact',
+});
 
 export default function ContactPage() {
-  return <><ContactPageContent /><PageContext route="/contact" /></>;
+  return <>
+    <div className={styles.page}>
+      <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="platinum" aria-labelledby="contact-title">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div><p className={styles.eyebrow}>Contact us</p><h1 id="contact-title">Let's start a conversation.</h1></div>
+          <div><p className={styles.lead}>Tell us what you want to understand or accomplish. Email is Neptlium's public contact channel.</p><a className={styles.primary} href={`mailto:${SITE.supportEmail}`}><MarketingIcon name="mail" />{SITE.supportEmail}</a></div>
+        </div>
+      </section>
+      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="contact-solutions">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div><h2 id="contact-solutions">Discuss your financial objectives.</h2><p>Choose a topic to open an email draft. You must send the message yourself; opening a draft does not deliver an inquiry.</p></div>
+          <div className={styles.editorialRows}>
+            {PRIMARY_SOLUTIONS.map((solution) => <article key={solution.href}><h3>{solution.label}</h3><p>{solution.description}</p><a className={styles.textLink} href={`mailto:${SITE.supportEmail}?subject=${encodeURIComponent('Inquiry: ' + solution.label)}`}>Email about {solution.label}<MarketingIcon name="forward" /></a></article>)}
+          </div>
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="support-title">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <h2 id="support-title">Account access and support.</h2>
+          <div><p>For account support, security questions, press or general inquiries, use the public email above. Do not send passwords, private keys, recovery material, identity documents or other sensitive financial or identity information by email.</p><nav aria-label="Account access" className={styles.relatedLinks}><a className={styles.textLink} href={SITE.personalSignInUrl}>Capital sign in <MarketingIcon name="forward" /></a><a className={styles.textLink} href={SITE.businessAppUrl}>Treasury access <MarketingIcon name="forward" /></a><Link href="/privacy" className={styles.textLink}>Privacy <MarketingIcon name="forward" /></Link></nav></div>
+        </div>
+      </section>
+    </div>
+    <PageContext route="/contact" />
+  </>;
 }

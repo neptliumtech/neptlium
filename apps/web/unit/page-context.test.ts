@@ -21,8 +21,8 @@ describe('public page explanations', () => {
     for (const [route, content] of Object.entries(PAGE_CONTEXT)) {
       const source = readFileSync(resolve(webRoot, `app/${route.slice(1)}/page.tsx`), 'utf8');
       if (route === '/') {
-        expect(source).toContain('COMMERCIAL_SOLUTIONS.map');
-        expect(source).toContain('PRODUCTS.map');
+        expect(source).toContain('<SolutionStories');
+        expect(source).not.toContain('COMMERCIAL_SOLUTIONS.map');
         expect(source).toContain('DISCLOSURES.investment');
         expect(source).toContain('DISCLOSURES.business');
         expect(source).toContain('DISCLOSURES.general');

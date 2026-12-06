@@ -16,16 +16,9 @@ Keep static content and public builds independent of App, API, Admin, Treasury a
 
 ## Current public architecture
 
-Current capability hierarchy in the implementation:
+Public discovery is solutions-led: the primary header contains Solutions and Company, with one Contact us conversion action and separate sign-in access. Solutions exposes exactly Capital (individuals), Treasury (businesses) and Institutional (planned). Portfolio, investments, allocation and intelligence are Capital capabilities; payments, liquidity and controls belong within Treasury. The seven commercial inquiry topics are retained in the classification register, not presented as products or primary menu entries. Insights is supporting/noindex until substantive authored publications exist. Educational Learn and investment research remain accessible. Technical platform, Pay, documentation and status are secondary service/developer destinations. Durable product ownership and financial authority remain unchanged.
 
-1. Capital → `/capital`
-2. Portfolio → `/portfolio`
-3. Investments → `/investments`
-4. Treasury → `/treasury`
-5. Intelligence → `/intelligence`
-6. Infrastructure → `/infrastructure`
-
-Supporting expressions: Institutional, Security, Insights and Company. Allocation remains a valid supporting product route without becoming a seventh primary capability.
+The canonical public register is `PUBLIC_OFFERINGS` in `lib/content/public-architecture.ts`: classification, division, audience, availability, description, conversion and disclosure. Account-access-described does not certify live transactions or registration; conditional, planned, inquiry-only and information-only states may never be promoted to available financial services without evidence. The homepage and Solutions share `SolutionStories`; Capital, Treasury and Institutional share `FinancialJourney`. Public site sections are customer objectives, editorial solution presentations, approach, trust and a focused invitation. Use the verified NXN master and static artwork; prefer semantic tokens over independent brand palettes.
 
 Legacy `/personal` converges to `/capital`; legacy `/business` converges to `/treasury`. Never reintroduce them as competing canonical product identities.
 
@@ -45,9 +38,9 @@ Qualify claims where needed to keep them accurate. Identify a concept or illustr
 
 ## Marketing visual character
 
-One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved canvas, surface, warm-white, graphite and mineral-teal roles from packages/ui/src/styles/tokens.css; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
+One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved Sovereign Chromatic Architecture and typography through Web-scoped tokens in packages/ui/src/styles/tokens.css; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
 
-Differentiate journeys through product content, information density, rail variant and workflows, not separate color brands or competing design systems.
+Differentiate journeys through product content, information density, rail variant, workflows and fixed editorial planes from the same canonical palette. The fixed brand planes remain stable across the resolved Light/Dark/System theme; the operational surfaces do not opt into this public Web scale.
 
 Avoid crypto-exchange styling, fake trading terminals, decorative token imagery, excessive gradients, glassmorphism, fabricated dashboards, unsupported partner marks and card-per-concept layouts.
 

@@ -1,25 +1,43 @@
+import { MarketingLink } from '@/components/marketing-link';
+import { SolutionArt } from '@/components/solution-art';
 import { PageContext } from '@/components/page-context';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { SharedCoreVisual } from '@/components/unified-product-visuals';
+import { MarketingIcon } from '@/components/marketing-icon';
 import { createPageMetadata } from '@/lib/seo';
-import styles from '../unified-marketing.module.css';
+import styles from '../home-elite.module.css';
 
 export const metadata = createPageMetadata({
-  title: 'Company — Neptlium',
-  description: 'Neptlium builds financial systems across personal capital, business treasury, institutional operations and infrastructure with clear authority, evidence and reconciliation.',
+  title: 'About Neptlium',
+  description: 'Discover Neptlium’s purpose, financial technology focus and approach to responsible innovation.',
   path: '/company',
 });
 
-function CompanyPageContent() {
-  return <div className={styles.page}>
-    <section className={styles.journeyHero} data-npt-surface="ivory" aria-labelledby="company-title"><div className={styles.shell}><div className={styles.heroCopy}><p className={styles.eyebrow}>Neptlium</p><h1 id="company-title">Financial systems for capital that needs to move with clarity.</h1><p className={styles.heroLead}>Individuals need better capital visibility. Businesses need better treasury control. Institutions need stronger operating controls. All require clear authority, reliable evidence, reconciliation and explainable financial state.</p></div></div></section>
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="company-thesis-title"><div className={styles.shell}><div className={styles.sectionHead}><p className={styles.eyebrow}>Company thesis</p><div><h2 id="company-thesis-title">One Neptlium platform across capital, treasury, institutional operations and infrastructure.</h2><p>Neptlium Capital serves individual investors. Neptlium Treasury serves business treasury teams. Neptlium Institutional is the long-term institutional pillar. Neptlium Infrastructure connects Pay, API, Docs and Status. The product experiences differ because the work differs; the financial-control principles remain shared.</p></div></div><div className={styles.journeyGrid}><article className={styles.journeyCard}><span>Capital</span><h3>Capital clarity for investors.</h3><p>Capital, portfolio, allocation, investment context, activity and reporting.</p><Link className={styles.textAction} href="/capital">Explore Neptlium Capital <ArrowRight aria-hidden="true" /></Link></article><article className={styles.journeyCard}><span>Treasury</span><h3>Treasury control for teams.</h3><p>Treasury, payments, approvals, policies, risk, reconciliation and audit.</p><Link className={styles.textAction} href="/treasury">Explore Neptlium Treasury <ArrowRight aria-hidden="true" /></Link></article></div></div></section>
-    <section className={`${styles.section} ${styles.ivory}`} data-npt-surface="cloud" aria-labelledby="company-system-title"><div className={styles.shell}><div className={styles.sectionHead}><p className={styles.eyebrow}>System philosophy</p><div><h2 id="company-system-title">Financial consequence should always be explainable.</h2><p>Neptlium is designed around explicit state, controlled authority, durable evidence and reconciliation rather than optimistic status labels or hidden financial assumptions.</p></div></div><div data-npt-product-canvas="dark"><SharedCoreVisual /></div></div></section>
-    <section className={styles.section} data-npt-surface="mineral" aria-labelledby="company-direction-title"><div className={styles.shell}><div className={styles.sectionHead}><p className={styles.eyebrow}>Long-term direction</p><div><h2 id="company-direction-title">Build a coherent operating environment for modern capital.</h2><p>Neptlium’s direction is to make financial state understandable across personal, business and institutional use cases while preserving explicit authority and infrastructure boundaries with clear responsibility for the decisions and records that matter.</p><Link className={styles.textAction} href="/company/leadership">Leadership &amp; partnerships <ArrowRight aria-hidden="true" /></Link><Link className={styles.textAction} href="/contact">Contact Neptlium <ArrowRight aria-hidden="true" /></Link></div></div></div></section>
-  </div>;
-}
+const principles = [
+  ['Clarity', 'Make the financial questions that matter easier to understand.'],
+  ['Responsibility', 'Communicate limitations honestly and distinguish information from financial action.'],
+  ['Precision', 'Design thoughtfully around people, the decisions they make and the context they need.'],
+  ['Long-term thinking', 'Develop coherent financial experiences rather than disconnected features.'],
+] as const;
 
 export default function CompanyPage() {
-  return <><CompanyPageContent /><PageContext route="/company" /></>;
+  return <>
+    <div className={styles.page}>
+      <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="paper" aria-labelledby="company-title">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div><p className={styles.eyebrow}>About Neptlium</p><h1 id="company-title">Financial technology with a clearer purpose.</h1></div>
+          <div><p className={styles.lead}>Neptlium is a financial technology company focused on personal capital and business finances, with a developing institutional direction. We believe meaningful financial objectives should guide the technology built to support them.</p><MarketingLink href="/solutions" variant="textLink">Explore our solutions <MarketingIcon name="forward" /></MarketingLink></div>
+        </div>
+        <div className={styles.shell}><SolutionArt kind="company" wide /></div>
+      </section>
+      <section id="our-approach" className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Progress with purpose.</h2></div>
+          <div className={styles.editorialRows}>{principles.map(([title, description]) => <article key={title}><h3>{title}</h3><p>{description}</p></article>)}</div>
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="company-trust">
+        <div className={`${styles.shell} ${styles.split}`}><h2 id="company-trust">Trust begins with what we can substantiate.</h2><div><p className={styles.lead}>Find out how we approach privacy, risk, security and the boundaries of our financial technology.</p><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/contact">Contact Neptlium <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/company/leadership">Leadership and partnerships <MarketingIcon name="forward" /></MarketingLink></div></div>
+      </section>
+    </div>
+    <PageContext route="/company" />
+  </>;
 }

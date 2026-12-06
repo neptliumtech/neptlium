@@ -8,6 +8,7 @@ export const metadata = createPageMetadata({
   title: 'Insights — Capital, Markets and Operating Context | Neptlium',
   description: 'Neptlium Insights organizes clear thinking about capital, companies, treasury, markets, risk and financial operations without inventing publication volume.',
   path: '/insights',
+  index: false,
 });
 
 const domains = [
@@ -22,7 +23,7 @@ const domains = [
 function InsightsPageContent() {
   return (
     <div className={styles.page}>
-      <section className={styles.hero} aria-labelledby="insights-title">
+      <section className={styles.hero} data-sovereign-plane="paper" aria-labelledby="insights-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Neptlium Insights</p>
           <h1 id="insights-title">Ideas for seeing capital more clearly.</h1>

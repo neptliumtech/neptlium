@@ -1,0 +1,22 @@
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.field > .art {
+  position: absolute;
+  display: block;
+  width: min(55%, 880px);
+  height: 100%;
+  right: 0;
+  top: 0;
+  opacity: .92;
+}
+@media (max-width: 1080px) {
+  .field > .art { width: 43%; right: 0; }
+}
+@media (max-width: 760px) {
+  .field > .art { width: min(100%, 420px); height: 280px; top: auto; bottom: 0; right: 0; }
+}

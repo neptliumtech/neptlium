@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Menu } from 'lucide-react';
+import { MarketingIcon } from '@/components/marketing-icon';
 import { usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -80,7 +80,7 @@ export function SiteHeader() {
         data-surface={scrolled ? 'carbon' : topSurface}
       >
         <div className="nav-shell">
-          <Brand tone="teal" />
+          <Brand />
           <nav
             ref={navRef}
             className="desktop-command-nav"
@@ -118,7 +118,7 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={
-                      path === item.href || path.startsWith(`${item.href}/`) ? 'page' : undefined
+                      path === item.href ? 'page' : item.links.some((link) => path === link.href || path.startsWith(`${link.href}/`)) ? 'true' : undefined
                     }
                   >
                     {item.label}
@@ -140,7 +140,7 @@ export function SiteHeader() {
                         setOpenMenu((current) => current === item.label ? null : item.label);
                       }}
                     >
-                      <ChevronDown aria-hidden="true" />
+                      <MarketingIcon name="expand" />
                     </button>
                   ) : null}
                   {hasMenu ? (
@@ -164,12 +164,11 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="command-actions">
-            <a className="command-contact-action" href={SITE.businessAppUrl}>Treasury access</a>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <Link className="command-primary-action" href="/contact">Contact sales</Link>
+            <Link className="command-primary-action" href="/contact">Contact us</Link>
           </div>
           <div className="elite-header-actions">
-            <Link className="elite-header-entry" href="/contact">Contact sales</Link>
+            <Link className="elite-header-entry" href="/contact">Contact us</Link>
             <button
               ref={trigger}
               className="elite-menu-trigger"
@@ -179,7 +178,7 @@ export function SiteHeader() {
               aria-label="Open navigation"
               onClick={() => setMobileOpen(true)}
             >
-              <Menu aria-hidden="true" />
+              <MarketingIcon name="menu" />
             </button>
           </div>
         </div>

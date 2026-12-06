@@ -1,0 +1,153 @@
+{
+  "assets": [
+    {
+      "id": "capital",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "38621590-ae35-44ce-b6a1-6d9afa3fdb38",
+      "master": "assets/sovereign-editorial/capital.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "29c514e5286df803702705c7156b7cd54a616db4fc1e4ab427d8b2d770b04ed2",
+      "brief": "Ascending platinum planes on deep teal stone",
+      "intendedUse": "Capital and public solutions; metaphor for perspective, not performance.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No financial data, actual offices, customers, product claims or logo; no exclusive ownership claim.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/capital-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 11166,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/capital-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 39036,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Landscape 3:2 editorial photograph of a precise modern sculptural arrangement, large brushed platinum metal planes ascending diagonally from a dark teal stone base, subtly reflecting light, composition with hard architectural edges and restrained depth, an elegant physical metaphor for capital allocation and perspective. Premium institutional financial editorial, restrained and photorealistic with studio daylight. Palette obsidian #101214, brushed platinum #BFC5CB, deep teal #005C57, white; no excess gradients, no lettering, no human figures, no logo, no charts, no screens, no coins, no text, no watermark. Subject centered and safe for crops."
+    },
+    {
+      "id": "treasury",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "7e05c773-01d1-4923-aa91-8def16dd51ae",
+      "master": "assets/sovereign-editorial/treasury.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "d439bfd1be48b69ea6f215bf2addf7757a57c204b9fa6eb304cbb961ede527de",
+      "brief": "Balanced platinum slabs with a deep teal accent",
+      "intendedUse": "Treasury and public solutions; metaphor for coordination.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No financial data, actual offices, customers, product claims or logo; no exclusive ownership claim.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/treasury-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 11734,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/treasury-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 46466,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Landscape 3:2 premium architectural editorial photograph, an imagined physical sculpture of several precisely stacked rectangular brushed platinum slabs, balanced at different horizontal levels with a single deep teal inlay and dark obsidian edges, on a clean light gray architectural plinth. A visual metaphor for orchestration, financial clarity and coordination. Natural angled daylight, credible material grain, subtle shadows, calm realistic photographic craft. Palette platinum #BFC5CB, paper white, obsidian #101214, deep teal #005C57. No logo, no lettering, no text, no money, no screens, no people, no watermark. Centered composition safe for mobile cropping."
+    },
+    {
+      "id": "institutional",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "3927a4c3-d2b5-4f89-bd4d-65c170bcd6ba",
+      "master": "assets/sovereign-editorial/institutional.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "ffe707f03e222b6b931b5aa6ba822d19b11baab976e47e824ae0989d9bab0269",
+      "brief": "Intersecting monumental architectural planes",
+      "intendedUse": "Institutional planned direction; fictional architectural concept.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No financial data, actual offices, customers, product claims or logo; no exclusive ownership claim.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/institutional-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 17104,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/institutional-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 52992,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Landscape 3:2 editorial architectural photography of an imagined monumental sculpture made of three tall intersecting obsidian and satin platinum architectural planes, with one deep teal reflective recessed surface. Spatial perspective, clean walkable voids, realistic tactile metal and stone, precise engineering, restrained cinematic daylight, no actual place, no headquarters claim. Palette #101214 #BFC5CB #005C57 and white. No humans, no logo, no text, no screens, no coins, no watermark. Strong centered architectural composition safe for crop."
+    },
+    {
+      "id": "company",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "0cafa4c2-1ca7-4908-8752-be1ed82bb60a",
+      "master": "assets/sovereign-editorial/company.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "1a3fa051915eafee7c2b69e8ee3b217f2ad3c9b4df3a0c3f3b5994536044b891",
+      "brief": "White stone, brushed platinum and teal glass",
+      "intendedUse": "Company; fictional architectural concept, not a real Neptlium facility.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No financial data, actual offices, customers, product claims or logo; no exclusive ownership claim.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/company-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 14286,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/company-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 41966,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Landscape 3:2 elegant abstract editorial photograph of a white stone and brushed platinum architectural atrium detail, deep teal glass in one recessed seam, refined geometric intersecting planes and sunlight across immaculate materials. A non-documentary conceptual architectural study emphasizing clarity, precision and responsibility, not an identifiable office or real corporate facility. Soft daylight, premium contemporary architectural photography, realistic materials, subtle shadows. Palette white #FFFFFF brushed platinum #BFC5CB deep teal #005C57 obsidian #101214. No words, signage, logos, humans, financial screens, watermark, recognizable buildings. Center-safe crop."
+    }
+  ],
+  "pilot": {
+    "variantsPerBrief": 1,
+    "maximumGenerations": 4,
+    "generationsCompleted": 4,
+    "retries": 0,
+    "status": "candidate, no expansion or production distribution until visual approval",
+    "tool": "OpenAI image generation",
+    "spend": "Not exposed by the generation tool; no paid add-on or stock purchase authorized."
+  }
+}

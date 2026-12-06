@@ -4,12 +4,14 @@
 
 ## Marks and distribution
 
-| Asset               | Current source                                                                                            | Use                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Three-stroke symbol | [NeptliumMark](../../packages/ui/src/shell/NeptliumMark.tsx)                                              | Canonical SVG geometry. The component provides teal, ink, paper and current-colour tones. |
-| Mark and name       | [Shared identity components](../../packages/ui/src/components/Identity.tsx) and owning shell compositions | Preserve the rendered symbol’s proportions and readable Neptlium name.                    |
-| Web icon            | [Web SVG](../../apps/web/public/icon.svg)                                                                 | Public favicon and application metadata asset.                                            |
-| App icon            | [App SVG](../../apps/app/public/icon.svg)                                                                 | Customer application icon with its own background treatment.                              |
+| Asset | Canonical source | Use |
+| --- | --- | --- |
+| NXN Sovereign geometric emblem | [Vector geometry](../../packages/ui/src/shell/brandGeometry.ts) | Owner-approved compact, inclined silhouette with stepped shoulders, a narrow upper slit and an asymmetric lower notch. |
+| Custom wordmark | [NeptliumMark and NeptliumWordmark](../../packages/ui/src/shell/NeptliumMark.tsx) | Solid custom uppercase vector letterforms, weighted for compact sizes; no runtime font substitution or stroke effects. |
+| Distribution masters | [NXN asset family](../../packages/ui/assets/brand) | Horizontal, stacked, standalone, monochrome, teal and app icon versions. |
+| Product favicons | [Deterministic generator](../../scripts/generate-brand-assets.mjs) | Identical icon across Web, App, Treasury, Pay, Admin, Docs and Status. |
+
+**Provenance:** The owner-supplied reference image (1000030759.png, confirmed 2026-12-05) is the authoritative emblem silhouette. Its outline is reconstructed as a single vector path; earlier geometric explorations, including PR #201, do not supersede this reference. The static homepage architecture is original SVG artwork; no generated raster or third-party logo is shipped. Verify derivatives with `node scripts/generate-brand-assets.mjs --check`.
 
 Use scalable SVG for digital marks and choose a tone with sufficient contrast on the actual background. Preserve the view box and proportions. Keep text or partner marks outside the mark’s clear space. At small sizes use the symbol and provide an accessible product name. Where adjacent text already names the mark, avoid duplicate announcements. Loading treatments should respect reduced motion and preserve accessible progress feedback.
 
@@ -27,7 +29,8 @@ Target premium institutional quality. Prefer photorealism where it serves the su
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Marketing WebP](../../apps/web/public/marketing)          | Corporate overview and product storytelling for Capital Account, Allocation, Intelligence and Treasury. Confirm the source and classification of each asset before new distribution. |
 | [Investment imagery](../../apps/web/public/invest)         | Compute and power sector imagery used in editorial and investment content. Confirm rights and context before reuse.                                                                  |
-| [Tidal Arc video and poster](../../apps/web/public/motion) | Editorial home background with a static alternative. See the [implementation record](../../apps/web/docs/TIDAL_ARC.md).                                                              |
+| [Sovereign backdrop](../../apps/web/components/sovereign-backdrop.tsx) | Static architectural relief extruded from the approved NXN outline; theme-responsive, no media requests or animation. The relief is decorative, never an alternative logo. |
+| [Solution editorial art](../../apps/web/components/solution-art.tsx) | Responsive, static conceptual artwork for Capital, Treasury, Institutional and Company. See the [pilot manifest](../../apps/web/assets/sovereign-editorial/manifest.json) for provenance, masters, variants and approval state. Replaces the two procedural solution illustrations in the candidate; no change to the canonical emblem or homepage relief. |
 
 The table inventories existing tracked families. Verify each existing file’s provenance before extending its usage. Purchased stock licences are unnecessary for original production. Third-party inputs and marks still require applicable permissions.
 
@@ -60,4 +63,4 @@ Keep masters outside deployable public paths in an approved source location. Reu
 
 ## Brand downloads
 
-Use the checked-in SVG icon links above for their stated distribution roles. A broader brand download set needs an approved primary lockup, symbol, monochrome variants and usage terms. Publish approved vector exports as SVG and supply transparent PNGs where SVG is unsuitable, such as social upload and some email clients. Ship a usage sheet with background examples, approved clear space, minimum size and co-branding. Generate exports from the approved source and record the release revision alongside them. Keep the mark upright and proportional, with its original stroke geometry and approved tones.
+Use the checked-in SVG icon links above for their stated distribution roles. A broader brand download set needs an approved primary lockup, symbol, monochrome variants and usage terms. Publish approved vector exports as SVG and supply transparent PNGs where SVG is unsuitable, such as social upload and some email clients. Ship a usage sheet with background examples, approved clear space, minimum size and co-branding. Generate exports from the approved source and record the release revision alongside them. Keep the mark at its original designed inclination and proportions, with its approved silhouette and tones.

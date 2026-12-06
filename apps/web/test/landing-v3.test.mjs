@@ -10,15 +10,15 @@ test('current homepage states a concise capital proposition and focused explorat
   assert.match(page, /Capital, intelligently managed\./);
   assert.match(
     page,
-    /Connecting capital, commerce and opportunity/i,
+    /A clearer way forward in finance/i,
   );
-  assert.match(page, /href="\/contact"[\s\S]*Contact sales/);
+  assert.match(page, /href="\/contact"[\s\S]*Contact us/);
   assert.match(page, /href="\/solutions"[\s\S]*Explore solutions/);
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
 });
 
 test('homepage uses clearly illustrative product compositions without fabricated customer state', () => {
-  assert.match(page, /<HomeBackground/);
+  assert.match(page, /<SovereignBackdrop/);
   assert.match(page, /DISCLOSURES\.investment/);
   if (/ProductStage|InvestCollections/.test(page)) {
     assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
@@ -40,21 +40,17 @@ test('elite homepage styling is scoped and responsive after the established glob
 
 test('homepage architecture introduces financial world, product families, movement, product character, coherence and intelligence', () => {
   for (const context of [
-    'Start with the financial needs that matter',
-    'Connect commerce with financial context',
-    'Make financial complexity more legible',
-    'A clearer perspective on capital',
-    'Understand the ideas shaping finance',
+    'Different needs. One financial perspective',
+    'Built around your financial objectives',
+    'Clarity before complexity',
+    'Confidence starts with clarity',
+    'Find the right direction for your finances',
   ]) {
     assert.match(page, new RegExp(context.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'i'));
   }
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
-    assert.match(page, new RegExp(family, 'i'));
-  for (const href of ['/capital', '/treasury', '/institutional', '/investments', '/intelligence'])
-    assert.match(page, new RegExp(href.replaceAll('/', '\\/')));
-  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
-  assert.match(page, /PRODUCTS\.map/);
-  assert.match(page, /Financial operations & intelligence/);
+  assert.match(page, /<SolutionStories/);
+  assert.doesNotMatch(page, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(page, /Trust and responsibility/);
   assert.doesNotMatch(
     page,
     /currently available public capability|not configured|capability unavailable/i,

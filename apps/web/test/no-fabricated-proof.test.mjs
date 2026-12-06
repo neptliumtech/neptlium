@@ -6,7 +6,7 @@ const page = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
 
 test('homepage credibility is architectural rather than synthetic scale proof', () => {
   assert.match(page, /Capital, intelligently managed\./);
-  assert.match(page, /A described workflow does not establish live execution or settlement availability/);
+  assert.match(page, /DISCLOSURES\.business/);
   assert.match(page, /DISCLOSURES\.investment/);
   assert.doesNotMatch(page, /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|projected returns?/i);
   if (/ProductStage|InvestCollections|Illustrative interface/.test(page)) {

@@ -1,4 +1,5 @@
 import { COLLECTIONS } from './invest.ts';
+import { SITE } from './site.ts';
 
 export type PublicRouteClass =
   | 'canonical-indexable'
@@ -22,7 +23,7 @@ export const CAPITAL_LINKS = [
     description: 'Neptlium Capital for individual investors, portfolios and wealth context.',
   },
   {
-    label: 'Investing',
+    label: 'Investments',
     href: '/investments',
     description: 'Evaluate investment structure, objective, risk, liquidity and documentation.',
   },
@@ -35,6 +36,11 @@ export const CAPITAL_LINKS = [
     label: 'Allocation',
     href: '/allocation',
     description: 'Understand how capital is distributed across the portfolio.',
+  },
+  {
+    label: 'Intelligence',
+    href: '/intelligence',
+    description: 'Understand investment context and decision support.',
   },
 ] as const satisfies readonly NavigationLink[];
 
@@ -86,28 +92,61 @@ export const INFRASTRUCTURE_LINKS = [
 export const PERSONAL_LINKS = CAPITAL_LINKS;
 export const BUSINESS_LINKS = TREASURY_LINKS;
 
-export const PRODUCTS = [
-  {
-    label: 'Neptlium Capital',
-    href: '/capital',
-    description: 'Personal investing, portfolio and wealth context.',
-  },
-  {
-    label: 'Neptlium Treasury',
-    href: '/treasury',
-    description: 'Business treasury, payments, stablecoins, approvals and policies.',
-  },
-  {
-    label: 'Neptlium Institutional',
-    href: '/institutional',
-    description: 'Planned capital systems for complex organizations.',
-  },
-  {
-    label: 'Neptlium Infrastructure',
-    href: '/infrastructure',
-    description: 'Pay, API and developer infrastructure.',
-  },
+// Commercial inquiry categories, not a claim of live financial services.
+export const COMMERCIAL_SOLUTIONS = [
+  { label: 'Global Payments', href: '/payments', description: 'Explore payment coordination, movement records and reconciliation.' },
+  { label: 'Business Treasury', href: '/treasury', description: 'Explore liquidity visibility, obligations and organizational controls.' },
+  { label: 'Financial Operations', href: '/solutions/treasury-coordination', description: 'Connect financial context, approvals and operating workflows.' },
+  { label: 'Investment Solutions', href: '/investments', description: 'Explore investment research, objectives and risk context.' },
+  { label: 'Hedge Fund Solutions', href: '/institutional', description: 'Discuss complex mandates and institutional reporting requirements.' },
+  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore portfolio composition and capital visibility.' },
+  { label: 'Tokenized Assets', href: '/infrastructure', description: 'Discuss digital-asset infrastructure requirements and eligibility.' },
 ] as const satisfies readonly NavigationLink[];
+
+// This register describes public positioning, not a financial authorization or go-live register.
+export const PUBLIC_OFFERINGS = [
+  {
+    label: 'Neptlium Capital', href: '/capital', classification: 'product', division: 'Capital',
+    audience: 'Individuals', availability: 'account-access-described',
+    description: 'Understand your investments, portfolio and capital in context.',
+    conversion: { label: 'Explore Capital', href: '/capital' }, disclosure: '/risk-disclosure',
+  },
+  {
+    label: 'Neptlium Treasury', href: '/treasury', classification: 'product', division: 'Treasury',
+    audience: 'Businesses', availability: 'account-access-described',
+    description: 'Bring business finances, liquidity and payment requirements into focus.',
+    conversion: { label: 'Explore Treasury', href: '/treasury' }, disclosure: '/terms',
+  },
+  {
+    label: 'Neptlium Institutional', href: '/institutional', classification: 'planned offering', division: 'Institutional',
+    audience: 'Funds, family offices and asset managers', availability: 'planned',
+    description: 'A developing direction for professional financial needs and complex organizations.',
+    conversion: { label: 'Discuss requirements', href: '/contact' }, disclosure: '/risk-disclosure',
+  },
+  ...CAPITAL_LINKS.filter((link) => link.href !== '/capital').map((link) => ({
+    ...link, classification: 'capability' as const, division: 'Capital', audience: 'Individuals',
+    availability: 'information-only' as const, conversion: { label: 'Explore information', href: link.href }, disclosure: '/risk-disclosure',
+  })),
+  ...TREASURY_LINKS.filter((link) => link.label !== 'Treasury').map((link) => ({
+    ...link, classification: 'capability' as const, division: 'Treasury', audience: 'Businesses',
+    availability: 'conditional' as const, conversion: { label: 'Discuss requirements', href: '/contact' }, disclosure: '/terms',
+  })),
+  ...INFRASTRUCTURE_LINKS.map((link) => ({
+    ...link, classification: 'service resource' as const, division: 'Infrastructure', audience: 'Developers',
+    availability: 'information-only' as const, conversion: { label: 'Explore information', href: link.href }, disclosure: '/terms',
+  })),
+  { label: 'Pay', href: SITE.payUrl, classification: 'service resource', division: 'Infrastructure',
+    audience: 'Payment users', availability: 'conditional', description: 'Payment interaction surface; availability depends on the specific supported payment.',
+    conversion: { label: 'Discuss requirements', href: '/contact' }, disclosure: '/terms' },
+  ...COMMERCIAL_SOLUTIONS.map((link) => ({
+    ...link, classification: 'commercial inquiry' as const,
+    division: link.href === '/institutional' ? 'Institutional' : ['/investments', '/portfolio'].includes(link.href) ? 'Capital' : link.href === '/infrastructure' ? 'Infrastructure' : 'Treasury',
+    audience: 'Prospective customers', availability: 'inquiry-only' as const,
+    conversion: { label: 'Discuss requirements', href: '/contact' }, disclosure: '/risk-disclosure',
+  })),
+] as const;
+
+export const PRODUCTS = PUBLIC_OFFERINGS.filter((offering) => offering.classification === 'product');
 
 export const PRIMARY_PRODUCTS = PRODUCTS;
 
@@ -122,17 +161,6 @@ export const SOLUTIONS = [
     href: '/solutions/treasury-coordination',
     description: 'Connect liquidity, obligations and funding context.',
   },
-] as const satisfies readonly NavigationLink[];
-
-// Commercial inquiry categories, not a claim of live financial services.
-export const COMMERCIAL_SOLUTIONS = [
-  { label: 'Global Payments', href: '/payments', description: 'Explore payment coordination, movement records and reconciliation.' },
-  { label: 'Business Treasury', href: '/treasury', description: 'Explore liquidity visibility, obligations and organizational controls.' },
-  { label: 'Financial Operations', href: '/solutions/treasury-coordination', description: 'Connect financial context, approvals and operating workflows.' },
-  { label: 'Investment Solutions', href: '/investments', description: 'Explore investment research, objectives and risk context.' },
-  { label: 'Hedge Fund Solutions', href: '/institutional', description: 'Discuss complex mandates and institutional reporting requirements.' },
-  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore portfolio composition and capital visibility.' },
-  { label: 'Tokenized Assets', href: '/infrastructure', description: 'Discuss digital-asset infrastructure requirements and eligibility.' },
 ] as const satisfies readonly NavigationLink[];
 
 export const INSIGHTS = [
@@ -173,7 +201,7 @@ export const COMPANY = [
     label: 'Company',
     href: '/company',
     description:
-      'Neptlium is a capital operating platform spanning Capital, Treasury, Institutional and Infrastructure.',
+      'Meet the company behind Neptlium Capital and Treasury.',
   },
   { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Executive responsibilities, governance and collaboration.' },
   { label: 'Contact', href: '/contact', description: 'Start a conversation with Neptlium.' },
@@ -181,45 +209,43 @@ export const COMPANY = [
 
 export const PRIMARY_COMPANY = COMPANY;
 
-export const PRODUCT_LINKS = [
-  {
-    label: 'Capital',
-    href: '/capital',
-    description: 'Understand capital, availability and governed movement.',
-  },
-  {
-    label: 'Portfolio',
-    href: '/portfolio',
-    description: 'Understand positions, ownership and portfolio context.',
-  },
-  {
-    label: 'Investments',
-    href: '/investments',
-    description: 'Understand how eligible capital can be put to work.',
-  },
-  {
-    label: 'Treasury',
-    href: '/treasury',
-    description: 'Operate organizational capital with control.',
-  },
-  {
-    label: 'Intelligence',
-    href: '/intelligence',
-    description: 'Decision support grounded in evidence and context.',
-  },
-  {
-    label: 'Infrastructure',
-    href: '/infrastructure',
-    description: 'Build on governed Neptlium primitives.',
-  },
+// Public product discovery is distinct from the long-term product-family architecture.
+export const PRODUCT_LINKS = PRODUCTS;
+
+// Three financial journeys: supporting capabilities are progressively disclosed.
+export const PRIMARY_SOLUTIONS = [
+  { label: 'Capital', href: '/capital', description: 'Investing and wealth-related objectives.' },
+  { label: 'Treasury', href: '/treasury', description: 'Business finances and payments.' },
+  { label: 'Institutional', href: '/institutional', description: 'Planned professional financial solutions.' },
 ] as const satisfies readonly NavigationLink[];
 
+// Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', description: 'Explore financial needs and commercial solutions.', links: COMMERCIAL_SOLUTIONS },
-  { label: 'Products', href: '/platform', description: 'Explore connected Neptlium capabilities.', links: PRODUCT_LINKS },
-  { label: 'Platform', href: '/infrastructure', description: 'Technology, institutional architecture and safeguards.', links: [...INFRASTRUCTURE_LINKS, ...INSTITUTIONAL_LINKS, RESOURCES[2]] },
-  { label: 'Resources', href: '/insights', description: 'Research, learning and financial perspectives.', links: INSIGHTS },
-  { label: 'Company', href: '/company', description: 'Meet Neptlium and explore our approach.', links: COMPANY },
+  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS },
+  { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
+    { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
+    { label: 'Our approach', href: '/company#our-approach', description: 'Clarity, responsibility and thoughtful technology.' },
+    { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
+    { label: 'Contact', href: '/contact', description: 'Speak with Neptlium.' },
+  ] },
+] as const;
+
+export const FOOTER_NAVIGATION = [
+  ...NAVIGATION,
+  { label: 'Resources', href: '/learn', description: 'Financial education and support.', links: [
+    { label: 'Learn', href: '/learn', description: 'Financial concepts and information.' },
+    { label: 'Investment research', href: '/investments', description: 'Educational investment context.' },
+    { label: 'Security', href: '/security', description: 'Security and responsible technology.' },
+    { label: 'Support', href: '/contact', description: 'Contact Neptlium.' },
+  ] },
+] as const;
+
+// Technical and service destinations remain discoverable without competing with products.
+export const FOOTER_UTILITY_LINKS = [
+  { label: 'How Neptlium works', href: '/platform' },
+  { label: 'Infrastructure', href: '/infrastructure' },
+  { label: 'Developer docs', href: SITE.docsUrl },
+  { label: 'Pay', href: SITE.payUrl },
 ] as const;
 
 export const INDEXABLE_ROUTES = [
@@ -235,7 +261,6 @@ export const INDEXABLE_ROUTES = [
   '/allocation',
   '/treasury',
   '/payments',
-  '/insights',
   '/company',
   '/company/leadership',
   '/learn',
@@ -265,7 +290,7 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
   '/allocation': 'canonical-indexable',
   '/treasury': 'canonical-indexable',
   '/payments': 'canonical-indexable',
-  '/insights': 'canonical-indexable',
+  '/insights': 'public-supporting-noindex',
   '/company': 'canonical-indexable',
   '/company/leadership': 'canonical-indexable',
   '/learn': 'canonical-indexable',

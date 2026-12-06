@@ -23,25 +23,25 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     const hero = page.locator('section[aria-labelledby="home-title"]');
     const header = page.locator('.site-header');
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'dark' ? 'dark' : 'light');
-    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
-    await expect(page.locator('h1')).toHaveCount(1);
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Connecting capital, commerce and opportunity.');
-    await expect(hero.getByRole('link', { name: 'Contact sales' })).toHaveAttribute('href', '/contact');
-    await expect(hero.getByRole('link', { name: 'Explore solutions' })).toHaveAttribute('href', '/solutions');
-    const productsSection = page.getByRole('region', { name: 'One identity. Distinct financial experiences.' });
-    await expect(productsSection.getByRole('link', { name: 'Create a Capital account' })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
-    await expect(productsSection.getByRole('link', { name: 'Sign in to Capital' })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-in');
-    await expect(page.locator('main')).toContainText('A described workflow does not establish live execution or settlement availability.');
-    await expect(page.locator('main')).toContainText('subject to availability and eligibility');
-    await expect(page.locator('section[aria-labelledby="solutions-title"] h3')).toHaveCount(7);
-    expect(await contrast(page, '#home-title', '#main-content > div')).toBeGreaterThan(7);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
-    expect(await contrast(page, '[class*="hero"] [class*="lead"]', '#main-content > div')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="products-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="products-title"] [class*="audienceRows"] p', '#main-content > div')).toBeGreaterThan(4.5);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('A clearer way forward in finance.');
+    await expect(hero.getByRole('link', { name: 'About Neptlium' })).toHaveAttribute('href', '/company');
+    await expect(hero.getByRole('link', { name: 'Explore solutions' })).toHaveAttribute('href', '/solutions');
+    const productsSection = page.getByRole('region', { name: 'Different needs. One financial perspective.' });
+    await expect(productsSection.getByRole('link', { name: 'Explore Capital' })).toHaveAttribute('href', '/capital');
+    await expect(productsSection.getByRole('link', { name: 'Explore Treasury' })).toHaveAttribute('href', '/treasury');
+    await expect(productsSection.getByRole('link', { name: 'Explore the direction' })).toHaveAttribute('href', '/institutional');
+    await expect(productsSection).toContainText('Institutional · Planned');
+    await expect(page.locator('section[aria-labelledby="solutions-title"] h3')).toHaveCount(3);
+    expect(await contrast(page, '#home-title', '[data-sovereign-plane="obsidian"]')).toBeGreaterThan(7);
+    expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
+    expect(await contrast(page, '[class*="hero"] [class*="lead"]', 'section[data-sovereign-plane="obsidian"]')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] [class*="storyCopy"] p', '#main-content > div')).toBeGreaterThan(4.5);
 
-    const primary = hero.getByRole('link', { name: 'Contact sales' });
-    const secondary = hero.getByRole('link', { name: 'Explore solutions' });
+    const primary = hero.getByRole('link', { name: 'Explore solutions' });
+    const secondary = hero.getByRole('link', { name: 'About Neptlium' });
     for (const action of [primary, secondary]) {
       expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await action.focus();
@@ -50,14 +50,15 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     }
     if (testInfo.project.use.viewport!.width >= 980) {
       const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-      const products = nav.getByRole('link', { name: 'Products', exact: true });
+      const company = nav.getByRole('link', { name: 'Company', exact: true });
       const solutions = nav.getByRole('link', { name: 'Solutions', exact: true });
-      const a = (await products.boundingBox())!;
+      const a = (await company.boundingBox())!;
       const b = (await solutions.boundingBox())!;
       expect(a.x - b.x - b.width).toBeGreaterThanOrEqual(12);
       expect(await contrast(page, '.command-nav-group > a', '.site-header')).toBeGreaterThan(4.5);
-      await products.focus();
-      await expect(nav.getByRole('link', { name: /Portfolio/ }).first()).toBeVisible();
+      await solutions.focus();
+      await expect(nav.getByRole('link', { name: /^Capital/ })).toBeVisible();
+      await expect(nav.getByRole('link', { name: /^Treasury/ })).toBeVisible();
     } else {
       const trigger = page.getByRole('button', { name: 'Open navigation' });
       await trigger.click();
@@ -72,11 +73,49 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     await page.screenshot({ path: testInfo.outputPath(`css-baseline-homepage-${preference}-${testInfo.project.name}.png`), animations: 'disabled' });
     await page.evaluate(() => scrollTo(0, 700));
     await expect(header).toHaveAttribute('data-scrolled', 'true');
-    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
+    expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'system' ? 'dark' : preference);
-    await expect(header).toHaveCSS('background-color', 'rgb(9, 12, 17)');
+    expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     await page.getByRole('link', { name: 'Neptlium home' }).first().focus();
   });
 }
+
+ test('footer appearance control changes and persists the shared theme', async ({ page }) => {
+  await page.goto('/');
+  const appearance = page.getByLabel('Appearance');
+  await appearance.selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await appearance.selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await appearance.selectOption('system');
+  await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
+});
+
+test('approved editorial planes survive appearance changes and Geist is loaded', async ({ page }) => {
+  const planes = [
+    ['/', 'obsidian', 'rgb(16, 18, 20)'],
+    ['/capital', 'capital', 'rgb(0, 92, 87)'],
+    ['/treasury', 'platinum', 'rgb(231, 234, 237)'],
+    ['/institutional', 'institutional', 'rgb(0, 43, 41)'],
+    ['/company', 'paper', 'rgb(255, 255, 255)'],
+  ] as const;
+  for (const preference of ['light', 'dark']) {
+    await page.goto('/');
+    await page.evaluate(value => localStorage.setItem('neptlium-theme', value), preference);
+    for (const [route, plane, color] of planes) {
+      await page.goto(route);
+      const hero = page.locator(`section[data-sovereign-plane="${plane}"]`).first();
+      await expect(hero).toHaveCSS('background-color', color);
+      await expect(page.locator('footer')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+      await expect(page.locator('h1').first()).toHaveCSS('font-weight', '600');
+      expect(await page.evaluate(async () => {
+        await document.fonts.ready;
+        return (await document.fonts.load('600 24px "Neptlium Geist"')).some(font => font.status === 'loaded');
+      })).toBe(true);
+    }
+  }
+});

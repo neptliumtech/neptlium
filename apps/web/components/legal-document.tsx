@@ -78,7 +78,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
   const related = listLegalDocs().filter((other) => other.slug !== doc.slug)
 
   return (
-    <>
+    <div className="legal-reading" data-sovereign-plane="paper">
       <PageHeader
         eyebrow="LEGAL"
         title={doc.title}
@@ -191,14 +191,14 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
           </article>
         </div>
       </Section>
-    </>
+    </div>
   )
 }
 
 export function LegalCenter() {
   const docs = listLegalDocs()
   return (
-    <>
+    <div className="legal-reading" data-sovereign-plane="paper">
       <PageHeader
         eyebrow="LEGAL"
         title="Legal documents"
@@ -232,6 +232,6 @@ export function LegalCenter() {
           </ul>
         </div>
       </Section>
-    </>
+    </div>
   )
 }

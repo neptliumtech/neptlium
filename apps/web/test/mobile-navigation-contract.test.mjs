@@ -32,9 +32,9 @@ test('mobile menu exposes canonical product discovery and direct account actions
   assert.match(mobile, /NAVIGATION\.map/);
   assert.match(mobile, /className="mobile-nav-grid"/);
   assert.match(mobile, /href=\{SITE\.personalSignInUrl\}>Sign in/);
-  assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Open Capital/);
+  assert.doesNotMatch(mobile, /SITE\.personalSignUpUrl/);
   assert.match(mobile, /mobile-nav-back/);
-  assert.match(mobile, /href="\/contact"[^>]*>Contact sales/);
+  assert.match(mobile, /href="\/contact"[^>]*>Contact us/);
   assert.match(mobile, /backRef\.current\?\.focus\(\)/);
   assert.match(mobile, /setActiveSection/);
   assert.doesNotMatch(mobile, /Socials/);

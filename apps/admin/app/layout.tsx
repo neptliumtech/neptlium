@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import "./global.css";
 
 export const metadata: Metadata = {
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" } },
   title: "Neptlium Admin Console",
   description: "Internal platform administration — Neptlium"
 };
