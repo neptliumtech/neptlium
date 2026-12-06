@@ -3,6 +3,8 @@
 Migration: `supabase/migrations/20261206120000_fenced_provider_webhooks_and_nxn_membership.sql`
 Database test: `supabase/test/provider-webhook-fencing/run.sql` (CI job `validate-provider-webhook-fencing`)
 Source proposal: `docs/engineering/proposals/gate-01b/webhook-fencing.sql`
+Incident recovery and release package: [stripe-webhook-incident-2026-12.md](stripe-webhook-incident-2026-12.md)
+Signed handler acceptance: `bash supabase/test/stripe-webhook-acceptance/run.sh`
 
 ## CURRENT
 
