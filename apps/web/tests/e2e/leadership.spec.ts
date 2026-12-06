@@ -10,7 +10,7 @@ test('company visitors can reach leadership and partnership information', async 
   await expect(page.getByRole('heading', { name: 'Corporate governance' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Discuss a partnership' })).toHaveAttribute(
     'href',
-    '/contact',
+    '/contact#partnerships',
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => document.documentElement.clientWidth),
