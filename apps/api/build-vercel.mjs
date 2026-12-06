@@ -22,6 +22,8 @@ const requiredRuntimeModules = [
   'financial-routes.js',
   'financial-operations.js',
   'alchemy-observation.js',
+  'alchemy-recovery-serverless.js',
+  'membership-catalog.js',
   'funding-domain.js',
   'allocation-domain.js',
   'allocation-repository.js',

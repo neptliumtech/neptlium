@@ -10,7 +10,7 @@ const quantity = /^0x[0-9a-f]+$/i;
 const unavailable = () =>
   new ApiError(503, 'provider_response_invalid', 'Chain observation could not be verified');
 
-/** Explicit, read-only Base USDC observation worker; nothing schedules or exposes it. */
+/** Read-only Base USDC worker; scheduled entrypoint is separately gated. */
 export class AlchemyInboxConsumer {
   constructor(
     private readonly config: {
@@ -166,6 +166,7 @@ export class AlchemyInboxConsumer {
         webhookId: this.config.webhookId,
         resolve: (payload, renew) => this.resolve(payload, renew),
       },
+      { provider: 'alchemy', environment: 'live' },
     );
   }
 }

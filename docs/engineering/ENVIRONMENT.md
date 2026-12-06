@@ -75,3 +75,5 @@ The following are prohibited:
 - secrets committed to Git or public build output.
 
 Credential presence proves configuration only. It does not prove provider reachability, capability, certification, customer eligibility, authorization, execution, reconciliation or canonical financial state.
+
+For the proposed Alchemy evidence recovery job, `CRON_SECRET` is a server-only random secret (minimum 32 characters); `ENABLE_ALCHEMY_OBSERVATION_RECOVERY` defaults to disabled. Only a separately approved production deployment with explicit binding, scoped fenced RPCs and verified delivery may enable the flag. The scheduler does not authorize financial execution or funding.
