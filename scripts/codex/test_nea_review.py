@@ -4,9 +4,12 @@ import importlib.util
 import json
 import os
 import pathlib
+import re
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 SCRIPT = pathlib.Path(__file__).with_name("nea_review.py")
 spec = importlib.util.spec_from_file_location("nea_review", SCRIPT)
@@ -280,6 +283,10 @@ class EvidenceBinding(unittest.TestCase):
             "GITHUB_REPOSITORY": "neptliumtech/neptlium",
             "GITHUB_RUN_ID": "123",
             "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_SERVER_URL": "https://github.com",
+            # Never write synthetic records into a real Actions step summary.
+            "GITHUB_STEP_SUMMARY": str(self.root / "summary.md"),
+            "RUN_EVIDENCE_TOKEN": "synthetic-run-evidence-token",
             "NEA_MODEL": MODEL,
             "NEA_APPROVED_MODELS": MODEL
         })
@@ -405,10 +412,12 @@ class EvidenceBinding(unittest.TestCase):
 
     def record_with(self, artifact):
         posted = []
-        def fake_run(*args):
+        def fake_run(*args, **kwargs):
             if args[:4] == ("gh", "api", "--method", "POST"):
                 posted.append(args)
                 return b"{}"
+            if args[:3] == ("gh", "api", "repos/neptliumtech/neptlium/pulls/202"):
+                return nea.encoded({"head": {"sha": self.binding["head"]}})
             return nea.encoded({})
         env = {"GITHUB_RUN_ATTEMPT": "2"}
         if artifact is not None:
@@ -426,8 +435,93 @@ class EvidenceBinding(unittest.TestCase):
         # Record job rerun as attempt 2 consumes the attempt-1 review artifact.
         posted = self.record_with("nea-review-123-1")
         self.assertEqual(len(posted), 1)
-        self.assertIn("repos/neptliumtech/neptlium/issues/202/comments", posted[0])
-        self.assertIn("Run: 123/1", posted[0][-1])
+        status = posted[0]
+        # The adjudicated PASS is published as a commit status on the exact
+        # reviewed head, never as a PR comment.
+        self.assertIn("repos/neptliumtech/neptlium/statuses/" + "b" * 40, status)
+        self.assertIn("state=success", status)
+        self.assertIn("context=nea-01/independent-review", status)
+        self.assertIn("description=NEA-01 PASS adjudicated | run 123 attempt 1", status)
+        self.assertIn("target_url=https://github.com/neptliumtech/neptlium/actions/runs/123/attempts/1",
+                      status)
+        self.assertFalse(any("/comments" in a for a in status))
+
+    def test_record_pass_without_adjudication_posts_pending_and_fails(self):
+        calls = []
+        def fake_run(*args, **kwargs):
+            if args[:4] == ("gh", "api", "--method", "POST"):
+                calls.append(args)
+                return b"{}"
+            return nea.encoded({"head": {"sha": self.binding["head"]}})
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "independent_adjudication", side_effect=ValueError("none")), \
+                patch.object(nea, "upstream_succeeded", return_value=None), \
+                patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "run", side_effect=fake_run):
+            with self.assertRaises(ValueError):
+                nea.record()
+        self.assertEqual(len(calls), 1)
+        self.assertIn("state=pending", calls[0])
+        self.assertNotIn("state=success", calls[0])
+
+    def test_record_refuses_status_when_live_head_moved(self):
+        calls = []
+        def fake_run(*args, **kwargs):
+            if args[:4] == ("gh", "api", "--method", "POST"):
+                calls.append(args)
+                return b"{}"
+            return nea.encoded({"head": {"sha": "f" * 40}})
+        # validate_pr_target is bypassed here to prove status_payload itself
+        # independently refuses a moved head.
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "independent_adjudication", return_value=None), \
+                patch.object(nea, "upstream_succeeded", return_value=None), \
+                patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "run", side_effect=fake_run):
+            with self.assertRaises(ValueError):
+                nea.record()
+        self.assertEqual(calls, [])
+
+    def test_record_changes_required_posts_failure_and_fails(self):
+        self.report["findings"] = [{"severity": "HIGH", "path": "a.py",
+                                    "reference": "a.py:1", "correction": "Fix"}]
+        self.report["outcome"] = "CHANGES REQUIRED"
+        (self.root / "report.json").write_bytes(nea.encoded(self.report))
+        self.response = api_response(self.report)
+        (self.root / "response.json").write_bytes(nea.encoded(self.response))
+        self.att.update(report_sha256=nea.digest(nea.encoded(self.report)),
+                        outcome="CHANGES REQUIRED", certification_ready=False,
+                        response_sha256=nea.digest(nea.encoded(self.response)))
+        self.write_att()
+        calls = []
+        def fake_run(*args, **kwargs):
+            if args[:4] == ("gh", "api", "--method", "POST"):
+                calls.append(args)
+                return b"{}"
+            return nea.encoded({"head": {"sha": self.binding["head"]}})
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "independent_adjudication") as adjudication, \
+                patch.object(nea, "upstream_succeeded", return_value=None), \
+                patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "run", side_effect=fake_run):
+            with self.assertRaises(ValueError):
+                nea.record()
+            adjudication.assert_not_called()
+        self.assertEqual(len(calls), 1)
+        self.assertIn("state=failure", calls[0])
+        self.assertIn("description=NEA-01 CHANGES REQUIRED | run 123 attempt 1", calls[0])
+
+    def test_upstream_check_uses_run_evidence_token_not_app_token(self):
+        jobs = {"jobs": [{"name": "independent-review", "status": "completed",
+                          "conclusion": "success"}]}
+        with patch.object(nea, "run", return_value=nea.encoded(jobs)) as mocked:
+            nea.upstream_succeeded(self.binding)
+            self.assertEqual(mocked.call_args.kwargs["token"], "synthetic-run-evidence-token")
+        os.environ.pop("RUN_EVIDENCE_TOKEN")
+        with patch.object(nea, "run", return_value=nea.encoded(jobs)) as mocked:
+            with self.assertRaises(ValueError):
+                nea.upstream_succeeded(self.binding)
+            mocked.assert_not_called()
 
     def test_record_rejects_artifact_not_bound_to_source_attempt(self):
         os.environ.pop("NEA_ARTIFACT", None)
@@ -561,6 +655,287 @@ class EvidenceBinding(unittest.TestCase):
         nea.verify()
         with self.assertRaises(ValueError):
             nea.verify(gate=True)
+
+HEAD = "b" * 40
+BINDING = {"repository": "neptliumtech/neptlium", "pr": 202, "head": HEAD, "base": "a" * 40,
+           "mode": "open", "merge_commit": None, "run": "123", "attempt": "1"}
+SERVER = "https://github.com"
+
+class StatusPublication(unittest.TestCase):
+    def test_status_context_is_stable(self):
+        self.assertEqual(nea.STATUS_CONTEXT, "nea-01/independent-review")
+        _, payload = nea.status_payload(BINDING, "PASS", HEAD, SERVER, adjudicated=True)
+        self.assertEqual(payload["context"], "nea-01/independent-review")
+
+    def test_status_states_and_run_binding(self):
+        cases = (("PASS", True, "success"), ("PASS", False, "pending"),
+                 ("CHANGES REQUIRED", False, "failure"), ("BLOCKED", False, "failure"))
+        for outcome, adjudicated, state in cases:
+            with self.subTest(outcome=outcome, adjudicated=adjudicated):
+                sha, payload = nea.status_payload(BINDING, outcome, HEAD, SERVER, adjudicated)
+                self.assertEqual(sha, HEAD)
+                self.assertEqual(set(payload), {"state", "context", "description", "target_url"})
+                self.assertEqual(payload["state"], state)
+                self.assertTrue(payload["description"].endswith("| run 123 attempt 1"))
+                self.assertLessEqual(len(payload["description"]), 140)
+                self.assertEqual(payload["target_url"], SERVER +
+                                 "/neptliumtech/neptlium/actions/runs/123/attempts/1")
+
+    def test_status_rejects_head_mismatch(self):
+        for current in ("c" * 40, HEAD.upper(), HEAD[:39], "", None, HEAD + "\n"):
+            with self.subTest(current=current), self.assertRaises(ValueError):
+                nea.status_payload(BINDING, "PASS", current, SERVER, adjudicated=True)
+
+    def test_status_rejects_malformed_binding(self):
+        for key, value in (("head", "b" * 39), ("head", None), ("run", "0"), ("run", 123),
+                           ("attempt", "1/../2"), ("repository", "evil repo")):
+            bad = dict(BINDING, **{key: value})
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                nea.status_payload(bad, "BLOCKED", bad.get("head"), SERVER)
+
+    def test_status_rejects_adjudicated_non_pass_and_unknown_outcome(self):
+        for outcome in ("CHANGES REQUIRED", "BLOCKED"):
+            with self.subTest(outcome=outcome), self.assertRaises(ValueError):
+                nea.status_payload(BINDING, outcome, HEAD, SERVER, adjudicated=True)
+        for outcome in ("FAIL", "pass", "", None):
+            with self.subTest(outcome=outcome), self.assertRaises(ValueError):
+                nea.status_payload(BINDING, outcome, HEAD, SERVER)
+        for flag in ("yes", 1, None):
+            with self.subTest(adjudicated=flag), self.assertRaises(ValueError):
+                nea.status_payload(BINDING, "PASS", HEAD, SERVER, adjudicated=flag)
+
+    def test_status_rejects_untrusted_server_url(self):
+        for server in ("http://github.com", "https://github.com/evil", "", None):
+            with self.subTest(server=server), self.assertRaises(ValueError):
+                nea.status_payload(BINDING, "BLOCKED", HEAD, server)
+
+    def publish(self, live, outcome="PASS", adjudicated=True, binding=BINDING):
+        calls = []
+        def fake_run(*args, **kwargs):
+            calls.append((args, kwargs))
+            if args[:4] == ("gh", "api", "--method", "POST"):
+                return b"{}"
+            return nea.encoded(live)
+        env = {"GITHUB_REPOSITORY": "neptliumtech/neptlium", "GITHUB_SERVER_URL": SERVER}
+        with patch.dict(os.environ, env), patch.object(nea, "run", side_effect=fake_run):
+            try:
+                nea.publish_status(binding, outcome, adjudicated)
+            finally:
+                self.posts = [c for c in calls if c[0][:4] == ("gh", "api", "--method", "POST")]
+        return calls
+
+    def live_pr(self, head=HEAD):
+        return {"state": "open", "merged": False, "head": {"sha": head,
+                "repo": {"full_name": "neptliumtech/neptlium"}},
+                "base": {"sha": "a" * 40, "ref": "main"}}
+
+    def test_publish_rechecks_live_pr_then_posts_to_exact_head(self):
+        calls = self.publish(self.live_pr())
+        self.assertEqual(calls[0][0], ("gh", "api", "repos/neptliumtech/neptlium/pulls/202"))
+        self.assertEqual(len(self.posts), 1)
+        args, kwargs = self.posts[0]
+        self.assertEqual(args[4], "repos/neptliumtech/neptlium/statuses/" + HEAD)
+        self.assertIn("context=nea-01/independent-review", args)
+        self.assertIn("state=success", args)
+        # Posted with the ambient GH_TOKEN (the NEA App token), not an override.
+        self.assertNotIn("token", kwargs)
+
+    def test_publish_refuses_when_live_head_moved(self):
+        with self.assertRaises(ValueError):
+            self.publish(self.live_pr(head="c" * 40))
+        self.assertEqual(self.posts, [])
+        closed = dict(self.live_pr(), state="closed")
+        with self.assertRaises(ValueError):
+            self.publish(closed)
+        self.assertEqual(self.posts, [])
+
+    def test_publish_refuses_foreign_repository_binding(self):
+        with self.assertRaises(ValueError):
+            self.publish(self.live_pr(), binding=dict(BINDING, repository="other/repo"))
+        self.assertEqual(self.posts, [])
+
+    def test_report_failure_posts_failure_on_dispatched_head(self):
+        calls = []
+        def fake_run(*args, **kwargs):
+            calls.append(args)
+            return b"{}" if args[:4] == ("gh", "api", "--method", "POST") else \
+                nea.encoded(self.live_pr())
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = {"GITHUB_REPOSITORY": "neptliumtech/neptlium", "GITHUB_SERVER_URL": SERVER,
+               "GITHUB_STEP_SUMMARY": str(pathlib.Path(tmp.name) / "summary.md"),
+               "GITHUB_RUN_ID": "456", "GITHUB_RUN_ATTEMPT": "2", "PR": "202",
+               "HEAD_SHA": HEAD, "BASE_SHA": "a" * 40, "REVIEW_MODE": "open", "MERGE_SHA": ""}
+        with patch.dict(os.environ, env), patch.object(nea, "run", side_effect=fake_run):
+            nea.report_failure()
+        posts = [c for c in calls if c[:4] == ("gh", "api", "--method", "POST")]
+        self.assertEqual(len(posts), 1)
+        self.assertIn("repos/neptliumtech/neptlium/statuses/" + HEAD, posts[0])
+        self.assertIn("state=failure", posts[0])
+        self.assertIn("description=NEA-01 BLOCKED | run 456 attempt 2", posts[0])
+        for bad in ({"PR": "0"}, {"HEAD_SHA": "x"}, {"REVIEW_MODE": "other"},
+                    {"MERGE_SHA": "c" * 40}, {"REVIEW_MODE": "merged"}):
+            calls.clear()
+            with self.subTest(bad=bad), patch.dict(os.environ, dict(env, **bad)), \
+                    patch.object(nea, "run", side_effect=fake_run):
+                with self.assertRaises(ValueError):
+                    nea.report_failure()
+                self.assertEqual(calls, [])
+
+class Preflight(unittest.TestCase):
+    FULL = {"NEA_OPENAI_API_KEY_PRESENT": "true", "NEA_APP_PRIVATE_KEY_PRESENT": "true",
+            "NEA_APP_ID": "123456", "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL}
+
+    def test_provisioned_roles_pass(self):
+        for role in ("review", "record", "failure"):
+            with self.subTest(role=role):
+                nea.preflight(role, dict(self.FULL))
+
+    def test_missing_identity_fails_closed_with_names_only(self):
+        with self.assertRaises(nea.NotProvisioned) as ctx:
+            nea.preflight("review", {"NEA_APP_ID": "not-a-number",
+                                     "NEA_OPENAI_API_KEY_PRESENT": "false"})
+        message = str(ctx.exception)
+        for name in ("NEA_OPENAI_API_KEY", "NEA_APP_PRIVATE_KEY", "NEA_APP_ID",
+                     "NEA_REVIEW_MODEL", "NEA_APPROVED_MODELS", "nea-review"):
+            self.assertIn(name, message)
+        self.assertNotIn("not-a-number", message)
+        for key in self.FULL:
+            with self.subTest(missing=key), self.assertRaises(nea.NotProvisioned):
+                nea.preflight("review", {k: v for k, v in self.FULL.items() if k != key})
+
+    def test_record_role_does_not_require_openai(self):
+        env = {k: v for k, v in self.FULL.items() if not k.startswith("NEA_OPENAI")}
+        nea.preflight("record", env)
+        with self.assertRaises(nea.NotProvisioned):
+            nea.preflight("record", dict(env, NEA_APP_PRIVATE_KEY_PRESENT="false"))
+
+    def test_unknown_role_rejected(self):
+        with self.assertRaises(ValueError):
+            nea.preflight("cei", dict(self.FULL))
+
+    def test_cli_reports_clear_message(self):
+        result = subprocess.run([sys.executable, str(SCRIPT), "--preflight", "review"],
+                                env={"PATH": os.environ.get("PATH", "")},
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("NEA BLOCKED: engineering identity not provisioned", result.stderr)
+        self.assertIn("NEA_OPENAI_API_KEY", result.stderr)
+
+    def test_review_never_uses_shared_openai_key(self):
+        # The legacy shared OPENAI_API_KEY is not honoured; without the NEA key
+        # the review fails closed before any request is sent.
+        opener = MagicMock()
+        env = {"OPENAI_API_KEY": "legacy-shared", "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL}
+        with patch.dict(os.environ, env), \
+                patch.object(nea, "files", return_value=(BINDING, ["a.py"], {"files": []}, "")), \
+                patch.object(nea.urllib.request, "build_opener", return_value=opener):
+            os.environ.pop("NEA_OPENAI_API_KEY", None)
+            with self.assertRaises(ValueError):
+                nea.review()
+        opener.open.assert_not_called()
+
+WORKFLOWS = SCRIPT.parents[2] / ".github" / "workflows"
+APP_TOKEN_ACTION = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
+NEA_JOBS = ("independent-review", "record-independent-review",
+            "independent-review-failure-diagnostics")
+CEI_JOBS = ("audit", "implementation")
+OTHER_JOBS = ("validate", "publish-certification", "attest-certification")
+
+def workflow_jobs(text):
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"(?m)^  ([A-Za-z0-9_-]+):[ \t]*$", body)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+def refs(kind, text):
+    return set(re.findall(r"\b" + kind + r"\.([A-Za-z0-9_]+)", text))
+
+class WorkflowIdentity(unittest.TestCase):
+    def setUp(self):
+        self.text = (WORKFLOWS / "codex-engineering.yml").read_text()
+        self.jobs = workflow_jobs(self.text)
+
+    def environment(self, job):
+        return re.findall(r"(?m)^    environment:[ \t]*(\S+)[ \t]*$", self.jobs[job])
+
+    def test_shared_openai_key_removed_everywhere(self):
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            with self.subTest(workflow=path.name):
+                self.assertNotIn("secrets.OPENAI_API_KEY", path.read_text())
+        for text in (self.text, SCRIPT.read_text()):
+            self.assertIsNone(re.search(r"(?<![A-Z_])OPENAI_API_KEY", text))
+
+    def test_every_job_is_identity_classified(self):
+        self.assertEqual(set(self.jobs), set(NEA_JOBS + CEI_JOBS + OTHER_JOBS))
+
+    def test_nea_jobs_use_only_nea_review_identity(self):
+        for job in NEA_JOBS:
+            text = self.jobs[job]
+            with self.subTest(job=job):
+                self.assertEqual(self.environment(job), ["nea-review"])
+                self.assertTrue(refs("secrets", text))
+                self.assertTrue(all(s.startswith("NEA_") for s in refs("secrets", text)))
+                self.assertTrue(all(v.startswith("NEA_") for v in refs("vars", text)))
+                self.assertNotIn("CEI_", text)
+                self.assertNotIn("openai/codex-action", text)
+                gh_tokens = re.findall(r"GH_TOKEN:[ \t]*(.+)", text)
+                self.assertTrue(gh_tokens)
+                self.assertEqual(set(gh_tokens), {"${{ steps.nea-token.outputs.token }}"})
+                uses = re.findall(r"uses:[ \t]*(actions/create-github-app-token@\S+)", text)
+                self.assertEqual(uses, [APP_TOKEN_ACTION])
+                self.assertIn("app-id: ${{ vars.NEA_APP_ID }}", text)
+                self.assertIn("private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}", text)
+                # Preflight precedes token minting.
+                self.assertLess(text.index("--preflight"), text.index(APP_TOKEN_ACTION))
+                self.assertNotIn("issues: write", text)
+
+    def test_nea_openai_key_only_in_review_job_after_preflight(self):
+        usage = "NEA_OPENAI_API_KEY: ${{ secrets.NEA_OPENAI_API_KEY }}"
+        review = self.jobs["independent-review"]
+        self.assertEqual(review.count(usage), 1)
+        self.assertLess(review.index("--preflight review"), review.index(usage))
+        for job in NEA_JOBS[1:]:
+            self.assertNotIn("NEA_OPENAI_API_KEY", self.jobs[job])
+        # The review job token cannot publish statuses; only record/failure jobs can.
+        self.assertNotIn("permission-statuses", review)
+        for job in NEA_JOBS[1:]:
+            self.assertIn("permission-statuses: write", self.jobs[job])
+        self.assertIn("permission-issues: read", self.jobs["record-independent-review"])
+
+    def test_cei_jobs_use_only_cei_identity(self):
+        for job in CEI_JOBS:
+            text = self.jobs[job]
+            with self.subTest(job=job):
+                self.assertEqual(self.environment(job), ["cei-implementation"])
+                self.assertEqual(refs("secrets", text), {"CEI_OPENAI_API_KEY"})
+                self.assertNotIn("NEA_", text)
+                self.assertNotIn("create-github-app-token", text)
+                self.assertLess(text.index("Preflight CEI identity"),
+                                text.index("openai/codex-action"))
+                self.assertIn("openai-api-key: ${{ secrets.CEI_OPENAI_API_KEY }}", text)
+
+    def test_other_jobs_hold_no_engineering_identity(self):
+        for job in OTHER_JOBS:
+            text = self.jobs[job]
+            with self.subTest(job=job):
+                self.assertEqual(self.environment(job), [])
+                self.assertEqual(refs("secrets", text), set())
+                self.assertNotIn("NEA_", text)
+                self.assertNotIn("CEI_", text)
+
+    def test_identity_material_confined_to_this_workflow(self):
+        for path in sorted(WORKFLOWS.glob("*.y*ml")):
+            if path.name == "codex-engineering.yml":
+                continue
+            with self.subTest(workflow=path.name):
+                text = path.read_text()
+                self.assertFalse(any(s.startswith(("NEA_", "CEI_")) for s in refs("secrets", text)))
+                self.assertFalse(any(v.startswith(("NEA_", "CEI_")) for v in refs("vars", text)))
+                self.assertNotIn("environment: nea-review", text)
+                self.assertNotIn("environment: cei-implementation", text)
+
+    def test_status_context_used_by_script(self):
+        self.assertIn('STATUS_CONTEXT = "nea-01/independent-review"', SCRIPT.read_text())
 
 if __name__ == "__main__":
     unittest.main()

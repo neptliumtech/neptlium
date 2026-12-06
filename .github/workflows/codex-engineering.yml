@@ -62,14 +62,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Engineering identities (TRANSITION, see docs/engineering/GITHUB_GOVERNANCE.md):
+  # CEI jobs run only in environment cei-implementation with CEI_* secrets; NEA
+  # jobs run only in environment nea-review with NEA_* secrets and the NEA App.
+  # Neither side references the other's material. Missing material fails closed.
   audit:
     if: github.ref == 'refs/heads/main' && (inputs.task == 'smoke' || inputs.task == 'release-gate-01')
+    environment: cei-implementation
     permissions:
       contents: read
       pull-requests: read
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
+      - name: Preflight CEI identity (fail closed)
+        env:
+          CEI_OPENAI_API_KEY_PRESENT: ${{ secrets.CEI_OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$CEI_OPENAI_API_KEY_PRESENT" != true ]; then
+            echo '::error::CEI BLOCKED: environment secret CEI_OPENAI_API_KEY is not provisioned in GitHub environment cei-implementation. No OpenAI call was attempted. See docs/engineering/GITHUB_GOVERNANCE.md (Engineering identities).'
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -95,7 +108,7 @@ jobs:
       - name: Run Codex
         uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec
         with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          openai-api-key: ${{ secrets.CEI_OPENAI_API_KEY }}
           prompt-file: /tmp/neptlium-prompt.md
           output-file: /tmp/neptlium-report.md
           sandbox: read-only
@@ -115,11 +128,20 @@ jobs:
 
   implementation:
     if: github.ref == 'refs/heads/main' && inputs.task == 'implementation'
+    environment: cei-implementation
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ fromJSON(inputs.minutes) }}
     permissions:
       contents: read
     steps:
+      - name: Preflight CEI identity (fail closed)
+        env:
+          CEI_OPENAI_API_KEY_PRESENT: ${{ secrets.CEI_OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$CEI_OPENAI_API_KEY_PRESENT" != true ]; then
+            echo '::error::CEI BLOCKED: environment secret CEI_OPENAI_API_KEY is not provisioned in GitHub environment cei-implementation. No OpenAI call was attempted. See docs/engineering/GITHUB_GOVERNANCE.md (Engineering identities).'
+            exit 1
+          fi
       - name: Verify dispatch scope
         env:
           TARGET: ${{ inputs.target }}
@@ -146,7 +168,7 @@ jobs:
       - name: Execute bounded implementation
         uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec
         with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          openai-api-key: ${{ secrets.CEI_OPENAI_API_KEY }}
           prompt-file: /tmp/cei-prompt
           sandbox: workspace-write
           safety-strategy: drop-sudo
@@ -352,11 +374,11 @@ jobs:
 
   independent-review:
     if: github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    environment: nea-review
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
-      pull-requests: read
     outputs:
       # Preserved from this source attempt when only the record job is rerun.
       artifact: ${{ steps.artifact.outputs.name }}
@@ -368,9 +390,25 @@ jobs:
       - name: Derive bound evidence artifact name
         id: artifact
         run: python3 scripts/codex/nea_review.py --artifact-name
+      - name: Preflight NEA identity (fail closed)
+        env:
+          NEA_OPENAI_API_KEY_PRESENT: ${{ secrets.NEA_OPENAI_API_KEY != '' }}
+          NEA_APP_PRIVATE_KEY_PRESENT: ${{ secrets.NEA_APP_PRIVATE_KEY != '' }}
+          NEA_APP_ID: ${{ vars.NEA_APP_ID }}
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
+        run: python3 scripts/codex/nea_review.py --preflight review
+      - name: Mint NEA App installation token (read-only)
+        id: nea-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NEA_APP_ID }}
+          private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: read
       - name: Collect bounded evidence without candidate checkout
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.nea-token.outputs.token }}
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
@@ -383,13 +421,13 @@ jobs:
           python3 scripts/codex/nea_review.py --self-test
       - name: Review through tool-free Responses API
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NEA_OPENAI_API_KEY: ${{ secrets.NEA_OPENAI_API_KEY }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
           NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
         run: python3 scripts/codex/nea_review.py
       - name: Recheck exact PR revisions and complete evidence
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.nea-token.outputs.token }}
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
@@ -408,8 +446,9 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e --arg h "$HEAD_SHA" --arg b "$BASE_SHA" --arg r "$GITHUB_REPOSITORY" '.state == "open" and .merged == false and .head.sha == $h and .base.sha == $b and .base.ref == "main" and .head.repo.full_name == $r' >/dev/null
           fi
           python3 scripts/codex/nea_review.py --verify
-      # PASS adjudication runs in record-independent-review after the report artifact
-      # is available for separate human inspection.
+      # Adjudication and the nea-01/independent-review commit status are handled
+      # in record-independent-review after the report artifact is available for
+      # separate human inspection.
       - name: Upload complete bounded assurance evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -422,12 +461,13 @@ jobs:
   record-independent-review:
     needs: independent-review
     if: needs.independent-review.result == 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    environment: nea-review
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
+      # Read-only access to this run's own job conclusions (upstream_succeeded).
       actions: read
-      issues: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -439,13 +479,29 @@ jobs:
           set -euo pipefail
           # An empty name would make download-artifact fetch every artifact.
           [[ "$NEA_ARTIFACT" =~ ^nea-review-${GITHUB_RUN_ID}-[1-9][0-9]*$ ]]
+      - name: Preflight NEA identity (fail closed)
+        env:
+          NEA_APP_PRIVATE_KEY_PRESENT: ${{ secrets.NEA_APP_PRIVATE_KEY != '' }}
+          NEA_APP_ID: ${{ vars.NEA_APP_ID }}
+        run: python3 scripts/codex/nea_review.py --preflight record
+      - name: Mint NEA App installation token
+        id: nea-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NEA_APP_ID }}
+          private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
+          permission-statuses: write
+          permission-pull-requests: read
+          permission-issues: read
+          permission-contents: read
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.independent-review.outputs.artifact }}
           path: /tmp/nea/
-      - name: Validate evidence before durable sanitized PR record
+      - name: Validate evidence and publish NEA commit status on exact head
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          RUN_EVIDENCE_TOKEN: ${{ github.token }}
           NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
           NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
@@ -457,6 +513,7 @@ jobs:
   independent-review-failure-diagnostics:
     needs: independent-review
     if: always() && needs.independent-review.result != 'success' && github.ref == 'refs/heads/main' && inputs.task == 'independent-review'
+    environment: nea-review
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -466,3 +523,29 @@ jobs:
         run: |
           printf '%s\n' 'NEA NOT CERTIFIED: the upstream review was not successful.' >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' 'Use the bounded artifacts for diagnostics only. Do not infer PASS, merge eligibility or deployment authority.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Preflight NEA identity (fail closed)
+        env:
+          NEA_APP_PRIVATE_KEY_PRESENT: ${{ secrets.NEA_APP_PRIVATE_KEY != '' }}
+          NEA_APP_ID: ${{ vars.NEA_APP_ID }}
+        run: python3 scripts/codex/nea_review.py --preflight failure
+      - name: Mint NEA App installation token
+        id: nea-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NEA_APP_ID }}
+          private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
+          permission-statuses: write
+          permission-pull-requests: read
+          permission-contents: read
+      - name: Publish failure status on exact dispatched head
+        env:
+          GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          PR: ${{ inputs.review_pr }}
+          HEAD_SHA: ${{ inputs.review_head }}
+          BASE_SHA: ${{ inputs.review_base }}
+          REVIEW_MODE: ${{ inputs.review_mode }}
+          MERGE_SHA: ${{ inputs.review_merge }}
+        run: python3 scripts/codex/nea_review.py --report-failure
