@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Brand } from './brand';
 import { AppearanceControl } from './appearance-control';
 import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
-import { DISCLOSURES, SITE } from '@/lib/content/site';
+import { DISCLOSURES, SITE, SOCIAL_PROFILES } from '@/lib/content/site';
 
 const legalLinks = [
   ['Legal', '/legal'],
@@ -43,6 +43,14 @@ export function SiteFooter() {
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
+        <nav className="neptlium-minimal-footer__social" aria-label="Social media">
+          <strong>Follow Neptlium</strong>
+          <div className="footer-social-links">
+            {SOCIAL_PROFILES.map(({ label, href }) => (
+              <a key={label} href={href}>{label}</a>
+            ))}
+          </div>
+        </nav>
         <p className="neptlium-minimal-footer__disclosure">{DISCLOSURES.general}</p>
         <div className="neptlium-minimal-footer__base">
           <nav className="neptlium-minimal-footer__legal" aria-label="Legal">

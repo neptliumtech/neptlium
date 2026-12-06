@@ -26,6 +26,15 @@ export const SITE = {
   copyright: '© 2026 Neptlium. All rights reserved.',
 } as const;
 
+// Owner-provided public profiles. One registry for visible links and organization metadata.
+export const SOCIAL_PROFILES = [
+  { label: 'Bluesky', href: 'https://bsky.app/profile/neptlium.bsky.social' },
+  { label: 'X', href: 'https://x.com/Neptlium' },
+  { label: 'YouTube', href: 'https://youtube.com/@neptlium?si=fJ7q0r18UCoxjJth' },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@neptlium?_r=1&_t=ZS-98quVuRhCNt' },
+  { label: 'Substack', href: 'https://substack.com/@neptlium?utm_source=share&utm_medium=android&r=9hpcv5' },
+] as const;
+
 export const DISCLOSURES = {
   general:
     'Information presented by Neptlium is for informational purposes and does not constitute investment, legal, tax or accounting advice.',

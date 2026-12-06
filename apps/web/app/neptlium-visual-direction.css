@@ -1900,3 +1900,34 @@ html[data-neptlium-surface='web'] .mobile-section-label {
 /* The dark masthead uses the canonical dark two-colour lockup. */
 .site-header .brand-mark path,
 .mobile-command-head .brand-mark path { fill: var(--nxn-platinum); }
+
+/* Official social destinations use the same institutional footer rhythm. */
+.neptlium-minimal-footer__social {
+  align-items: baseline;
+  gap: var(--space-2) var(--space-6);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--color-border-hairline);
+  font-size: var(--web-type-footer);
+}
+.neptlium-minimal-footer__social > strong {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+.footer-social-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  min-width: 0;
+}
+.footer-social-links a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+.footer-social-links a:hover { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: .2em; }
+.footer-social-links a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .neptlium-minimal-footer__social { flex-direction: column; align-items: flex-start; }
+}
