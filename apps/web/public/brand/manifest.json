@@ -1,0 +1,144 @@
+{
+  "identity": "NXN Sovereign",
+  "release": "2026-12-06",
+  "source": "packages/ui/src/shell/brandGeometry.ts",
+  "assets": [
+    {
+      "id": "neptlium-mark-obsidian",
+      "svg": "neptlium-mark-obsidian.svg",
+      "png": "neptlium-mark-obsidian.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "62c5f01be0dc0ed7ad041b769f39a9a1fff97a6eb2665998a1ad13450137a054"
+    },
+    {
+      "id": "neptlium-mark-platinum",
+      "svg": "neptlium-mark-platinum.svg",
+      "png": "neptlium-mark-platinum.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "32ff88860a5c7800bafb40e9de66483b0f4d456f1734371b86b25660e53355a6"
+    },
+    {
+      "id": "neptlium-mark-teal",
+      "svg": "neptlium-mark-teal.svg",
+      "png": "neptlium-mark-teal.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "8d9f60bc1ff313020e07f1446ae426d4e98fb59d440cd152d39e038eefdd395a"
+    },
+    {
+      "id": "neptlium-mark-white",
+      "svg": "neptlium-mark-white.svg",
+      "png": "neptlium-mark-white.png",
+      "width": 512,
+      "height": 512,
+      "sha256": "33cfb06603217feb603de0bbb17bb8ccec707e19e5b2e4086b63b0edb920e860"
+    },
+    {
+      "id": "neptlium-wordmark",
+      "svg": "neptlium-wordmark.svg",
+      "png": "neptlium-wordmark.png",
+      "width": 1600,
+      "height": 281,
+      "sha256": "6fc25cea4050985ba46ccc80aff43774300e624a9c70c5afda2877ae0968e299"
+    },
+    {
+      "id": "neptlium-wordmark-white",
+      "svg": "neptlium-wordmark-white.svg",
+      "png": "neptlium-wordmark-white.png",
+      "width": 1600,
+      "height": 281,
+      "sha256": "e64523b7c92fdd1c48267c62b689e5bd614d2dda4bca299a3eaf011787054615"
+    },
+    {
+      "id": "neptlium-lockup-horizontal-light",
+      "svg": "neptlium-lockup-horizontal-light.svg",
+      "png": "neptlium-lockup-horizontal-light.png",
+      "width": 1600,
+      "height": 386,
+      "sha256": "7adfbaa84641419442ca7ea2bf6873a9886f25d91bab3a5da581788e0be2d4a0"
+    },
+    {
+      "id": "neptlium-lockup-stacked-light",
+      "svg": "neptlium-lockup-stacked-light.svg",
+      "png": "neptlium-lockup-stacked-light.png",
+      "width": 1024,
+      "height": 666,
+      "sha256": "722701cbecfe1a8e0eae5361defab4edebf935ef98807cb374129527aae87c5f"
+    },
+    {
+      "id": "neptlium-lockup-horizontal-dark",
+      "svg": "neptlium-lockup-horizontal-dark.svg",
+      "png": "neptlium-lockup-horizontal-dark.png",
+      "width": 1600,
+      "height": 386,
+      "sha256": "630c44ac5c807275cf8ad88e34f71c6ab52fff77804cd8dbc1c8b8003de01383"
+    },
+    {
+      "id": "neptlium-lockup-stacked-dark",
+      "svg": "neptlium-lockup-stacked-dark.svg",
+      "png": "neptlium-lockup-stacked-dark.png",
+      "width": 1024,
+      "height": 666,
+      "sha256": "b7cb065722d184900f543acff5e52270c8c388faaeba0ebcfc58bea2c9d9c9c2"
+    },
+    {
+      "id": "neptlium-lockup-horizontal-mono-dark",
+      "svg": "neptlium-lockup-horizontal-mono-dark.svg",
+      "png": "neptlium-lockup-horizontal-mono-dark.png",
+      "width": 1600,
+      "height": 386,
+      "sha256": "2b9d567ecc2223f3b3450311bf7f8446e4a18e797beefd3369d33f43dfdf0068"
+    },
+    {
+      "id": "neptlium-lockup-stacked-mono-dark",
+      "svg": "neptlium-lockup-stacked-mono-dark.svg",
+      "png": "neptlium-lockup-stacked-mono-dark.png",
+      "width": 1024,
+      "height": 666,
+      "sha256": "2a26353bf2073bda96e84f353cf8f54a4abee620f9a00ffb1cdc0f8c5ecb6ed8"
+    },
+    {
+      "id": "neptlium-lockup-horizontal-mono-light",
+      "svg": "neptlium-lockup-horizontal-mono-light.svg",
+      "png": "neptlium-lockup-horizontal-mono-light.png",
+      "width": 1600,
+      "height": 386,
+      "sha256": "621cab8e35dd01a218db2b4e9a4388968afd25be7cb2b87d3418725166f25704"
+    },
+    {
+      "id": "neptlium-lockup-stacked-mono-light",
+      "svg": "neptlium-lockup-stacked-mono-light.svg",
+      "png": "neptlium-lockup-stacked-mono-light.png",
+      "width": 1024,
+      "height": 666,
+      "sha256": "e99ed0fa1df0a63750eea713b9bf69a60539600d79e91c0b11ffff4b5e3a0d4d"
+    },
+    {
+      "id": "neptlium-app-icon",
+      "svg": "neptlium-app-icon.svg",
+      "png": "neptlium-app-icon.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "c9e1a7a5d1537ee1aae9b27ed86d1faff84dc562348bbd481abde980dc3366b9"
+    },
+    {
+      "id": "neptlium-app-icon-teal",
+      "svg": "neptlium-app-icon-teal.svg",
+      "png": "neptlium-app-icon-teal.png",
+      "width": 1024,
+      "height": 1024,
+      "sha256": "6c15e842f7b8bfb4061c79df0a5ff3629abfcad0737fdb42af0b4a4fe8f3b4d2"
+    }
+  ],
+  "iconSizes": [
+    16,
+    32,
+    64,
+    128,
+    180,
+    192,
+    512
+  ]
+}

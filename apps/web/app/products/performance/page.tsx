@@ -1,10 +1,34 @@
 import { PageContext } from '@/components/page-context';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
-export const metadata=createPageMetadata({title:'Performance — Outcome Interpretation | Neptlium',description:'Neptlium Performance frames portfolio outcomes with source, period, methodology and cash-flow context while distinguishing calculated, provider-reported and modeled information.',path:'/products/performance'});
-const questions=[['Source','Which evidence defines the portfolio scope and whether the result is provider-reported, calculated or otherwise derived?'],['Period','What exact interval does the result describe, and are comparison periods defined consistently?'],['Method','Which calculation method, assumptions and data limitations affect interpretation?'],['Cash flows','Which deposits, withdrawals or transfers changed capital during the period and must be separated from investment outcome?'],['Context','How do composition, concentration and liquidity affect the meaning of the result?']] as const;
-function PerformancePageContent(){return <div className="product-story performance-story"><section className="performance-hero"><div className="web-shell performance-hero-inner"><p className="web-eyebrow on-light">Products · Performance</p><h1>Performance requires context before interpretation.</h1><p>A return figure is not self-explanatory. Source evidence, period, methodology, cash flows and portfolio structure determine what an outcome can responsibly say.</p><p>Neptlium is designed to keep calculated, provider-reported and modeled information distinguishable. The public site presents no customer returns, performance guarantees or investment outcomes.</p></div></section><section className="performance-evidence" aria-labelledby="evidence-title"><div className="web-shell"><div className="performance-evidence-heading"><span>Interpretation framework</span><h2 id="evidence-title">Five questions before reading an outcome.</h2></div><dl className="performance-question-list">{questions.map(([term,description],index)=><div key={term}><dt><span>{String(index+1).padStart(2,'0')}</span>{term}</dt><dd>{description}</dd></div>)}</dl></div></section><section className="performance-boundary architecture-dark"><div className="web-shell performance-boundary-grid"><div><p className="web-eyebrow">State boundary</p><h2>Calculated, provider-reported and modeled results do not carry the same authority.</h2></div><div><p>Where performance information becomes supported, its provenance and methodology should travel with it. A derived estimate should not inherit the authority of provider evidence merely because both can be displayed in the same format.</p><p>Performance interpretation is informational context, not a guarantee, forecast or investment recommendation.</p></div></div></section><section className="performance-return-context"><div className="web-shell performance-return-grid"><div><h2>Return the outcome to the portfolio that gives it meaning.</h2><p>Performance belongs beside composition, exposure, concentration, liquidity and capital activity. The operating model is designed to connect those relationships rather than isolate a percentage from the state that produced it.</p></div><Link className="web-button primary" href="/portfolio">Portfolio Intelligence <ArrowRight aria-hidden="true" /></Link></div></section></div>}
+import { DISCLOSURES, SITE } from '@/lib/content/site';
+
+export const metadata = createPageMetadata({ title: 'Performance: reading outcomes in context | Neptlium', description: 'How to read portfolio performance with its source, period, method and cash flows in view, and why reported, calculated and estimated figures differ.', path: '/products/performance' });
+
+const questions = [
+  { title: 'Source', body: 'Where does the figure come from: reported by the institution holding the assets, calculated by Neptlium or estimated?' },
+  { title: 'Period', body: 'What exact interval does the result describe, and are comparison periods defined consistently?' },
+  { title: 'Method', body: 'Which calculation method, assumptions and data limitations affect interpretation?' },
+  { title: 'Cash flows', body: 'Which deposits, withdrawals or transfers changed capital during the period and must be separated from investment outcome?' },
+  { title: 'Context', body: 'How do composition, concentration and liquidity affect the meaning of the result?' },
+] as const;
+
+function PerformancePageContent() {
+  return <EditorialPage
+    eyebrow="Capital · Performance"
+    title="Performance requires context before interpretation."
+    lead="A return figure does not explain itself. Where it comes from, the period it covers, how it was calculated and the money that moved in and out all shape what it can tell you."
+    primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
+    secondary={{ label: 'Explore Portfolio', href: '/portfolio' }}
+    aside={{ label: 'On this website', body: 'This website shows no customer returns, performance guarantees or investment outcomes.' }}
+    blocks={[
+      { kind: 'steps', eyebrow: 'Five questions', title: 'Five questions before reading an outcome.', items: questions },
+      { kind: 'statement', eyebrow: 'Know the source', title: 'Reported, calculated and estimated figures are not equally certain.', plane: 'capital', body: ['When performance information is shown, its source and method should be shown with it. An estimate should never look as certain as a figure reported by the institution that holds the assets.', 'Performance information is context, not a guarantee, forecast or investment recommendation.'] },
+      { kind: 'statement', eyebrow: 'Portfolio context', title: 'Return the outcome to the portfolio that gives it meaning.', body: ['Performance belongs beside composition, exposure, concentration, liquidity and the money you added or withdrew. Neptlium is designed to keep those connections in view rather than isolate a percentage.'], action: { label: 'Explore Portfolio', href: '/portfolio' } },
+    ]}
+    disclosure={DISCLOSURES.investment}
+  />;
+}
 
 export default function PerformancePage() {
   return <><PerformancePageContent /><PageContext route="/products/performance" /></>;

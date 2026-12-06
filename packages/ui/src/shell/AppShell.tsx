@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { NeptliumMark, type NeptliumMarkTone } from './NeptliumMark';
+import { NeptliumMark, NeptliumWordmark, type NeptliumMarkTone } from './NeptliumMark';
 
 export interface AppShellProps {
   readonly children: ReactNode;
@@ -30,7 +30,7 @@ export function AppShell({
         <div className="flex h-[64px] shrink-0 items-center justify-center gap-2.5 border-b border-sidebar-border-hairline px-3 xl:justify-start xl:px-5">
           <NeptliumMark size={22} tone={brandTone} />
           <div className="hidden min-w-0 xl:block">
-            <p className="truncate text-[12px] font-semibold uppercase tracking-[0.16em] text-sidebar-text-primary">NEPTLIUM</p>
+            <NeptliumWordmark width={92} className="text-sidebar-text-primary" decorative />
             {brandDescriptor ? <p className="mt-0.5 truncate text-[10px] font-medium text-sidebar-text-muted">{brandDescriptor}</p> : null}
           </div>
         </div>

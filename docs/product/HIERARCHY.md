@@ -10,6 +10,8 @@ The capital operating platform serves individuals and institutions within Neptli
 
 The [Public Web contract](../../apps/web/AGENTS.md) governs audience language and navigation. The durable Capital, Treasury, Institutional and Infrastructure boundaries below govern product naming and ownership.
 
+Public discovery is solutions-led, presenting Capital and Treasury as the two customer-facing product journeys and Institutional as a separately qualified planned direction. Institutional is a planned solution area; Infrastructure remains a developer and service layer. Portfolio, investments, allocation and intelligence are capabilities rather than standalone products. This presentation does not change the long-term product-family boundaries.
+
 ## Long-term hierarchy
 
 ### Neptlium Capital

@@ -1,37 +1,36 @@
 import { expect, test } from '@playwright/test';
 
-test('homepage background plays, pauses, and suspends outside the viewport', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
-  const video = page.locator('video');
-  await expect(video).toHaveJSProperty('videoWidth', 1920);
-  await expect(video).toHaveJSProperty('paused', false);
-  await page.getByRole('button', { name: 'Pause background motion' }).click();
-  await expect(video).toHaveJSProperty('paused', true);
-  await page.getByRole('button', { name: 'Play background motion' }).click();
-  await expect(video).toHaveJSProperty('paused', false);
-  await page
-    .getByRole('heading', { name: 'Understand the ideas shaping finance.' })
-    .scrollIntoViewIfNeeded();
-  await expect(video).toHaveJSProperty('paused', true);
-  await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
-  await expect(video).toHaveJSProperty('paused', false);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
-});
-
-test('reduced motion keeps the poster without downloading the video', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const videoRequests: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().endsWith('/motion/tidal-arc.mp4')) videoRequests.push(request.url());
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+  test(`NXN home background is static, decorative and responsive (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    const mediaRequests: string[] = [];
+    page.on('request', request => {
+      if (request.resourceType() === 'media') mediaRequests.push(request.url());
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const backdrop = page.locator('[data-nxn-backdrop]');
+    await expect(backdrop).toBeVisible();
+    await expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    await expect(backdrop).toHaveAttribute('data-hero-artwork', 'true');
+    const image = backdrop.locator('img');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute('alt', '');
+    await image.evaluate((node: HTMLImageElement) => node.decode());
+    expect(await image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
+    await expect(backdrop.locator('svg')).toHaveCount(0);
+    const hero = page.locator('section[aria-labelledby="home-title"]');
+    const heroBounds = await hero.boundingBox();
+    const artworkBounds = await image.boundingBox();
+    expect(heroBounds).not.toBeNull();
+    expect(artworkBounds).not.toBeNull();
+    expect(artworkBounds!.width).toBeCloseTo(heroBounds!.width, 0);
+    expect(artworkBounds!.height).toBeCloseTo(heroBounds!.height, 0);
+    expect(artworkBounds!.x).toBeCloseTo(heroBounds!.x, 0);
+    expect(artworkBounds!.y).toBeCloseTo(heroBounds!.y, 0);
+    await expect(page.locator('video')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /background motion/i })).toHaveCount(0);
+    expect(mediaRequests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
-  await page.goto('/');
-  const video = page.locator('video');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(video).toBeHidden();
-  await expect(video).not.toHaveAttribute('src');
-  await expect(page.getByRole('button', { name: 'Pause background motion' })).toBeHidden();
-  expect(videoRequests).toEqual([]);
-});
+}

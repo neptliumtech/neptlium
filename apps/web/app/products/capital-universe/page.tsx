@@ -1,10 +1,34 @@
 import { PageContext } from '@/components/page-context';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
-export const metadata=createPageMetadata({title:'Capital Universe — Capital Classification Context | Neptlium',description:'Neptlium Capital Universe provides an organizational context for capital roles and operating categories without implying unsupported asset, entity, provider, market or execution availability.',path:'/products/capital-universe'});
-const roles=[['Reserve','Capital associated with resilience, liquidity or defined obligations where that purpose is represented.'],['Core','Capital organized around a durable strategic role within the operating model.'],['Growth','Capital associated with a longer-horizon growth role where that classification is supported.'],['Opportunity','Capital set aside for bounded opportunity contexts rather than treated as generally deployable.'],['Restricted','Capital whose use remains constrained by policy, state, provider conditions or other verified limits.']] as const;
-function CapitalUniversePageContent(){return <div className="product-story capital-universe-story"><section className="universe-hero"><div className="web-shell universe-hero-grid"><div><p className="web-eyebrow on-light">Products · Capital Universe</p><h1>Organize capital by operating role, not only by instrument.</h1></div><div><p>Capital Universe provides a classification context for understanding how pools of capital relate to purpose, portfolio structure and allocation intent across the categories represented in Neptlium.</p><p>It does not establish asset, legal-entity, network, custody, market or execution availability. Classification describes operating context, not provider capability.</p></div></div></section><section className="universe-role-field" aria-labelledby="role-title"><div className="web-shell"><div className="universe-role-heading"><p className="web-eyebrow on-light">Capital roles</p><h2 id="role-title">Purpose can remain stable even when instruments and infrastructure change.</h2></div><div className="universe-role-map">{roles.map(([title,body],index)=><article key={title}><span>{String(index+1).padStart(2,'0')}</span><h3>{title}</h3><p>{body}</p></article>)}</div></div></section><section className="universe-boundary"><div className="web-shell universe-boundary-grid"><p className="web-eyebrow on-light">Classification boundary</p><div><h2>A taxonomy is not a catalogue of available assets.</h2><p>Capital roles can help connect portfolio, treasury and allocation reasoning without implying that every instrument, account structure or strategy represented conceptually is supported operationally.</p><p>Where account, entity or strategy relationships exist in the product model, they should be represented from supported state rather than invented to make the classification appear more complete.</p></div></div></section><section className="universe-provider-independent architecture-dark"><div className="web-shell universe-provider-grid"><h2>Capital context should remain useful as providers and infrastructure change.</h2><div><p>The operating model is designed to preserve product meaning without defining capital identity around a single provider, network, venue or asset class.</p><Link className="text-arrow-link on-dark" href="/allocation">See roles in Allocation <ArrowRight aria-hidden="true" /></Link></div></div></section></div>}
+import { DISCLOSURES, SITE } from '@/lib/content/site';
+
+export const metadata = createPageMetadata({ title: 'Capital Universe: organize capital by purpose | Neptlium', description: 'Organize capital by the purpose it serves (reserve, core, growth, opportunity or restricted) without implying that any specific asset, account or market is available.', path: '/products/capital-universe' });
+
+const roles = [
+  { title: 'Reserve', body: 'Capital set aside for resilience, liquidity or known obligations.' },
+  { title: 'Core', body: 'Capital with a durable, long-term role in your plan.' },
+  { title: 'Growth', body: 'Capital intended for longer-horizon growth.' },
+  { title: 'Opportunity', body: 'Capital reserved for specific, limited opportunities rather than general use.' },
+  { title: 'Restricted', body: 'Capital whose use is limited by policy, agreements or other confirmed conditions.' },
+] as const;
+
+function CapitalUniversePageContent() {
+  return <EditorialPage
+    eyebrow="Capital · Capital Universe"
+    title="Organize capital by the purpose it serves."
+    lead="Capital roles describe what each part of your capital is for, so portfolio and allocation decisions start from purpose rather than product."
+    primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
+    secondary={{ label: 'Explore Allocation', href: '/allocation' }}
+    art="capital"
+    blocks={[
+      { kind: 'grid', eyebrow: 'Capital roles', title: 'Purpose can stay steady while investments change.', items: roles },
+      { kind: 'statement', eyebrow: 'What a role means', title: 'A role describes a purpose, not an available product.', tonal: true, body: ['Capital roles help connect portfolio and allocation thinking. They do not mean that every investment, account type or strategy you can describe is available through Neptlium.', 'The availability of specific assets, accounts, markets and services is always confirmed separately.'] },
+      { kind: 'statement', eyebrow: 'Lasting context', title: 'Your plan should outlast any single product or provider.', plane: 'capital', body: ['Neptlium is designed so the purpose of your capital is not defined by one institution, network, market or asset class.'], action: { label: 'See roles in Allocation', href: '/allocation' } },
+    ]}
+    disclosure={DISCLOSURES.investment}
+  />;
+}
 
 export default function CapitalUniversePage() {
   return <><CapitalUniversePageContent /><PageContext route="/products/capital-universe" /></>;

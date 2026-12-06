@@ -14,7 +14,7 @@ const capabilities = [
 ] as const;
 
 function InfrastructurePageContent() {
-  return <div className="family-page" data-npt-surface="ivory">
+  return <div className="family-page">
     <div className="family-shell">
       <section className="family-hero" aria-labelledby="infrastructure-title">
         <div><p className="family-label">Infrastructure</p><h1 className="np-hero" id="infrastructure-title">Build on Neptlium.</h1></div>

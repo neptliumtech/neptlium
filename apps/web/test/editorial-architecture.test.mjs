@@ -68,7 +68,7 @@ test('research and press remain truthful when verified material is unavailable',
 });
 
 test('primary discovery follows canonical product hierarchy and footer is complete', () => {
-  for (const label of ['Products', 'Solutions', 'Institutional', 'Insights'])
+  for (const label of ['Solutions', 'Company', 'Institutional', 'Insights'])
     assert.match(architecture, new RegExp(`label: '${label}'`));
   for (const label of ['Capital','Portfolio','Investments','Treasury','Intelligence','Infrastructure'])
     assert.match(architecture, new RegExp(`label: '${label}'`));

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { NeptliumMark } from "@neptlium/ui";
+import { NeptliumMark, NeptliumWordmark } from "@neptlium/ui";
 
 
 interface AdminShellProps {
@@ -17,9 +17,7 @@ export function AdminShell({ sidebar, topbar, children }: AdminShellProps) {
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-hairline px-4">
           <NeptliumMark size={22} />
           <div>
-            <p className="text-[10px] font-semibold tracking-widest uppercase text-text-muted leading-none">
-              Neptlium
-            </p>
+            <NeptliumWordmark width={90} className="text-text-muted" decorative />
             <p className="text-[9px] font-semibold tracking-wider uppercase text-accent-primary leading-none mt-0.5">
               Admin Console
             </p>

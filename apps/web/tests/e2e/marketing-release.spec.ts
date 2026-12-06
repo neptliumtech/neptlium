@@ -15,6 +15,8 @@ const releaseRoutes = [
   '/treasury',
   '/payments',
   '/insights',
+  '/solutions',
+  '/institutional',
   '/security',
   '/learn',
   '/research',
@@ -24,8 +26,6 @@ const releaseRoutes = [
   '/risk-disclosure',
 ] as const;
 
-const personalSignInUrl = 'https://app.neptlium.com/auth/sign-in';
-const personalSignUpUrl = 'https://app.neptlium.com/auth/sign-up';
 const businessAppUrl = 'https://treasury.neptlium.com';
 
 async function expectNoHorizontalOverflow(page: any) {
@@ -73,7 +73,7 @@ test.describe('Neptlium unified marketing release', () => {
     await page.goto('/allocation', { waitUntil: 'networkidle' });
     const h1 = page.locator('h1');
     await expect(h1).toHaveCount(1);
-    await expect(h1).toHaveText(/Shape how your capital is arranged\./);
+    await expect(h1).toHaveText(/Give your capital a clearer purpose\./);
   });
 
   test('Docs and Status Web routes hand off to their canonical products', async ({ page }) => {
@@ -92,10 +92,16 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-    for (const label of ['Solutions', 'Products', 'Platform', 'Resources', 'Company']) {
+    for (const label of ['Solutions', 'Company']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
-    await nav.getByRole('link', { name: 'Platform', exact: true }).focus();
+    for (const label of ['Products', 'Platform', 'Insights']) {
+      await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0);
+    }
+    await nav.getByRole('link', { name: 'Solutions', exact: true }).focus();
+    for (const label of ['Capital', 'Treasury', 'Institutional']) {
+      await expect(nav.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
+    }
     await nav.getByRole('link', { name: /^Institutional/ }).click();
     await expect(page).toHaveURL(/\/institutional\/?$/);
   });
@@ -114,22 +120,23 @@ test.describe('Neptlium unified marketing release', () => {
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Explore Products' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Explore Company' })).toBeVisible();
     const solutions = dialog.getByRole('button', { name: 'Explore Solutions' });
     await solutions.click();
     await expect(dialog.getByRole('heading', { name: 'Solutions' })).toBeVisible();
     const back = dialog.getByRole('button', { name: /Back/ });
     await expect(back).toBeFocused();
-    for (const label of ['Global Payments', 'Business Treasury', 'Financial Operations', 'Investment Solutions', 'Hedge Fund Solutions', 'Wealth Infrastructure', 'Tokenized Assets']) {
-      await expect(dialog.getByRole('link', { name: new RegExp(label) })).toBeVisible();
+    const solutionLinks = dialog.locator('.mobile-nav-detail-links');
+    for (const label of ['Capital', 'Treasury', 'Institutional']) {
+      await expect(solutionLinks.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await back.click();
     await expect(solutions).toBeFocused();
-    await expect(dialog.getByRole('button', { name: 'Explore Products' })).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Open Capital', exact: false })).toHaveAttribute(
-      'href',
-      personalSignUpUrl,
-    );
+    await dialog.getByRole('button', { name: 'Explore Company' }).click();
+    await expect(dialog.getByRole('link', { name: /^Trust and responsibility/ })).toBeVisible();
+    await back.click();
+    await expect(dialog.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
+    await expect(dialog.getByRole('link', { name: 'Treasury access' })).toHaveAttribute('href', businessAppUrl);
     await expect(dialog.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute(
       'href',
       'https://app.neptlium.com/auth/sign-in',
@@ -142,7 +149,7 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   });
 
-  test('solutions redirects and footer directory preserve public access', async ({ page }, testInfo) => {
+  test('solutions redirects and footer directory preserve public access', async ({ page }) => {
     await page.goto('/solutions/allocation-workflows');
     await expect(page).toHaveURL(/\/allocation\/?$/);
     await page.goto('/solutions/governance-control');
@@ -150,21 +157,21 @@ test.describe('Neptlium unified marketing release', () => {
     await page.goto('/products/infrastructure');
     await expect(page).toHaveURL(/\/infrastructure\/?$/);
     await page.goto('/treasury');
-    await expect(page.locator('[class*="treasuryHero"]').first()).toHaveCSS('background-color', 'rgb(11, 12, 14)');
-    await expect(page.getByRole('heading', { name: 'See treasury clearly.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bring business finances into focus.' })).toBeVisible();
     await page.goto('/solutions');
-    await expect(page.getByRole('heading', { name: 'The operating principles behind our solutions.' })).toBeVisible();
-    const index = page.getByRole('region', { name: 'Solution index' });
-    for (const label of ['Global Payments', 'Business Treasury', 'Financial Operations', 'Investment Solutions', 'Hedge Fund Solutions', 'Wealth Infrastructure', 'Tokenized Assets']) {
-      await expect(index.getByRole('link', { name: new RegExp(label) })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Financial solutions for real objectives.' })).toBeVisible();
+    const index = page.getByRole('region', { name: 'Financial solutions for real objectives.' });
+    for (const label of ['Neptlium Capital', 'Neptlium Treasury', 'Neptlium Institutional']) {
+      await expect(index.getByRole('heading', { name: label })).toBeVisible();
     }
-    await expect(page.locator('main').getByRole('link', { name: 'Contact sales', exact: true })).toHaveAttribute('href', '/contact');
+    await expect(index.getByRole('link', { name: 'Explore the direction' })).toHaveAttribute('href', '/institutional');
+    await expect(page.locator('main').getByRole('link', { name: 'Contact us', exact: true })).toHaveAttribute('href', '/contact');
     const footer = page.getByRole('contentinfo', { name: 'Neptlium footer' });
     await expect(footer.getByRole('link', { name: 'Risk disclosures' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Accessibility' })).toBeVisible();
-    if (['mobile-390', 'mobile-360'].includes(testInfo.project.name)) {
-      await footer.locator('details').filter({ has: page.locator('summary', { hasText: 'Solutions' }) }).locator('summary').click();
-      await expect(footer.getByRole('navigation', { name: 'Solutions' }).last().getByRole('link', { name: 'Global Payments' })).toBeVisible();
+    // Every viewport shows the full directory; phones no longer hide it behind collapsed accordions.
+    for (const [group, link] of [['Solutions', 'Capital'], ['Capital', 'Portfolio'], ['Treasury', 'Payments'], ['Company', 'Press'], ['Resources', 'Learn']]) {
+      await expect(footer.getByRole('navigation', { name: group, exact: true }).getByRole('link', { name: link, exact: true })).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
   });
@@ -172,26 +179,15 @@ test.describe('Neptlium unified marketing release', () => {
   test('homepage brand and journey CTAs remain canonical', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const main = page.locator('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Connecting capital, commerce and opportunity.');
-    await expect(main.getByRole('link', { name: 'Contact sales', exact: true })).toHaveAttribute('href', '/contact');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('A clearer way forward in finance.');
+    await expect(main.getByRole('link', { name: 'Contact us', exact: true })).toHaveAttribute('href', '/contact');
     await expect(main.getByRole('link', { name: 'Explore solutions', exact: true })).toHaveAttribute('href', '/solutions');
-    const solutions = main.getByRole('region', { name: 'Start with the financial needs that matter.' });
-    for (const [label, href] of [
-      ['Global Payments', '/payments'],
-      ['Business Treasury', '/treasury'],
-      ['Financial Operations', '/solutions/treasury-coordination'],
-      ['Investment Solutions', '/investments'],
-      ['Hedge Fund Solutions', '/institutional'],
-      ['Wealth Infrastructure', '/portfolio'],
-      ['Tokenized Assets', '/infrastructure'],
-    ]) {
-      await expect(solutions.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', href);
+    const solutions = main.getByRole('region', { name: 'Different needs. One financial perspective.' });
+    await expect(solutions.getByRole('heading', { level: 3 })).toHaveCount(3);
+    for (const [label, href] of [['Explore Capital','/capital'],['Explore Treasury','/treasury'],['Explore the direction','/institutional']]) {
+      await expect(solutions.getByRole('link', { name: label })).toHaveAttribute('href', href);
     }
-    const products = main.getByRole('region', { name: 'One identity. Distinct financial experiences.' });
-    await expect(products.getByRole('link', { name: /^Neptlium Capital/ })).toHaveAttribute('href', '/capital');
-    await expect(products.getByRole('link', { name: /^Neptlium Treasury/ })).toHaveAttribute('href', '/treasury');
-    await expect(products.getByRole('link', { name: 'Create a Capital account' })).toHaveAttribute('href', personalSignUpUrl);
-    await expect(products.getByRole('link', { name: 'Sign in to Capital' })).toHaveAttribute('href', personalSignInUrl);
+    await expect(solutions).toContainText('Institutional · Planned');
     await expectNoHorizontalOverflow(page);
   });
 

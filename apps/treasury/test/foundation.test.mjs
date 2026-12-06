@@ -75,3 +75,13 @@ test('Neptlium Treasury native access uses the shared browser client and never e
   assert.match(signOut, /auth\.signOut\(\)/);
   assert.doesNotMatch(`${signIn}\n${signOut}`, /service_role|private_key|entity_secret|api_key/i);
 });
+
+test('Neptlium Treasury renders the shared NXN emblem and vector wordmark on every brand lockup', () => {
+  for (const path of ['app/dashboard/[[...section]]/page.tsx', 'app/auth/sign-in/page.tsx', 'app/onboarding/page.tsx']) {
+    const source = read(path);
+    assert.match(source, /import \{[^}]*NeptliumMark[^}]*NeptliumWordmark[^}]*\} from '@neptlium\/ui'/, path);
+    assert.match(source, /<NeptliumMark size=\{\d+\} tone="teal" \/>/, path);
+    assert.match(source, /<NeptliumWordmark width=\{98\} decorative \/>/, path);
+    assert.doesNotMatch(source, /<strong>NEPTLIUM<\/strong>/, path);
+  }
+});

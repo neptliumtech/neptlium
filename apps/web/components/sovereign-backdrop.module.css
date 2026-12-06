@@ -1,0 +1,42 @@
+.field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  background: var(--color-canvas);
+}
+/* The architectural image spans the entire hero, including the copy zone. */
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.art img {
+  object-fit: cover;
+  object-position: right center;
+}
+/* Protect the copy while leaving the architectural planes visible at the right. */
+.field::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,
+    var(--color-canvas) 0%,
+    color-mix(in srgb, var(--color-canvas) 98%, transparent) 26%,
+    color-mix(in srgb, var(--color-canvas) 92%, transparent) 48%,
+    color-mix(in srgb, var(--color-canvas) 64%, transparent) 61%,
+    color-mix(in srgb, var(--color-canvas) 12%, transparent) 80%,
+    transparent 100%);
+}
+@media (max-width: 760px) {
+  .art img { object-position: center bottom; }
+  .field::after {
+    background: linear-gradient(180deg,
+      color-mix(in srgb, var(--color-canvas) 94%, transparent) 0%,
+      color-mix(in srgb, var(--color-canvas) 94%, transparent) 54%,
+      color-mix(in srgb, var(--color-canvas) 80%, transparent) 65%,
+      color-mix(in srgb, var(--color-canvas) 18%, transparent) 87%,
+      transparent 100%);
+  }
+}

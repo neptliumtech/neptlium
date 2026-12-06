@@ -8,7 +8,9 @@ const report = JSON.parse(execFileSync(process.execPath, [script, '--json'], { e
 const get = (file: string) => report.stylesheets.find((entry: { file: string }) => entry.file === file);
 
 test('CSS inventory reports the active global dependency chain', () => {
-  assert.ok(report.cssCount >= 21);
+  assert.equal(get('apps/web/app/company/leadership/leadership.module.css'), undefined);
+  assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/company/leadership/page.tsx'));
+  assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/company/brand/page.tsx'));
   const layout = 'apps/web/app/layout.tsx';
   const globals = get('apps/web/app/globals.css');
   const visual = get('apps/web/app/neptlium-visual-direction.css');
@@ -20,7 +22,9 @@ test('CSS inventory reports the active global dependency chain', () => {
 
 test('CSS inventory preserves known route consumers', () => {
   assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/page.tsx'));
-  assert.ok(get('apps/web/app/product-pages.module.css')?.importedBy.includes('apps/web/app/portfolio/page.tsx'));
+  assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/solutions/page.tsx'));
+  // Retired route-local modules were deleted when their pages moved onto the shared editorial grammar.
+  assert.equal(get('apps/web/app/product-pages.module.css'), undefined);
   assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/investments/page.tsx'));
 });
 

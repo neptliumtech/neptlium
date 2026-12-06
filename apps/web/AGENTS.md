@@ -16,16 +16,9 @@ Keep static content and public builds independent of App, API, Admin, Treasury a
 
 ## Current public architecture
 
-Current capability hierarchy in the implementation:
+Public discovery is solutions-led: the primary header contains Solutions and Company, with Sign in, Contact us and one primary Get started action (`SITE.personalSignUpUrl`). Solutions exposes exactly Capital (individuals), Treasury (businesses) and Institutional (planned) as journeys, then discloses their capabilities in two groups: For individuals (`CAPITAL_CAPABILITIES`: Investments, Portfolio, Allocation, Intelligence) and For businesses (`TREASURY_CAPABILITIES`: Payments, Financial operations, Financial visibility). Company adds a Resources group (`LEARNING_RESOURCES`: Learn, Research, Security, Leadership & partnerships). The mobile sheet shows the same journeys, capabilities and resources at its root, with Get started, Sign in, Treasury access and Contact us. The footer directory (`FOOTER_NAVIGATION`) is Solutions, Capital, Treasury, Company and Resources plus account access, shown in full on every viewport. The seven commercial inquiry topics are retained in the classification register, not presented as products or primary menu entries. Insights is supporting/noindex until substantive authored publications exist. Educational Learn and investment research remain accessible. Technical platform, Pay, documentation and status are secondary service/developer destinations. Durable product ownership and financial authority remain unchanged.
 
-1. Capital → `/capital`
-2. Portfolio → `/portfolio`
-3. Investments → `/investments`
-4. Treasury → `/treasury`
-5. Intelligence → `/intelligence`
-6. Infrastructure → `/infrastructure`
-
-Supporting expressions: Institutional, Security, Insights and Company. Allocation remains a valid supporting product route without becoming a seventh primary capability.
+The canonical public register is `PUBLIC_OFFERINGS` in `lib/content/public-architecture.ts`: classification, division, audience, availability, description, conversion and disclosure. Account-access-described does not certify live transactions or registration; conditional, planned, inquiry-only and information-only states may never be promoted to available financial services without evidence. The homepage and Solutions share `SolutionStories`; Capital, Treasury and Institutional share `FinancialJourney`. The homepage runs hero, solutions, an investor section with sign-up, research collections, a business section, how Neptlium works, approach and trust, resources and a closing invitation. Supporting routes (Learn, Research, Press, Pricing, Portfolio, Allocation, Payments, Platform, Security, Insights, Performance, Capital roles and the two solution detail routes) compose `components/editorial-page.tsx` on `home-elite.module.css`; do not add route-local palettes or retired global CSS layers for them. Use the verified NXN master and static artwork; prefer semantic tokens over independent brand palettes.
 
 Legacy `/personal` converges to `/capital`; legacy `/business` converges to `/treasury`. Never reintroduce them as competing canonical product identities.
 
@@ -45,9 +38,9 @@ Qualify claims where needed to keep them accurate. Identify a concept or illustr
 
 ## Marketing visual character
 
-One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved canvas, surface, warm-white, graphite and mineral-teal roles from packages/ui/src/styles/tokens.css; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
+One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved Sovereign Chromatic Architecture and typography through Web-scoped tokens in packages/ui/src/styles/tokens.css; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
 
-Differentiate journeys through product content, information density, rail variant and workflows, not separate color brands or competing design systems.
+Differentiate journeys through product content, information density, rail variant, workflows and fixed editorial planes from the same canonical palette. The fixed brand planes remain stable across the resolved Light/Dark/System theme; the operational surfaces do not opt into this public Web scale.
 
 Avoid crypto-exchange styling, fake trading terminals, decorative token imagery, excessive gradients, glassmorphism, fabricated dashboards, unsupported partner marks and card-per-concept layouts.
 
@@ -67,7 +60,7 @@ Illustrative product states must be labeled whenever they could be mistaken for 
 
 Every top-level domain is a real link. `Sign in` and `Get started` may expose a product chooser rather than guessing account type. Mobile navigation requires large targets, body-scroll lock, focus containment/restoration, Escape close and route-close behavior.
 
-Footer exposes only real routes and approved product destinations, plus concise disclosure.
+Footer exposes only real routes and approved product destinations, plus concise disclosure. Its social strip uses recognizable monochrome platform SVG marks with accessible names and 44px touch targets. Organization metadata shares the six approved social profile URLs; the verified public GitHub source repository is a separate community destination, not a sameAs profile.
 
 ## SEO, accessibility and responsive behavior
 
@@ -95,3 +88,9 @@ pnpm --filter @neptlium/web build
 Retain the Node architecture/source contracts in `test/`. Vitest owns executable unit behavior in `unit/` through `vitest.config.ts`; it must not collect the Node or Playwright suites. The `test` script remains an alias for the Node suite. Both test commands are required in CI and Product Family Validation.
 
 Use GitHub-hosted Ubuntu for Playwright. Source inspection is never a browser, accessibility, performance or production PASS.
+
+Keep the public masthead opaque Obsidian across every appearance and route. Preserve the canonical NXN lockup and one visible Get started CTA at narrow mobile widths. Research imagery must be distinct by sector and explicitly conceptual; do not present synthetic photography as documentary evidence.
+
+## Customer-led completion
+
+Home, Capital and Treasury share the capability discovery composition, with a distinct traceable conceptual artwork for each of the four Capital and three Treasury capabilities. The three solution journeys include objectives, practical next steps, native question disclosures, availability and audience-specific closing actions. Capital account access, Treasury access/inquiries and planned Institutional expressions of interest must remain separate. Contact uses six explicit topic-specific email drafts (not a delivered form); never represent an inquiry as submitted until a genuine delivery contract exists. Public Learn provides three original educational guides, distinct from unpublished dated Insights/Research. Do not invent named leadership, regulatory status, legal approvals or service availability. Keep engineering state language in technical documentation and use clear customer-facing language in marketing.

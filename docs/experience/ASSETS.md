@@ -4,16 +4,20 @@
 
 ## Marks and distribution
 
-| Asset               | Current source                                                                                            | Use                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Three-stroke symbol | [NeptliumMark](../../packages/ui/src/shell/NeptliumMark.tsx)                                              | Canonical SVG geometry. The component provides teal, ink, paper and current-colour tones. |
-| Mark and name       | [Shared identity components](../../packages/ui/src/components/Identity.tsx) and owning shell compositions | Preserve the rendered symbol’s proportions and readable Neptlium name.                    |
-| Web icon            | [Web SVG](../../apps/web/public/icon.svg)                                                                 | Public favicon and application metadata asset.                                            |
-| App icon            | [App SVG](../../apps/app/public/icon.svg)                                                                 | Customer application icon with its own background treatment.                              |
+| Asset | Canonical source | Use |
+| --- | --- | --- |
+| NXN Sovereign geometric emblem | [Vector geometry](../../packages/ui/src/shell/brandGeometry.ts) | Owner-approved compact, inclined silhouette with stepped shoulders, a narrow upper slit and an asymmetric lower notch. |
+| Custom wordmark | [NeptliumMark and NeptliumWordmark](../../packages/ui/src/shell/NeptliumMark.tsx) | Solid custom uppercase vector letterforms, weighted for compact sizes; no runtime font substitution or stroke effects. |
+| Distribution masters | [NXN asset family](../../packages/ui/assets/brand) | Horizontal, stacked, standalone, monochrome, teal and app icon versions. |
+| Product favicons | [Deterministic generator](../../scripts/generate-brand-assets.mjs) | Identical icon across Web, App, Treasury, Pay, Admin, Docs and Status. |
+
+**Provenance:** The owner-supplied reference image (1000030759.png, confirmed 2026-12-05) is the authoritative emblem silhouette. Its outline is reconstructed as a single vector path; earlier geometric explorations, including PR #201, do not supersede this reference. The static homepage architecture is original conceptual artwork adapted from the sovereign geometry reference board; it is distinct from the canonical vector emblem. Verify derivatives with `node scripts/generate-brand-assets.mjs --check`.
 
 Use scalable SVG for digital marks and choose a tone with sufficient contrast on the actual background. Preserve the view box and proportions. Keep text or partner marks outside the mark’s clear space. At small sizes use the symbol and provide an accessible product name. Where adjacent text already names the mark, avoid duplicate announcements. Loading treatments should respect reduced motion and preserve accessible progress feedback.
 
 Numeric clear space, minimum sizes, formal lockups, social exports and co-branding configurations need documented approval before becoming permanent specifications. The component’s default 22 px size describes a runtime default. Confirm usage rights and approval for partner marks. Keep co-branding legible and avoid layout or wording that implies an unverified relationship.
+
+The public footer uses monochrome third-party platform marks solely to identify their respective destinations. The seven outlines are sourced from [Simple Icons](https://github.com/simple-icons/simple-icons) (individual source blob SHAs in `apps/web/components/social-icon.tsx`); preserve their geometry and use the existing semantic foreground colors. These marks identify links and do not imply endorsement or partnership.
 
 ## Original asset strategy
 
@@ -26,8 +30,9 @@ Target premium institutional quality. Prefer photorealism where it serves the su
 | Tracked family                                             | Use and evidence                                                                                                                                                                     |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Marketing WebP](../../apps/web/public/marketing)          | Corporate overview and product storytelling for Capital Account, Allocation, Intelligence and Treasury. Confirm the source and classification of each asset before new distribution. |
-| [Investment imagery](../../apps/web/public/invest)         | Compute and power sector imagery used in editorial and investment content. Confirm rights and context before reuse.                                                                  |
-| [Tidal Arc video and poster](../../apps/web/public/motion) | Editorial home background with a static alternative. See the [implementation record](../../apps/web/docs/TIDAL_ARC.md).                                                              |
+| [Investment imagery](../../apps/web/public/marketing/sovereign)         | Five distinct conceptual industry scenes used in editorial and investment content. Consult the editorial manifest before reuse.                                                                  |
+| [Sovereign backdrop](../../apps/web/components/sovereign-backdrop.tsx) | Static full-bleed architectural artwork adapted from the sovereign geometry board, with responsive crops, a protected copy zone and no motion. It is decorative, never an alternative logo. See the editorial manifest for provenance. |
+| [Solution editorial art](../../apps/web/components/solution-art.tsx) | Responsive, static conceptual artwork for Capital, Treasury, Institutional and Company. See the [pilot manifest](../../apps/web/assets/sovereign-editorial/manifest.json) for provenance, masters, variants and approval state. Replaces the two procedural solution illustrations in the candidate; no change to the canonical emblem. |
 
 The table inventories existing tracked families. Verify each existing file’s provenance before extending its usage. Purchased stock licences are unnecessary for original production. Third-party inputs and marks still require applicable permissions.
 
@@ -60,4 +65,6 @@ Keep masters outside deployable public paths in an approved source location. Reu
 
 ## Brand downloads
 
-Use the checked-in SVG icon links above for their stated distribution roles. A broader brand download set needs an approved primary lockup, symbol, monochrome variants and usage terms. Publish approved vector exports as SVG and supply transparent PNGs where SVG is unsuitable, such as social upload and some email clients. Ship a usage sheet with background examples, approved clear space, minimum size and co-branding. Generate exports from the approved source and record the release revision alongside them. Keep the mark upright and proportional, with its original stroke geometry and approved tones.
+The public brand library is at `/company/brand`. The generated [distribution directory](../../apps/web/public/brand) contains primary horizontal and stacked lockups, monochrome lockups, standalone wordmark and emblem variants, primary and alternative app icons in SVG and PNG, and 16/32/64/128/180/192/512 pixel PNG icons. Its manifest records dimensions and raster checksums. Generate and verify from the approved geometry with `node scripts/generate-brand-assets.mjs` and `node scripts/generate-brand-assets.mjs --check` after installing the Web workspace dependencies. The same generator uses the locked Sharp dependency of Next.js for the raster exports. Clear space: one-quarter of emblem height; use the standalone icon below 120 CSS pixels of lockup width. Do not recolour, distort or imply unauthorized endorsement.
+
+The editorial expansion introduces five research-specific industry scenes and four Capital discovery scenes. The asset manifest records original generation ids, full-resolution high-quality WebP masters and two responsive WebP derivatives per scene. The original generated PNGs were retained separately. No image constitutes documentary evidence of a real facility or customer.

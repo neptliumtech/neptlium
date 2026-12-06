@@ -199,7 +199,7 @@ export const PAGE_CONTEXT = {
     ],
     questions: [
       { question: 'Who is Neptlium being built for?', answer: 'Individuals who need clearer capital context, organizations coordinating financial operations and, over time, institutions with more complex mandates and oversight requirements.' },
-      { question: 'Where can I obtain company or partnership information?', answer: 'Contact Neptlium with the purpose of your inquiry. Corporate, commercial and regulatory details should be confirmed directly rather than inferred from a repository name or a product illustration.' },
+      { question: 'Where can I obtain company or partnership information?', answer: 'Contact Neptlium with the purpose of your inquiry. Corporate, commercial and regulatory details should be confirmed directly with Neptlium.' },
     ],
     links: [{ label: 'Platform direction', href: '/platform' }, { label: 'Media information', href: '/press' }, { label: 'Contact', href: '/contact' }],
   },
@@ -283,9 +283,9 @@ export const PAGE_CONTEXT = {
   },
   '/press': {
     title: 'A concise reference for describing Neptlium.',
-    introduction: 'Neptlium is a capital operating platform for individuals and institutions. Its product direction connects personal capital, organizational treasury, decision support and financial infrastructure.',
+    introduction: 'Neptlium is a financial technology company focused on personal capital and business finances, with a developing institutional direction.',
     sections: [
-      { title: 'Product names', body: 'Neptlium Capital addresses personal financial context. Neptlium Treasury addresses organizational financial operations. Neptlium Institutional is a developing direction for more complex requirements. Neptlium Infrastructure includes the Pay, API, Docs and Status surfaces.' },
+      { title: 'Product names', body: 'Neptlium Capital addresses personal financial context. Neptlium Treasury addresses organizational financial operations. Neptlium Institutional is a developing direction for more complex requirements. Supporting technology serves these financial objectives and does not constitute a separate commercial offering.' },
       { title: 'Media requests', body: 'Use the published contact channel to request a company statement, interview or confirmation of a specific fact. Include the publication, subject and deadline. Product illustrations should not be described as real customer accounts or completed financial activity.' },
     ],
     questions: [

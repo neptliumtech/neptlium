@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 
 const stages = [
   ['01', 'Organization', 'Create the legal organization context that owns Treasury accounts and policies.'],
@@ -14,7 +15,7 @@ const stages = [
 export default function TreasuryOnboardingPage() {
   return <main className="treasury-onboarding">
     <div className="treasury-onboarding-shell">
-      <header className="treasury-onboarding-header"><div className="treasury-onboarding-brand"><strong>NEPTLIUM</strong><span>Treasury</span></div><span className="treasury-onboarding-status">Organization setup · authority remains server-controlled</span></header>
+      <header className="treasury-onboarding-header"><div className="treasury-onboarding-brand"><NeptliumMark size={24} tone="teal" /><NeptliumWordmark width={98} decorative /><span>Treasury</span></div><span className="treasury-onboarding-status">Organization setup · authority remains server-controlled</span></header>
       <section className="treasury-onboarding-hero" aria-labelledby="treasury-onboarding-title">
         <div><p className="np-label" style={{ marginBottom: '16px', color: '#7f8985' }}>Treasury onboarding</p><h1 className="np-h1" id="treasury-onboarding-title">Set up the organization before money moves.</h1></div>
         <p>Neptlium Treasury separates human identity, legal organization ownership, operating roles, approval authority and financial execution. This setup environment establishes those boundaries progressively.</p>

@@ -1,36 +1,44 @@
-import Link from 'next/link';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { HomeBackground } from '@/components/home-background';
-import { COMMERCIAL_SOLUTIONS, PRODUCTS } from '@/lib/content/public-architecture';
-import { DISCLOSURES } from '@/lib/content/site';
+import { MarketingLink } from '@/components/marketing-link';
+import { MarketingIcon } from '@/components/marketing-icon';
+import { SovereignBackdrop } from '@/components/sovereign-backdrop';
+import { SolutionStories } from '@/components/solution-stories';
+import { CapabilityDiscovery } from '@/components/capability-discovery';
+import { InvestCollections } from '@/components/invest-collections';
+import { LEARNING_RESOURCES } from '@/lib/content/public-architecture';
+import { DISCLOSURES, SITE } from '@/lib/content/site';
 import { createPageMetadata } from '@/lib/seo';
 import styles from './home-elite.module.css';
 
 export const metadata = createPageMetadata({
-  title: 'Financial technology for capital and commerce',
-  description: 'Explore Neptlium financial technology solutions for individuals, businesses and institutions.',
+  title: 'Financial technology for a clearer way forward',
+  description: 'Explore Neptlium Capital for personal investing and Neptlium Treasury for business finances, with a developing institutional direction.',
   path: '/',
 });
 
-const narratives = [
-  { id: 'commerce', eyebrow: '02 / Payments & treasury', title: 'Connect commerce with financial context.', copy: 'Explore payment coordination, liquidity visibility and organizational controls. Discuss the requirements of your business before selecting a solution.', links: [['Global payments', '/payments'], ['Business treasury', '/treasury']] },
-  { id: 'operations', eyebrow: '03 / Financial operations & intelligence', title: 'Make financial complexity more legible.', copy: 'Connect obligations, portfolio context and decision-making. Keep records, approvals and financial consequences distinct.', links: [['Financial operations', '/solutions/treasury-coordination'], ['Intelligence', '/intelligence']] },
-  { id: 'capital', eyebrow: '04 / Investment & institutional solutions', title: 'A clearer perspective on capital.', copy: 'Explore investment research, portfolio composition and institutional requirements. Research is educational, and institutional capabilities are subject to availability and eligibility.', links: [['Neptlium Capital', '/capital'], ['Investment research', '/investments'], ['Institutional', '/institutional']] },
+const principles = [
+  ['Know where you stand', 'Start with an understandable view of your financial position.'],
+  ['Understand your choices', 'Consider objectives, risks and trade-offs before deciding what comes next.'],
+  ['Keep decisions clear', 'Know what has been proposed, agreed or completed.'],
+  ['Stay informed', 'Seek reliable records and clear next steps as circumstances change.'],
 ] as const;
+
+function CapabilityGrid({ links }: { links: readonly { label: string; href: string; description: string }[] }) {
+  return <div className={styles.capabilityGrid}>{links.map((link) => <article key={link.href}><h3>{link.label}</h3><p>{link.description}</p><MarketingLink variant="textLink" href={link.href}>Explore {link.label.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink></article>)}</div>;
+}
 
 export default function HomePage() {
   return (
     <div className={styles.page}>
-      <section className={`${styles.hero} ${styles.motionHero}`} aria-labelledby="home-title">
-        <HomeBackground />
-        <div className={`${styles.shell} ${styles.heroGrid} ${styles.motionHeroGrid}`}>
+      <section className={`${styles.hero} ${styles.sovereignHero}`} data-sovereign-plane="obsidian" aria-labelledby="home-title">
+        <SovereignBackdrop />
+        <div className={`${styles.shell} ${styles.heroGrid} ${styles.sovereignHeroGrid}`}>
           <div>
-            <p className={styles.eyebrow}>Financial technology & capital solutions</p>
-            <h1 id="home-title" data-npt-nts="hero">Connecting capital, commerce and opportunity.</h1>
-            <p className={styles.lead}>Explore financial technology designed around the needs of individuals, businesses and institutions.</p>
+            <p className={styles.eyebrow}>NEPTLIUM / Financial technology</p>
+            <h1 id="home-title" data-npt-nts="hero">A clearer way forward in finance.</h1>
+            <p className={styles.lead}>Financial technology designed around investing, business finances and evolving financial needs.</p>
             <div className={styles.actions}>
-              <Link className={styles.primary} href="/contact">Contact sales <ArrowRight aria-hidden="true" /></Link>
-              <Link className={styles.secondary} href="/solutions">Explore solutions <ArrowRight aria-hidden="true" /></Link>
+              <MarketingLink variant="primary" href="/solutions">Explore solutions <MarketingIcon name="forward" /></MarketingLink>
+              <MarketingLink variant="secondary" href="/company">About Neptlium</MarketingLink>
             </div>
             <p className={styles.signature}>Capital, intelligently managed.</p>
           </div>
@@ -38,42 +46,66 @@ export default function HomePage() {
       </section>
       <section className={styles.section} aria-labelledby="solutions-title">
         <div className={styles.shell}>
-          <p className={styles.eyebrow}>01 / Solutions</p>
-          <h2 id="solutions-title">Start with the financial needs that matter.</h2>
-          <p className={styles.sectionLead}>Seven areas for commercial discussion. Specific services depend on eligibility, supported infrastructure and product availability.</p>
-          <div className={styles.audienceRows}>
-            {COMMERCIAL_SOLUTIONS.map((solution) => (
-              <Link href={solution.href} key={solution.label}><div><h3>{solution.label}</h3><p>{solution.description}</p></div><ArrowUpRight aria-hidden="true" /></Link>
-            ))}
-          </div>
+          <p className={styles.eyebrow}>Our solutions</p>
+          <h2 id="solutions-title">Different needs. One financial perspective.</h2>
+          <SolutionStories />
         </div>
       </section>
-      {narratives.map((section, index) => (
-        <section key={section.id} className={`${styles.section} ${index % 2 === 0 ? styles.tonal : ''}`} aria-labelledby={section.id}>
-          <div className={`${styles.shell} ${styles.split}`}>
-            <div><p className={styles.eyebrow}>{section.eyebrow}</p><h2 id={section.id}>{section.title}</h2></div>
-            <div className={styles.editorialRows}><p className={styles.lead}>{section.copy}</p>{section.links.map(([label, href]) => <Link key={href} className={styles.textLink} href={href}>{label} <ArrowRight aria-hidden="true" /></Link>)}</div>
-          </div>
-        </section>
-      ))}
-      <section className={styles.section} aria-labelledby="products-title">
+      <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
         <div className={styles.shell}>
-          <p className={styles.eyebrow}>05 / Connected products</p><h2 id="products-title">One identity. Distinct financial experiences.</h2>
-          <div className={styles.audienceRows}>{PRODUCTS.map((product) => <Link href={product.href} key={product.href}><div><h3>{product.label}</h3><p>{product.description}</p></div><ArrowUpRight aria-hidden="true" /></Link>)}</div>
-          <div className={styles.actions}>
-            <Link className={styles.secondary} href="https://app.neptlium.com/auth/sign-up">Create a Capital account <ArrowRight aria-hidden="true" /></Link>
-            <Link className={styles.textLink} href="https://app.neptlium.com/auth/sign-in">Sign in to Capital <ArrowRight aria-hidden="true" /></Link>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Explore investment ideas, understand the shape of your portfolio and consider how it could evolve. A plan is not a completed investment.</p></div>
+            <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/capital">Explore Capital</MarketingLink></div>
           </div>
+          <CapabilityDiscovery audience="capital" />
         </div>
       </section>
-      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="trust-title">
+      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Investment research</p><h2 id="research-title">A closer look at the ideas shaping markets.</h2><p className={styles.sectionLead}>Editorial collections organize questions and risks. They do not represent funds, recommendations, customer holdings or available investment products.</p></div>
+            <div className={styles.actions}><MarketingLink variant="secondary" href="/investments">All research collections</MarketingLink></div>
+          </div>
+          <InvestCollections compact />
+          <p className={styles.note}>Conceptual industry imagery. No actual companies, customer holdings, returns or investment availability are represented.</p>
+        </div>
+      </section>
+      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
+            <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
+          </div>
+          <CapabilityDiscovery audience="treasury" />
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="works-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>How Neptlium works</p><h2 id="works-title">Understand more. Decide with care.</h2></div>
+            <div className={styles.actions}><MarketingLink variant="secondary" href="/platform">How Neptlium works</MarketingLink></div>
+          </div>
+          <ol className={styles.steps}>{principles.map(([title, body], index) => <li key={title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
+        </div>
+      </section>
+      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
+        <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
+          <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Clarity before complexity.</h2></div>
+          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="resources-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Resources</p>
+          <h2 id="resources-title">Knowledge for the decisions ahead.</h2>
+          <CapabilityGrid links={LEARNING_RESOURCES} />
+        </div>
+      </section>
+      <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="next-title">
         <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>06 / Technology & trust</p><h2 id="trust-title">Clarity, evidence and control.</h2></div>
-          <div className={styles.editorialRows}><p>Explore the principles behind financial authority, security and infrastructure. A described workflow does not establish live execution or settlement availability.</p><Link className={styles.textLink} href="/security">Security <ArrowRight aria-hidden="true" /></Link><Link className={styles.textLink} href="/infrastructure">Infrastructure <ArrowRight aria-hidden="true" /></Link><Link className={styles.textLink} href="/trust">Trust <ArrowRight aria-hidden="true" /></Link></div>
+          <div><p className={styles.eyebrow}>Next steps</p><h2 id="next-title">Find the right direction for your finances.</h2></div>
+          <div><p className={styles.lead}>Create a Neptlium Capital account, sign in to Treasury, or speak with Neptlium about your requirements.</p><div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/contact">Contact us</MarketingLink></div><div className={styles.relatedLinks}><MarketingLink variant="textLink" href={SITE.businessAppUrl}>Treasury access <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href={SITE.personalSignInUrl}>Sign in <MarketingIcon name="forward" /></MarketingLink></div></div>
         </div>
-      </section>
-      <section className={styles.section} aria-labelledby="insights-title">
-        <div className={`${styles.shell} ${styles.split}`}><div><p className={styles.eyebrow}>07 / Perspectives</p><h2 id="insights-title">Understand the ideas shaping finance.</h2></div><div><p className={styles.lead}>Explore perspectives on capital, markets, treasury and technology.</p><Link className={styles.textLink} href="/insights">Explore insights <ArrowRight aria-hidden="true" /></Link></div></div>
       </section>
       <div className={`${styles.shell} ${styles.disclosure}`}><p>{DISCLOSURES.investment} {DISCLOSURES.business} {DISCLOSURES.general}</p></div>
     </div>

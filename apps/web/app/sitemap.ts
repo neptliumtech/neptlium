@@ -6,8 +6,7 @@ const highPriorityRoutes = new Set([
   '/',
   '/capital',
   '/treasury',
-  '/platform',
-  '/insights',
+  '/solutions',
   '/security',
   '/company',
 ]);
@@ -19,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
   return routes.map((route) => ({
     url: `https://neptlium.com${route === '/' ? '' : route}`,
-    changeFrequency: route === '/' || route === '/insights' ? 'weekly' : 'monthly',
+    changeFrequency: route === '/' ? 'weekly' : 'monthly',
     priority: route === '/' ? 1 : highPriorityRoutes.has(route) ? 0.85 : 0.65,
   }));
 }

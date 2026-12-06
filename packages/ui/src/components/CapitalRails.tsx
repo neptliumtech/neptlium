@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { cn } from './utils/cn';
+import { NXN_RAIL_LINES } from '../shell/brandGeometry';
 
 export type CapitalRailVariant =
   | 'movement'
@@ -25,11 +26,7 @@ export interface CapitalRailNode {
   readonly state?: CapitalRailNodeState;
 }
 
-const markPaths = [
-  'M9 17.5C23 17.5 38 13.5 54 6.5',
-  'M10 38.5C19.5 36.5 25.5 28.5 34.5 27.5C43 26.5 49 21.5 54.5 16',
-  'M30.5 52C35.5 45.5 44.5 45.5 50.5 51.5',
-] as const;
+const markPaths = NXN_RAIL_LINES.map(([a, b]) => `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`);
 
 const variantTransform: Record<CapitalRailVariant, readonly [string, string, string]> = {
   movement: ['translate(0 0)', 'translate(0 0)', 'translate(0 0)'],
@@ -68,11 +65,10 @@ export function CapitalRails({
   readonly decorative?: boolean;
 }): ReactElement {
   const transforms = variantTransform[variant];
-  const positions = [
-    [18, 17], [31, 15], [45, 11],
-    [17, 36], [34, 28], [49, 20],
-    [35, 49], [49, 51],
-  ] as const;
+  const positions = NXN_RAIL_LINES.flatMap(([a, b], rail) => {
+    const points = rail === 2 ? [a, b] : [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b];
+    return points.map(([cx, cy]) => ({ cx, cy, rail }));
+  });
   return (
     <figure
       className={cn('n-capital-rails', `n-capital-rails--${variant}`, active && 'is-active', className)}
@@ -93,12 +89,13 @@ export function CapitalRails({
         {nodes.slice(0, positions.length).map((node, index) => {
           const position = positions[index];
           if (!position) return null;
-          const [cx, cy] = position;
+          const { cx, cy, rail } = position;
           return (
             <circle
               key={`${node.label}-${index}`}
               cx={cx}
               cy={cy}
+              transform={transforms[rail]}
               r={node.state === 'active' ? 1.8 : 1.35}
               fill={nodeTone[node.state ?? 'neutral']}
               className="n-capital-rails__node"

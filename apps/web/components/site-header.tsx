@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ChevronDown, Menu } from 'lucide-react';
+import { MarketingIcon } from '@/components/marketing-icon';
 import { usePathname } from 'next/navigation';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -10,15 +10,12 @@ import { MobileNavigation } from './mobile-navigation';
 import { NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
-type MarketingSurface = 'carbon' | 'white' | 'ivory' | 'cloud' | 'mineral' | 'mineral-light';
-
 export function SiteHeader() {
   const path = usePathname();
   const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [topSurface, setTopSurface] = useState<MarketingSurface>('carbon');
   const trigger = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const hoverOpened = useRef<string | null>(null);
@@ -26,15 +23,6 @@ export function SiteHeader() {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    const readTopSurface = () => {
-      const firstSurface = document.querySelector<HTMLElement>('[data-npt-surface]');
-      const surface = firstSurface?.dataset.nptSurface as MarketingSurface | undefined;
-      setTopSurface(surface ?? 'carbon');
-    };
-    const frame = window.requestAnimationFrame(readTopSurface);
-    return () => window.cancelAnimationFrame(frame);
-  }, [path]);
   useEffect(() => {
     const onScroll = () => {
       const next = window.scrollY > 18;
@@ -77,10 +65,11 @@ export function SiteHeader() {
         className="site-header capital-command-bar"
         data-home={path === '/' ? 'true' : 'false'}
         data-scrolled={scrolled ? 'true' : 'false'}
-        data-surface={scrolled ? 'carbon' : topSurface}
+        data-surface="carbon"
+        data-sovereign-plane="obsidian"
       >
         <div className="nav-shell">
-          <Brand tone="teal" />
+          <Brand />
           <nav
             ref={navRef}
             className="desktop-command-nav"
@@ -118,7 +107,7 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={
-                      path === item.href || path.startsWith(`${item.href}/`) ? 'page' : undefined
+                      path === item.href ? 'page' : item.links.some((link) => path === link.href || path.startsWith(`${link.href}/`)) ? 'true' : undefined
                     }
                   >
                     {item.label}
@@ -140,21 +129,34 @@ export function SiteHeader() {
                         setOpenMenu((current) => current === item.label ? null : item.label);
                       }}
                     >
-                      <ChevronDown aria-hidden="true" />
+                      <MarketingIcon name="expand" />
                     </button>
                   ) : null}
                   {hasMenu ? (
                     <div id={menuId} className="command-nav-menu" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
                       <div>
-                        <Link href={item.href}>
-                          <span>Overview</span>
-                          <small>{item.description}</small>
-                        </Link>
-                        {item.links.filter((link) => link.href !== item.href).map((link) => (
-                          <Link href={link.href} key={link.href}>
-                            <span>{link.label}</span>
-                            <small>{link.description}</small>
+                        <div className="command-nav-column">
+                          <Link href={item.href}>
+                            <span>Overview</span>
+                            <small>{item.description}</small>
                           </Link>
+                          {item.links.filter((link) => link.href !== item.href).map((link) => (
+                            <Link href={link.href} key={link.href}>
+                              <span>{link.label}</span>
+                              <small>{link.description}</small>
+                            </Link>
+                          ))}
+                        </div>
+                        {item.groups.map((group) => (
+                          <div className="command-nav-column" key={group.label}>
+                            <p>{group.label}</p>
+                            {group.links.map((link) => (
+                              <Link href={link.href} key={link.href}>
+                                <span>{link.label}</span>
+                                <small>{link.description}</small>
+                              </Link>
+                            ))}
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -164,12 +166,12 @@ export function SiteHeader() {
             })}
           </nav>
           <div className="command-actions">
-            <a className="command-contact-action" href={SITE.businessAppUrl}>Treasury access</a>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <Link className="command-primary-action" href="/contact">Contact sales</Link>
+            <Link className="command-contact-action" href="/contact">Contact us</Link>
+            <a className="command-primary-action" href={SITE.personalSignUpUrl}>Get started</a>
           </div>
           <div className="elite-header-actions">
-            <Link className="elite-header-entry" href="/contact">Contact sales</Link>
+            <a className="elite-header-entry" href={SITE.personalSignUpUrl}>Get started</a>
             <button
               ref={trigger}
               className="elite-menu-trigger"
@@ -179,7 +181,7 @@ export function SiteHeader() {
               aria-label="Open navigation"
               onClick={() => setMobileOpen(true)}
             >
-              <Menu aria-hidden="true" />
+              <MarketingIcon name="menu" />
             </button>
           </div>
         </div>

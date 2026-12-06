@@ -16,8 +16,8 @@ export const COLLECTIONS = [
     title: 'AI & Compute',
     eyebrow: 'The intelligence layer',
     summary: 'Explore the hardware, semiconductors and systems behind artificial intelligence.',
-    image: '/invest/compute.webp',
-    alt: 'Rows of server infrastructure inside a data center',
+    image: '/marketing/sovereign/ai-compute-1280.webp',
+    alt: 'Semiconductor wafer being examined in a precision cleanroom',
     topics: ['Semiconductors', 'Accelerated computing', 'AI infrastructure'],
     questions: [
       'Where does value accrue across chips, memory and systems?',
@@ -32,8 +32,8 @@ export const COLLECTIONS = [
     title: 'Cloud & Software',
     eyebrow: 'The operating layer',
     summary: 'Understand the platforms, software and security that organizations build on.',
-    image: '/invest/compute.webp',
-    alt: 'Data servers and storage hardware',
+    image: '/marketing/sovereign/cloud-software-1280.webp',
+    alt: 'Software engineers working at monitors in a modern studio',
     topics: ['Cloud platforms', 'Enterprise software', 'Cybersecurity', 'Fintech'],
     questions: [
       'How durable are customer relationships and recurring revenue?',
@@ -48,8 +48,8 @@ export const COLLECTIONS = [
     title: 'Digital Infrastructure',
     eyebrow: 'The connected world',
     summary: 'Look beneath the digital economy to data centers, networks and connectivity.',
-    image: '/invest/compute.webp',
-    alt: 'Rows of server infrastructure inside a data center',
+    image: '/marketing/sovereign/digital-infrastructure-1280.webp',
+    alt: 'Orderly equipment cabinets in a modern data center',
     topics: ['Data centers', 'Connectivity', 'Network equipment'],
     questions: [
       'What constrains capacity: power, land, cooling or connectivity?',
@@ -64,8 +64,8 @@ export const COLLECTIONS = [
     title: 'Energy & Power',
     eyebrow: 'The physical foundation',
     summary: 'Examine electricity networks, generation and the systems that keep economies moving.',
-    image: '/invest/power.webp',
-    alt: 'Electricity transmission towers and power lines at sunset',
+    image: '/marketing/sovereign/energy-power-1280.webp',
+    alt: 'Electricity transmission substation and power lines',
     topics: ['Electricity grids', 'Power systems', 'Energy infrastructure'],
     questions: [
       'How are investment costs recovered over time?',
@@ -81,8 +81,8 @@ export const COLLECTIONS = [
     eyebrow: 'Beyond a single sector',
     summary:
       'Connect advances across technology, industry and healthcare with the businesses behind them.',
-    image: '/invest/compute.webp',
-    alt: 'Server infrastructure supporting the digital economy',
+    image: '/marketing/sovereign/global-innovation-1280.webp',
+    alt: 'Precision robotic arm in an advanced manufacturing cell',
     topics: ['Industrial automation', 'Healthcare technology', 'Fintech'],
     questions: [
       'Does the technology solve an enduring customer need?',
