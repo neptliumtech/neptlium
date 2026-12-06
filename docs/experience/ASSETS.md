@@ -64,3 +64,5 @@ Keep masters outside deployable public paths in an approved source location. Reu
 ## Brand downloads
 
 Use the checked-in SVG icon links above for their stated distribution roles. A broader brand download set needs an approved primary lockup, symbol, monochrome variants and usage terms. Publish approved vector exports as SVG and supply transparent PNGs where SVG is unsuitable, such as social upload and some email clients. Ship a usage sheet with background examples, approved clear space, minimum size and co-branding. Generate exports from the approved source and record the release revision alongside them. Keep the mark at its original designed inclination and proportions, with its approved silhouette and tones.
+
+The editorial expansion introduces five research-specific industry scenes and four Capital discovery scenes. The asset manifest records original generation ids, full-resolution high-quality WebP masters and two responsive WebP derivatives per scene. The original generated PNGs were retained separately. No image constitutes documentary evidence of a real facility or customer.

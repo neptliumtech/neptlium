@@ -2243,8 +2243,6 @@ body { font-family: var(--font-sans); }
 .mobile-nav-detail-links a.mobile-nav-overview { color: var(--color-brand-emphasis); }
 @media (prefers-reduced-motion: reduce) { .command-nav-menu, .command-nav-trigger svg { transition: none; } }
 
-/* Narrow handsets prioritize the full approved lockup; the drawer retains the CTA. */
-@media (max-width: 390px) { .elite-header-actions .elite-header-entry { display: none; } }
 
 .footer-appearance { display: inline-flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); color: var(--color-text-secondary); }
 .footer-appearance select { min-height: 44px; color: var(--color-text-primary); background: var(--color-surface-1); border: 1px solid var(--color-border-default); padding-inline: var(--space-3); border-radius: var(--radius-sm); }

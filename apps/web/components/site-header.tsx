@@ -10,15 +10,12 @@ import { MobileNavigation } from './mobile-navigation';
 import { NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
-type MarketingSurface = 'carbon' | 'white' | 'ivory' | 'cloud' | 'mineral' | 'mineral-light';
-
 export function SiteHeader() {
   const path = usePathname();
   const [mounted, setMounted] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [topSurface, setTopSurface] = useState<MarketingSurface>('carbon');
   const trigger = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const hoverOpened = useRef<string | null>(null);
@@ -26,15 +23,6 @@ export function SiteHeader() {
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    const readTopSurface = () => {
-      const firstSurface = document.querySelector<HTMLElement>('[data-npt-surface]');
-      const surface = firstSurface?.dataset.nptSurface as MarketingSurface | undefined;
-      setTopSurface(surface ?? 'carbon');
-    };
-    const frame = window.requestAnimationFrame(readTopSurface);
-    return () => window.cancelAnimationFrame(frame);
-  }, [path]);
   useEffect(() => {
     const onScroll = () => {
       const next = window.scrollY > 18;
@@ -77,7 +65,8 @@ export function SiteHeader() {
         className="site-header capital-command-bar"
         data-home={path === '/' ? 'true' : 'false'}
         data-scrolled={scrolled ? 'true' : 'false'}
-        data-surface={scrolled ? 'carbon' : topSurface}
+        data-surface="carbon"
+        data-sovereign-plane="obsidian"
       >
         <div className="nav-shell">
           <Brand />
@@ -182,7 +171,7 @@ export function SiteHeader() {
             <a className="command-primary-action" href={SITE.personalSignUpUrl}>Get started</a>
           </div>
           <div className="elite-header-actions">
-            <Link className="elite-header-entry" href="/contact">Contact us</Link>
+            <a className="elite-header-entry" href={SITE.personalSignUpUrl}>Get started</a>
             <button
               ref={trigger}
               className="elite-menu-trigger"

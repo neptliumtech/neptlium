@@ -17,7 +17,7 @@ function PortfolioPageContent() {
     primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
     secondary={{ label: 'Explore Allocation', href: '/allocation' }}
     plane="capital"
-    art="capital"
+    art="capital-portfolio"
     blocks={[
       { kind: 'grid', eyebrow: 'Composition', title: 'Read the whole before the individual line items.', lead: 'Portfolio composition should make the shape of a financial position easy to grasp: what is central, what is concentrated, and how the parts relate.', items: [
         { title: 'Core', body: 'Primary exposures that define the broad structure.' },

@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 const routes = [
-  ['/', ['capital', 'treasury']],
+  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence']],
+  ['/investments', ['capital-investments']],
+  ['/portfolio', ['capital-portfolio']],
+  ['/allocation', ['capital-allocation']],
+  ['/intelligence', ['capital-intelligence']],
   ['/solutions', ['capital', 'treasury']],
   ['/capital', ['capital']],
   ['/treasury', ['treasury']],
@@ -22,6 +26,17 @@ for (const appearance of ['light', 'dark'] as const) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', appearance);
         await expect(page.locator('h1')).toHaveCount(1);
         await expect(page.locator('header')).toBeVisible();
+        const header = page.locator('.site-header');
+        await expect(header).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+        await expect(header.getByRole('link', { name: 'Get started', exact: true }).filter({ visible: true })).toHaveCount(1);
+        if (info.project.use.viewport!.width < 980) {
+          await header.getByRole('button', { name: 'Open navigation' }).click();
+          const dialog = page.getByRole('dialog', { name: 'Navigation' });
+          await expect(dialog.locator('.mobile-command-head')).toHaveCSS('background-color', 'rgb(16, 18, 20)');
+          await expect(dialog.getByRole('link', { name: 'Get started', exact: true })).toBeVisible();
+          await page.keyboard.press('Escape');
+          await expect(dialog).toBeHidden();
+        }
         await expect(page.locator('footer')).toBeVisible();
         for (const id of assets) {
           const figure = page.locator(`figure[data-kind="${id}"]`).first();

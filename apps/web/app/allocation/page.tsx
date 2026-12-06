@@ -17,9 +17,9 @@ function AllocationPageContent() {
     primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
     secondary={{ label: 'View Portfolio', href: '/portfolio' }}
     plane="capital"
-    aside={{ label: 'Decision context', body: 'What is arranged today, where is it concentrated, and how much flexibility does the structure leave?' }}
+    art="capital-allocation"
     blocks={[
-      { kind: 'rows', eyebrow: 'Current and modeled', title: 'Start from the portfolio that exists.', lead: 'The present structure is evidence to review, not a verdict about what should happen next.', items: [
+      { kind: 'rows', eyebrow: 'Current and modeled', title: 'Start from the portfolio that exists.', lead: 'The present structure is evidence to review, not a verdict about what should happen next. What is arranged today, where is it concentrated, and how much flexibility does the structure leave?', items: [
         { title: 'Current structure', body: 'Allocation begins by understanding current composition, liquidity and concentration.', href: '/portfolio', link: 'See Portfolio' },
         { title: 'Modeled structure', body: 'A modeled allocation makes the intended differences easy to see before any action is considered.' },
         { title: 'Capital roles', body: 'Reserve, core, growth and opportunity roles connect intent to structure.', href: '/products/capital-universe', link: 'Explore capital roles' },

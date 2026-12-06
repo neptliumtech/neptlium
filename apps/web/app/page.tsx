@@ -2,6 +2,7 @@ import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
 import { SolutionStories } from '@/components/solution-stories';
+import { SolutionArt, type EditorialArtKind } from '@/components/solution-art';
 import { InvestCollections } from '@/components/invest-collections';
 import { CAPITAL_CAPABILITIES, TREASURY_CAPABILITIES, LEARNING_RESOURCES } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -29,6 +30,25 @@ const principles = [
 
 function CapabilityGrid({ links }: { links: readonly { label: string; href: string; description: string }[] }) {
   return <div className={styles.capabilityGrid}>{links.map((link) => <article key={link.href}><h3>{link.label}</h3><p>{link.description}</p><MarketingLink variant="textLink" href={link.href}>Explore {link.label.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink></article>)}</div>;
+}
+
+const CAPITAL_ART: Record<string, EditorialArtKind> = {
+  '/investments': 'capital-investments',
+  '/portfolio': 'capital-portfolio',
+  '/allocation': 'capital-allocation',
+  '/intelligence': 'capital-intelligence',
+};
+
+function CapitalDiscovery() {
+  return <div className={styles.capitalDiscovery}>{CAPITAL_CAPABILITIES.map((link) => (
+    <article key={link.href}>
+      <SolutionArt kind={CAPITAL_ART[link.href]} />
+      <div className={styles.capitalDiscoveryCopy}>
+        <h3>{link.label}</h3><p>{link.description}</p>
+        <MarketingLink variant="textLink" href={link.href}>Explore {link.label.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink>
+      </div>
+    </article>
+  ))}</div>;
 }
 
 export default function HomePage() {
@@ -62,7 +82,7 @@ export default function HomePage() {
             <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>See composition, model a more intentional structure and research the themes behind it, with modeled and executed states kept apart.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/capital">Explore Capital</MarketingLink></div>
           </div>
-          <CapabilityGrid links={CAPITAL_CAPABILITIES} />
+          <CapitalDiscovery />
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
@@ -72,7 +92,7 @@ export default function HomePage() {
             <div className={styles.actions}><MarketingLink variant="secondary" href="/investments">All research collections</MarketingLink></div>
           </div>
           <InvestCollections compact />
-          <p className={styles.note}>Illustrative interface only. No customer balances, returns or performance data are shown.</p>
+          <p className={styles.note}>Conceptual industry imagery. No actual companies, customer holdings, returns or investment availability are represented.</p>
         </div>
       </section>
       <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">

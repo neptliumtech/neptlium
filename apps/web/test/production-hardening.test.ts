@@ -20,8 +20,8 @@ test('production public Web keeps a single canonical hero and truthful product-f
   assert.match(page, /DISCLOSURES\.business/);
   assert.doesNotMatch(page, /CapitalRails|SignatureHeroObject/);
   if (/ProductStage|InvestCollections/.test(page)) {
-    assert.match(page, /Illustrative interface only/);
-    assert.match(page, /No customer balances, returns or performance data are[\s\S]*shown\./);
+    assert.match(page, /Conceptual industry imagery/);
+    assert.match(page, /No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./);
   }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
   assert.match(page, /<SolutionStories/);

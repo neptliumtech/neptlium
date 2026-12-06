@@ -66,8 +66,12 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
       if (event.target === event.currentTarget) onClose();
     }}
   >
-    <div id="mobile-command-sheet" className="mobile-command-sheet" ref={panelRef}>
-      <div className="mobile-command-head"><Brand onClick={onClose} /><button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}><MarketingIcon name="close" /></button></div>
+    <div id="mobile-command-sheet" className="mobile-command-sheet" data-sovereign-plane="obsidian" ref={panelRef}>
+      <div className="mobile-command-head">
+        <Brand onClick={onClose} />
+        <a className="elite-header-entry mobile-masthead-entry" href={SITE.personalSignUpUrl}>Get started</a>
+        <button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}><MarketingIcon name="close" /></button>
+      </div>
       <nav className="mobile-command-nav" aria-label="Mobile navigation">
         {activeSection ? (
           <div className="mobile-nav-detail">
@@ -101,7 +105,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           <div className="mobile-nav-grid">
             {NAVIGATION.map((section) => <section key={section.label}>
               <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
-                <span>{section.label}</span><MarketingIcon name="forward" />
+                <span>{section.label}</span><MarketingIcon name="next" />
               </button>
               <div className="mobile-section-links">
                 {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
@@ -118,8 +122,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">
-          <a className="mobile-enter-action mobile-contact-action" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="diagonal" /></a>
-          <a href={SITE.personalSignInUrl}>Sign in</a>
+          <a className="mobile-signin-action" href={SITE.personalSignInUrl}>Sign in <MarketingIcon name="next" /></a>
           <a href={SITE.businessAppUrl}>Treasury access</a>
           <Link className="mobile-wide-action" href="/contact" onClick={onClose}>Contact us</Link>
         </div>

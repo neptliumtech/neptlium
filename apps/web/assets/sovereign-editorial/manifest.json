@@ -175,6 +175,312 @@
         }
       ],
       "prompt": "Edit the sovereign geometry reference board into a widescreen website background; remove labels, all marks and wordmark, preserve right-hand architectural composition and uninterrupted left Obsidian space. No text or logos."
+    },
+    {
+      "id": "ai-compute",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "a9d1ece0-80ce-4a04-86dc-e8f77a1eabd5",
+      "master": "assets/sovereign-editorial/ai-compute.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "0c98041e321e228b80d68a4a5467c3ded80aaa761c3744c626281b5f63ec31e5",
+      "brief": "A macro editorial photograph of an advanced silicon semiconductor wafer in a precision cleanroom, a gloved engineer's hand at the edge, subtle iridescent circuit geometry, credible equipment. Focus on chip manufacturing not server racks.",
+      "intendedUse": "Research-only industry collection",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/ai-compute-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 45228,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/ai-compute-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 89462,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "cloud-software",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "fd36c2b3-a5d4-473f-840f-4a0a3512cffb",
+      "master": "assets/sovereign-editorial/cloud-software.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "cdcb2f4cd7c10befb1e870a2b69b7d47b9d7b3e9b81e3bf089e7837f3dd44b53",
+      "brief": "Editorial commercial photograph inside a modern software engineering studio, two professional developers seen from behind working at large monitors with subtle, non-readable code and interface diagrams, restrained daylight, realistic human scale. Focus on software not server racks.",
+      "intendedUse": "Research-only industry collection",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/cloud-software-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 37544,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/cloud-software-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 78628,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "digital-infrastructure",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "d0b77ba0-1c40-44b1-bea1-8d7ed39e50a7",
+      "master": "assets/sovereign-editorial/digital-infrastructure.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "59a249a39379470abaa1b9346d7f3bf7b23589cc0b830a388633b5f588d17a64",
+      "brief": "Wide architectural editorial photograph of a contemporary hyperscale data center aisle, tall orderly equipment cabinets with precise cables, cool neutral industrial lighting, strong perspective, realistic no exaggerated LEDs.",
+      "intendedUse": "Research-only industry collection",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/digital-infrastructure-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 61946,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/digital-infrastructure-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 89582,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "energy-power",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "4409cee3-29b1-49e0-a03d-2350c3157964",
+      "master": "assets/sovereign-editorial/energy-power.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "04b14976d7fdb8da8c522fefe6fbfbb341041dc1a2372892d994b7979fd66aac",
+      "brief": "Wide editorial documentary-style photograph of a modern electricity transmission substation with steel pylons, transformers and power lines, dramatic overcast morning light and distant hills, accurate engineering, grounded scale.",
+      "intendedUse": "Research-only industry collection",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/energy-power-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 63500,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/energy-power-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 87742,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "global-innovation",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "8bc09ba7-17ee-44e9-a43e-b61fa783fd9c",
+      "master": "assets/sovereign-editorial/global-innovation.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "317a94d7038abc3e632a4aa7c51d4f0bdf027aab50a8e6d9b3090ccf6b694a24",
+      "brief": "Editorial photograph of an advanced industrial robotics manufacturing lab, a precision robotic arm working at a modern automated production cell, polished metal, white industrial surfaces, credible tooling and subtle teal accents.",
+      "intendedUse": "Research-only industry collection",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/global-innovation-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 46126,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/global-innovation-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 85678,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "capital-investments",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "749e71e1-2417-481c-a554-8570a9210363",
+      "master": "assets/sovereign-editorial/capital-investments.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "38b71e8af3971702503c7d1f267cd4f83f38a0d5ea215a4ad7c19f64dfa28cff",
+      "brief": "High-end financial editorial photograph of a modern city financial district seen across an architectural glass facade, morning daylight, subtle platinum and obsidian architecture, varied building silhouettes, realistic. No logos or people close to camera.",
+      "intendedUse": "Capital discovery editorial",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/capital-investments-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 58250,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/capital-investments-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 89148,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "capital-portfolio",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "b0770fca-3be5-4111-a32e-9709e6a6a6ee",
+      "master": "assets/sovereign-editorial/capital-portfolio.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "47ac2848cd6d5c13b2c8c08179cf418a9a51de1c0a1cea23a7ea0c2c8564adf1",
+      "brief": "Premium editorial photograph of a professional reviewing printed financial research at a dark stone desk next to a laptop with a softly defocused unidentifiable screen, daylight from an architectural window, tactile paper, no readable figures, no apparent actual balances.",
+      "intendedUse": "Capital discovery editorial",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/capital-portfolio-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 34556,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/capital-portfolio-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 89906,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "capital-allocation",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "dc5b7294-19c5-4eb0-8292-285e99724c96",
+      "master": "assets/sovereign-editorial/capital-allocation.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "d0b178fac4f5843e87cec0f6423a138f6cf27e74b3ead4f95c17b18b2a7d1926",
+      "brief": "Premium editorial photograph of precisely arranged physical material samples and a pencil on a large architect-style work table, distinct platinum, obsidian, white and restrained deep teal samples with simple geometric relationships, visual metaphor for deliberate allocation, no diagrams, no numbers.",
+      "intendedUse": "Capital discovery editorial",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/capital-allocation-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 31744,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/capital-allocation-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 87778,
+          "crop": "full frame"
+        }
+      ]
+    },
+    {
+      "id": "capital-intelligence",
+      "category": "original photoreal conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation; full-resolution high-quality WebP master, generated PNG source retained separately",
+      "created": "2026-12-06",
+      "sourceId": "06f574ae-afe2-4ad6-b942-9b89cbe3bda7",
+      "master": "assets/sovereign-editorial/capital-intelligence.webp",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "d623b7ae64d7df54f7e5b41209e07f040f7161a62cc0838e2bf86c43a22a12f6",
+      "brief": "Premium editorial photograph of an analyst in a refined research workspace looking across softly out-of-focus analytical monitors and a notebook, natural light, realistic technological context, no readable figures, no logos, no identifiable real financial data.",
+      "intendedUse": "Capital discovery editorial",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; final visual acceptance pending",
+      "restrictions": "Illustrative scenes, not actual Neptlium facilities, customers, balances, products or investment claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/capital-intelligence-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 25152,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/capital-intelligence-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 88908,
+          "crop": "full frame"
+        }
+      ]
     }
   ],
   "pilot": {
@@ -193,5 +499,11 @@
     "status": "candidate for executive visual acceptance",
     "authorization": "Executive request to use the architectural artwork as the homepage background",
     "spend": "Not exposed by the generation tool; no paid add-on or stock purchase authorized."
+  },
+  "editorialExpansion": {
+    "generationsCompleted": 9,
+    "authorization": "Executive request for distinct industry and Capital discovery imagery",
+    "status": "candidate for final visual acceptance",
+    "spend": "Not exposed by generation tool; no stock purchase authorized."
   }
 }

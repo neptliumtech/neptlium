@@ -319,3 +319,9 @@ These classifications authorize no migration by themselves. Theme and experience
 Capital Rails remain one Neptlium-owned spatial/motion grammar across modes. Web may use them expressively; App uses them quietly and operationally; Treasury may use them to clarify organization capital authority; Admin may use them diagnostically. The geometry, semantic state mapping and financial-authority constraints remain those defined in section 15.
 
 Provider replacement MUST NOT require new rail geometry, provider-colored lifecycle semantics, or a provider-branded customer experience.
+
+### Stable Sovereign masthead and editorial discovery
+
+The public marketing masthead is always opaque Obsidian with the verified NXN/NEPTLIUM lockup in white and a single Get started action (the existing Capital signup destination), independently of page, scrolling, and system appearance. Desktop access actions remain secondary. On mobile the portaled menu has a fixed masthead, independently scrolling grouped discovery, a distinct resource plane and an account-access layer; its CTA, close control, keyboard focus and scroll behavior remain available at narrow widths. The identity and page-specific chromatic planes are not changed.
+
+Capital discovery uses four distinct editorial photographs, while thematic research uses five distinct industry scenes. All nine are conceptual, synthetic editorial imagery; they must not imply a real facility, customer, product or investment performance.

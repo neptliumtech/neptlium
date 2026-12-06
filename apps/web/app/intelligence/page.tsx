@@ -1,5 +1,7 @@
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
+import { SolutionArt } from '@/components/solution-art';
+import styles from '../home-elite.module.css';
 import { createPageMetadata } from '@/lib/seo';
 
 export const metadata = createPageMetadata({
@@ -28,5 +30,14 @@ function IntelligencePageContent() {
 }
 
 export default function IntelligencePage() {
-  return <><IntelligencePageContent /><PageContext route="/intelligence" /></>;
+  return <><IntelligencePageContent />
+    <div className={styles.page}>
+      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="intelligence-research-title">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div><p className={styles.eyebrow}>Research and perspective</p><h2 id="intelligence-research-title">Make the context behind a decision visible.</h2><p className={styles.lead}>Explore the evidence, questions and uncertainty behind the financial ideas you are considering.</p><Link className={styles.textLink} href="/investments">Explore investment research →</Link></div>
+          <SolutionArt kind="capital-intelligence" />
+        </div>
+      </section>
+    </div>
+    <PageContext route="/intelligence" /></>;
 }

@@ -67,7 +67,7 @@ for (const route of routes) {
       expect(await contrast(page, '.family-label', '.family-page')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card > p', '.family-grid')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card h2', '.family-grid')).toBeGreaterThanOrEqual(4.5);
-      await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces[resolved].surface);
+      await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces.dark.canvas);
       expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThanOrEqual(4.5);
       if (testInfo.project.use.viewport!.width >= 980) {
         expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
@@ -144,7 +144,7 @@ for (const preference of preferences) {
     }
     expect(await contrast(page, 'main section:nth-of-type(2) h3', 'main section:nth-of-type(2)')).toBeGreaterThanOrEqual(4.5);
     expect(await contrast(page, 'main section:nth-of-type(2) article p', 'main section:nth-of-type(2)')).toBeGreaterThanOrEqual(4.5);
-    await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces[resolved].surface);
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces.dark.canvas);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThanOrEqual(4.5);
     if (testInfo.project.use.viewport!.width >= 980) {
       expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);

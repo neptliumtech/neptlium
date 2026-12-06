@@ -21,7 +21,7 @@ test('homepage uses clearly illustrative product compositions without fabricated
   assert.match(page, /<SovereignBackdrop/);
   assert.match(page, /DISCLOSURES\.investment/);
   if (/ProductStage|InvestCollections/.test(page)) {
-    assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
+    assert.match(page, /Conceptual industry imagery\.[\s\S]*No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./i);
   }
   assert.doesNotMatch(
     page,

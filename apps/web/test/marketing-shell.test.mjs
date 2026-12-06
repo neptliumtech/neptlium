@@ -20,7 +20,7 @@ test('homepage states the canonical capital proposition without fabricated finan
   assert.match(page, /Explore solutions/);
   assert.match(page, /DISCLOSURES\.business/);
   if (/ProductStage|InvestCollections/.test(page)) {
-    assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
+    assert.match(page, /Conceptual industry imagery\.[\s\S]*No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./i);
   }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
   assert.doesNotMatch(
