@@ -30,9 +30,9 @@ export const SITE = {
 export const SOCIAL_PROFILES = [
   { label: 'Bluesky', icon: 'bluesky', href: 'https://bsky.app/profile/neptlium.bsky.social' },
   { label: 'X', icon: 'x', href: 'https://x.com/Neptlium' },
-  { label: 'YouTube', icon: 'youtube', href: 'https://youtube.com/@neptlium?si=fJ7q0r18UCoxjJth' },
-  { label: 'TikTok', icon: 'tiktok', href: 'https://www.tiktok.com/@neptlium?_r=1&_t=ZS-98quVuRhCNt' },
-  { label: 'Substack', icon: 'substack', href: 'https://substack.com/@neptlium?utm_source=share&utm_medium=android&r=9hpcv5' },
+  { label: 'YouTube', icon: 'youtube', href: 'https://youtube.com/@neptlium' },
+  { label: 'TikTok', icon: 'tiktok', href: 'https://www.tiktok.com/@neptlium' },
+  { label: 'Substack', icon: 'substack', href: 'https://substack.com/@neptlium' },
   { label: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/share/1GVZB19pTu/' },
 ] as const;
 

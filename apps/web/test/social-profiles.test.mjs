@@ -7,9 +7,9 @@ test('the six owner-provided profiles share one authority across footer and meta
   assert.deepEqual(SOCIAL_PROFILES.map(({ label, href }) => [label, href]), [
     ['Bluesky', 'https://bsky.app/profile/neptlium.bsky.social'],
     ['X', 'https://x.com/Neptlium'],
-    ['YouTube', 'https://youtube.com/@neptlium?si=fJ7q0r18UCoxjJth'],
-    ['TikTok', 'https://www.tiktok.com/@neptlium?_r=1&_t=ZS-98quVuRhCNt'],
-    ['Substack', 'https://substack.com/@neptlium?utm_source=share&utm_medium=android&r=9hpcv5'],
+    ['YouTube', 'https://youtube.com/@neptlium'],
+    ['TikTok', 'https://www.tiktok.com/@neptlium'],
+    ['Substack', 'https://substack.com/@neptlium'],
     ['Facebook', 'https://www.facebook.com/share/1GVZB19pTu/'],
   ]);
   assert.deepEqual(FOOTER_SOCIAL_LINKS, [
