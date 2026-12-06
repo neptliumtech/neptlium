@@ -1,7 +1,6 @@
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
-import { DISCLOSURES } from '@/lib/content/site';
 
 export const metadata = createPageMetadata({
   title: 'Insights — Capital, Markets and Operating Context | Neptlium',
@@ -33,7 +32,6 @@ function InsightsPageContent() {
       { kind: 'grid', eyebrow: 'Editorial domains', title: 'What should become easier to understand?', lead: 'Each domain is defined by a recurring financial question, not by a need to populate a content grid.', items: domains },
       { kind: 'statement', eyebrow: 'Reading standard', title: 'Fact, evidence and interpretation should not blur together.', plane: 'institutional', body: ['Neptlium Insights is designed to distinguish reported facts, system states, model output, scenarios, estimates and editorial interpretation. That separation matters most when a subject is uncertain or financially consequential.'], action: { label: 'Start with Learn', href: '/learn' } },
     ]}
-    disclosure={DISCLOSURES.general}
   />;
 }
 

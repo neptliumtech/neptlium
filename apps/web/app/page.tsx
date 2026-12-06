@@ -15,12 +15,6 @@ export const metadata = createPageMetadata({
   path: '/',
 });
 
-const audiences = [
-  ['Individuals', 'Approach investment decisions with a clearer understanding of your objectives, portfolio and financial circumstances.'],
-  ['Businesses', 'Keep the bigger financial picture in view as you assess obligations, liquidity and payment needs.'],
-  ['Professional organizations', 'Discuss future solutions for complex capital requirements and institutional operating needs.'],
-] as const;
-
 const principles = [
   ['Know where you stand', 'Start with an understandable view of your financial position.'],
   ['Understand your choices', 'Consider objectives, risks and trade-offs before deciding what comes next.'],
@@ -69,7 +63,7 @@ export default function HomePage() {
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Investment research / Research only</p><h2 id="research-title">A closer look at the ideas shaping markets.</h2><p className={styles.sectionLead}>Editorial collections organize questions and risks. They do not represent funds, recommendations, customer holdings or available investment products.</p></div>
+            <div><p className={styles.eyebrow}>Investment research</p><h2 id="research-title">A closer look at the ideas shaping markets.</h2><p className={styles.sectionLead}>Editorial collections organize questions and risks. They do not represent funds, recommendations, customer holdings or available investment products.</p></div>
             <div className={styles.actions}><MarketingLink variant="secondary" href="/investments">All research collections</MarketingLink></div>
           </div>
           <InvestCollections compact />
@@ -94,22 +88,10 @@ export default function HomePage() {
           <ol className={styles.steps}>{principles.map(([title, body], index) => <li key={title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
         </div>
       </section>
-      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="audiences-title">
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>Who we serve</p><h2 id="audiences-title">Built around your financial objectives.</h2></div>
-          <div className={styles.editorialRows}>{audiences.map(([title, description]) => <article key={title}><h3>{title}</h3><p>{description}</p></article>)}</div>
-        </div>
-      </section>
-      <section className={styles.section} aria-labelledby="approach-title">
-        <div className={`${styles.shell} ${styles.split}`}>
+      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
+        <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
           <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Clarity before complexity.</h2></div>
-          <div><p className={styles.lead}>We believe financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. Our approach is guided by precision, responsible innovation and long-term thinking.</p><MarketingLink variant="textLink" href="/company#our-approach">Discover our approach <MarketingIcon name="diagonal" /></MarketingLink></div>
-        </div>
-      </section>
-      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="trust-title">
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>Trust and responsibility</p><h2 id="trust-title">Confidence starts with clarity.</h2></div>
-          <div><p className={styles.lead}>Understand how Neptlium approaches privacy, security, financial risk and the limits of available services.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
+          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
         </div>
       </section>
       <section className={styles.section} aria-labelledby="resources-title">

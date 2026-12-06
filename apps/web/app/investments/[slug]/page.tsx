@@ -110,7 +110,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
       </section>
       <div className={`${styles.shell} ${styles.disclosure}`}>
         <p>
-          {DISCLOSURES.investment} {DISCLOSURES.general}
+          {DISCLOSURES.investment}
         </p>
       </div>
     </div>

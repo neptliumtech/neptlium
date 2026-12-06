@@ -66,8 +66,8 @@ test('public product visuals never format unavailable state as money', async () 
 test('Capital Universe is canonical strategic product context without asset-availability claims', async () => {
   const universe = await webFile('app/products/capital-universe/page.tsx');
   assert.match(universe, /path:\s*'\/products\/capital-universe'/);
-  assert.equal(universe.includes('Classification describes operating context, not provider capability.'), true);
-  assert.match(universe, /does not establish asset,\s*legal-entity,\s*network,\s*custody,\s*market or execution availability\./i);
+  assert.equal(universe.includes('A role describes a purpose, not an available product.'), true);
+  assert.match(universe, /availability of specific assets,\s*accounts,\s*markets and services is always confirmed separately\./i);
   assert.match(universe, /provider|infrastructure/i);
   assert.equal(universe.includes('USDC'), false);
   assert.equal(universe.includes('BTC'), false);

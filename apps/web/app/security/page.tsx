@@ -3,42 +3,42 @@ import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
 
 export const metadata = createPageMetadata({
-  title: 'Security — Authority, Access and Financial Control | Neptlium',
-  description: 'How Neptlium separates identity, authorization, financial authority, provider evidence, data boundaries and auditability without overstating unsupported controls.',
+  title: 'Security: Access, Permissions and Financial Records | Neptlium',
+  description: 'How Neptlium protects account access, separates signing in from permission to act and keeps financial records reviewable, without overstating unverified controls.',
   path: '/security',
 });
 
 const controls = [
-  { title: 'Identity & access', body: 'Authenticated identity establishes who is present. Session and account boundaries are handled separately from permission to create a financial consequence.' },
-  { title: 'Authorization', body: 'Ownership, role, policy and current resource state are evaluated on trusted server boundaries for sensitive operations.' },
-  { title: 'Financial authority', body: 'A browser can express intent. It is not the authority that decides canonical financial state, execution or settlement.' },
-  { title: 'Provider boundaries', body: 'External execution or infrastructure systems remain outside browser authority. Provider observations are treated as evidence until the responsible domain process validates their meaning.' },
-  { title: 'Data protection', body: 'Privileged credentials and service-level secrets stay outside public client code. Missing trusted configuration should fail closed rather than simulate capability.' },
-  { title: 'Audit & evidence', body: 'Important actions and state transitions are designed to remain attributable and reviewable while audit records, ledger records, provider evidence and reconciliation retain distinct meanings.' },
+  { title: 'Account access', body: 'Your sign-in protects access to your account. It is kept separate from the permissions needed to move money or change financial details.' },
+  { title: 'Permissions', body: 'Sensitive actions are checked against ownership, role, policy and the current state of the account before they can proceed.' },
+  { title: 'Financial records', body: 'Your browser can send a request. Balances, payments and settlement are recorded and confirmed by Neptlium systems, never by the page you are viewing.' },
+  { title: 'Partner information', body: 'Information from banks, payment networks and other partners is checked before it is treated as part of your financial record.' },
+  { title: 'Data protection', body: 'Sensitive credentials never sit in website or app code. If a required safeguard is unavailable, the action stops rather than proceeding without it.' },
+  { title: 'Audit trail', body: 'Important actions are recorded so they can be attributed and reviewed later, with records, partner confirmations and reconciliation each keeping their own meaning.' },
 ] as const;
 
 function SecurityPageContent() {
   return <EditorialPage
     eyebrow="Security"
-    title="Control starts with clear authority."
-    lead="Neptlium reduces ambiguity by separating authenticated access, authorization, financial authority, external evidence and canonical financial state."
+    title="Control starts with clear permissions."
+    lead="Signing in shows who you are. What you are allowed to do, and what has actually happened to your money, are confirmed separately and recorded."
     primary={{ label: 'Report a concern', href: '/contact' }}
     secondary={{ label: 'Trust and responsibility', href: '/trust' }}
     plane="institutional"
-    aside={{ label: 'Boundary', body: 'Authentication proves identity. It never grants financial authority by itself.' }}
+    aside={{ label: 'Our principle', body: 'Signing in confirms your identity. It does not, by itself, allow money to move.' }}
     blocks={[
-      { kind: 'statement', eyebrow: 'Core principle', title: 'Login does not equal financial authority.', body: ['Authentication answers who is present. Authorization asks whether that principal may perform a particular action in the current context. Financial authority goes further: consequential state belongs to governed server-side systems, not to what a browser renders or requests.', 'This separation is deliberate because visible, approved, submitted, settled and reconciled are different states.'] },
-      { kind: 'grid', eyebrow: 'Control model', title: 'Protection is a set of boundaries, not a slogan.', tonal: true, items: controls },
-      { kind: 'steps', eyebrow: 'Financial integrity', title: 'Evidence does not become finality by being visible.', items: [
-        { title: 'Requested', body: 'Intent expressed by an authenticated principal.' },
-        { title: 'Authorized', body: 'Permission and policy evaluated on a trusted boundary.' },
-        { title: 'Submitted', body: 'Handed to the responsible downstream system.' },
-        { title: 'Settled', body: 'Evidence of a completed movement.' },
-        { title: 'Reconciled', body: 'Matched to the canonical record.' },
+      { kind: 'statement', eyebrow: 'Core principle', title: 'Signing in is not the same as permission to act.', body: ['Signing in confirms who is present. Before anything consequential happens, Neptlium checks whether that person may take that specific action, on that account, at that moment. Financial records are kept on Neptlium systems, not decided by what a screen displays.', 'That is why a request, an approval, a submitted payment and a settled, reconciled payment are always shown as different stages.'] },
+      { kind: 'grid', eyebrow: 'How we protect accounts', title: 'Protection is a set of safeguards, not a slogan.', tonal: true, items: controls },
+      { kind: 'steps', eyebrow: 'Payment stages', title: 'Seeing a payment is not the same as completing it.', items: [
+        { title: 'Requested', body: 'Someone with access asks for an action.' },
+        { title: 'Approved', body: 'The right people and checks have allowed it.' },
+        { title: 'Submitted', body: 'It has been sent for processing.' },
+        { title: 'Settled', body: 'There is confirmation that the money moved.' },
+        { title: 'Reconciled', body: 'The movement matches Neptlium records.' },
       ] },
-      { kind: 'rows', eyebrow: 'Infrastructure and reporting', title: 'Privileged systems stay outside public client authority.', tonal: true, items: [
-        { title: 'Infrastructure boundary', body: 'Neptlium keeps privileged credentials, provider secrets and service-role capabilities on reviewed server-side boundaries. Where deployment or infrastructure controls are not publicly verified, this page does not convert implementation assumptions into external security claims.' },
-        { title: 'Report a security concern', body: 'Use Neptlium’s established contact route and avoid including passwords, private keys, authentication tokens or other sensitive credentials in an initial message.', href: '/contact', link: 'Contact Neptlium' },
+      { kind: 'rows', eyebrow: 'Reporting a concern', title: 'Tell us when something looks wrong.', tonal: true, items: [
+        { title: 'How we handle sensitive systems', body: 'Privileged credentials and partner keys are kept on protected server systems. This page describes only safeguards we can stand behind; it does not turn internal design intentions into external security certifications.' },
+        { title: 'Report a security concern', body: 'Use the Neptlium contact route and never include passwords, private keys, one-time codes or other sensitive credentials in a first message.', href: '/contact', link: 'Contact Neptlium' },
       ] },
     ]}
   />;

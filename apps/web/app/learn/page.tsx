@@ -3,7 +3,6 @@ import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SolutionArt } from '@/components/solution-art';
 import { createPageMetadata } from '@/lib/seo';
-import { DISCLOSURES } from '@/lib/content/site';
 import styles from '../home-elite.module.css';
 
 export const metadata = createPageMetadata({ title: 'Learn — Financial understanding | Neptlium', description: 'Explore practical learning guides on investment research, portfolio understanding and business financial planning.', path: '/learn' });
@@ -47,7 +46,6 @@ export default function LearnPage() {
         </div>
       </section>)}
       <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="learn-next"><div className={`${styles.shell} ${styles.split}`}><div><p className={styles.eyebrow}>Continue exploring</p><h2 id="learn-next">Keep knowledge and action distinct.</h2></div><div><p className={styles.lead}>These guides are educational and do not establish eligibility or financial advice. Confirm the terms and availability of any specific service before proceeding.</p><MarketingLink href="/trust" variant="textLink">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink></div></div></section>
-      <div className={`${styles.shell} ${styles.disclosure}`}><p>{DISCLOSURES.general}</p></div>
     </div>
     <PageContext route="/learn" />
   </>;

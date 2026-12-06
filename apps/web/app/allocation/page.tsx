@@ -38,7 +38,7 @@ function AllocationPageContent() {
       ] },
       { kind: 'statement', eyebrow: 'Allocation and Portfolio', title: 'Current and target views belong together, but they should never be confused.', plane: 'capital', body: ['Portfolio shows the composition. Allocation gives it intention. The distinction creates clearer financial decisions and a more trustworthy record of change.'], action: { label: 'Return to Portfolio', href: '/portfolio' } },
     ]}
-    disclosure={`${DISCLOSURES.modeling} ${DISCLOSURES.general}`}
+    disclosure={DISCLOSURES.modeling}
   />;
 }
 

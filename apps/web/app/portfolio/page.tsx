@@ -38,7 +38,7 @@ function PortfolioPageContent() {
       ] },
       { kind: 'statement', eyebrow: 'Portfolio to Allocation', title: 'Current structure is the starting point, not the recommendation.', plane: 'capital', body: ['Portfolio describes the composition. Allocation gives that composition an intentional target to review. Neptlium keeps present composition distinct from a modeled or intended arrangement.'], action: { label: 'See Allocation', href: '/allocation' } },
     ]}
-    disclosure={`${DISCLOSURES.investment} ${DISCLOSURES.general}`}
+    disclosure={DISCLOSURES.investment}
   />;
 }
 

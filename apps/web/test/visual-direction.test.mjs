@@ -31,9 +31,7 @@ test('homepage is a distinct brand story rather than a copied product index', ()
   for (const copy of [
     'Capital, intelligently managed',
     'Different needs. One financial perspective',
-    'Built around your financial objectives',
     'Clarity before complexity',
-    'Confidence starts with clarity',
     'Find the right direction for your finances',
   ])
     assert.match(home, new RegExp(copy, 'i'));
@@ -71,8 +69,8 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
   for (const plane of ['paper', 'obsidian', 'platinum', 'institutional']) assert.match(company, new RegExp(`data-sovereign-plane="${plane}"`));
   assert.match(company, /id="our-approach"/);
   assert.match(security, /<EditorialPage/);
-  assert.match(security, /Control starts with clear authority/);
-  assert.match(security, /Login does not equal financial authority/);
+  assert.match(security, /Control starts with clear permissions/);
+  assert.match(security, /Signing in is not the same as permission to act/);
 });
 
 test('personal and business journeys remain differentiated but share product truth', () => {

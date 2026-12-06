@@ -41,9 +41,7 @@ test('elite homepage styling is scoped and responsive after the established glob
 test('homepage architecture introduces financial world, product families, movement, product character, coherence and intelligence', () => {
   for (const context of [
     'Different needs. One financial perspective',
-    'Built around your financial objectives',
     'Clarity before complexity',
-    'Confidence starts with clarity',
     'Find the right direction for your finances',
   ]) {
     assert.match(page, new RegExp(context.replace(/[.*+?^$()|[\]\\]/g, '\\$&'), 'i'));
