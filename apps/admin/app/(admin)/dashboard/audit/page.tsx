@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { requireAdminUser } from "@/lib/auth";
 import { getPlatformAuditEvents } from "@/lib/data/audit";
@@ -21,9 +22,41 @@ function shortId(value: string | null): string {
   return value.length > 16 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
 }
 
-export default async function AuditPage() {
+const PAGE_SIZE = 50;
+const MAX_PAGE = 10_000;
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function readFilter(value: SearchParams[string]) {
+  return typeof value === "string" ? value.trim().slice(0, 120) : "";
+}
+
+export default async function AuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
   await requireAdminUser();
-  const result = await getPlatformAuditEvents({ page: 0 });
+  const params = await searchParams;
+  const eventType = readFilter(params.event_type);
+  const resourceType = readFilter(params.resource_type);
+  const requestedPage = typeof params.page === "string" && /^\d{1,5}$/.test(params.page)
+    ? Number(params.page)
+    : 1;
+  const page = Math.max(1, Math.min(MAX_PAGE, requestedPage));
+  const parsedCutoff = typeof params.as_of === "string" ? Date.parse(params.as_of) : NaN;
+  const now = Date.now();
+  const cutoff = Number.isFinite(parsedCutoff) && parsedCutoff <= now ? parsedCutoff : now;
+  const asOf = new Date(cutoff).toISOString();
+  const result = await getPlatformAuditEvents({ page: page - 1, eventType, resourceType, asOf });
+  const hasNext = page < MAX_PAGE && page * PAGE_SIZE < result.total;
+
+  function pageHref(nextPage: number) {
+    const query = new URLSearchParams({ page: String(nextPage), as_of: asOf });
+    if (eventType) query.set("event_type", eventType);
+    if (resourceType) query.set("resource_type", resourceType);
+    return `/dashboard/audit?${query}`;
+  }
 
   return (
     <div className="space-y-6">
@@ -43,11 +76,24 @@ export default async function AuditPage() {
           </div>
         </div>
 
+        <form action="/dashboard/audit" className="flex flex-wrap items-end gap-3 border-b border-border-hairline px-5 py-4">
+          <label className="grid min-w-0 gap-1 text-xs font-medium text-text-secondary">
+            Event type
+            <input name="event_type" defaultValue={eventType} maxLength={120} className="min-h-11 rounded border border-border-default bg-surface-1 px-3 text-text-primary" />
+          </label>
+          <label className="grid min-w-0 gap-1 text-xs font-medium text-text-secondary">
+            Resource type
+            <input name="resource_type" defaultValue={resourceType} maxLength={120} className="min-h-11 rounded border border-border-default bg-surface-1 px-3 text-text-primary" />
+          </label>
+          <button type="submit" className="min-h-11 rounded border border-border-default px-4 text-sm font-medium text-text-primary">Apply filters</button>
+          <Link href="/dashboard/audit" className="inline-flex min-h-11 items-center px-3 text-sm text-text-secondary">Reset</Link>
+        </form>
+
         {result.rows.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="text-sm font-medium text-text-primary">No audit events recorded</p>
+            <p className="text-sm font-medium text-text-primary">{eventType || resourceType ? "No audit events match these filters" : page > 1 ? "No audit events on this page" : "No audit events recorded"}</p>
             <p className="mt-1 text-xs text-text-muted">
-              The audit store returned an empty result. No activity has been invented or inferred.
+              {eventType || resourceType ? "Try changing or clearing the filters." : "Refresh the list to check for newer events."}
             </p>
           </div>
         ) : (
@@ -79,6 +125,13 @@ export default async function AuditPage() {
             </table>
           </div>
         )}
+        <nav aria-label="Audit pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-border-hairline px-5 py-3 text-sm text-text-secondary">
+          <span>Page {page.toLocaleString("en-US")}</span>
+          <div className="flex gap-2">
+            {page > 1 ? <Link className="inline-flex min-h-11 items-center rounded border border-border-default px-3" href={pageHref(page - 1)}>Previous</Link> : null}
+            {hasNext ? <Link className="inline-flex min-h-11 items-center rounded border border-border-default px-3" href={pageHref(page + 1)}>Next</Link> : null}
+          </div>
+        </nav>
       </section>
     </div>
   );

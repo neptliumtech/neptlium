@@ -94,11 +94,15 @@ export class SupabaseAdminRepository implements AdminRepository {
     return (await response.json()) as T[];
   }
 
-  private async page(path: string, page: number) {
+  private async page(path: string, page: number, allowEmptyRange = false) {
     const offset = Math.max(0, page) * 50;
     const response = await this.rest(path, { headers: { prefer: 'count=exact', range: `${offset}-${offset + 49}` } });
+    const count = response.headers.get('content-range')?.split('/')[1];
+    if (allowEmptyRange && response.status === 416 && count && /^\d+$/.test(count)) {
+      return { rows: [], total: Number(count) };
+    }
     if (!response.ok) throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
-    const total = Number(response.headers.get('content-range')?.split('/')[1] ?? 0);
+    const total = Number(count ?? 0);
     return { rows: (await response.json()) as Row[], total: Number.isFinite(total) ? total : 0 };
   }
 
@@ -338,17 +342,25 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
 
   async listPlatformAuditEvents(query: URLSearchParams) {
-    const page = Number(query.get('page') ?? 0);
+    const rawPage = query.get('page') ?? '0';
+    const page = Number(rawPage);
+    const eventType = query.get('event_type');
+    const resourceType = query.get('resource_type');
+    const asOf = query.get('as_of');
+    if (!/^\d{1,4}$/.test(rawPage) || [eventType, resourceType].some((value) => value && value.length > 120)) {
+      throw new ApiError(422, 'validation_failed', 'Invalid audit pagination or filter');
+    }
+    if (asOf && (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(asOf) || !Number.isFinite(Date.parse(asOf)))) {
+      throw new ApiError(422, 'validation_failed', 'Invalid audit snapshot timestamp');
+    }
     const filters = [
       'select=id,actor_user_id,event_type,resource_type,resource_id,request_id,metadata,created_at',
-      'order=created_at.desc',
+      'order=created_at.desc,id.desc',
     ];
-    const eventType = query.get('event_type');
     if (eventType) filters.push(`event_type=eq.${encodeURIComponent(eventType)}`);
-    const resourceType = query.get('resource_type');
     if (resourceType) filters.push(`resource_type=eq.${encodeURIComponent(resourceType)}`);
-    const result = await this.page(`platform_audit_events?${filters.join('&')}`, page);
-    return { rows: result.rows, total: result.total };
+    if (asOf) filters.push(`created_at=lte.${encodeURIComponent(asOf)}`);
+    return this.page(`platform_audit_events?${filters.join('&')}`, page, true);
   }
 
   async audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata: Record<string, unknown> = {}) {

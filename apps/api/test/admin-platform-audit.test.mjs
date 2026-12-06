@@ -112,3 +112,31 @@ test('admin audit listing queries canonical append-only events with bounded pagi
     total: 1,
   });
 });
+
+test('audit pagination keeps filters, cutoff and deterministic order on subsequent pages', async () => {
+  const calls = [];
+  const repository = new SupabaseAdminRepository(
+    'https://example.supabase.co',
+    'service-role-test-key',
+    async (url, init) => {
+      calls.push({ query: new URL(url).searchParams, range: init.headers.range });
+      return new Response(null, { status: 416, headers: { 'content-range': '*/51' } });
+    },
+  );
+  const asOf = '2026-12-06T12:00:00.000Z';
+  const result = await repository.listPlatformAuditEvents(new URLSearchParams({
+    page: '2', event_type: 'admin.read', resource_type: 'admin_session', as_of: asOf,
+  }));
+
+  assert.equal(calls[0].range, '100-149');
+  assert.equal(calls[0].query.get('order'), 'created_at.desc,id.desc');
+  assert.equal(calls[0].query.get('created_at'), `lte.${asOf}`);
+  assert.equal(calls[0].query.get('event_type'), 'eq.admin.read');
+  assert.equal(calls[0].query.get('resource_type'), 'eq.admin_session');
+  assert.deepEqual(result, { rows: [], total: 51 });
+  await assert.rejects(repository.listPlatformAuditEvents(new URLSearchParams({ page: '-1' })),
+    { code: 'validation_failed' });
+  await assert.rejects(repository.listPlatformAuditEvents(new URLSearchParams({ as_of: 'invalid' })),
+    { code: 'validation_failed' });
+  assert.equal(calls.length, 1);
+});

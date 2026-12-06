@@ -12,7 +12,12 @@ test("Evidence and Audit workspace reads canonical platform audit events through
   assert.match(page, /requireAdminUser/);
   assert.match(page, /getPlatformAuditEvents/);
   assert.match(page, /No audit events recorded/);
-  assert.match(page, /No activity has been invented or inferred/);
+  assert.match(page, /No audit events match these filters/);
+  assert.match(page, /name="event_type"/);
+  assert.match(page, /name="resource_type"/);
+  assert.match(page, /aria-label="Audit pagination"/);
+  assert.match(page, /page: page - 1, eventType, resourceType, asOf/);
+  assert.match(data, /query.set\("as_of", params.asOf\)/);
   assert.match(data, /adminApiRequest/);
   assert.match(data, /\/v1\/admin\/audit\/events/);
   assert.doesNotMatch(page, /createSupabaseAdminClient|service_role|\.from\s*\(/);
