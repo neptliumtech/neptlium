@@ -17,6 +17,8 @@ Use scalable SVG for digital marks and choose a tone with sufficient contrast on
 
 Numeric clear space, minimum sizes, formal lockups, social exports and co-branding configurations need documented approval before becoming permanent specifications. The component’s default 22 px size describes a runtime default. Confirm usage rights and approval for partner marks. Keep co-branding legible and avoid layout or wording that implies an unverified relationship.
 
+The public footer uses monochrome third-party platform marks solely to identify their respective destinations. The seven outlines are sourced from [Simple Icons](https://github.com/simple-icons/simple-icons) (individual source blob SHAs in `apps/web/components/social-icon.tsx`); preserve their geometry and use the existing semantic foreground colors. These marks identify links and do not imply endorsement or partnership.
+
 ## Original asset strategy
 
 Create custom Neptlium media by default. Use approved OpenAI image-generation capabilities within allocated API credits. Codex supports production planning, organization, optimization, integration and automation. Ripple, Stripe, Apple, Palantir, Vercel and BlackRock set a benchmark for visual quality and presentation. Use Neptlium-owned concepts and inputs with appropriate permissions.

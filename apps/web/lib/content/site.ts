@@ -28,11 +28,18 @@ export const SITE = {
 
 // Owner-provided public profiles. One registry for visible links and organization metadata.
 export const SOCIAL_PROFILES = [
-  { label: 'Bluesky', href: 'https://bsky.app/profile/neptlium.bsky.social' },
-  { label: 'X', href: 'https://x.com/Neptlium' },
-  { label: 'YouTube', href: 'https://youtube.com/@neptlium?si=fJ7q0r18UCoxjJth' },
-  { label: 'TikTok', href: 'https://www.tiktok.com/@neptlium?_r=1&_t=ZS-98quVuRhCNt' },
-  { label: 'Substack', href: 'https://substack.com/@neptlium?utm_source=share&utm_medium=android&r=9hpcv5' },
+  { label: 'Bluesky', icon: 'bluesky', href: 'https://bsky.app/profile/neptlium.bsky.social' },
+  { label: 'X', icon: 'x', href: 'https://x.com/Neptlium' },
+  { label: 'YouTube', icon: 'youtube', href: 'https://youtube.com/@neptlium?si=fJ7q0r18UCoxjJth' },
+  { label: 'TikTok', icon: 'tiktok', href: 'https://www.tiktok.com/@neptlium?_r=1&_t=ZS-98quVuRhCNt' },
+  { label: 'Substack', icon: 'substack', href: 'https://substack.com/@neptlium?utm_source=share&utm_medium=android&r=9hpcv5' },
+  { label: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/share/1GVZB19pTu/' },
+] as const;
+
+// A source repository is a community destination, not an organization identity profile.
+export const FOOTER_SOCIAL_LINKS = [
+  ...SOCIAL_PROFILES,
+  { label: 'GitHub', icon: 'github', href: 'https://github.com/neptliumtech/neptlium' },
 ] as const;
 
 export const DISCLOSURES = {

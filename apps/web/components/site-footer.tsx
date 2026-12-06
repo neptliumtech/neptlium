@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { Brand } from './brand';
+import { SocialIcon } from './social-icon';
 import { AppearanceControl } from './appearance-control';
 import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
-import { DISCLOSURES, SITE, SOCIAL_PROFILES } from '@/lib/content/site';
+import { DISCLOSURES, SITE, FOOTER_SOCIAL_LINKS } from '@/lib/content/site';
 
 const legalLinks = [
   ['Legal', '/legal'],
@@ -46,8 +47,10 @@ export function SiteFooter() {
         <nav className="neptlium-minimal-footer__social" aria-label="Social media">
           <strong>Follow Neptlium</strong>
           <div className="footer-social-links">
-            {SOCIAL_PROFILES.map(({ label, href }) => (
-              <a key={label} href={href}>{label}</a>
+            {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
+              <a key={label} href={href} aria-label={label} title={label}>
+                <SocialIcon name={icon} />
+              </a>
             ))}
           </div>
         </nav>

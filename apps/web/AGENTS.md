@@ -60,7 +60,7 @@ Illustrative product states must be labeled whenever they could be mistaken for 
 
 Every top-level domain is a real link. `Sign in` and `Get started` may expose a product chooser rather than guessing account type. Mobile navigation requires large targets, body-scroll lock, focus containment/restoration, Escape close and route-close behavior.
 
-Footer exposes only real routes and approved product destinations, plus concise disclosure.
+Footer exposes only real routes and approved product destinations, plus concise disclosure. Its social strip uses recognizable monochrome platform SVG marks with accessible names and 44px touch targets. Organization metadata shares the six approved social profile URLs; the verified public GitHub source repository is a separate community destination, not a sameAs profile.
 
 ## SEO, accessibility and responsive behavior
 
