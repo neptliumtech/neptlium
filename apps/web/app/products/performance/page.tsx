@@ -3,7 +3,7 @@ import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
 
-export const metadata = createPageMetadata({ title: 'Performance: reading outcomes in context | Neptlium', description: 'How to read portfolio performance with its source, period, method and cash flows in view, and why reported, calculated and estimated figures differ.', path: '/products/performance' });
+export const metadata = createPageMetadata({ title: 'Performance: reading outcomes in context | Neptlium', description: 'How to read portfolio performance with its source, period, method and cash flows in view, and why reported, calculated and estimated figures differ.', path: '/products/performance', index: false });
 
 const questions = [
   { title: 'Source', body: 'Where does the figure come from: reported by the institution holding the assets, calculated by Neptlium or estimated?' },
