@@ -5,7 +5,7 @@
 
 ## Purpose
 
-The authenticated application is the individual Neptlium Capital experience. It presents the customer's portfolio, available capital, supported investment discovery, activity and account controls while preserving the authority and evidence boundaries beneath the interface.
+The authenticated application is the individual Neptlium Wealth experience, built on the Capital financial domain. The [hierarchy](HIERARCHY.md) records which identifiers keep the Capital name. It presents the customer's portfolio, available capital, supported investment discovery, activity and account controls while preserving the authority and evidence boundaries beneath the interface.
 
 The browser is an interaction and projection surface. It is never an independent source of financial truth.
 

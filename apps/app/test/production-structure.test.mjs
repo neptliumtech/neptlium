@@ -23,14 +23,14 @@ test('authenticated application enforces neutral operating authority', () => {
   assert.doesNotMatch(global, /gradient|radial|crystalline|glow/i);
 });
 
-test('desktop authenticated navigation reflects the personal Capital hierarchy', () => {
+test('desktop authenticated navigation reflects the personal Wealth hierarchy', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const expected = [
-    ['Overview', '/dashboard', 'Capital'],
-    ['Portfolio', '/dashboard/portfolio', 'Capital'],
-    ['Invest', '/dashboard/invest', 'Capital'],
-    ['Capital', '/dashboard/capital', 'Capital'],
-    ['Activity', '/dashboard/activity', 'Capital'],
+    ['Overview', '/dashboard', 'Wealth'],
+    ['Portfolio', '/dashboard/portfolio', 'Wealth'],
+    ['Invest', '/dashboard/invest', 'Wealth'],
+    ['Capital', '/dashboard/capital', 'Wealth'],
+    ['Activity', '/dashboard/activity', 'Wealth'],
   ];
   for (const [label, href, group] of expected) {
     assert.match(
