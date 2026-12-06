@@ -29,7 +29,7 @@ Prepared copy does not prove that a flow is enabled. Production activation, deli
 
 ## Brand identity
 
-Use the canonical Neptlium mark with approved brand geometry. Email assets should be hosted on a trusted Neptlium origin and use a format suitable for transactional email clients.
+The tracked templates render the Neptlium name as live text so the sender identity stays visible when an email client blocks remote images. If an approved mark is added, keep the visible name and verify the asset URL, image format, and rendering with images both enabled and disabled.
 
 ## Security guidance
 

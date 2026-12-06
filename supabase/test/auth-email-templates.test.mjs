@@ -15,6 +15,15 @@ const informational = [
   'email-changed.html',
 ];
 
+for (const file of [...actionable, ...informational]) {
+  test(`${file} has a visible brand name without loading an image`, async () => {
+    const html = await readFile(new URL(`../templates/${file}`, import.meta.url), 'utf8');
+
+    assert.match(html, /<span\b[^>]*>Neptlium<\/span>/i);
+    assert.doesNotMatch(html, /<img\b|(?:background-image|background)\s*[:=][^"']*url\(/i);
+  });
+}
+
 for (const file of actionable) {
   test(`${file} uses the Neptlium transactional email contract`, async () => {
     const html = await readFile(
@@ -22,7 +31,6 @@ for (const file of actionable) {
       'utf8',
     );
 
-    if (file !== 'confirm-signup.html') assert.match(html, /https:\/\/neptlium\.com\/neptlium-email-logo\.png/);
     assert.match(html, /\{\{\s*\.ConfirmationURL\s*\}\}/);
     if (file === 'confirm-signup.html') {
       assert.match(html, /\{\{\s*\.Token\s*\}\}/);
@@ -45,7 +53,6 @@ for (const file of informational) {
       'utf8',
     );
 
-    assert.match(html, /https:\/\/neptlium\.com\/neptlium-email-logo\.png/);
     assert.doesNotMatch(html, /\{\{\s*\.Token\s*\}\}/);
     assert.doesNotMatch(html, /6-digit/i);
     assert.match(html, /#FFFFFF/i);
