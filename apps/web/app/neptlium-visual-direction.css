@@ -1788,8 +1788,13 @@ html[data-neptlium-surface='web'] [data-sovereign-plane] {
   --accent: var(--color-accent-primary);
 }
 html[data-neptlium-surface='web'] .legal-reading { background: var(--color-canvas); color: var(--color-text-primary); }
-html[data-neptlium-surface='web'] .legal-reading section { background: var(--color-canvas); color: var(--color-text-primary); padding-block: var(--web-section-space); }
+/* Page-level planes only: document sections inside the article keep their own reading rhythm. */
+html[data-neptlium-surface='web'] .legal-reading > section { background: var(--color-canvas); color: var(--color-text-primary); padding-block: var(--web-section-space); }
+html[data-neptlium-surface='web'] .legal-reading > .route-page-header { padding-bottom: var(--space-7); }
+html[data-neptlium-surface='web'] .legal-reading > .route-page-header + section { padding-top: var(--space-6); }
+html[data-neptlium-surface='web'] .legal-reading .route-page-header-content { max-width: var(--container-content); margin-inline: auto; }
 html[data-neptlium-surface='web'] .legal-reading .route-page-header h1 { font-size: var(--text-display-l); font-weight: 600; line-height: 1.1; letter-spacing: -.035em; }
+html[data-neptlium-surface='web'] .legal-reading .route-page-intro { margin-top: var(--space-4); max-width: var(--container-reading); color: var(--color-text-secondary); }
 
 /* Institutional navigation: one uninterrupted identity bar and layered, scrollable discovery. */
 .site-header.capital-command-bar,

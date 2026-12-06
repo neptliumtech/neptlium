@@ -12,7 +12,7 @@ type JourneyProps = {
   art: 'capital' | 'treasury' | 'institutional';
   plane: 'capital' | 'platinum' | 'institutional';
   objectiveTitle: string;
-  objectives: readonly { title: string; description: string; href?: string }[];
+  objectives: readonly { title: string; description: string }[];
   steps: readonly { title: string; description: string }[];
   questions: readonly { question: string; answer: string }[];
   availability: string;
@@ -37,7 +37,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
       <div className={styles.shell}>
         <p className={styles.eyebrow}>Financial objectives</p><h2 id="journey-objectives">{objectiveTitle}</h2>
         <div className={styles.capabilityGrid}>
-          {objectives.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.description}</p>{item.href && <MarketingLink variant="textLink" href={item.href}>Explore {item.title.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink>}</article>)}
+          {objectives.map((item) => <article key={item.title}><h3>{item.title}</h3><p>{item.description}</p></article>)}
         </div>
       </div>
     </section>

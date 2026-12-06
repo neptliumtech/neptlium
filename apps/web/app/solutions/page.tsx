@@ -15,7 +15,7 @@ export default function SolutionsPage() {
           <p className={styles.eyebrow}>Solutions</p>
           <h1 id="solutions-title">Financial solutions for real objectives.</h1>
           <p className={styles.lead}>Find the Neptlium experience that fits your needs. Specific financial services depend on eligibility, jurisdiction and availability.</p>
-          <SolutionStories />
+          <SolutionStories headingLevel={2} />
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`}>

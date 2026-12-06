@@ -535,6 +535,10 @@
 .wideArt picture { aspect-ratio: 2 / 1; }
 @media(max-width: 760px) { .wideArt picture { aspect-ratio: 3 / 2; } }
 .storyCopy h3 { font-size: var(--text-h2); }
+/* Same visual weight when the stories sit directly under a page h1. */
+.page .storyCopy h2, .page .plannedStory h2 { max-width: none; margin: 0 0 var(--space-3); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
+.page .storyCopy h2 { font-size: var(--text-h2); }
+.page .plannedStory h2 { font-size: var(--text-h3); }
 .plannedStory { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-7); padding-block: var(--space-7); border-block: 1px solid var(--color-border-default); }
 @media (max-width: 760px) {
   .solutionStory, .plannedStory { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
@@ -561,17 +565,19 @@
 
 /* Shared editorial grammar for supporting routes and the homepage discovery journey. */
 .alignStart { align-items: start; }
-.alignEnd { align-items: end; }
-.alignEnd .actions { justify-content: flex-end; }
-.capabilityGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); margin-top: var(--space-8); border-top: 1px solid var(--color-border-default); border-left: 1px solid var(--color-border-default); }
-.capabilityGrid article { display: flex; flex-direction: column; min-width: 0; padding: var(--space-6); border-right: 1px solid var(--color-border-default); border-bottom: 1px solid var(--color-border-default); }
+.alignEnd { align-items: end; margin-bottom: var(--space-8); }
+.alignEnd .sectionLead, .alignEnd h2:last-child { margin-bottom: 0; }
+.alignEnd .actions { justify-content: flex-end; margin-top: 0; }
+.alignEnd + .capitalDiscovery, .alignEnd + .steps, .alignEnd + .capabilityGrid { margin-top: 0; }
+/* Open editorial columns divided by a hairline rule rather than boxed cards. */
+.capabilityGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-7) var(--web-grid-gap); margin-top: var(--space-8); }
+.capabilityGrid article { display: flex; flex-direction: column; min-width: 0; padding-top: var(--space-5); border-top: 1px solid var(--color-border-default); }
 .capabilityGrid article p { flex: 1; margin: 0; }
 .capabilityGrid article .textLink { margin-top: var(--space-5); }
 .steps h3 { margin-top: 0; }
 .page [data-sovereign-plane] .editorialStatement { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
 @media (max-width: 760px) {
   .alignEnd .actions { justify-content: flex-start; }
-  .capabilityGrid article { padding: var(--space-5); }
 }
 .steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-7) var(--space-6); }
 .page .editorialHero .actions { align-items: center; }
@@ -625,6 +631,7 @@
 @media (max-width: 760px) { .treasuryDiscovery { grid-template-columns: 1fr; gap: var(--space-8); } }
 
 .contactTopic { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
-.contactTopic:target { outline: 2px solid var(--color-border-focus); outline-offset: -2px; }
+.contactTopic:target { border-top: 2px solid var(--color-brand-emphasis); }
+.contactTopic:target h3 { color: var(--color-brand-emphasis); }
 /* Informational anchor destinations remain visible below the opaque masthead. */
 .page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }

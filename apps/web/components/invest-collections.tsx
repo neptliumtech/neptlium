@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import { COLLECTIONS } from '@/lib/content/invest';
 import styles from '@/app/home-elite.module.css';
 export function InvestCollections({ compact = false }: { compact?: boolean }) {
@@ -20,11 +19,8 @@ export function InvestCollections({ compact = false }: { compact?: boolean }) {
             </picture>
           </div>
           <div className={styles.collectionBody}>
-            <span className={styles.eyebrow}>0{index + 1} / Research only</span>
-            <h3>
-              {item.title}
-              <ArrowUpRight aria-hidden="true" />
-            </h3>
+            <span className={styles.eyebrow}>0{index + 1} / {item.eyebrow}</span>
+            <h3>{item.title}</h3>
             <p>{item.summary}</p>
             <span className={styles.readLink}>
               Explore collection <span aria-hidden="true">→</span>

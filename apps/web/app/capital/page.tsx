@@ -19,10 +19,10 @@ export default function CapitalPage() {
       art="capital"
       objectiveTitle="Build understanding around your own financial goals."
       objectives={[
-        { title: 'Understand investments', description: 'Explore the ideas, structures and risks behind investment opportunities. Research is educational, not a recommendation to buy or sell.', href: '/investments' },
-        { title: 'See the whole portfolio', description: 'Understand how holdings, liquidity and concentration relate to your financial objectives.', href: '/portfolio' },
-        { title: 'Think about allocation', description: 'Explore the relationship between your goals, time horizon and capital distribution.', href: '/allocation' },
-        { title: 'Put information in context', description: 'Examine the evidence and assumptions behind financial decisions.', href: '/intelligence' },
+        { title: 'Understand investments', description: 'Explore the ideas, structures and risks behind investment opportunities. Research is educational, not a recommendation to buy or sell.' },
+        { title: 'See the whole portfolio', description: 'Understand how holdings, liquidity and concentration relate to your financial objectives.' },
+        { title: 'Think about allocation', description: 'Explore the relationship between your goals, time horizon and capital distribution.' },
+        { title: 'Put information in context', description: 'Examine the evidence and assumptions behind financial decisions.' },
       ]}
       steps={[
         { title: 'Explore', description: 'Read the investment themes and consider the questions that matter to you.' },

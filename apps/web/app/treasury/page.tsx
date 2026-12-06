@@ -20,8 +20,8 @@ export default function TreasuryPage() {
       objectiveTitle="See your business finances in context."
       objectives={[
         { title: 'Financial visibility', description: 'Consider cash, obligations and financial activity together so the broader financial picture is easier to understand.' },
-        { title: 'Business payments', description: 'Explore payment requirements, counterparties and records in context.', href: '/payments' },
-        { title: 'Liquidity and planning', description: 'Understand how funding needs and expected obligations relate to one another.', href: '/solutions/treasury-coordination' },
+        { title: 'Business payments', description: 'Explore payment requirements, counterparties and records in context.' },
+        { title: 'Liquidity and planning', description: 'Understand how funding needs and expected obligations relate to one another.' },
         { title: 'Operational responsibility', description: 'Consider which team members review financial decisions and what controls the organization needs.' },
       ]}
       steps={[
