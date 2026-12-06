@@ -126,8 +126,9 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(dialog.getByRole('heading', { name: 'Solutions' })).toBeVisible();
     const back = dialog.getByRole('button', { name: /Back/ });
     await expect(back).toBeFocused();
+    const solutionLinks = dialog.locator('.mobile-nav-detail-links');
     for (const label of ['Capital', 'Treasury', 'Institutional']) {
-      await expect(dialog.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
+      await expect(solutionLinks.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await back.click();
     await expect(solutions).toBeFocused();

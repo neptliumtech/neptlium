@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('company visitors can reach leadership and partnership information', async ({ page }) => {
   await page.goto('/company');
-  await page.locator('main').getByRole('link', { name: 'Leadership & partnerships' }).click();
+  await page.locator('main').getByRole('link', { name: 'Leadership and partnerships' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Leadership & partnerships' }),
   ).toBeVisible();
