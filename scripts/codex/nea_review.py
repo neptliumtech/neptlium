@@ -28,10 +28,44 @@ SENSITIVE = (
     re.compile(r"(?im)^\s*(?:api_key|secret_key|private_key|service_role_key|password|authorization)\s*[:=]\s*['\"]?[A-Za-z0-9+/_=-]{22,}"),
 )
 SENSITIVE_PATH = re.compile(r"(^|/)(?:\.env(?:\.|$)|id_rsa$|id_ed25519$|.*\.pem$|.*\.p12$|.*\.key$)")
+# Commit status published by the NEA GitHub App on the exact reviewed head.
+# A ruleset may require this context pinned to the NEA App (see
+# docs/engineering/GITHUB_GOVERNANCE.md, "Engineering identities").
+STATUS_CONTEXT = "nea-01/independent-review"
+REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+SERVER_RE = re.compile(r"https://[A-Za-z0-9.-]+")
+# Identity material each NEA job role requires. Values are never read here:
+# the workflow passes only presence booleans for secrets.
+PREFLIGHT = {
+    "review": (("NEA_OPENAI_API_KEY_PRESENT", "environment secret NEA_OPENAI_API_KEY"),
+               ("NEA_APP_PRIVATE_KEY_PRESENT", "environment secret NEA_APP_PRIVATE_KEY")),
+    "record": (("NEA_APP_PRIVATE_KEY_PRESENT", "environment secret NEA_APP_PRIVATE_KEY"),),
+    "failure": (("NEA_APP_PRIVATE_KEY_PRESENT", "environment secret NEA_APP_PRIVATE_KEY"),),
+}
+
+class NotProvisioned(Exception):
+    """Required NEA identity material is absent; message names only, never values."""
 
 def require(condition):
     if not condition:
         raise ValueError("NEA assurance contract rejected")
+
+def preflight(role, env=None):
+    env = os.environ if env is None else env
+    require(role in PREFLIGHT)
+    missing = [label for flag, label in PREFLIGHT[role] if env.get(flag) != "true"]
+    if not re.fullmatch(r"[1-9][0-9]*", env.get("NEA_APP_ID", "")):
+        missing.append("environment variable NEA_APP_ID")
+    if role == "review":
+        for name in ("NEA_MODEL", "NEA_APPROVED_MODELS"):
+            if not env.get(name, "").strip():
+                missing.append("variable " + ("NEA_REVIEW_MODEL" if name == "NEA_MODEL" else name))
+    if missing:
+        raise NotProvisioned(
+            "NEA BLOCKED: engineering identity not provisioned for GitHub environment "
+            "nea-review; missing " + ", ".join(missing) + ". No review, OpenAI call or "
+            "commit status was attempted. See docs/engineering/GITHUB_GOVERNANCE.md "
+            "(Engineering identities).")
 
 def encoded(data):
     return json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
@@ -80,8 +114,14 @@ def screen(data):
     require(not any(pattern.search(text) for pattern in SENSITIVE))
     return text
 
-def run(*args):
-    return subprocess.check_output(args, stderr=subprocess.DEVNULL)
+def run(*args, token=None):
+    # gh uses the ambient GH_TOKEN (the NEA App installation token in NEA jobs)
+    # unless a specific token is supplied for a narrowly scoped read.
+    env = None
+    if token is not None:
+        require(type(token) is str and bool(token))
+        env = dict(os.environ, GH_TOKEN=token)
+    return subprocess.check_output(args, stderr=subprocess.DEVNULL, env=env)
 
 def git_blob(sha, path):
     try:
@@ -311,9 +351,12 @@ def review():
         def redirect_request(self, *args, **kwargs):
             raise ValueError("NEA redirect blocked")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    # Dedicated NEA key (nea-review environment secret); never the CEI key.
+    key = os.environ.get("NEA_OPENAI_API_KEY", "")
+    require(bool(key))
     req = urllib.request.Request(
         "https://api.openai.com/v1/responses", data=payload,
-        headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
+        headers={"Authorization": "Bearer " + key,
                  "Content-Type": "application/json"}, method="POST")
     with opener.open(req, timeout=600) as response:
         result = json.load(response)
@@ -402,7 +445,11 @@ def upstream_succeeded(b):
     require(re.fullmatch(r"[1-9][0-9]*", b["attempt"]) is not None)
     endpoint = ("repos/" + os.environ["GITHUB_REPOSITORY"] + "/actions/runs/" +
                 b["run"] + "/attempts/" + b["attempt"] + "/jobs?per_page=100")
-    jobs = json.loads(run("gh", "api", endpoint))["jobs"]
+    # The NEA App holds no Actions permission. This read of the workflow's own
+    # job conclusions uses the job's read-only GITHUB_TOKEN; it never writes.
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token))
+    jobs = json.loads(run("gh", "api", endpoint, token=token))["jobs"]
     require(type(jobs) is list)
     upstream = [j for j in jobs if j.get("name") == "independent-review"]
     require(len(upstream) == 1 and upstream[0].get("status") == "completed"
@@ -422,30 +469,110 @@ def export_artifact_name():
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         out.write("name=" + name + "\n")
 
-def record():
-    b, report, att = verify(gate=True)
-    # The downloaded artifact must be exactly the one uploaded by the bound
-    # source attempt, even when only this job is rerun under a later attempt.
-    require(os.environ.get("NEA_ARTIFACT") == artifact_name(b["run"], b["attempt"]))
-    upstream_succeeded(b)
+def status_payload(b, outcome, current_head, server_url, adjudicated=False):
+    """Build the NEA commit status for the exact reviewed head.
+
+    Returns (sha, payload). Fails closed unless the PR's current head equals the
+    bound reviewed head. success is reserved for an independently adjudicated
+    PASS; an unadjudicated PASS is pending; every other outcome is failure.
+    """
+    require(type(b) is dict)
+    head = b.get("head")
+    require(type(head) is str and SHA_RE.fullmatch(head) is not None)
+    require(type(current_head) is str and current_head == head)
+    repo = b.get("repository")
+    require(type(repo) is str and REPO_RE.fullmatch(repo) is not None)
+    run_id, attempt = b.get("run"), b.get("attempt")
+    require(type(run_id) is str and re.fullmatch(r"[1-9][0-9]*", run_id) is not None)
+    require(type(attempt) is str and re.fullmatch(r"[1-9][0-9]*", attempt) is not None)
+    require(type(server_url) is str and SERVER_RE.fullmatch(server_url) is not None)
+    require(outcome in OUTCOMES and type(adjudicated) is bool)
+    require(not adjudicated or outcome == "PASS")
+    if outcome == "PASS":
+        state, label = ("success", "PASS adjudicated") if adjudicated else \
+            ("pending", "PASS awaiting independent adjudication")
+    else:
+        state, label = "failure", outcome
+    description = "NEA-01 " + label + " | run " + run_id + " attempt " + attempt
+    require(len(description) <= 140)
+    return head, {"state": state, "context": STATUS_CONTEXT, "description": description,
+                  "target_url": server_url + "/" + repo + "/actions/runs/" + run_id +
+                                "/attempts/" + attempt}
+
+def publish_status(b, outcome, adjudicated=False):
+    # Uses the ambient GH_TOKEN, which NEA jobs set to the NEA App installation
+    # token. Re-check the live PR immediately before posting; never post to a
+    # head that is no longer the PR's exact bound head.
     repo = os.environ["GITHUB_REPOSITORY"]
+    require(b.get("repository") == repo)
+    require(type(b.get("pr")) is int and b["pr"] > 0)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
     merge_commit = None
     if b["mode"] == "merged":
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["merge_commit"]))
     validate_pr_target(info, repo, b["base"], b["head"], b["mode"],
                        b["merge_commit"], merge_commit)
+    current = info.get("head", {}).get("sha") if type(info) is dict else None
+    sha, payload = status_payload(b, outcome, current, os.environ["GITHUB_SERVER_URL"],
+                                  adjudicated)
+    args = ["gh", "api", "--method", "POST", "repos/" + repo + "/statuses/" + sha]
+    for key in ("state", "context", "description", "target_url"):
+        args += ["-f", key + "=" + payload[key]]
+    run(*args)
+    return payload
+
+def summary(lines):
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if path:
+        with open(path, "a") as out:
+            out.write("\n".join(lines) + "\n")
+
+def record():
+    # Integrity of the bound evidence is verified for every outcome; only an
+    # independently adjudicated PASS yields a success status and job success.
+    b, report, att = verify()
+    # The downloaded artifact must be exactly the one uploaded by the bound
+    # source attempt, even when only this job is rerun under a later attempt.
+    require(os.environ.get("NEA_ARTIFACT") == artifact_name(b["run"], b["attempt"]))
+    upstream_succeeded(b)
+    outcome = report["outcome"]
+    adjudicated = False
+    if outcome == "PASS":
+        try:
+            independent_adjudication(b, att["report_sha256"])
+            adjudicated = True
+        except ValueError:
+            adjudicated = False
+    payload = publish_status(b, outcome, adjudicated)
     # No untrusted model prose is published, only validated fixed-format metadata.
-    lines = ["NEA automated static review evidence record (NOT independent certification)",
-             "Outcome: " + report["outcome"], "Repository: " + repo,
+    summary(["NEA automated static review evidence record",
+             "Outcome: " + outcome, "Repository: " + b["repository"],
              "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
              "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
              "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
              "Report SHA-256: " + att["report_sha256"],
-             "Automated static gate passed: YES",
-             "A PASS is not independent certification, merge or deployment authorization."]
-    run("gh", "api", "--method", "POST", "repos/" + repo + "/issues/" + str(b["pr"]) + "/comments",
-        "-f", "body=" + "\n".join(lines))
+             "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
+             "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
+             "A status is not merge, release or deployment authorization."])
+    require(adjudicated)
+
+def report_failure():
+    # The upstream review did not succeed. Post failure on the dispatched head
+    # only after the live PR re-check confirms it is still the exact bound target.
+    repo = os.environ["GITHUB_REPOSITORY"]
+    pr, head, base = os.environ["PR"], os.environ["HEAD_SHA"], os.environ["BASE_SHA"]
+    mode = os.environ.get("REVIEW_MODE", "open")
+    merge_sha = os.environ.get("MERGE_SHA", "")
+    require(re.fullmatch(r"[1-9][0-9]*", pr) is not None)
+    require(SHA_RE.fullmatch(head) and SHA_RE.fullmatch(base))
+    require(mode in ("open", "merged"))
+    require(SHA_RE.fullmatch(merge_sha) if mode == "merged" else not merge_sha)
+    b = {"repository": repo, "pr": int(pr), "head": head, "base": base, "mode": mode,
+         "merge_commit": merge_sha or None,
+         "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
+    payload = publish_status(b, "BLOCKED")
+    summary(["NEA NOT CERTIFIED: commit status " + STATUS_CONTEXT + ": " + payload["state"] +
+             " on " + head])
 
 def self_test():
     refs = ["a.py:" + str(i + 1) for i in range(len(DIMENSIONS))]
@@ -479,10 +606,17 @@ if __name__ == "__main__":
             record()
         elif args == ["--artifact-name"]:
             export_artifact_name()
+        elif len(args) == 2 and args[0] == "--preflight":
+            preflight(args[1])
+        elif args == ["--report-failure"]:
+            report_failure()
         elif not args:
             review()
         else:
             raise ValueError("Unrecognized mode")
+    except NotProvisioned as exc:
+        # Names of missing identity material only; never values.
+        sys.exit("::error::" + str(exc))
     except Exception:
         # Never print exception bodies, credentials, candidate text or API responses.
         sys.exit("NEA BLOCKED: trusted evidence or execution validation failed")
