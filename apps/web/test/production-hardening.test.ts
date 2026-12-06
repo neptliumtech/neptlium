@@ -87,7 +87,8 @@ test('homepage header keeps acquisition visually primary with direct account act
   assert.match(header, /href="\/contact">Contact us/);
   assert.match(header, /command-primary-action/);
   assert.match(mobile, /SITE\.personalSignInUrl/);
-  assert.doesNotMatch(mobile, /SITE\.personalSignUpUrl/);
+  assert.match(header, /className="command-primary-action" href=\{SITE\.personalSignUpUrl\}>Get started/);
+  assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Get started/);
 });
 
 test('production public shell remains free of fabricated financial authority', () => {

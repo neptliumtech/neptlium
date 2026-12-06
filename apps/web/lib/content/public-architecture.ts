@@ -219,24 +219,57 @@ export const PRIMARY_SOLUTIONS = [
   { label: 'Institutional', href: '/institutional', description: 'Planned professional financial solutions.' },
 ] as const satisfies readonly NavigationLink[];
 
+// Capabilities each journey owns. They are progressively disclosed inside the two primary
+// menus, the mobile sheet and the footer; they never become competing top-level products.
+export const CAPITAL_CAPABILITIES = CAPITAL_LINKS.filter((link) => link.href !== '/capital');
+
+export const TREASURY_CAPABILITIES = [
+  { label: 'Payments', href: '/payments', description: 'Payment intent, counterparties, approvals and records.' },
+  { label: 'Financial operations', href: '/solutions/treasury-coordination', description: 'Liquidity, obligations and timing in one view.' },
+  { label: 'Financial visibility', href: '/solutions/capital-visibility', description: 'Accounts, positions and liquidity with their sources.' },
+] as const satisfies readonly NavigationLink[];
+
+export const LEARNING_RESOURCES = [
+  { label: 'Learn', href: '/learn', description: 'Financial concepts explained plainly.' },
+  { label: 'Research', href: '/research', description: 'Our research standard and focus areas.' },
+  { label: 'Security', href: '/security', description: 'How access and financial authority are separated.' },
+  { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Responsibilities, governance and collaboration.' },
+] as const satisfies readonly NavigationLink[];
+
+export type NavigationGroup = { readonly label: string; readonly links: readonly NavigationLink[] };
+
 // Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS },
+  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS, groups: [
+    { label: 'For individuals', links: CAPITAL_CAPABILITIES },
+    { label: 'For businesses', links: TREASURY_CAPABILITIES },
+  ] as readonly NavigationGroup[] },
   { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
     { label: 'Our approach', href: '/company#our-approach', description: 'Clarity, responsibility and thoughtful technology.' },
     { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
     { label: 'Contact', href: '/contact', description: 'Speak with Neptlium.' },
-  ] },
+  ], groups: [
+    { label: 'Resources', links: LEARNING_RESOURCES },
+  ] as readonly NavigationGroup[] },
 ] as const;
 
 export const FOOTER_NAVIGATION = [
-  ...NAVIGATION,
-  { label: 'Resources', href: '/learn', description: 'Financial education and support.', links: [
-    { label: 'Learn', href: '/learn', description: 'Financial concepts and information.' },
-    { label: 'Investment research', href: '/investments', description: 'Educational investment context.' },
-    { label: 'Security', href: '/security', description: 'Security and responsible technology.' },
-    { label: 'Support', href: '/contact', description: 'Contact Neptlium.' },
+  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, ...PRIMARY_SOLUTIONS] },
+  { label: 'Capital', href: '/capital', links: CAPITAL_CAPABILITIES },
+  { label: 'Treasury', href: '/treasury', links: TREASURY_CAPABILITIES },
+  { label: 'Company', href: '/company', links: [
+    ...NAVIGATION[1].links,
+    { label: 'Leadership & partnerships', href: '/company/leadership' },
+    { label: 'Press', href: '/press' },
+  ] },
+  { label: 'Resources', href: '/learn', links: [
+    { label: 'Learn', href: '/learn' },
+    { label: 'Investment research', href: '/investments' },
+    { label: 'Research', href: '/research' },
+    { label: 'Insights', href: '/insights' },
+    { label: 'Security', href: '/security' },
+    { label: 'Support', href: '/contact' },
   ] },
 ] as const;
 

@@ -8,9 +8,12 @@ test('primary navigation is solutions-led, with three journeys and no unpublishe
   assert.deepEqual(PRIMARY_SOLUTIONS.map(({href}) => href), ['/capital', '/treasury', '/institutional']);
   assert.equal(COMMERCIAL_SOLUTIONS.length, 7);
   assert.equal(ROUTE_POLICY['/insights'], 'public-supporting-noindex');
-  assert.deepEqual(FOOTER_NAVIGATION.map(({label}) => label), ['Solutions', 'Company', 'Resources']);
+  assert.deepEqual(FOOTER_NAVIGATION.map(({label}) => label), ['Solutions', 'Capital', 'Treasury', 'Company', 'Resources']);
   assert.ok(FOOTER_UTILITY_LINKS.some(({href}) => href === '/infrastructure'));
-  assert.ok(NAVIGATION.every(({links}) => links.every(({href}) => !['/infrastructure', '/platform', '/insights', 'https://pay.neptlium.com', 'https://docs.neptlium.com'].includes(href))));
+  const technical = ['/infrastructure', '/platform', '/insights', 'https://pay.neptlium.com', 'https://docs.neptlium.com'];
+  // Capability groups are disclosed inside the two primary menus; technical destinations stay in the footer.
+  assert.ok(NAVIGATION.every(({links, groups}) => [...links, ...groups.flatMap((group) => group.links)].every(({href}) => !technical.includes(href))));
+  assert.deepEqual(NAVIGATION[0].groups.map(({label}) => label), ['For individuals', 'For businesses']);
 });
 
 test('offering register classifies status, audience, conversion and disclosure with real routes', () => {

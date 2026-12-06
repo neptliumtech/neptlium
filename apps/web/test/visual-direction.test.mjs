@@ -62,7 +62,6 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
   for (const [name, source, required] of [
     ['personal', personal, ['ivory', 'white', 'cloud', 'mineral', 'carbon']],
     ['business', business, ['mineral', 'white', 'carbon', 'cloud', 'mineral-light']],
-    ['platform', platform, ['carbon', 'cloud', 'white', 'mineral']],
   ]) {
     const routeSurfaces = surfacesFor(source);
     for (const expected of required)
@@ -71,7 +70,7 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
   }
   assert.match(company, /styles\.tonal/);
   assert.match(company, /id="our-approach"/);
-  assert.match(security, /security\.module\.css/);
+  assert.match(security, /<EditorialPage/);
   assert.match(security, /Control starts with clear authority/);
   assert.match(security, /Login does not equal financial authority/);
 });
@@ -114,8 +113,9 @@ test('platform presents one shared financial core without generic card-only arch
     'Audit',
   ])
     assert.match(platform, new RegExp(copy, 'i'));
-  assert.match(platform, /platformMap/);
-  assert.match(system, /\.platformMap/);
+  // Platform uses the shared Sovereign editorial composition rather than a route-local card system.
+  assert.match(platform, /<EditorialPage/);
+  assert.doesNotMatch(platform, /unified-marketing\.module\.css|data-npt-surface/);
 });
 
 test('insights uses a truthful editorial standard without invented publications', () => {

@@ -149,7 +149,7 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden');
   });
 
-  test('solutions redirects and footer directory preserve public access', async ({ page }, testInfo) => {
+  test('solutions redirects and footer directory preserve public access', async ({ page }) => {
     await page.goto('/solutions/allocation-workflows');
     await expect(page).toHaveURL(/\/allocation\/?$/);
     await page.goto('/solutions/governance-control');
@@ -169,9 +169,9 @@ test.describe('Neptlium unified marketing release', () => {
     const footer = page.getByRole('contentinfo', { name: 'Neptlium footer' });
     await expect(footer.getByRole('link', { name: 'Risk disclosures' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Accessibility' })).toBeVisible();
-    if (['mobile-390', 'mobile-360'].includes(testInfo.project.name)) {
-      await footer.locator('details').filter({ has: page.locator('summary', { hasText: 'Solutions' }) }).locator('summary').click();
-      await expect(footer.getByRole('navigation', { name: 'Solutions' }).last().getByRole('link', { name: 'Capital' })).toBeVisible();
+    // Every viewport shows the full directory; phones no longer hide it behind collapsed accordions.
+    for (const [group, link] of [['Solutions', 'Capital'], ['Capital', 'Portfolio'], ['Treasury', 'Payments'], ['Company', 'Press'], ['Resources', 'Learn']]) {
+      await expect(footer.getByRole('navigation', { name: group, exact: true }).getByRole('link', { name: link, exact: true })).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
   });

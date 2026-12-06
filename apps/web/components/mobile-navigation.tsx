@@ -86,18 +86,42 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
                 </Link>
               ))}
             </div>
+            {activeNavigation?.groups.map((group) => (
+              <div className="mobile-nav-detail-group" key={group.label}>
+                <h3>{group.label}</h3>
+                {group.links.map((link) => (
+                  <Link href={link.href} key={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>
+                    <span>{link.label}<small>{link.description}</small></span><MarketingIcon name="diagonal" />
+                  </Link>
+                ))}
+              </div>
+            ))}
           </div>
         ) : (
-          <div className="mobile-nav-grid">{NAVIGATION.map((section) => <section key={section.label}>
-            <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
-              <span>{section.label}</span><MarketingIcon name="forward" />
-            </button>
-          </section>)}</div>
+          <div className="mobile-nav-grid">
+            {NAVIGATION.map((section) => <section key={section.label}>
+              <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
+                <span>{section.label}</span><MarketingIcon name="forward" />
+              </button>
+              <div className="mobile-section-links">
+                {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+              </div>
+            </section>)}
+            <div className="mobile-nav-index" aria-label="More from Neptlium">
+              {NAVIGATION.flatMap((section) => section.groups).map((group) => (
+                <div key={group.label}>
+                  <p>{group.label}</p>
+                  {group.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">
+          <a className="mobile-enter-action mobile-contact-action" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="diagonal" /></a>
           <a href={SITE.personalSignInUrl}>Sign in</a>
           <a href={SITE.businessAppUrl}>Treasury access</a>
-          <Link className="mobile-enter-action mobile-contact-action" href="/contact" onClick={onClose}>Contact us <MarketingIcon name="diagonal" /></Link>
+          <Link className="mobile-wide-action" href="/contact" onClick={onClose}>Contact us</Link>
         </div>
 
       </nav>

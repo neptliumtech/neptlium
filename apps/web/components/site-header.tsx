@@ -146,15 +146,28 @@ export function SiteHeader() {
                   {hasMenu ? (
                     <div id={menuId} className="command-nav-menu" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
                       <div>
-                        <Link href={item.href}>
-                          <span>Overview</span>
-                          <small>{item.description}</small>
-                        </Link>
-                        {item.links.filter((link) => link.href !== item.href).map((link) => (
-                          <Link href={link.href} key={link.href}>
-                            <span>{link.label}</span>
-                            <small>{link.description}</small>
+                        <div className="command-nav-column">
+                          <Link href={item.href}>
+                            <span>Overview</span>
+                            <small>{item.description}</small>
                           </Link>
+                          {item.links.filter((link) => link.href !== item.href).map((link) => (
+                            <Link href={link.href} key={link.href}>
+                              <span>{link.label}</span>
+                              <small>{link.description}</small>
+                            </Link>
+                          ))}
+                        </div>
+                        {item.groups.map((group) => (
+                          <div className="command-nav-column" key={group.label}>
+                            <p>{group.label}</p>
+                            {group.links.map((link) => (
+                              <Link href={link.href} key={link.href}>
+                                <span>{link.label}</span>
+                                <small>{link.description}</small>
+                              </Link>
+                            ))}
+                          </div>
                         ))}
                       </div>
                     </div>
@@ -165,7 +178,8 @@ export function SiteHeader() {
           </nav>
           <div className="command-actions">
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <Link className="command-primary-action" href="/contact">Contact us</Link>
+            <Link className="command-contact-action" href="/contact">Contact us</Link>
+            <a className="command-primary-action" href={SITE.personalSignUpUrl}>Get started</a>
           </div>
           <div className="elite-header-actions">
             <Link className="elite-header-entry" href="/contact">Contact us</Link>

@@ -1872,7 +1872,6 @@ button {
   transform: translateY(-50%) rotate(-8deg);
   pointer-events: none;
 }
-.route-detail-page .n-rail-route-hero__field { opacity: .12; }
 .cin-product-page .n-rail-route-hero__field { opacity: .2; }
 .editorial-page .n-rail-route-hero__field { right: -18rem; opacity: .14; }
 @media (max-width: 700px) {
@@ -2017,22 +2016,10 @@ body { font-family: var(--font-sans); }
 .mobile-command-sheet a:focus-visible,.mobile-command-sheet button:focus-visible{outline:2px solid var(--color-border-focus);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.mobile-command-sheet *{scroll-behavior:auto}}
 
-.footer-mobile-directory{display:none}
 @media(max-width:760px){
 .neptlium-footer-directory{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem}
-.neptlium-footer-directory .footer-desktop-group{display:none}
-.footer-mobile-directory{display:block}
-.footer-mobile-directory details{border-top:1px solid var(--color-border-default)}
-.footer-mobile-directory details:last-child{border-bottom:1px solid var(--color-border-default)}
-.footer-mobile-directory summary{display:flex;align-items:center;justify-content:space-between;gap:1rem;list-style:none;cursor:pointer;padding:1.1rem 0;font-weight:600}
-.footer-mobile-directory summary::-webkit-details-marker{display:none}
-.footer-mobile-directory summary::after{content:"";width:.6rem;height:.6rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);flex-shrink:0;margin-right:.25rem}
-.footer-mobile-directory details[open]>summary::after{transform:rotate(225deg)}
-.footer-mobile-directory nav{display:grid;gap:.85rem;padding:.25rem 0 1.25rem}
-.footer-mobile-directory nav a{display:flex;align-items:center;color:var(--color-text-secondary);min-height:2.75rem}
 .footer-account-group{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem}
 .footer-account-group strong{width:100%}
-.footer-mobile-directory summary:focus-visible{outline:2px solid var(--color-brand);outline-offset:4px}
 }
 
 /* Public family surfaces: composition consumes shared semantics in every theme.
@@ -2266,3 +2253,42 @@ body { font-family: var(--font-sans); }
 .neptlium-minimal-footer__legal a { display: inline-flex; align-items: center; min-height: 44px; }
 .neptlium-footer-directory nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .neptlium-minimal-footer a:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 3px; }
+
+/* Progressive discovery: journeys first, then the capabilities and resources each journey owns. */
+.command-nav-menu { left: -1rem; width: min(48rem, calc(100vw - 26rem)); transform: translate(0, .5rem); }
+.command-nav-menu[data-open='true'] { transform: translate(0, 0); }
+.command-nav-menu > div { grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .5rem; align-items: start; }
+.command-nav-column { display: grid; gap: .15rem; min-width: 0; }
+.command-nav-column + .command-nav-column { padding-left: .5rem; border-left: 1px solid var(--color-border-hairline); }
+.command-nav-column > p { margin: 0; padding: .8rem .8rem .35rem; color: var(--color-text-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+
+.mobile-command-sheet .mobile-command-nav { padding-top: var(--space-2); }
+.mobile-nav-grid section { padding-block: .35rem .9rem; }
+.mobile-section-label { min-height: 3.75rem; }
+.mobile-section-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding: 0; }
+.mobile-section-links a, .mobile-nav-index a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-text-secondary); font-size: var(--text-body); }
+.mobile-section-links a[aria-current='page'], .mobile-nav-index a[aria-current='page'] { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: .3rem; }
+.mobile-nav-index { display: grid; gap: var(--space-4); padding-block: var(--space-5) var(--space-6); border-top: 1px solid var(--color-border-default); }
+.mobile-nav-index > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.mobile-nav-index p { width: 100%; margin: 0 0 .15rem; color: var(--color-text-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+.mobile-nav-detail-group { display: grid; margin-top: var(--space-6); }
+.mobile-nav-detail-group h3 { margin: 0 0 var(--space-2); color: var(--color-text-muted); font-size: var(--text-caption); font-weight: 600; letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+.mobile-nav-detail-group a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--color-border-default); font-size: 1.1rem; }
+.mobile-nav-detail-group small { display: block; margin-top: .3rem; color: var(--color-text-secondary); font-size: .78rem; line-height: 1.5; }
+.mobile-nav-detail { padding-bottom: var(--space-6); }
+
+.neptlium-footer-directory { grid-template-columns: minmax(13rem, 1.5fr) repeat(6, minmax(0, 1fr)); }
+.neptlium-minimal-footer__disclosure { max-width: var(--np-reading-wide); margin: var(--space-6) 0 0; color: var(--color-text-muted); font-size: var(--text-body-sm); line-height: var(--web-type-body-leading); }
+.neptlium-minimal-footer__base { margin-top: var(--space-6); }
+@media (max-width: 1180px) {
+  .neptlium-footer-directory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .neptlium-minimal-footer__identity { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .neptlium-footer-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6) var(--space-4); padding-block: var(--space-8) var(--space-7); }
+  .neptlium-footer-directory nav { gap: 0; }
+  .neptlium-footer-directory nav.footer-account-group { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 0 var(--space-5); }
+  .neptlium-footer-directory nav a { font-size: var(--text-body-sm); }
+}
+.mobile-account-actions .mobile-wide-action { grid-column: 1 / -1; }
+.mobile-account-actions { padding-top: var(--space-4); }

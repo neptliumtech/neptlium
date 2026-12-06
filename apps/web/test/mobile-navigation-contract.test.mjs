@@ -32,7 +32,8 @@ test('mobile menu exposes canonical product discovery and direct account actions
   assert.match(mobile, /NAVIGATION\.map/);
   assert.match(mobile, /className="mobile-nav-grid"/);
   assert.match(mobile, /href=\{SITE\.personalSignInUrl\}>Sign in/);
-  assert.doesNotMatch(mobile, /SITE\.personalSignUpUrl/);
+  // Account creation is the primary conversion in the sheet; contact stays a direct action.
+  assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Get started/);
   assert.match(mobile, /mobile-nav-back/);
   assert.match(mobile, /href="\/contact"[^>]*>Contact us/);
   assert.match(mobile, /backRef\.current\?\.focus\(\)/);

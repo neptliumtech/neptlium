@@ -2,15 +2,7 @@ import Link from 'next/link';
 import { Brand } from './brand';
 import { AppearanceControl } from './appearance-control';
 import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
-import { SITE } from '@/lib/content/site';
-
-const groups = FOOTER_NAVIGATION.map((group) => ({
-  label: group.label,
-  links: [
-    ...(group.label === 'Solutions' ? [{ label: 'All solutions', href: group.href }] : []),
-    ...group.links,
-  ],
-}));
+import { DISCLOSURES, SITE } from '@/lib/content/site';
 
 const legalLinks = [
   ['Legal', '/legal'],
@@ -34,7 +26,7 @@ export function SiteFooter() {
             <p>Capital, intelligently managed.</p>
             <span>Financial technology for individuals and businesses, with a developing institutional direction.</span>
           </div>
-          {groups.map((group) => (
+          {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
               <strong>{group.label}</strong>
               {group.links.map(({ label, href }) => (
@@ -44,20 +36,6 @@ export function SiteFooter() {
               ))}
             </nav>
           ))}
-          <div className="footer-mobile-directory" aria-label="Footer directory">
-            {groups.map((group) => (
-              <details key={group.label}>
-                <summary>{group.label}</summary>
-                <nav aria-label={group.label}>
-                  {group.links.map(({ label, href }) => (
-                    <Link key={href} href={href}>
-                      {label}
-                    </Link>
-                  ))}
-                </nav>
-              </details>
-            ))}
-          </div>
           <nav className="footer-account-group" aria-label="Account access">
             <strong>Account access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
@@ -65,6 +43,7 @@ export function SiteFooter() {
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
+        <p className="neptlium-minimal-footer__disclosure">{DISCLOSURES.general}</p>
         <div className="neptlium-minimal-footer__base">
           <nav className="neptlium-minimal-footer__legal" aria-label="Legal">
             {legalLinks.map(([label, href]) => (

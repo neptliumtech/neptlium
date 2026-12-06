@@ -20,7 +20,9 @@ test('CSS inventory reports the active global dependency chain', () => {
 
 test('CSS inventory preserves known route consumers', () => {
   assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/page.tsx'));
-  assert.ok(get('apps/web/app/product-pages.module.css')?.importedBy.includes('apps/web/app/portfolio/page.tsx'));
+  assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/solutions/page.tsx'));
+  // Retired route-local modules were deleted when their pages moved onto the shared editorial grammar.
+  assert.equal(get('apps/web/app/product-pages.module.css'), undefined);
   assert.ok(get('apps/web/app/home-elite.module.css')?.importedBy.includes('apps/web/app/investments/page.tsx'));
 });
 
