@@ -8,8 +8,8 @@ export const metadata = createPageMetadata({ title: 'Research — Neptlium', des
 function PageContent() {
   return <EditorialPage
     eyebrow="Research"
-    title="Research should add evidence, not content volume."
-    lead="Neptlium Research is reserved for substantive, dated work that can improve understanding of capital operating systems. No publication, finding or institutional endorsement is implied before verified research is actually released."
+    title="A deeper look at the questions behind finance."
+    lead="Our research direction explores capital, markets, business finances and responsible financial technology. Read the thematic investment collections or begin with our educational guides."
     primary={{ label: 'Read investment research', href: '/investments' }}
     secondary={{ label: 'Learn the foundations', href: '/learn' }}
     art="institutional"
@@ -20,7 +20,7 @@ function PageContent() {
         { title: 'Financial state and evidence', body: 'A core research concern is how systems distinguish provider-reported, internally canonical, derived, modeled and consequential information, and how those distinctions affect operational decision quality.' },
         { title: 'Infrastructure and governance risk', body: 'Research may examine dependencies across providers, permissions, service boundaries and lifecycle controls where the underlying evidence supports a substantive analysis.' },
       ] },
-      { kind: 'statement', eyebrow: 'Publication standard', title: 'Published when there is real work to publish.', plane: 'institutional', body: ['Research will appear here when there is real work to publish. Neptlium will not populate this surface with invented reports, article titles, findings, performance claims or third-party validation.'], action: { label: 'Contact Neptlium', href: '/contact' } },
+      { kind: 'statement', eyebrow: 'Publication standard', title: 'Research grounded in evidence.', plane: 'institutional', body: ['Substantive dated research publications are not yet available. The thematic collections and learning guides offer educational context today; they do not represent investment products or recommendations.'], action: { label: 'Explore learning guides', href: '/learn' } },
     ]}
     disclosure={DISCLOSURES.general}
   />;

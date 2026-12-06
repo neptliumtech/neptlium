@@ -10,7 +10,7 @@ export default function PressPage() {
     eyebrow="Company / Press and media"
     title="Neptlium for the media."
     lead="Company information, the Neptlium identity and a direct contact for editorial and corporate inquiries."
-    primary={{ label: 'Media inquiries', href: '/contact' }}
+    primary={{ label: 'Media inquiries', href: '/contact#media' }}
     secondary={{ label: 'Brand assets', href: '/company/brand' }}
     plane="paper"
     aside={{ label: 'Media contact', body: SITE.supportEmail }}
@@ -19,7 +19,7 @@ export default function PressPage() {
       { kind: 'rows', eyebrow: 'Media resources', title: 'Official company materials.', tonal: true, items: [
         { title: 'Brand identity', body: 'Download the NXN emblem, custom wordmark, logo lockups, app icons and colour guidance.', href: '/company/brand', link: 'Explore brand assets' },
         { title: 'Leadership and partnerships', body: 'Read about the leadership responsibilities, corporate governance and areas of strategic collaboration.', href: '/company/leadership', link: 'Leadership and partnerships' },
-        { title: 'Media inquiries', body: `For company information and media requests, contact ${SITE.supportEmail}. Include the publication, subject and deadline. Obtain direct confirmation of funding, licensing, partnerships or other consequential claims before publishing.`, href: '/contact', link: 'Contact Neptlium' },
+        { title: 'Media inquiries', body: `For company information and media requests, contact ${SITE.supportEmail}. Include the publication, subject and deadline. Obtain direct confirmation of funding, licensing, partnerships or other consequential claims before publishing.`, href: '/contact#media', link: 'Contact Neptlium' },
       ] },
     ]}
   /><PageContext route="/press" /></>;

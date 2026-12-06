@@ -3,21 +3,21 @@ import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
 
-export const metadata = createPageMetadata({ title: 'Treasury Coordination — Neptlium', description: 'Keep liquidity visible before it becomes urgent.', path: '/solutions/treasury-coordination' });
+export const metadata = createPageMetadata({ title: 'Treasury Coordination — Neptlium', description: 'Look ahead to your business’s financial needs.', path: '/solutions/treasury-coordination' });
 
 function PageContent() {
   return <EditorialPage
     eyebrow="Financial operations"
-    title="Keep liquidity visible before it becomes urgent."
-    lead="Coordinate available capital, obligations, timing and funding requirements without losing the operating context around them."
-    primary={{ label: 'Contact us', href: '/contact' }}
+    title="Look ahead to your business’s financial needs."
+    lead="Consider current resources, upcoming commitments and the people responsible for them in one financial picture."
+    primary={{ label: 'Contact us', href: '/contact#treasury' }}
     secondary={{ label: 'Treasury access', href: SITE.businessAppUrl }}
-    art="treasury"
+    art="treasury-operations"
     blocks={[
-      { kind: 'steps', eyebrow: 'Coordination', title: 'Readiness, timing and authority in one place.', items: [
+      { kind: 'steps', eyebrow: 'Coordination', title: 'Understand what needs attention and when.', items: [
         { title: 'See readiness early.', body: 'Understand what is available, committed, required and projected before pressure becomes urgency.' },
         { title: 'Coordinate around timing.', body: 'Keep liquidity and funding context connected to the obligations, entities and portfolio activity that create demand.' },
-        { title: 'Preserve authority.', body: 'A coordinated treasury view can inform action while keeping review and authorization distinct from the visibility that preceded them.' },
+        { title: 'Keep responsibilities clear.', body: 'Planning helps teams identify what to review. It does not authorize a payment or move funds.' },
       ] },
       { kind: 'grid', eyebrow: 'Neptlium Treasury', title: 'Continue into the business journey.', tonal: true, items: [
         { title: 'Treasury', body: 'Business finances, liquidity and operating context together.', href: '/treasury', link: 'Explore Treasury' },

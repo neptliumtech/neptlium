@@ -16,14 +16,27 @@ export default function InstitutionalPage() {
       eyebrow="Neptlium Institutional / Planned"
       title="A considered direction for professional capital."
       intro="Neptlium is exploring financial solutions for funds, family offices and asset managers with more complex organizational and financial requirements."
+      objectiveTitle="Explore the needs of professional capital."
       objectives={[
         { title: 'Organization structures', description: 'Planned support for understanding financial context across entities and responsibilities.' },
         { title: 'Mandates and oversight', description: 'A developing direction for examining objectives, restrictions and decision responsibilities.' },
         { title: 'Reporting and visibility', description: 'Explore future needs for reliable financial information and records.' },
       ]}
+      steps={[
+        { title: 'Share your requirements', description: 'Tell us about your organization, financial objectives and the challenges you are considering.' },
+        { title: 'Discuss the direction', description: 'Explore potential needs around visibility, reporting and responsibilities.' },
+        { title: 'Stay informed', description: 'Any future service will need separately confirmed availability, eligibility and applicable terms.' },
+      ]}
+      questions={[
+        { question: 'Is Institutional available today?', answer: 'No. Institutional is a planned direction, not a currently available institutional service.' },
+        { question: 'Who can express interest?', answer: 'Funds, family offices, asset managers and other professional organizations may contact Neptlium to discuss their requirements.' },
+        { question: 'Does an inquiry create an account or mandate?', answer: 'No. A conversation is not onboarding, an investment mandate, a service agreement or a commitment.' },
+      ]}
+      closing="Discuss your institutional requirements."
+      secondary={{ label: 'Trust and responsibility', href: '/trust' }}
       availability="Neptlium Institutional is planned, not a currently available institutional service. No institutional onboarding, execution, custody, brokerage or investment advisory service is represented as available. Contact Neptlium to discuss requirements."
       disclosures={[{ label: 'Risk disclosures', href: '/risk-disclosure' }, { label: 'Trust and responsibility', href: '/trust' }]}
-      action={{ label: 'Discuss requirements', href: '/contact' }}
+      action={{ label: 'Discuss requirements', href: '/contact#institutional' }}
     />
     <PageContext route="/institutional" />
   </>;

@@ -25,22 +25,22 @@ export const CAPITAL_LINKS = [
   {
     label: 'Investments',
     href: '/investments',
-    description: 'Evaluate investment structure, objective, risk, liquidity and documentation.',
+    description: 'Explore investment ideas, understand what they aim to achieve and examine their risks.',
   },
   {
     label: 'Portfolio',
     href: '/portfolio',
-    description: 'Understand positions, valuation context, allocation, activity and reporting.',
+    description: 'See what makes up a portfolio and understand how its parts relate.',
   },
   {
     label: 'Allocation',
     href: '/allocation',
-    description: 'Understand how capital is distributed across the portfolio.',
+    description: 'Explore how different ways of arranging capital relate to your goals.',
   },
   {
     label: 'Intelligence',
     href: '/intelligence',
-    description: 'Understand investment context and decision support.',
+    description: 'Put financial information, research and uncertainty in perspective.',
   },
 ] as const satisfies readonly NavigationLink[];
 
@@ -224,15 +224,15 @@ export const PRIMARY_SOLUTIONS = [
 export const CAPITAL_CAPABILITIES = CAPITAL_LINKS.filter((link) => link.href !== '/capital');
 
 export const TREASURY_CAPABILITIES = [
-  { label: 'Payments', href: '/payments', description: 'Payment intent, counterparties, approvals and records.' },
-  { label: 'Financial operations', href: '/solutions/treasury-coordination', description: 'Liquidity, obligations and timing in one view.' },
-  { label: 'Financial visibility', href: '/solutions/capital-visibility', description: 'Accounts, positions and liquidity with their sources.' },
+  { label: 'Payments', href: '/payments', description: 'Understand recipients, payment requests, approvals and progress.' },
+  { label: 'Financial operations', href: '/solutions/treasury-coordination', description: 'Consider cash needs, upcoming obligations and team responsibilities together.' },
+  { label: 'Financial visibility', href: '/solutions/capital-visibility', description: 'Understand where business finances stand and which information is still missing.' },
 ] as const satisfies readonly NavigationLink[];
 
 export const LEARNING_RESOURCES = [
   { label: 'Learn', href: '/learn', description: 'Financial concepts explained plainly.' },
-  { label: 'Research', href: '/research', description: 'Our research standard and focus areas.' },
-  { label: 'Security', href: '/security', description: 'How access and financial authority are separated.' },
+  { label: 'Research', href: '/research', description: 'Read investment themes and discover our approach to research.' },
+  { label: 'Security', href: '/security', description: 'Understand account access, financial permissions and security responsibilities.' },
   { label: 'Brand assets', href: '/company/brand', description: 'Official logo, wordmark and icon downloads.' },
 ] as const satisfies readonly NavigationLink[];
 

@@ -27,7 +27,7 @@ export default function TrustPage() {
         <div className={`${styles.shell} ${styles.split}`}><h2 id="trust-topics">Understand the details that matter.</h2><div className={styles.editorialRows}>{topics.map(({ title, description, href }) => <article key={href}><h3>{title}</h3><p>{description}</p><MarketingLink variant="textLink" href={href}>Read more <MarketingIcon name="forward" /></MarketingLink></article>)}</div></div>
       </section>
       <section className={styles.section} aria-labelledby="trust-boundaries">
-        <div className={`${styles.shell} ${styles.split}`}><h2 id="trust-boundaries">Keep information and action distinct.</h2><div><p className={styles.lead}>Modeled information is not an authoritative financial record. Evidence needs clear provenance; approval is not settlement. Missing information should not become certainty. Risk, suitability and service availability depend on individual circumstances and applicable terms.</p><MarketingLink variant="textLink" href="/contact">Ask a question <MarketingIcon name="forward" /></MarketingLink></div></div>
+        <div className={`${styles.shell} ${styles.split}`}><h2 id="trust-boundaries">Keep information and action distinct.</h2><div><p className={styles.lead}>Illustrations and modeled information help explain possibilities; they are not authoritative financial records. Check the evidence behind a balance, distinguish an approved action from a settled one, and ask about any missing information. Risk, suitability and service availability depend on individual circumstances and applicable terms.</p><MarketingLink variant="textLink" href="/contact">Ask a question <MarketingIcon name="forward" /></MarketingLink></div></div>
       </section>
     </div>
     <PageContext route="/trust" />

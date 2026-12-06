@@ -2,9 +2,9 @@ import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
 import { SolutionStories } from '@/components/solution-stories';
-import { SolutionArt, type EditorialArtKind } from '@/components/solution-art';
+import { CapabilityDiscovery } from '@/components/capability-discovery';
 import { InvestCollections } from '@/components/invest-collections';
-import { CAPITAL_CAPABILITIES, TREASURY_CAPABILITIES, LEARNING_RESOURCES } from '@/lib/content/public-architecture';
+import { LEARNING_RESOURCES } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
 import { createPageMetadata } from '@/lib/seo';
 import styles from './home-elite.module.css';
@@ -22,33 +22,14 @@ const audiences = [
 ] as const;
 
 const principles = [
-  ['Identity', 'Know who is acting before anything else happens.'],
-  ['Authority', 'Permission is checked on trusted boundaries, never assumed from a screen.'],
-  ['Evidence', 'Provider observations stay evidence until they are validated.'],
-  ['Reconciliation', 'Financial consequence is resolved explicitly, not implied by status.'],
+  ['Know where you stand', 'Start with an understandable view of your financial position.'],
+  ['Understand your choices', 'Consider objectives, risks and trade-offs before deciding what comes next.'],
+  ['Keep decisions clear', 'Know what has been proposed, agreed or completed.'],
+  ['Stay informed', 'Seek reliable records and clear next steps as circumstances change.'],
 ] as const;
 
 function CapabilityGrid({ links }: { links: readonly { label: string; href: string; description: string }[] }) {
   return <div className={styles.capabilityGrid}>{links.map((link) => <article key={link.href}><h3>{link.label}</h3><p>{link.description}</p><MarketingLink variant="textLink" href={link.href}>Explore {link.label.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink></article>)}</div>;
-}
-
-const CAPITAL_ART: Record<string, EditorialArtKind> = {
-  '/investments': 'capital-investments',
-  '/portfolio': 'capital-portfolio',
-  '/allocation': 'capital-allocation',
-  '/intelligence': 'capital-intelligence',
-};
-
-function CapitalDiscovery() {
-  return <div className={styles.capitalDiscovery}>{CAPITAL_CAPABILITIES.map((link) => (
-    <article key={link.href}>
-      <SolutionArt kind={CAPITAL_ART[link.href]} />
-      <div className={styles.capitalDiscoveryCopy}>
-        <h3>{link.label}</h3><p>{link.description}</p>
-        <MarketingLink variant="textLink" href={link.href}>Explore {link.label.toLowerCase()} <MarketingIcon name="forward" /></MarketingLink>
-      </div>
-    </article>
-  ))}</div>;
 }
 
 export default function HomePage() {
@@ -79,10 +60,10 @@ export default function HomePage() {
       <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>See composition, model a more intentional structure and research the themes behind it, with modeled and executed states kept apart.</p></div>
+            <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Explore investment ideas, understand the shape of your portfolio and consider how it could evolve. A plan is not a completed investment.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/capital">Explore Capital</MarketingLink></div>
           </div>
-          <CapitalDiscovery />
+          <CapabilityDiscovery audience="capital" />
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
@@ -98,16 +79,16 @@ export default function HomePage() {
       <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Coordinate obligations and payment intent with authority, policy and evidence visible from request to record.</p></div>
-            <div className={styles.actions}><MarketingLink variant="primary" href="/contact">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
+            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
+            <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
           </div>
-          <CapabilityGrid links={TREASURY_CAPABILITIES} />
+          <CapabilityDiscovery audience="treasury" />
         </div>
       </section>
       <section className={styles.section} aria-labelledby="works-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>How Neptlium works</p><h2 id="works-title">One control philosophy beneath every journey.</h2></div>
+            <div><p className={styles.eyebrow}>How Neptlium works</p><h2 id="works-title">Understand more. Decide with care.</h2></div>
             <div className={styles.actions}><MarketingLink variant="secondary" href="/platform">How Neptlium works</MarketingLink></div>
           </div>
           <ol className={styles.steps}>{principles.map(([title, body], index) => <li key={title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
@@ -134,7 +115,7 @@ export default function HomePage() {
       <section className={styles.section} aria-labelledby="resources-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Resources</p>
-          <h2 id="resources-title">Learn before you commit.</h2>
+          <h2 id="resources-title">Knowledge for the decisions ahead.</h2>
           <CapabilityGrid links={LEARNING_RESOURCES} />
         </div>
       </section>

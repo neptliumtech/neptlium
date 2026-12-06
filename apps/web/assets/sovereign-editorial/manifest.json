@@ -481,6 +481,111 @@
           "crop": "full frame"
         }
       ]
+    },
+    {
+      "id": "treasury-payments",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "7cc09efa-3ffc-46b6-9586-f9fe9fe72e22",
+      "master": "assets/sovereign-editorial/treasury-payments.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "2b3fe8f1378a99e74627ddfb9274d65e039bf147aad64eab052aa6e95ffa29d1",
+      "brief": "Payment documentation arranged on a graphite and teal desk",
+      "intendedUse": "Treasury capability discovery and detail page; not evidence of an actual client or workplace.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No actual facilities, customers, financial data or claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/treasury-payments-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 32652,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/treasury-payments-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 86682,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Premium photorealistic editorial photograph, 3:2 landscape for a sober fintech website. Close overhead view of a refined dark graphite business desk with neatly arranged unbranded payment documentation, a brushed-platinum pen and a single understated deep teal document tray, natural sidelight, precise architectural shadows, quiet purposeful financial operations. No readable text, logos, financial numbers, credit cards, fake dashboards, or identifiable people. Institutional cinematic restraint, real material textures, no artificial glow."
+    },
+    {
+      "id": "treasury-operations",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "899fd786-9683-4cf7-bb30-03066d50e935",
+      "master": "assets/sovereign-editorial/treasury-operations.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "9e111929ee2a524230f559664f43c4840446b17c29a122f23afb91592a5320d2",
+      "brief": "Anonymous business finance team reviewing documents",
+      "intendedUse": "Treasury capability discovery and detail page; not evidence of an actual client or workplace.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No actual facilities, customers, financial data or claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/treasury-operations-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 38264,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/treasury-operations-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 76156,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Premium photorealistic editorial photograph, landscape 3:2. An anonymous diverse business finance team collaborating around a polished stone table in a refined modern office; cropped hands and silhouettes, documents without readable content, subtle deep teal detail, natural daylight and graphite/platinum materials. Authentic candid composition, calm professional responsibility, avoid posed stock photos, identifiable faces, logos, readable text, dashboards, currency or claims."
+    },
+    {
+      "id": "treasury-visibility",
+      "category": "original conceptual editorial artwork",
+      "creationMethod": "OpenAI image generation, one variant per brief; exact model not exposed",
+      "created": "2026-12-06",
+      "sourceId": "4ad3437e-5102-42f0-b391-621f04531eca",
+      "master": "assets/sovereign-editorial/treasury-visibility.png",
+      "masterSize": [
+        1536,
+        1024
+      ],
+      "sha256": "3de8b74e5329729dcb50bf018ab975c1e0913bd3187905fd7cc0a656c32078b3",
+      "brief": "Modern workroom with a clear view of the business district",
+      "intendedUse": "Treasury capability discovery and detail page; not evidence of an actual client or workplace.",
+      "classification": "conceptual, not documentary",
+      "approval": "candidate; executive visual acceptance pending",
+      "restrictions": "No actual facilities, customers, financial data or claims.",
+      "derivatives": [
+        {
+          "path": "public/marketing/sovereign/treasury-visibility-640.webp",
+          "width": 640,
+          "height": 427,
+          "bytes": 53242,
+          "crop": "full frame"
+        },
+        {
+          "path": "public/marketing/sovereign/treasury-visibility-1280.webp",
+          "width": 1280,
+          "height": 853,
+          "bytes": 89312,
+          "crop": "full frame"
+        }
+      ],
+      "prompt": "Premium photorealistic editorial photograph landscape 3:2. Elevated interior of a modern architecture studio or corporate workspace with sweeping floor-to-ceiling glass and a clear view of the urban business district; rhythmic structural lines, uncluttered work surface and muted platinum, obsidian and deep teal detail. Convey overview and financial clarity, quiet architectural sophistication, no readable text, logos, charts, people, currency, or exaggerated futuristic effects."
     }
   ],
   "pilot": {

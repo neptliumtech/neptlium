@@ -73,7 +73,7 @@ test.describe('Neptlium unified marketing release', () => {
     await page.goto('/allocation', { waitUntil: 'networkidle' });
     const h1 = page.locator('h1');
     await expect(h1).toHaveCount(1);
-    await expect(h1).toHaveText(/Shape how your capital is arranged\./);
+    await expect(h1).toHaveText(/Give your capital a clearer purpose\./);
   });
 
   test('Docs and Status Web routes hand off to their canonical products', async ({ page }) => {

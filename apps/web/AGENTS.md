@@ -90,3 +90,7 @@ Retain the Node architecture/source contracts in `test/`. Vitest owns executable
 Use GitHub-hosted Ubuntu for Playwright. Source inspection is never a browser, accessibility, performance or production PASS.
 
 Keep the public masthead opaque Obsidian across every appearance and route. Preserve the canonical NXN lockup and one visible Get started CTA at narrow mobile widths. Research imagery must be distinct by sector and explicitly conceptual; do not present synthetic photography as documentary evidence.
+
+## Customer-led completion
+
+Home, Capital and Treasury share the capability discovery composition, with a distinct traceable conceptual artwork for each of the four Capital and three Treasury capabilities. The three solution journeys include objectives, practical next steps, native question disclosures, availability and audience-specific closing actions. Capital account access, Treasury access/inquiries and planned Institutional expressions of interest must remain separate. Contact uses six explicit topic-specific email drafts (not a delivered form); never represent an inquiry as submitted until a genuine delivery contract exists. Public Learn provides three original educational guides, distinct from unpublished dated Insights/Research. Do not invent named leadership, regulatory status, legal approvals or service availability. Keep engineering state language in technical documentation and use clear customer-facing language in marketing.

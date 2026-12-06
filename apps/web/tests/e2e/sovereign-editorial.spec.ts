@@ -1,15 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 const routes = [
-  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence']],
+  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence', 'treasury-payments', 'treasury-operations', 'treasury-visibility']],
   ['/investments', ['capital-investments']],
   ['/portfolio', ['capital-portfolio']],
   ['/allocation', ['capital-allocation']],
   ['/intelligence', ['capital-intelligence']],
   ['/solutions', ['capital', 'treasury']],
-  ['/capital', ['capital']],
-  ['/treasury', ['treasury']],
+  ['/capital', ['capital', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence']],
+  ['/treasury', ['treasury', 'treasury-payments', 'treasury-operations', 'treasury-visibility']],
   ['/institutional', ['institutional']],
+  ['/payments', ['treasury-payments']],
+  ['/solutions/treasury-coordination', ['treasury-operations']],
+  ['/solutions/capital-visibility', ['treasury-visibility']],
   ['/company', ['company']],
   ['/trust', []],
   ['/contact', []],

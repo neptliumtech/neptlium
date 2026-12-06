@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import styles from '@/app/home-elite.module.css';
 
-export type EditorialArtKind = 'capital' | 'treasury' | 'institutional' | 'company' | 'capital-investments' | 'capital-portfolio' | 'capital-allocation' | 'capital-intelligence';
+export type EditorialArtKind = 'capital' | 'treasury' | 'institutional' | 'company' | 'capital-investments' | 'capital-portfolio' | 'capital-allocation' | 'capital-intelligence' | 'treasury-payments' | 'treasury-operations' | 'treasury-visibility';
 
 /** Conceptual editorial imagery; never evidence of a facility, product or performance. */
 export function SolutionArt({ kind, priority = false, wide = false }: { kind: EditorialArtKind; priority?: boolean; wide?: boolean }) {

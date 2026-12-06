@@ -5,7 +5,7 @@ import { DISCLOSURES } from '@/lib/content/site';
 
 export const metadata = createPageMetadata({
   title: 'Insights — Capital, Markets and Operating Context | Neptlium',
-  description: 'Neptlium Insights organizes clear thinking about capital, companies, treasury, markets, risk and financial operations without inventing publication volume.',
+  description: 'Explore educational resources and Neptlium’s editorial direction across investing, markets and business finances.',
   path: '/insights',
   index: false,
 });
@@ -29,7 +29,7 @@ function InsightsPageContent() {
     plane="paper"
     aside={{ label: 'Current library', body: 'Substantive authored Insights are not yet published.' }}
     blocks={[
-      { kind: 'statement', eyebrow: 'Editorial standard', title: 'Publish when there is something worth understanding.', tonal: true, body: ['Rather than fill this space with invented authors, dates or market commentary, Neptlium keeps the editorial structure visible and waits for original work that can be dated, sourced and reviewed on its own merits.'] },
+      { kind: 'statement', eyebrow: 'Editorial standard', title: 'Publish when there is something worth understanding.', tonal: true, body: ['Our editorial focus is on financial understanding. Explore the available educational guides and thematic investment collections while we develop substantive, dated Insights publications.'], action: { label: 'Explore learning guides', href: '/learn' } },
       { kind: 'grid', eyebrow: 'Editorial domains', title: 'What should become easier to understand?', lead: 'Each domain is defined by a recurring financial question, not by a need to populate a content grid.', items: domains },
       { kind: 'statement', eyebrow: 'Reading standard', title: 'Fact, evidence and interpretation should not blur together.', plane: 'institutional', body: ['Neptlium Insights is designed to distinguish reported facts, system states, model output, scenarios, estimates and editorial interpretation. That separation matters most when a subject is uncertain or financially consequential.'], action: { label: 'Start with Learn', href: '/learn' } },
     ]}
