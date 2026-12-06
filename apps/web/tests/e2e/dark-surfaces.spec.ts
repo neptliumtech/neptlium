@@ -138,7 +138,7 @@ for (const preference of preferences) {
     expect(shell?.x).toBeGreaterThanOrEqual(19);
     expect(shell?.width).toBeLessThan(testInfo.project.use.viewport!.width);
 
-    const heroSelector = 'main [data-sovereign-plane="institutional"]';
+    const heroSelector = 'main section[aria-labelledby="journey-title"][data-sovereign-plane="institutional"]';
     for (const text of ['h1', 'p:first-of-type', 'p:nth-of-type(2)']) {
       expect(await contrast(page, `${heroSelector} ${text}`, heroSelector)).toBeGreaterThanOrEqual(4.5);
     }
@@ -150,7 +150,7 @@ for (const preference of preferences) {
       expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
     }
 
-    const actionSelector = `${heroSelector} a[href="/contact"]`;
+    const actionSelector = `${heroSelector} a[href="/contact#institutional"]`;
     const action = page.locator(actionSelector);
     await expect(action).toHaveCount(1);
     expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
