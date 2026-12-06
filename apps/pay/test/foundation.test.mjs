@@ -18,3 +18,12 @@ test('public Pay application contains no authenticated treasury management surfa
   assert.match(entry, /intent-driven public payment surface/);
   assert.doesNotMatch(entry, /Approvals|Policies|Audit Log|Treasury dashboard/i);
 });
+
+test('pay surfaces render the shared NXN lockup rather than a text logo', () => {
+  for (const path of ['app/page.tsx', 'app/i/[publicToken]/page.tsx']) {
+    const source = read(path);
+    assert.match(source, /from '@neptlium\/ui'/, path);
+    assert.match(source, /<NeptliumMark[^>]*\/><NeptliumWordmark/, path);
+    assert.doesNotMatch(source, />NEPTLIUM</, path);
+  }
+});
