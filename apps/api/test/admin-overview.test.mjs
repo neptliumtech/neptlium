@@ -16,10 +16,42 @@ const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: 
 const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
 const readyApi = async () => ({ database: 'ready', governed_financial_storage: 'ready' });
 
-function overviewRepository(overrides = {}) {
+const STATES = ['received', 'processing', 'processed', 'failed', 'dead_letter'];
+
+/**
+ * In-memory stand-in for the inbox primitives. `inbox[provider]` holds counts
+ * and boundaries; a function value is invoked so a read can throw or hang.
+ */
+function ingressPrimitives(inbox) {
+  const resolve = (value) => (typeof value === 'function' ? value() : value);
+  return {
+    countProviderWebhooks: async (provider, filter) => {
+      const source = inbox[provider];
+      if ('processing_state' in filter) return resolve(source.counts[filter.processing_state]);
+      if ('environment' in filter) return resolve(source.environments[filter.environment]);
+      assert.deepEqual(filter, { last_error_code: 'present' });
+      return resolve(source.with_error_code);
+    },
+    providerWebhookBoundary: async (provider, boundary) => resolve(inbox[provider][boundary]),
+  };
+}
+
+function emptyInbox() {
+  const zero = () => ({
+    counts: Object.fromEntries(STATES.map((state) => [state, 0])),
+    environments: { test: 0, live: 0 },
+    with_error_code: 0,
+    oldest_unprocessed_received_at: null,
+    latest_processed_at: null,
+  });
+  return { stripe: zero(), alchemy: zero() };
+}
+
+function overviewRepository(overrides = {}, inbox = emptyInbox()) {
   const auditEntries = [];
   return {
     auditEntries,
+    ...ingressPrimitives(inbox),
     getRole: async () => 'super_admin',
     listCanonicalWithdrawals: async (_query, pending) => {
       assert.equal(pending, true);
@@ -235,6 +267,14 @@ test('GET /v1/admin/overview returns every panel from real sources and writes no
   assert.deepEqual(body.panels.engineering.reason, 'github_app_not_connected');
   assert.deepEqual(body.panels.deployments.state, 'not_configured');
   assert.deepEqual(body.panels.deployments.reason, 'vercel_access_unavailable');
+  assert.equal(body.panels.provider_ingress.state, 'available');
+  assert.deepEqual(
+    body.panels.provider_ingress.data.providers.map(({ provider, status }) => [provider, status]),
+    [
+      ['stripe', 'no_deliveries'],
+      ['alchemy', 'no_deliveries'],
+    ],
+  );
   assert.equal(body.panels.recent_events.state, 'available');
   assert.deepEqual(body.panels.recent_events.data.events, [
     {
@@ -292,10 +332,14 @@ test('overview marks approvals unavailable when every queue fails and bounds slo
       },
       listAllocations: async () => ({ rows: [{ id: 'a' }, { id: 'b' }], total: 1 }),
       listRecentPlatformAuditEvents: hang,
+      countProviderWebhooks: hang,
+      providerWebhookBoundary: hang,
     },
     productHealth: { read: hang },
     panelTimeoutMs: 20,
   });
+  assert.equal(overview.panels.provider_ingress.state, 'unavailable');
+  assert.equal(overview.panels.provider_ingress.reason, 'timeout');
   assert.equal(overview.panels.approvals.state, 'unavailable');
   assert.equal(overview.panels.approvals.reason, 'all_sources_unavailable');
   assert.equal(overview.panels.product_health.state, 'unavailable');
@@ -354,4 +398,219 @@ test('overview route source performs no audit write and /v1/health reuses shared
   assert.match(http, /readApiReadiness\(/);
   const health = readFileSync(new URL('../src/product-health.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(health, /https:\/\/[a-z.]*neptlium\.com/);
+});
+
+const NOW = Date.parse('2026-12-06T12:00:00.000Z');
+const minutesAgo = (minutes) => new Date(NOW - minutes * 60_000).toISOString();
+
+async function ingressOverview(inbox) {
+  return buildAdminOverview({
+    repository: overviewRepository({}, inbox),
+    productHealth: staticProductHealth,
+    now: () => new Date(NOW),
+  });
+}
+
+test('provider ingress maps verified inbox counts and boundaries per provider', async () => {
+  const inbox = emptyInbox();
+  inbox.stripe = {
+    counts: { received: 2, processing: 1, processed: 40, failed: 1, dead_letter: 0 },
+    environments: { test: 4, live: 40 },
+    with_error_code: 1,
+    // PostgREST timestamptz form; normalized to ISO.
+    oldest_unprocessed_received_at: '2026-12-06T11:55:00+00:00',
+    latest_processed_at: minutesAgo(1),
+  };
+  const overview = await ingressOverview(inbox);
+  const panel = overview.panels.provider_ingress;
+  assert.equal(panel.state, 'available');
+  assert.equal(panel.data.backlog_threshold_minutes, 15);
+  const [stripe, alchemy] = panel.data.providers;
+  assert.deepEqual(stripe, {
+    provider: 'stripe',
+    state: 'available',
+    status: 'no_attention',
+    attention: [],
+    counts: { received: 2, processing: 1, processed: 40, failed: 1, dead_letter: 0 },
+    total: 44,
+    unprocessed: 4,
+    environments: { test: 4, live: 40 },
+    with_error_code: 1,
+    oldest_unprocessed_received_at: '2026-12-06T11:55:00.000Z',
+    latest_processed_at: minutesAgo(1),
+    unknown: [],
+    reason: null,
+  });
+  assert.equal(alchemy.provider, 'alchemy');
+  assert.equal(alchemy.status, 'no_deliveries');
+});
+
+test('provider ingress reports dead letters and a backlog older than 15 minutes as attention', async () => {
+  const inbox = emptyInbox();
+  inbox.stripe.counts = { received: 1, processing: 0, processed: 3, failed: 0, dead_letter: 2 };
+  inbox.stripe.oldest_unprocessed_received_at = minutesAgo(5);
+  inbox.alchemy.counts = { received: 0, processing: 1, processed: 0, failed: 2, dead_letter: 0 };
+  inbox.alchemy.oldest_unprocessed_received_at = minutesAgo(16);
+  const [stripe, alchemy] = (await ingressOverview(inbox)).panels.provider_ingress.data.providers;
+  assert.equal(stripe.status, 'attention');
+  assert.deepEqual(stripe.attention, ['dead_letters']);
+  assert.equal(stripe.counts.dead_letter, 2);
+  assert.equal(alchemy.status, 'attention');
+  assert.deepEqual(alchemy.attention, ['stale_backlog']);
+  assert.equal(alchemy.unprocessed, 3);
+
+  // Exactly at the threshold is not yet attention.
+  inbox.alchemy.oldest_unprocessed_received_at = minutesAgo(15);
+  const [, onThreshold] = (await ingressOverview(inbox)).panels.provider_ingress.data.providers;
+  assert.equal(onThreshold.status, 'no_attention');
+  assert.deepEqual(onThreshold.attention, []);
+});
+
+test('empty inbox is "no deliveries" only when every count read succeeded; unknown counts are null', async () => {
+  const empty = await ingressOverview(emptyInbox());
+  for (const provider of empty.panels.provider_ingress.data.providers) {
+    assert.equal(provider.status, 'no_deliveries');
+    assert.equal(provider.state, 'available');
+    assert.equal(provider.total, 0);
+    assert.deepEqual(provider.counts, { received: 0, processing: 0, processed: 0, failed: 0, dead_letter: 0 });
+    assert.equal(provider.oldest_unprocessed_received_at, null);
+    assert.equal(provider.latest_processed_at, null);
+    assert.deepEqual(provider.unknown, []);
+  }
+
+  const inbox = emptyInbox();
+  inbox.stripe.counts.dead_letter = () => {
+    throw new Error('statement timeout on internal replica');
+  };
+  inbox.stripe.counts.received = 'not-a-number';
+  inbox.stripe.oldest_unprocessed_received_at = () => {
+    throw new Error('boom');
+  };
+  const overview = await ingressOverview(inbox);
+  assert.equal(overview.panels.provider_ingress.state, 'partial');
+  const [stripe, alchemy] = overview.panels.provider_ingress.data.providers;
+  assert.equal(stripe.state, 'partial');
+  assert.equal(stripe.status, 'unknown', 'a failed count is never reported as no deliveries');
+  assert.equal(stripe.counts.dead_letter, null, 'UNKNOWN != ZERO');
+  assert.equal(stripe.counts.received, null, 'a malformed count is unknown, not zero');
+  assert.equal(stripe.counts.processed, 0);
+  assert.equal(stripe.total, null);
+  assert.equal(stripe.unprocessed, null);
+  assert.equal(stripe.oldest_unprocessed_received_at, null);
+  assert.deepEqual(stripe.unknown, ['count.received', 'count.dead_letter', 'oldest_unprocessed_received_at']);
+  assert.equal(stripe.reason, 'count_unavailable');
+  assert.equal(alchemy.status, 'no_deliveries');
+  assert.equal(JSON.stringify(overview).includes('internal replica'), false);
+});
+
+test('a failed ingress source makes only the provider ingress panel unavailable', async () => {
+  const fail = () => {
+    throw new Error('permission denied for table provider_webhook_inbox');
+  };
+  const repository = overviewRepository({ countProviderWebhooks: fail, providerWebhookBoundary: fail });
+  const response = await getOverview(repository);
+  assert.equal(response.statusCode, 200);
+  const body = JSON.parse(response.body);
+  assert.equal(body.panels.provider_ingress.state, 'unavailable');
+  assert.equal(body.panels.provider_ingress.reason, 'source_unavailable');
+  assert.equal('data' in body.panels.provider_ingress, false);
+  assert.equal(body.panels.product_health.state, 'available');
+  assert.equal(body.panels.approvals.state, 'available');
+  assert.equal(body.panels.recent_events.state, 'available');
+  assert.equal(response.body.includes('permission denied'), false);
+  assert.equal(repository.auditEntries.length, 0);
+
+  // One provider failing entirely leaves the other provider's verified facts visible.
+  const inbox = emptyInbox();
+  for (const state of STATES) inbox.alchemy.counts[state] = fail;
+  inbox.alchemy.environments = { test: fail, live: fail };
+  inbox.alchemy.with_error_code = fail;
+  inbox.alchemy.oldest_unprocessed_received_at = fail;
+  inbox.alchemy.latest_processed_at = fail;
+  const partial = (await ingressOverview(inbox)).panels.provider_ingress;
+  assert.equal(partial.state, 'partial');
+  const [stripe, alchemy] = partial.data.providers;
+  assert.equal(stripe.status, 'no_deliveries');
+  assert.equal(alchemy.state, 'unavailable');
+  assert.equal(alchemy.status, 'unknown');
+  assert.equal(alchemy.total, null);
+  assert.ok(Object.values(alchemy.counts).every((value) => value === null));
+});
+
+test('provider ingress repository reads counts and two timestamps only, never payloads', async () => {
+  const calls = [];
+  const leakyRow = {
+    received_at: '2026-12-06T11:59:00+00:00',
+    processed_at: '2026-12-06T11:59:30+00:00',
+    payload: { customer: 'cus_must_not_leak' },
+    provider_event_id: 'evt_must_not_leak',
+    payload_digest: 'digest_must_not_leak',
+    last_error_code: 'error_must_not_leak',
+  };
+  const repository = new SupabaseAdminRepository('https://example.supabase.co', 'server-secret', async (url, init) => {
+    calls.push({ url, init });
+    if (init.method === 'HEAD') {
+      const state = /processing_state=eq\.(\w+)/.exec(url)?.[1];
+      const total = state === 'processed' ? 3 : 0;
+      return new Response(null, { status: 200, headers: { 'content-range': `*/${url.includes('provider=eq.stripe') ? total : 0}` } });
+    }
+    return new Response(JSON.stringify([leakyRow]), { status: 200 });
+  });
+  const overview = await buildAdminOverview({
+    repository: {
+      ...overviewRepository(),
+      countProviderWebhooks: repository.countProviderWebhooks.bind(repository),
+      providerWebhookBoundary: repository.providerWebhookBoundary.bind(repository),
+    },
+    productHealth: staticProductHealth,
+    now: () => new Date(NOW),
+  });
+  const serialized = JSON.stringify(overview);
+  for (const secret of ['must_not_leak', 'server-secret', 'payload', 'provider_event_id'])
+    assert.equal(serialized.includes(secret), false, `${secret} must not appear in the overview`);
+  const stripe = overview.panels.provider_ingress.data.providers[0];
+  assert.equal(stripe.counts.processed, 3);
+  assert.equal(stripe.latest_processed_at, '2026-12-06T11:59:30.000Z');
+
+  const inbox = calls.filter((call) => call.url.includes('provider_webhook_inbox'));
+  assert.equal(inbox.length, 20, '10 bounded reads per provider');
+  for (const { url, init } of inbox) {
+    assert.ok(init.method === 'HEAD' || init.method === undefined, 'read-only');
+    assert.equal(init.body, undefined);
+    const select = new URL(url).searchParams.get('select');
+    assert.ok(['id', 'received_at', 'processed_at'].includes(select), `unexpected select ${select}`);
+    if (init.method === 'HEAD') assert.equal(init.headers.prefer, 'count=exact');
+    else assert.equal(new URL(url).searchParams.get('limit'), '1');
+  }
+  assert.ok(
+    inbox.some(({ url }) =>
+      url.endsWith('provider_webhook_inbox?select=received_at&provider=eq.alchemy&processing_state=in.(received,processing,failed)&order=received_at.asc&limit=1'),
+    ),
+  );
+  assert.ok(
+    inbox.some(({ url }) =>
+      url.endsWith('provider_webhook_inbox?select=id&provider=eq.stripe&last_error_code=not.is.null'),
+    ),
+  );
+  await assert.rejects(() => repository.countProviderWebhooks('circle', { processing_state: 'received' }), /Unsupported/);
+  await assert.rejects(() => repository.countProviderWebhooks('stripe', { processing_state: 'x&select=payload' }), /Unsupported/);
+  await assert.rejects(() => repository.providerWebhookBoundary('stripe', 'payload'), /Unsupported/);
+});
+
+test('an exact count without a trustworthy Content-Range is unknown, never zero', async () => {
+  for (const headers of [{}, { 'content-range': '*/*' }, { 'content-range': '0-0/abc' }]) {
+    const repository = new SupabaseAdminRepository(
+      'https://example.supabase.co',
+      'server-secret',
+      async () => new Response(null, { status: 200, headers }),
+    );
+    await assert.rejects(() => repository.countProviderWebhooks('stripe', { processing_state: 'received' }), /exact count/);
+  }
+  const failing = new SupabaseAdminRepository(
+    'https://example.supabase.co',
+    'server-secret',
+    async () => new Response(null, { status: 401 }),
+  );
+  await assert.rejects(() => failing.countProviderWebhooks('stripe', { environment: 'live' }), /Administrative data/);
+  await assert.rejects(() => failing.providerWebhookBoundary('alchemy', 'latest_processed_at'), /Administrative data/);
 });

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Activity, CircleAlert, FileText, Globe2, Layers3, ShieldCheck } from "lucide-react";
+import { Activity, CircleAlert, FileText, Globe2, Inbox, Layers3, ShieldCheck } from "lucide-react";
 import { Badge, EmptyState, StatCard } from "@neptlium/ui";
 import { requireAdminUser } from "@/lib/auth";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -11,7 +11,10 @@ import {
   type PanelState,
   type ProductHealthEntry,
   type ProductHealthSnapshot,
+  type ProviderIngressData,
+  type ProviderIngressSummary,
   type RecentAuditEvent,
+  type WebhookProcessingState,
 } from "@/lib/data/overview";
 
 type Tone = ComponentProps<typeof Badge>["tone"];
@@ -51,6 +54,7 @@ const REASONS: Record<string, string> = {
   all_sources_unavailable: "No approval queue could be read",
   count_unavailable: "Count could not be established",
   admin_data_unavailable: "Administrative data unavailable",
+  admin_storage_unavailable: "Administrative storage unavailable",
   github_app_not_connected: "No GitHub App credential is connected to the API",
   vercel_access_unavailable: "No Vercel access is connected to the API",
   invalid_response: "The API returned an unrecognised response",
@@ -64,6 +68,32 @@ const QUEUES: Record<ApprovalQueueSummary["id"], { readonly label: string; reado
   canonical_withdrawals: { label: "Governed withdrawals awaiting approval", href: "/dashboard/operations" },
   allocation_requests: { label: "Allocation requests pending review", href: "/dashboard/allocations" },
 };
+
+const INGRESS_PROVIDERS: Record<ProviderIngressSummary["provider"], string> = {
+  stripe: "Stripe",
+  alchemy: "Alchemy",
+};
+
+// Derived only from inbox rows. No state here is derived from provider configuration.
+const INGRESS_STATUS: Record<ProviderIngressSummary["status"], { readonly label: string; readonly tone: Tone }> = {
+  no_deliveries: { label: "No deliveries recorded", tone: "neutral" },
+  no_attention: { label: "No dead letters or backlog", tone: "neutral" },
+  attention: { label: "Attention", tone: "warning" },
+  unknown: { label: "Unknown", tone: "warning" },
+};
+
+const INGRESS_ATTENTION: Record<ProviderIngressSummary["attention"][number], { readonly tone: Tone }> = {
+  dead_letters: { tone: "danger" },
+  stale_backlog: { tone: "warning" },
+};
+
+const INGRESS_STATES: readonly { readonly state: WebhookProcessingState; readonly label: string }[] = [
+  { state: "received", label: "Received" },
+  { state: "processing", label: "Processing" },
+  { state: "processed", label: "Processed" },
+  { state: "failed", label: "Failed (retryable)" },
+  { state: "dead_letter", label: "Dead letter" },
+];
 
 function reasonLabel(reason: string | null): string {
   if (!reason) return "Unavailable";
@@ -222,6 +252,101 @@ function Approvals({ queues }: { readonly queues: readonly ApprovalQueueSummary[
   );
 }
 
+function countLabel(value: number | null): string {
+  return value === null ? "Unknown" : String(value);
+}
+
+function boundaryLabel(provider: ProviderIngressSummary, field: "oldest_unprocessed_received_at" | "latest_processed_at") {
+  if (provider.unknown.includes(field)) return "Unknown";
+  const value = provider[field];
+  return value === null ? "None" : formatTimestamp(value);
+}
+
+function ProviderIngressRow({ provider, thresholdMinutes }: { readonly provider: ProviderIngressSummary; readonly thresholdMinutes: number }) {
+  const name = INGRESS_PROVIDERS[provider.provider];
+  const badges: { readonly label: string; readonly tone: Tone }[] =
+    provider.state === "unavailable"
+      ? [PANEL_STATE.unavailable]
+      : provider.status === "attention"
+        ? provider.attention.map((item) => ({
+            label:
+              item === "dead_letters"
+                ? `Dead letters: ${countLabel(provider.counts.dead_letter)}`
+                : `Unprocessed older than ${thresholdMinutes} min`,
+            tone: INGRESS_ATTENTION[item].tone,
+          }))
+        : [INGRESS_STATUS[provider.status]];
+  if (provider.state === "partial") badges.push(PANEL_STATE.partial);
+
+  return (
+    <div className="space-y-3 px-5 py-4">
+      <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+        <p className="text-[13px] font-medium text-text-primary">{name}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {badges.map((badge) => (
+            <Badge key={badge.label} tone={badge.tone}>{badge.label}</Badge>
+          ))}
+        </div>
+      </div>
+      {provider.state === "unavailable" ? (
+        <p className="text-[11px] text-text-muted">{reasonLabel(provider.reason)}. No ingress fact could be read for {name}.</p>
+      ) : provider.status === "no_deliveries" ? (
+        <p className="text-[11px] leading-4 text-text-muted">
+          No {name} webhook deliveries have been recorded in the inbox. Every state count was read and is 0.
+        </p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            {INGRESS_STATES.map(({ state, label }) => (
+              <div key={state}>
+                <dt className="text-[10px] uppercase tracking-wide text-text-muted">{label}</dt>
+                <dd className="font-mono text-[13px] text-text-primary">{countLabel(provider.counts[state])}</dd>
+              </div>
+            ))}
+          </dl>
+          <dl className="grid gap-2 text-[11px] md:grid-cols-4">
+            <div>
+              <dt className="text-text-muted">Oldest unprocessed</dt>
+              <dd className="text-text-secondary">{boundaryLabel(provider, "oldest_unprocessed_received_at")}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Most recent processed</dt>
+              <dd className="text-text-secondary">{boundaryLabel(provider, "latest_processed_at")}</dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Provider environment</dt>
+              <dd className="font-mono text-text-secondary">
+                live-mode {countLabel(provider.environments.live)} · test-mode {countLabel(provider.environments.test)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-text-muted">Rows with an error code</dt>
+              <dd className="font-mono text-text-secondary">{countLabel(provider.with_error_code)}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ProviderIngress({ data }: { readonly data: ProviderIngressData }) {
+  return (
+    <div>
+      <div className="divide-y divide-border-hairline">
+        {data.providers.map((provider) => (
+          <ProviderIngressRow key={provider.provider} provider={provider} thresholdMinutes={data.backlog_threshold_minutes} />
+        ))}
+      </div>
+      <p className="border-t border-border-hairline px-5 py-3 text-[10px] leading-4 text-text-muted">
+        Signature-verified deliveries recorded in the API&apos;s provider webhook inbox, across provider environments.
+        Provider configuration is not shown and is not evidence that deliveries arrive. A processed delivery is provider
+        evidence only: it is not settlement, ledger posting or reconciliation. Unknown counts are never shown as zero.
+      </p>
+    </div>
+  );
+}
+
 function RecentEvents({ events }: { readonly events: readonly RecentAuditEvent[] }) {
   if (events.length === 0)
     return <EmptyState icon={<FileText className="size-4" />} title="No platform audit events recorded" />;
@@ -252,7 +377,7 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Executive overview"
-        description={`Neptlium One: product health, governed queues and recent audit evidence. Each panel reports its own source and state.${overview.generated_at ? ` Generated ${formatTimestamp(overview.generated_at)}.` : ""}`}
+        description={`Neptlium One: product health, governed queues, provider ingress and recent audit evidence. Each panel reports its own source and state.${overview.generated_at ? ` Generated ${formatTimestamp(overview.generated_at)}.` : ""}`}
       />
 
       <Panel
@@ -290,6 +415,15 @@ export default async function DashboardPage() {
           {() => null}
         </Panel>
       </div>
+
+      <Panel
+        title="Provider ingress"
+        description="Stripe and Alchemy webhook processing recorded in Neptlium's durable inbox."
+        icon={<Inbox className="size-4" />}
+        panel={panels.provider_ingress}
+      >
+        {(data) => <ProviderIngress data={data} />}
+      </Panel>
 
       <Panel
         title="Recent important events"
