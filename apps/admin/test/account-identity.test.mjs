@@ -16,3 +16,14 @@ test("an empty profile name never hides the signed-in account email", () => {
   assert.doesNotMatch(layout, /context\?\.fullName \?\? user\.email/);
   assert.match(topbar, /displayName\?\.trim\(\) \|\| user\.email\?\.trim\(\) \|\| "Admin"/);
 });
+
+test("the always-dark admin chrome uses canonical dark-environment text tokens", () => {
+  const css = readFileSync(join(root, "app/global.css"), "utf8");
+  const shell = readFileSync(join(root, "components/admin/AdminShell.tsx"), "utf8");
+  const chrome = css.match(/\.admin-chrome \{([^}]*)\}/)?.[1] ?? "";
+  assert.match(chrome, /--color-text-primary: var\(--n-warm-white\);/);
+  assert.match(chrome, /--color-text-muted: var\(--n-secondary\);/);
+  assert.doesNotMatch(chrome, /#[0-9a-f]{3,8}\b/i, "chrome reuses canonical primitives, no new hex values");
+  assert.match(shell, /<aside className="admin-chrome [^"]*bg-\[#030508\]/);
+  assert.match(shell, /<header className="admin-chrome [^"]*bg-topnav/);
+});
