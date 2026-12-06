@@ -61,6 +61,7 @@ a:focus-visible {
 .docs-brand small {
   color: var(--teal);
   font-size: 10px;
+  font-weight: 750;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
