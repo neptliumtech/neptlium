@@ -126,7 +126,7 @@ for (const preference of preferences) {
     const resolved = preference === 'light' ? 'light' : 'dark';
     await expect(page.locator('html')).toHaveAttribute('data-theme', resolved);
     await expect(page.locator('html')).toHaveAttribute('data-theme-preference', preference);
-    const hero = page.locator('main [data-sovereign-plane="institutional"]');
+    const hero = page.locator('main section[aria-labelledby="journey-title"][data-sovereign-plane="institutional"]');
     await expect(hero).toHaveCount(1);
     await expect(hero).toHaveCSS('background-color', institutionalPlane);
     await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
