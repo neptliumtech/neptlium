@@ -1948,7 +1948,7 @@ body { font-family: var(--font-sans); }
 :root {
   --web-surface-brand: var(--color-canvas);
   --web-surface-product: var(--color-surface-1);
-  --web-surface-editorial: var(--color-background-light, #f4f5f2);
+  --web-surface-editorial: var(--sovereign-paper-200);
   --web-surface-operational: var(--color-surface-2);
   --web-surface-emphasis: var(--color-brand-emphasis);
   --web-page-gutter: var(--page-gutter);
@@ -1958,8 +1958,8 @@ body { font-family: var(--font-sans); }
 [data-web-surface='brand'] { background: var(--web-surface-brand); color: var(--color-text-primary); }
 [data-web-surface='product'] { background: var(--web-surface-product); color: var(--color-text-primary); }
 [data-web-surface='operational'] { background: var(--web-surface-operational); color: var(--color-text-primary); }
-[data-web-surface='editorial'] { background: var(--web-surface-editorial); color: #101714; }
-[data-web-surface='emphasis'] { background: var(--web-surface-emphasis); color: #07110b; }
+[data-web-surface='editorial'] { background: var(--web-surface-editorial); color: var(--nxn-obsidian); }
+[data-web-surface='emphasis'] { background: var(--web-surface-emphasis); color: var(--color-accent-primary-foreground); }
 [data-web-surface] :where(h1,h2,h3) {
   font-family: var(--font-sans);
   text-wrap: balance;

@@ -18,6 +18,22 @@ test('public Web opts into the shared Sovereign palette without changing authent
   assert.match(read('components/legal-document.tsx'), /data-sovereign-plane="paper"/);
 });
 
+test('live identity surfaces carry no retired ivory/carbon palette values', () => {
+  const og = read('app/opengraph-image.tsx');
+  assert.doesNotMatch(og, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'Open Graph art composes NXN_COLORS only');
+  assert.match(og, /color: NXN_COLORS\.platinum/);
+  for (const route of ['infrastructure', 'products']) {
+    assert.doesNotMatch(read(`app/${route}/page.tsx`), /data-npt-surface="ivory"/, route);
+  }
+  const globals = read('app/globals.css');
+  for (const surface of ['editorial', 'emphasis']) {
+    const rule = globals.match(new RegExp(`\\[data-web-surface='${surface}'\\] \\{[^}]*\\}`))?.[0] ?? '';
+    assert.match(rule, /color: var\(--/, surface);
+    assert.doesNotMatch(rule, /#[0-9a-f]{3,8}\b/i, surface);
+  }
+  assert.doesNotMatch(globals, /--web-surface-editorial:[^;]*#[0-9a-f]{3,8}/i);
+});
+
 test('real locally served Geist variable font assets and license exist', () => {
   for (const name of ['geist-latin','geist-latin-ext','geist-mono-latin','geist-mono-latin-ext']) {
     const file = new URL(`../public/fonts/${name}.woff2`, import.meta.url);

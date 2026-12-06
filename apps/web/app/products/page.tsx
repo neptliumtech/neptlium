@@ -12,7 +12,7 @@ export const metadata = createPageMetadata({
 
 function ProductsPageContent() {
   return (
-    <div className="family-page" data-npt-surface="ivory">
+    <div className="family-page">
       <div className="family-shell">
         <section className="family-hero" aria-labelledby="products-title">
           <div>

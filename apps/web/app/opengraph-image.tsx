@@ -35,12 +35,12 @@ export default function OpenGraphImage() {
             A clearer way forward in finance.
           </div>
           <div style={{ width: 170, height: 1, background: NXN_COLORS.platinum }} />
-          <div style={{ fontSize: 28, lineHeight: 1.35, color: 'rgba(245,243,238,.68)' }}>
+          <div style={{ fontSize: 28, lineHeight: 1.35, color: NXN_COLORS.platinum }}>
             Financial technology for investing and business finances.
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22, color: 'rgba(245,243,238,.56)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22, color: NXN_COLORS.platinum }}>
           <span>Capital, intelligently managed.</span>
           <span>neptlium.com</span>
         </div>
