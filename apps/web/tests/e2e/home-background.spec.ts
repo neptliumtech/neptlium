@@ -12,7 +12,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     const backdrop = page.locator('[data-nxn-backdrop]');
     await expect(backdrop).toBeVisible();
     await expect(backdrop).toHaveAttribute('aria-hidden', 'true');
-    await expect(backdrop).toHaveAttribute('data-hero-artwork', '');
+    await expect(backdrop).toHaveAttribute('data-hero-artwork', 'true');
     const image = backdrop.locator('img');
     await expect(image).toBeVisible();
     await expect(image).toHaveAttribute('alt', '');
