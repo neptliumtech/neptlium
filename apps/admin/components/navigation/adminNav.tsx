@@ -8,6 +8,7 @@ import {
   Shield,
   Zap,
   Activity,
+  FileText,
 } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -72,5 +73,11 @@ export const adminNavItems: AdminNavItem[] = [
     href: "/dashboard/capabilities",
     group: "Platform",
     icon: <Zap className="size-4" />
+  },
+  {
+    label: "Evidence & Audit",
+    href: "/dashboard/audit",
+    group: "Governance",
+    icon: <FileText className="size-4" />
   }
 ];

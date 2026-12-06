@@ -24,6 +24,7 @@ export interface AdminRepository {
   listReconciliationRuns(query: URLSearchParams): Promise<Record<string, unknown>>;
   listReconciliationItems(query: URLSearchParams): Promise<Record<string, unknown>>;
   listProviderWebhooks(query: URLSearchParams): Promise<Record<string, unknown>>;
+  listPlatformAuditEvents(query: URLSearchParams): Promise<Record<string, unknown>>;
   audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata?: Record<string, unknown>): Promise<void>;
   listRecentPlatformAuditEvents(limit: number): Promise<Record<string, unknown>[]>;
 }
@@ -61,6 +62,7 @@ export class DisabledAdminRepository implements AdminRepository {
   async listReconciliationRuns(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async listReconciliationItems(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async listProviderWebhooks(): Promise<Record<string, unknown>> { return this.unavailable(); }
+  async listPlatformAuditEvents(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async audit(): Promise<void> { return this.unavailable(); }
   async listRecentPlatformAuditEvents(): Promise<Record<string, unknown>[]> { return this.unavailable(); }
 }
@@ -332,6 +334,20 @@ export class SupabaseAdminRepository implements AdminRepository {
     const state = query.get('state');
     if (state) filters.push(`processing_state=eq.${encodeURIComponent(state)}`);
     const result = await this.page(`provider_webhook_inbox?${filters.join('&')}`, page);
+    return { rows: result.rows, total: result.total };
+  }
+
+  async listPlatformAuditEvents(query: URLSearchParams) {
+    const page = Number(query.get('page') ?? 0);
+    const filters = [
+      'select=id,actor_user_id,event_type,resource_type,resource_id,request_id,metadata,created_at',
+      'order=created_at.desc',
+    ];
+    const eventType = query.get('event_type');
+    if (eventType) filters.push(`event_type=eq.${encodeURIComponent(eventType)}`);
+    const resourceType = query.get('resource_type');
+    if (resourceType) filters.push(`resource_type=eq.${encodeURIComponent(resourceType)}`);
+    const result = await this.page(`platform_audit_events?${filters.join('&')}`, page);
     return { rows: result.rows, total: result.total };
   }
 

@@ -38,6 +38,7 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
     listReconciliationRuns: async () => ({ rows: [], total: 0 }),
     listReconciliationItems: async () => ({ rows: [], total: 0 }),
     listProviderWebhooks: async () => ({ rows: [], total: 0 }),
+    listPlatformAuditEvents: async () => ({ rows: [], total: 0 }),
     audit: async (...args) => {
       auditEntries.push(args);
     },
@@ -345,6 +346,7 @@ test('AAL2 is enforced on every admin route, including governed mutations, and f
       ['GET', '/v1/admin/session'],
       ['GET', '/v1/admin/treasury-destinations'],
       ['GET', '/v1/admin/reconciliation/runs'],
+      ['GET', '/v1/admin/audit/events'],
       ['POST', '/v1/admin/withdrawals/transfer-1/approve'],
       ['GET', '/v1/admin/does-not-exist'],
     ]) {
@@ -418,4 +420,33 @@ test('assurance level is read only from a token Supabase Auth has verified for t
   assert.equal((await accept(unsignedToken({ sub: 'subject-1', aal: 'AAL2' }))).assuranceLevel, 'aal1');
   assert.equal((await accept('not-a-jwt')).assuranceLevel, 'aal1');
   assert.equal((await accept('a.%%%.c')).assuranceLevel, 'aal1');
+});
+
+test('platform audit evidence route returns persisted records and records its own read', async () => {
+  const repository = fakeRepository();
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/audit/events?page=0' },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(JSON.parse(response.body), { rows: [], total: 0 });
+  assert.ok(repository.auditEntries.some((entry) => entry[1] === 'admin.audit.events.list'));
+});
+
+test('platform audit evidence route is denied to a non-super_admin even at AAL2', async () => {
+  const repository = fakeRepository('admin');
+  let listed = false;
+  repository.listPlatformAuditEvents = async () => {
+    listed = true;
+    return { rows: [], total: 0 };
+  };
+  const response = await executeAdminHttp(
+    config,
+    { ...base, method: 'GET', url: '/v1/admin/audit/events?page=0' },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 403);
+  assert.equal(JSON.parse(response.body).error.code, 'admin_forbidden');
+  assert.equal(listed, false);
 });
