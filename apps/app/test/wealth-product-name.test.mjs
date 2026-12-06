@@ -21,10 +21,12 @@ test('customer surfaces present Neptlium Wealth as the product name', () => {
   assert.match(wizard, /Set up Neptlium Wealth/);
   assert.match(wizard, /Enter Neptlium Wealth/);
   assert.match(read('components/navigation/dashboardNav.tsx'), /group: 'Wealth'/);
+  assert.match(read('components/product/AccountSetupPrompt.tsx'), /Complete your Wealth profile/);
+  assert.match(read('app/onboarding/page.tsx'), /check your Wealth profile/);
 
   const stale = ['app', 'components', 'lib', 'modules']
     .flatMap(sourceFiles)
-    .filter((path) => read(path).includes('Neptlium Capital'))
+    .filter((path) => /Neptlium Capital|Capital profile/.test(read(path)))
     .map((path) => relative(appRoot, join(appRoot, path)));
   assert.deepEqual(stale, []);
 });
