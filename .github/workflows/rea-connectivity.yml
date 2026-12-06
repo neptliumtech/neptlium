@@ -1,0 +1,70 @@
+name: REA Codex connectivity
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  rea:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Isolate and install REA
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rea-home" "$RUNNER_TEMP/rea-work"
+          export HOME="$RUNNER_TEMP/rea-home"
+          export CODEX_HOME="$HOME/.codex"
+          cd "$RUNNER_TEMP/rea-work"
+          VERSION=7.0.0
+          INTEGRITY='sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng=='
+          test "$(npm view "rea-agents@$VERSION" dist.integrity)" = "$INTEGRITY"
+          test "$(npm view "rea-agents@$VERSION" repository.url)" = 'git+https://github.com/morluto/rea.git'
+          curl --fail --silent --show-error --location "https://registry.npmjs.org/rea-agents/-/rea-agents-$VERSION.tgz" -o rea.tgz
+          test "sha512-$(openssl dgst -sha512 -binary rea.tgz | openssl base64 -A)" = "$INTEGRITY"
+          npm install --ignore-scripts --omit=optional --no-audit --no-fund --engine-strict ./rea.tgz
+          REA="$PWD/node_modules/.bin/rea-agents"
+          "$REA" setup --client codex --dry-run --json
+          "$REA" setup --client codex --yes --json
+          "$REA" doctor --client codex --json
+          echo "REA_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "HOME=$HOME" >> "$GITHUB_ENV"
+          echo "CODEX_HOME=$CODEX_HOME" >> "$GITHUB_ENV"
+      - name: Verify live MCP protocol
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/rea-work"
+          python3 - <<'PY'
+          import json, subprocess, select, time, os, tomllib, pathlib
+          config = tomllib.loads((pathlib.Path(os.environ['CODEX_HOME'])/'config.toml').read_text())
+          server = config['mcp_servers']['rea']
+          proc = subprocess.Popen([server['command'], *server.get('args',[])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=False, env={**os.environ, **server.get('env',{})})
+          def send(msg):
+              proc.stdin.write((json.dumps(msg)+'\n').encode()); proc.stdin.flush()
+          def receive(id):
+              deadline = time.monotonic()+90
+              while time.monotonic()<deadline:
+                  if not select.select([proc.stdout],[],[],max(0,deadline-time.monotonic()))[0]: break
+                  line=proc.stdout.readline()
+                  if not line: break
+                  result=json.loads(line)
+                  if result.get('id')==id:
+                      assert 'error' not in result, result.get('error')
+                      return result['result']
+              raise RuntimeError('MCP response unavailable')
+          try:
+              send(dict(jsonrpc='2.0',id=1,method='initialize',params=dict(protocolVersion='2024-11-05',capabilities={},clientInfo=dict(name='neptlium-rea-check',version='1'))))
+              init=receive(1)
+              send(dict(jsonrpc='2.0',method='notifications/initialized'))
+              send(dict(jsonrpc='2.0',id=2,method='tools/list'))
+              names=[t['name'] for t in receive(2)['tools']]
+              assert 'binary_session' in names, names
+              print(json.dumps(dict(server=init.get('serverInfo'),tools=names)))
+          finally:
+              proc.terminate()
+              try: proc.wait(timeout=5)
+              except subprocess.TimeoutExpired: proc.kill(); proc.wait()
+          PY

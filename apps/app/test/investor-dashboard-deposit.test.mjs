@@ -23,7 +23,11 @@ test('deposit route is a dedicated personal funding experience', () => {
   assert.match(deposit, /\/dashboard\/deposit\/crypto/);
   assert.match(deposit, /Add funds/);
   assert.match(deposit, /Bank and card funding are not available/);
-  assert.match(deposit, /balance changes only after funds are confirmed/);
+  assert.match(deposit, /Funds become available after verification and reconciliation/);
+  assert.match(deposit, /capability\.state === 'ENABLED'/);
+  assert.match(deposit, /enabledCount === undefined/);
+  assert.match(deposit, /enabledCount === 0/);
+  assert.doesNotMatch(deposit, /Deposit U\.S\. dollars/);
   assert.doesNotMatch(deposit, /redirect\('/);
   assert.doesNotMatch(deposit, /Stripe capital funding pending/);
 });

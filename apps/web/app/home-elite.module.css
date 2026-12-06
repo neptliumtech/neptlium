@@ -7,28 +7,25 @@
   margin-inline: auto;
 }
 .hero {
-  padding: var(--space-10) 0 var(--space-9);
+  padding: var(--web-section-space) 0;
 }
 .heroGrid {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
-  gap: var(--space-8);
+  gap: var(--web-grid-gap);
   align-items: center;
 }
-.motionHero {
+.sovereignHero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   padding-bottom: var(--space-10);
 }
-.motionHeroGrid {
+.sovereignHeroGrid {
   position: relative;
   z-index: 1;
-  min-height: 620px;
-  pointer-events: none;
-}
-.motionHeroGrid > * {
-  pointer-events: auto;
+  min-height: 520px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
 }
 .page h1,
 .page h2,
@@ -41,18 +38,29 @@
 .page h1 {
   font-size: var(--text-display-xl);
   line-height: var(--web-type-heading-leading);
-  margin: var(--space-5) 0;
+  margin: var(--web-heading-gap) 0;
   max-width: 12ch;
+}
+.sovereignHero h1 {
+  font-size: var(--text-display-xl);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  max-width: 16ch;
 }
 .page h2 {
   font-size: var(--text-display-m);
-  line-height: var(--web-type-heading-leading);
+  line-height: 1.15;
+  font-weight: var(--web-type-section-weight);
+  letter-spacing: var(--web-type-section-track);
   max-width: 23ch;
   margin: 0 0 var(--space-5);
 }
 .page h3 {
   font-size: var(--text-h3);
-  line-height: 1.3;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -.02em;
   margin: 0 0 var(--space-3);
 }
 .page p {
@@ -61,7 +69,8 @@
 }
 .page .eyebrow {
   color: var(--color-brand-emphasis);
-  font-size: var(--text-label);
+  font-size: var(--text-caption);
+  font-weight: 500;
   letter-spacing: var(--web-type-label-track);
   text-transform: uppercase;
   margin: 0 0 var(--space-5);
@@ -74,7 +83,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-6);
+  margin-top: var(--web-action-gap);
 }
 .primary,
 .secondary,
@@ -84,8 +93,9 @@
   justify-content: center;
   gap: var(--space-3);
   min-height: 48px;
-  font-size: var(--text-body-sm);
-  font-weight: 600;
+  font-size: var(--web-type-button);
+  font-weight: 500;
+  line-height: 1.25;
   text-decoration: none;
 }
 .primary,
@@ -155,7 +165,7 @@
   text-transform: uppercase;
 }
 .section {
-  padding-block: var(--space-11);
+  padding-block: var(--web-section-space);
   border-top: 1px solid var(--color-border-hairline);
 }
 .tonal {
@@ -163,8 +173,8 @@
 }
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-10);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--web-grid-gap);
   align-items: center;
 }
 .sectionHead {
@@ -389,8 +399,8 @@
   .heroGrid {
     grid-template-columns: 1fr;
   }
-  .motionHeroGrid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr);
+  .sovereignHeroGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.72fr);
   }
   .hero h1 {
     max-width: 18ch;
@@ -409,18 +419,20 @@
   }
 }
 @media (max-width: 760px) {
-  .motionHeroGrid {
+  .sovereignHeroGrid {
     grid-template-columns: minmax(0, 1fr);
-    min-height: 560px;
+    min-height: 0;
+    padding-bottom: 260px;
   }
   .hero {
-    padding-top: var(--space-8);
+    padding-top: var(--web-section-space);
   }
+  .sovereignHero { padding-bottom: var(--space-5); }
   .heroImage {
     min-height: 360px;
   }
   .section {
-    padding-block: var(--space-8);
+    padding-block: var(--web-section-space);
   }
   .split,
   .steps,
@@ -433,6 +445,7 @@
   .page h1 {
     font-size: var(--text-display-l);
   }
+  .sovereignHero h1 { font-size: var(--text-display-xl); }
   .page h2 {
     font-size: var(--text-display-m);
   }
@@ -509,3 +522,116 @@
 @media (prefers-reduced-motion: reduce) {
   .audienceRows > a { transition: none; }
 }
+
+/* Customer-led editorial family, shared by Home and Solutions. */
+.solutionStories { display: grid; gap: clamp(2.5rem, 6vw, 5rem); margin-top: var(--space-8); }
+.solutionStory { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(1.5rem, 5vw, 5rem); }
+.solutionStory:nth-child(2) .solutionArt { order: 2; }
+.solutionArt { min-width: 0; margin: 0; }
+.solutionArt picture { display: block; overflow: hidden; background: var(--color-surface-2); aspect-ratio: 3 / 2; }
+.solutionArt img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.page .solutionArt figcaption { position: static; padding: var(--space-2) 0 0; background: transparent; color: var(--color-text-secondary); text-transform: none; letter-spacing: normal; }
+.wideArt { margin-top: var(--space-8); }
+.wideArt picture { aspect-ratio: 2 / 1; }
+@media(max-width: 760px) { .wideArt picture { aspect-ratio: 3 / 2; } }
+.storyCopy h3 { font-size: var(--text-h2); }
+/* Same visual weight when the stories sit directly under a page h1. */
+.page .storyCopy h2, .page .plannedStory h2 { max-width: none; margin: 0 0 var(--space-3); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
+.page .storyCopy h2 { font-size: var(--text-h2); }
+.page .plannedStory h2 { font-size: var(--text-h3); }
+.plannedStory { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-7); padding-block: var(--space-7); border-block: 1px solid var(--color-border-default); }
+@media (max-width: 760px) {
+  .solutionStory, .plannedStory { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .solutionStory:nth-child(2) .solutionArt { order: initial; }
+}
+
+.editorialStatement { background: var(--color-surface-2); border-inline-start: 2px solid var(--color-brand); padding: clamp(1.5rem, 4vw, 3.5rem); font-size: var(--text-body-xl); }
+.relatedLinks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.page section[id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+
+.editorialHero h1 { font-size: var(--text-display-l); max-width: 16ch; }
+.editorialHero h1, .storyCopy, .plannedStory > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* Authoritative fixed brand plane, without changing the surrounding theme. */
+.page [data-sovereign-plane] { background: var(--color-canvas); color: var(--color-text-primary); }
+.page .editorialHero h1 { font-size: var(--text-display-l); }
+.page .editorialHero .primary { margin-top: var(--web-action-gap); }
+.page p { font-size: var(--text-body); }
+.page .lead { font-size: var(--text-body-xl); }
+.page .sectionLead { font-size: var(--text-body-lg); }
+.page .eyebrow { font-size: var(--text-caption); }
+.page .note { font-size: var(--web-type-legal); }
+.page .signature { font-size: var(--text-body-sm); }
+
+/* Shared editorial grammar for supporting routes and the homepage discovery journey. */
+.alignStart { align-items: start; }
+.alignEnd { align-items: end; margin-bottom: var(--space-8); }
+.alignEnd .sectionLead, .alignEnd h2:last-child { margin-bottom: 0; }
+.alignEnd .actions { justify-content: flex-end; margin-top: 0; }
+.alignEnd + .capitalDiscovery, .alignEnd + .steps, .alignEnd + .capabilityGrid { margin-top: 0; }
+/* Open editorial columns divided by a hairline rule rather than boxed cards. */
+.capabilityGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-7) var(--web-grid-gap); margin-top: var(--space-8); }
+.capabilityGrid article { display: flex; flex-direction: column; min-width: 0; padding-top: var(--space-5); border-top: 1px solid var(--color-border-default); }
+.capabilityGrid article p { flex: 1; margin: 0; }
+.capabilityGrid article .textLink { margin-top: var(--space-5); }
+.steps h3 { margin-top: 0; }
+.page [data-sovereign-plane] .editorialStatement { background: color-mix(in srgb, var(--color-text-primary) 6%, transparent); }
+@media (max-width: 760px) {
+  .alignEnd .actions { justify-content: flex-start; }
+}
+.steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-7) var(--space-6); }
+.page .editorialHero .actions { align-items: center; }
+.page .editorialHero .actions .primary { margin-top: 0; }
+.page .lead + .lead { margin-top: var(--space-4); }
+
+/* Capital discovery: sector-specific imagery, open editorial rhythm. */
+.capitalDiscovery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-8); }
+.capitalDiscovery article { min-width: 0; display: flex; flex-direction: column; }
+.capitalDiscoveryCopy { display: flex; flex-direction: column; flex: 1; padding-top: var(--space-4); }
+.capitalDiscoveryCopy p { flex: 1; }
+.capitalDiscoveryCopy .textLink { margin-top: var(--space-3); }
+@media (max-width: 1080px) { .capitalDiscovery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .capitalDiscovery { grid-template-columns: 1fr; gap: var(--space-8); } }
+
+/* Corporate identity gallery uses the shared semantic planes, not a new palette. */
+.brandHeroPreview { display: grid; place-items: center; min-width: 0; padding: var(--space-7); border: 1px solid var(--color-border-hairline); }
+.brandHeroPreview img { width: 100%; max-width: 30rem; height: auto; }
+.brandPalette, .brandAssetGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-7); }
+.brandSwatch { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--color-canvas); color: var(--color-text-primary); border: 1px solid var(--color-border-default); min-width: 0; }
+.brandSwatchColor { min-height: 5rem; border: 1px solid var(--color-border-default); }
+.brandSwatch code { font-size: var(--text-body-sm); }
+.brandAssetGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); }
+.brandAsset { min-width: 0; border: 1px solid var(--color-border-default); }
+.brandAssetPreview { display: grid; place-items: center; min-height: 10rem; padding: var(--space-5); background: var(--color-canvas); }
+.brandAssetPreview img { width: 100%; height: 7rem; object-fit: contain; }
+.brandAssetBody { padding: var(--space-4); }
+.brandAssetBody h3 { margin: 0; font-size: var(--text-body-lg); }
+.brandDownloads { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-2); }
+.brandDownloads a, .iconDownloads a { display: inline-flex; min-height: 44px; align-items: center; gap: var(--space-3); color: var(--color-text-primary); text-decoration: underline; text-underline-offset: .2em; }
+.brandDownloads svg, .iconDownloads svg { width: 16px; height: 16px; }
+.iconDownloads { display: grid; }
+.iconDownloads a { justify-content: space-between; padding-block: var(--space-2); border-bottom: 1px solid var(--color-border-default); }
+.iconDownloads a span { flex: 1; }
+@media (max-width: 760px) { .brandPalette { grid-template-columns: repeat(2, minmax(0, 1fr)); } .brandAssetGrid { grid-template-columns: 1fr; } }
+.leadershipProfiles { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--space-6); margin-top: var(--space-7); }
+.leadershipProfiles a { display: block; color: var(--color-text-primary); text-decoration: none; }
+.leadershipProfiles img, .leadershipPortrait { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+.leadershipPortrait { max-width: 30rem; }
+.leadershipProfiles a span { display: inline-flex; align-items: center; gap: var(--space-2); text-decoration: underline; }
+.collaborationAreas { margin: 0; padding: 0; list-style: none; }
+.collaborationAreas li { padding-block: var(--space-4); border-bottom: 1px solid var(--color-border-default); font-size: var(--text-body-lg); }
+
+/* The three business capabilities share the same editorial rhythm as Capital. */
+.treasuryDiscovery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.journeyQuestions { margin: 0; }
+.journeyQuestions details { border-top: 1px solid var(--color-border-hairline); }
+.journeyQuestions details:last-child { border-bottom: 1px solid var(--color-border-hairline); }
+.journeyQuestions summary { cursor: pointer; min-height: 44px; padding-block: var(--space-4); font-weight: 500; }
+.journeyQuestions p { margin: 0 0 var(--space-5); max-width: 65ch; }
+@media (max-width: 760px) { .treasuryDiscovery { grid-template-columns: 1fr; gap: var(--space-8); } }
+
+.contactTopic { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+.contactTopic:target { border-top: 2px solid var(--color-brand-emphasis); }
+.contactTopic:target h3 { color: var(--color-brand-emphasis); }
+/* Informational anchor destinations remain visible below the opaque masthead. */
+.page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }

@@ -1,63 +1,46 @@
-import type { CSSProperties, ReactElement } from "react";
+import type { ReactElement } from 'react';
+import { NXN_MARK_PATH, NXN_VIEWBOX, NXN_WORDMARK_PATH, NXN_WORDMARK_VIEWBOX } from './brandGeometry';
 
-export type NeptliumMarkTone = "teal" | "ink" | "paper" | "current";
+export type NeptliumMarkTone = 'teal' | 'ink' | 'paper' | 'current';
 
 export interface NeptliumMarkProps {
   readonly size?: number;
   readonly className?: string;
-  readonly animated?: boolean;
   readonly tone?: NeptliumMarkTone;
+  readonly decorative?: boolean;
 }
 
 const toneColor: Record<NeptliumMarkTone, string> = {
-  teal: "var(--color-brand)",
-  ink: "var(--color-text-inverse)",
-  paper: "var(--color-text-primary)",
-  current: "currentColor",
+  teal: 'var(--color-brand)',
+  ink: 'var(--color-text-inverse)',
+  paper: 'var(--color-text-primary)',
+  current: 'currentColor',
 };
 
-/**
- * Canonical Neptlium flow mark.
- *
- * Three independent structural strokes express capital movement, coordination,
- * and convergence. This is the sole production mark geometry across Web, App,
- * Admin, icons, and generated brand assets.
- */
+/** The NXN Sovereign emblem. The single master also generates distribution assets. */
 export function NeptliumMark({
-  size = 22,
-  className,
-  animated = false,
-  tone = "current",
+  size = 22, className, tone = 'current', decorative = false,
 }: NeptliumMarkProps): ReactElement {
-  const style: CSSProperties = {
-    color: toneColor[tone],
-    ...(animated
-      ? { animation: "neptlium-breathe 2.4s var(--motion-ease-in-out) infinite" }
-      : {}),
-  };
-
   return (
-    <svg
-      viewBox="0 0 64 64"
-      width={size}
-      height={size}
-      className={className}
-      style={style}
-      role="img"
-      aria-label="Neptlium"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M9 17.5C23 17.5 38 13.5 54 6.5" />
-        <path d="M10 38.5C19.5 36.5 25.5 28.5 34.5 27.5C43 26.5 49 21.5 54.5 16" />
-        <path d="M30.5 52C35.5 45.5 44.5 45.5 50.5 51.5" />
-      </g>
+    <svg viewBox={NXN_VIEWBOX} width={size} height={size} className={className}
+      style={{ color: toneColor[tone], flexShrink: 0 }}
+      role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : 'Neptlium'}
+      aria-hidden={decorative || undefined} xmlns="http://www.w3.org/2000/svg">
+      <path fill="currentColor" d={NXN_MARK_PATH} />
+    </svg>
+  );
+}
+
+/** Custom drawn letterforms, consistent at every product lockup. */
+export function NeptliumWordmark({ width = 100, className, decorative = false }: {
+  readonly width?: number; readonly className?: string; readonly decorative?: boolean;
+}): ReactElement {
+  return (
+    <svg viewBox={NXN_WORDMARK_VIEWBOX} width={width} height={width * 20 / 114}
+      className={className} style={{ flexShrink: 0, maxWidth: '100%' }}
+      role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : 'Neptlium'}
+      aria-hidden={decorative || undefined} xmlns="http://www.w3.org/2000/svg">
+      <path d={NXN_WORDMARK_PATH} fill="currentColor" />
     </svg>
   );
 }

@@ -32,7 +32,9 @@ test('public brand delegates geometry to the shared production mark', async () =
   assert.equal(brand.includes('<svg'), false);
   assert.equal(brand.includes('<path'), false);
   assert.equal(brand.includes('next/image'), false);
-  assert.equal(icon.includes('#4A9992'), true);
+  assert.equal(icon.includes('#BFC5CB'), true);
+  assert.equal(icon.includes('#101214'), true);
+  assert.equal(icon, await readFile(new URL('../../../packages/ui/assets/brand/neptlium-app-icon.svg', import.meta.url), 'utf8'));
   assert.equal(icon.includes('#0141F3'), false);
   assert.equal(icon.includes('#2764FF'), false);
   assert.equal(icon.includes('linearGradient'), false);
@@ -64,8 +66,8 @@ test('public product visuals never format unavailable state as money', async () 
 test('Capital Universe is canonical strategic product context without asset-availability claims', async () => {
   const universe = await webFile('app/products/capital-universe/page.tsx');
   assert.match(universe, /path:\s*'\/products\/capital-universe'/);
-  assert.equal(universe.includes('Classification describes operating context, not provider capability.'), true);
-  assert.match(universe, /does not establish asset,\s*legal-entity,\s*network,\s*custody,\s*market or execution availability\./i);
+  assert.equal(universe.includes('A role describes a purpose, not an available product.'), true);
+  assert.match(universe, /availability of specific assets,\s*accounts,\s*markets and services is always confirmed separately\./i);
   assert.match(universe, /provider|infrastructure/i);
   assert.equal(universe.includes('USDC'), false);
   assert.equal(universe.includes('BTC'), false);

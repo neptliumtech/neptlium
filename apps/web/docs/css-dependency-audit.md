@@ -25,7 +25,7 @@ The root layout imports `@neptlium/ui/styles/nts.css`, `./globals.css`, and `./n
 | app/route-product-consolidation.css | 1028 | Legacy global candidate; test excludes layout import |
 | app/detail-product-consolidation.css | 200 | Legacy global candidate; test excludes layout import |
 | app/home-elite.module.css | 68 | Homepage consumer verified |
-| app/marketing-platform.module.css | 125 | Production-hardening test reads this file; route consumer still to verify |
+| app/marketing-platform.module.css | — | Removed in PR #224: no importer on `main` or the PR head (a CSS Module is bundled only when imported); its only reader was a test pinning the retired `--mp-ivory`/`--mp-carbon` palette |
 | app/product-pages.module.css | 15 | Portfolio/Investments/Allocation consumers verified |
 | app/product-light-header.module.css | 3 | Portfolio/Capital consumers verified |
 | app/unified-marketing.module.css | 729 | Business/Company consumers verified |

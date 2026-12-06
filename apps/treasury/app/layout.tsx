@@ -5,6 +5,7 @@ import './global.css';
 import './onboarding.css';
 
 export const metadata: Metadata = {
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" } },
   title: 'Neptlium Treasury',
   description:
     'Operate organization capital, liquidity, allocations, authority and records with control.',

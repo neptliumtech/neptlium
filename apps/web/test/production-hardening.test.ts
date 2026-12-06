@@ -1,32 +1,31 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const page = read('app/page.tsx');
 const visualCss = read('app/neptlium-visual-direction.css');
-const marketingCss = read('app/marketing-platform.module.css');
 const mobileCss = read('app/globals.css');
 const layout = read('app/layout.tsx');
 const header = read('components/site-header.tsx');
 const mobile = read('components/mobile-navigation.tsx');
 const footer = read('components/site-footer.tsx');
-const shell = `${page}\n${visualCss}\n${marketingCss}\n${mobileCss}\n${layout}\n${header}\n${mobile}\n${footer}`;
+const shell = `${page}\n${visualCss}\n${mobileCss}\n${layout}\n${header}\n${mobile}\n${footer}`;
 const contentShell = `${page}\n${layout}\n${header}\n${mobile}\n${footer}`;
 
 test('production public Web keeps a single canonical hero and truthful product-family architecture', () => {
   assert.match(page, /Capital, intelligently managed\./);
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
-    assert.match(page, new RegExp(family, 'i'));
-  assert.match(page, /A described workflow does not establish live execution or settlement availability/);
+  assert.match(page, /<SolutionStories/);
+  assert.match(page, /DISCLOSURES\.business/);
   assert.doesNotMatch(page, /CapitalRails|SignatureHeroObject/);
   if (/ProductStage|InvestCollections/.test(page)) {
-    assert.match(page, /Illustrative interface only/);
-    assert.match(page, /No customer balances, returns or performance data are[\s\S]*shown\./);
+    assert.match(page, /Conceptual industry imagery/);
+    assert.match(page, /No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./);
   }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
-  assert.match(page, /PRODUCTS\.map/);
-  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(page, /<SolutionStories/);
+  assert.doesNotMatch(page, /COMMERCIAL_SOLUTIONS\.map/);
   assert.doesNotMatch(page, /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|fake balance|projected return/i);
 });
 
@@ -47,32 +46,25 @@ test('production visual system remains consolidated without retired global overr
     assert.doesNotMatch(layout, new RegExp(retired.replace('.', '\\.')));
 });
 
-test('premium routes own the product visual layout rules they render', () => {
-  for (const selector of [
-    'product-frame',
-    'operating-proof-grid',
-    'capital-state-grid',
-    'operating-proof-activity',
-    'capital-system-visual',
-  ]) {
-    assert.match(
-      marketingCss,
-      new RegExp(selector),
-      `Expected premium marketing styles for ${selector}`,
-    );
+test('the retired ivory/carbon marketing-platform palette module stays removed', () => {
+  // It was never imported by a route; it only carried a raw route-local palette
+  // (--mp-ivory #f5f3ee, --mp-carbon, --mp-link #086c64) outside the Sovereign tokens.
+  assert.equal(existsSync(new URL('../app/marketing-platform.module.css', import.meta.url)), false);
+  const sources = execFileSync('git', ['ls-files', '--', 'app', 'components', 'lib'], {
+    cwd: new URL('..', import.meta.url), encoding: 'utf8',
+  }).split('\n').filter((file) => /\.(tsx?|css)$/.test(file));
+  for (const file of sources) {
+    const source = read(file);
+    assert.doesNotMatch(source, /marketing-platform\.module\.css/, file);
+    assert.doesNotMatch(source, /--mp-(ivory|paper|carbon|link|teal)\b/, file);
   }
-  assert.match(
-    marketingCss,
-    /\.scope :global\(\.mp-dark \.mp-sticky-copy>p\)\{color:rgb\(245 243 238 \/ 68%\)\}/,
-  );
-  assert.match(marketingCss, /--mp-link:#086c64/);
+  // Product visual chrome that live routes render is owned by the root Web stylesheets.
+  assert.match(mobileCss, /\.capital-system-visual/);
+  assert.match(`${visualCss}\n${mobileCss}`, /\.product-frame\b/);
 });
 
 test('production shell preserves responsive, reduced-motion and mobile overlay hardening', () => {
-  assert.match(
-    `${visualCss}\n${marketingCss}`,
-    /prefers-reduced-motion:\s*reduce|prefers-reduced-motion:reduce/,
-  );
+  assert.match(visualCss, /prefers-reduced-motion:\s*reduce|prefers-reduced-motion:reduce/);
   assert.match(mobileCss, /100dvh/);
   assert.match(`${visualCss}\n${mobileCss}`, /safe-area-inset/);
   assert.match(visualCss, /overflow-x:\s*clip/);
@@ -84,11 +76,12 @@ test('production shell preserves responsive, reduced-motion and mobile overlay h
 
 test('homepage header keeps acquisition visually primary with direct account actions', () => {
   assert.match(header, /SITE\.personalSignInUrl/);
-  assert.match(page, /https:\/\/app\.neptlium\.com\/auth\/sign-up/);
-  assert.match(header, /href="\/contact">Contact sales/);
+  assert.doesNotMatch(page, /auth\/sign-up/);
+  assert.match(header, /href="\/contact">Contact us/);
   assert.match(header, /command-primary-action/);
   assert.match(mobile, /SITE\.personalSignInUrl/);
-  assert.match(mobile, /SITE\.personalSignUpUrl/);
+  assert.match(header, /className="command-primary-action" href=\{SITE\.personalSignUpUrl\}>Get started/);
+  assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Get started/);
 });
 
 test('production public shell remains free of fabricated financial authority', () => {

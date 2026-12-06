@@ -30,21 +30,13 @@ test('homepage is a distinct brand story rather than a copied product index', ()
   assert.equal((home.match(/<h1/g) ?? []).length, 1);
   for (const copy of [
     'Capital, intelligently managed',
-    'Start with the financial needs that matter',
-    'Connect commerce with financial context',
-    'Make financial complexity more legible',
-    'A clearer perspective on capital',
-    'Understand the ideas shaping finance',
+    'Different needs. One financial perspective',
+    'Clarity before complexity',
+    'Find the right direction for your finances',
   ])
     assert.match(home, new RegExp(copy, 'i'));
-  for (const destination of [
-    '/capital',
-    '/treasury',
-    '/institutional',
-    '/investments',
-    '/intelligence',
-  ])
-    assert.match(home, new RegExp(destination.replaceAll('/', '\\/')));
+  assert.match(home, /<SolutionStories/);
+  assert.match(home, /href="\/solutions"/);
   assert.doesNotMatch(
     home,
     /STEP ONE|STEP TWO|FEATURE 0[1-9]|POWERFUL FEATURES|EVERYTHING YOU NEED|HOW IT WORKS|THE FUTURE OF FINANCE/i,
@@ -68,17 +60,17 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
   for (const [name, source, required] of [
     ['personal', personal, ['ivory', 'white', 'cloud', 'mineral', 'carbon']],
     ['business', business, ['mineral', 'white', 'carbon', 'cloud', 'mineral-light']],
-    ['platform', platform, ['carbon', 'cloud', 'white', 'mineral']],
-    ['company', company, ['ivory', 'white', 'cloud', 'mineral']],
   ]) {
     const routeSurfaces = surfacesFor(source);
     for (const expected of required)
       assert.ok(routeSurfaces.includes(expected), `${name} must include ${expected}`);
     assert.ok(new Set(routeSurfaces).size >= 3, `${name} must remain visually multi-surface`);
   }
-  assert.match(security, /security\.module\.css/);
-  assert.match(security, /Control starts with clear authority/);
-  assert.match(security, /Login does not equal financial authority/);
+  for (const plane of ['paper', 'obsidian', 'platinum', 'institutional']) assert.match(company, new RegExp(`data-sovereign-plane="${plane}"`));
+  assert.match(company, /id="our-approach"/);
+  assert.match(security, /<EditorialPage/);
+  assert.match(security, /Control starts with clear permissions/);
+  assert.match(security, /Signing in is not the same as permission to act/);
 });
 
 test('personal and business journeys remain differentiated but share product truth', () => {
@@ -119,8 +111,9 @@ test('platform presents one shared financial core without generic card-only arch
     'Audit',
   ])
     assert.match(platform, new RegExp(copy, 'i'));
-  assert.match(platform, /platformMap/);
-  assert.match(system, /\.platformMap/);
+  // Platform uses the shared Sovereign editorial composition rather than a route-local card system.
+  assert.match(platform, /<EditorialPage/);
+  assert.doesNotMatch(platform, /unified-marketing\.module\.css|data-npt-surface/);
 });
 
 test('insights uses a truthful editorial standard without invented publications', () => {
@@ -134,11 +127,11 @@ test('insights uses a truthful editorial standard without invented publications'
 });
 
 test('canonical public navigation uses progressive product discovery', () => {
-  for (const label of ['Products', 'Solutions', 'Institutional', 'Insights'])
+  for (const label of ['Solutions', 'Company', 'Institutional', 'Insights'])
     assert.match(architecture, new RegExp(label));
   for (const route of ['/capital','/portfolio','/investments','/treasury','/intelligence','/infrastructure'])
     assert.match(architecture, new RegExp(route.replaceAll('/', '\\\/')));
-  assert.match(header, /Contact sales/);
+  assert.match(header, /Contact us/);
   assert.match(header, /SITE\.personalSignInUrl/);
   assert.match(header, /data-surface=/);
   assert.match(header, /window\.scrollY > 18/);
@@ -153,8 +146,8 @@ test('product destinations remain truthful while the footer is a complete direct
   assert.match(site, /docsUrl:\s*'https:\/\/docs\.neptlium\.com'/);
   assert.match(footer, /Capital, intelligently managed/);
   assert.match(footer, /System status/);
-  assert.match(footer, /\['Portfolio', '\/portfolio'\]/);
-  assert.match(footer, /\['Infrastructure', '\/infrastructure'\]/);
+  assert.match(footer, /NAVIGATION\.map/);
+  assert.match(footer, /FOOTER_UTILITY_LINKS\.map/);
 });
 
 test('shared elite layout is responsive, reduced-motion aware, and product visuals bind globally', () => {
@@ -179,8 +172,8 @@ test('marketing typography inherits Treasury sans authority without changing the
   assert.match(shell, /body \{ font-family: var\(--font-sans\); \}/);
   assert.match(shell, /--web-type-heading-track: -0\.047em/);
   assert.match(shell, /font-variant-numeric: tabular-nums/);
-  assert.match(header, /<Brand tone="teal" \/>/);
-  assert.match(header, /Contact sales/);
+  assert.match(header, /<Brand \/>/);
+  assert.match(header, /Contact us/);
   assert.match(header, /SITE\.personalSignInUrl/);
 });
 

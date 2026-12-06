@@ -51,14 +51,17 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
             </ul>
           </div>
           <figure className={styles.featureImage}>
+            <picture>
+              <source type="image/webp" srcSet={`${item.image.replace("-1280.webp", "-640.webp")} 640w, ${item.image} 1280w`} sizes="(max-width: 760px) 100vw, 50vw" />
             <Image
               src={item.image}
               alt={item.alt}
               fill
-              sizes="(max-width: 760px) 100vw, 50vw"
-              preload
+              unoptimized
+              loading="eager"
             />
-            <figcaption>Editorial imagery / {item.title}</figcaption>
+            </picture>
+            <figcaption>Conceptual industry imagery / {item.title}</figcaption>
           </figure>
         </div>
       </section>
@@ -107,7 +110,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
       </section>
       <div className={`${styles.shell} ${styles.disclosure}`}>
         <p>
-          {DISCLOSURES.investment} {DISCLOSURES.general}
+          {DISCLOSURES.investment}
         </p>
       </div>
     </div>

@@ -74,11 +74,13 @@ test('canonical product pages use intentional authored compositions rather than 
     assert.match(source, /ProductCinematicPage/, `Expected shared cinematic product composition in ${path}`);
   }
 
+  // Supporting Capital routes share the Sovereign editorial composition, which owns exactly one H1.
+  const editorial = readFileSync(join(webRoot, 'components/editorial-page.tsx'), 'utf8');
+  assert.equal((editorial.match(/<h1/g) ?? []).length, 1, 'Shared editorial composition must own one H1');
   for (const path of independentlyAuthoredPaths) {
     const source = readFileSync(join(appRoot, path, 'page.tsx'), 'utf8');
-    assert.doesNotMatch(source, /FoundationPage|DetailPage|ProductCinematicPage/);
-    assert.equal((source.match(/<h1/g) ?? []).length, 1, `Expected one route-owned H1 in ${path}`);
-    assert.match(source, /className="[^"]*(?:story|hero)/, `Expected authored route composition in ${path}`);
+    assert.doesNotMatch(source, /FoundationPage|DetailPage|ProductCinematicPage|<h1/);
+    assert.match(source, /<EditorialPage[\s\S]*title="/, `Expected shared editorial composition in ${path}`);
   }
 });
 

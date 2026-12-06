@@ -1,8 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const routes = ['/infrastructure', '/intelligence', '/institutional', '/products'] as const;
+// Public family surfaces. /institutional is a FinancialJourney with a fixed editorial plane, covered below.
+const routes = ['/infrastructure', '/intelligence', '/products'] as const;
 const preferences = ['dark', 'light', 'system'] as const;
 const before = process.env.NEPTLIUM_VISUAL_PHASE === 'before';
+
+// Approved Web-scoped Sovereign Chromatic Architecture (packages/ui/src/styles/tokens.css,
+// html[data-neptlium-surface='web']): canvas is Obsidian #101214 / Pure White, surface-1 is
+// ink-800 #232629 / paper-100 #F7F8F8.
+const surfaces = {
+  dark: { canvas: 'rgb(16, 18, 20)', surface: 'rgb(35, 38, 41)' },
+  light: { canvas: 'rgb(255, 255, 255)', surface: 'rgb(247, 248, 248)' },
+} as const;
+// Institutional fixed plane: sovereign-teal-900 #002B29 with Pure White text, independent of appearance.
+const institutionalPlane = 'rgb(0, 43, 41)';
 
 async function contrast(page: Page, selector: string, backgroundSelector: string) {
   return page.evaluate(({ selector, backgroundSelector }) => {
@@ -46,8 +57,8 @@ for (const route of routes) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', resolved);
       await expect(page.locator('html')).toHaveAttribute('data-theme-preference', preference);
       const family = page.locator('.family-page');
-      await expect(family).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(9, 12, 17)' : 'rgb(241, 242, 243)');
-      await expect(page.locator('.family-grid')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
+      await expect(family).toHaveCSS('background-color', surfaces[resolved].canvas);
+      await expect(page.locator('.family-grid')).toHaveCSS('background-color', surfaces[resolved].surface);
       await expect(page.locator('h1')).toHaveCount(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
       const shell = await page.locator('.family-shell').boundingBox();
@@ -56,7 +67,7 @@ for (const route of routes) {
       expect(await contrast(page, '.family-label', '.family-page')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card > p', '.family-grid')).toBeGreaterThanOrEqual(4.5);
       expect(await contrast(page, '.family-card h2', '.family-grid')).toBeGreaterThanOrEqual(4.5);
-      await expect(page.locator('.site-header')).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
+      await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces.dark.canvas);
       expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThanOrEqual(4.5);
       if (testInfo.project.use.viewport!.width >= 980) {
         expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
@@ -83,7 +94,7 @@ for (const route of routes) {
         await page.mouse.up();
       }
       const closing = page.locator('.marketing-conversion');
-      await expect(closing).toHaveCSS('background-color', resolved === 'dark' ? 'rgb(16, 21, 30)' : 'rgb(250, 251, 252)');
+      await expect(closing).toHaveCSS('background-color', surfaces[resolved].surface);
       expect(await contrast(page, '.elite-conversion-primary', '.elite-conversion-primary')).toBeGreaterThanOrEqual(4.5);
       await page.mouse.click(2, 2);
       await page.evaluate(() => document.fonts.ready);
@@ -103,4 +114,74 @@ for (const route of routes) {
       }
     });
   }
+}
+
+for (const preference of preferences) {
+  test(`/institutional ${preference}: fixed editorial plane, contrast and responsive layout`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.addInitScript((preference) => localStorage.setItem('neptlium-theme', preference), preference);
+    await page.goto('/institutional', { waitUntil: 'networkidle' });
+    if (before) return;
+
+    const resolved = preference === 'light' ? 'light' : 'dark';
+    await expect(page.locator('html')).toHaveAttribute('data-theme', resolved);
+    await expect(page.locator('html')).toHaveAttribute('data-theme-preference', preference);
+    const hero = page.locator('main section[aria-labelledby="journey-title"][data-sovereign-plane="institutional"]');
+    await expect(hero).toHaveCount(1);
+    await expect(hero).toHaveCSS('background-color', institutionalPlane);
+    await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    const objectives = page.locator('main section').nth(1);
+    await expect(objectives).toHaveCSS('background-color', surfaces[resolved].surface);
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+    const shell = await hero.locator(':scope > div').first().boundingBox();
+    expect(shell?.x).toBeGreaterThanOrEqual(19);
+    expect(shell?.width).toBeLessThan(testInfo.project.use.viewport!.width);
+
+    const heroSelector = 'main section[aria-labelledby="journey-title"][data-sovereign-plane="institutional"]';
+    for (const text of ['h1', 'p:first-of-type', 'p:nth-of-type(2)']) {
+      expect(await contrast(page, `${heroSelector} ${text}`, heroSelector)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(await contrast(page, 'main section:nth-of-type(2) h3', 'main section:nth-of-type(2)')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast(page, 'main section:nth-of-type(2) article p', 'main section:nth-of-type(2)')).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces.dark.canvas);
+    expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThanOrEqual(4.5);
+    if (testInfo.project.use.viewport!.width >= 980) {
+      expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
+    }
+
+    const actionSelector = `${heroSelector} a[href="/contact#institutional"]`;
+    const action = page.locator(actionSelector);
+    await expect(action).toHaveCount(1);
+    expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(await contrast(page, actionSelector, actionSelector)).toBeGreaterThanOrEqual(4.5);
+    await action.hover();
+    expect(await contrast(page, actionSelector, actionSelector)).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(2, 2);
+    await page.locator('.site-header .brand').focus();
+    await page.keyboard.press('Tab');
+    await action.focus();
+    await expect(action).toHaveCSS('outline-style', 'solid');
+    await expect(action).toHaveCSS('outline-width', '2px');
+    const pressedBox = await action.boundingBox();
+    if (!pressedBox) throw new Error('Missing action bounds');
+    await page.mouse.move(pressedBox.x + pressedBox.width / 2, pressedBox.y + pressedBox.height / 2);
+    await page.mouse.down();
+    expect(await contrast(page, actionSelector, actionSelector)).toBeGreaterThanOrEqual(4.5);
+    await page.mouse.move(2, 2);
+    await page.mouse.up();
+
+    if (preference === 'system') {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await expect(hero).toHaveCSS('background-color', institutionalPlane);
+      await expect(objectives).toHaveCSS('background-color', surfaces.light.surface);
+      await page.reload({ waitUntil: 'networkidle' });
+      await expect(page.locator('html')).toHaveAttribute('data-theme-preference', 'system');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await expect(hero).toHaveCSS('background-color', institutionalPlane);
+    }
+  });
 }

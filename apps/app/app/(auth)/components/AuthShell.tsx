@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { TrustFooter } from "./TrustFooter";
-import { NeptliumMark } from "./NeptliumMark";
+import { NeptliumMark, NeptliumWordmark } from "./NeptliumMark";
 
 export interface AuthShellProps {
   readonly children: ReactNode;
@@ -16,7 +16,7 @@ export function AuthShell({ children }: AuthShellProps) {
         <header className="flex h-10 shrink-0 items-center justify-between gap-6 border-b border-border-hairline pb-5">
           <div className="flex items-center gap-2.5" aria-label="Neptlium">
             <NeptliumMark size={25} tone="teal" />
-            <span className="select-none text-[12px] font-semibold uppercase tracking-[0.16em] text-text-primary">NEPTLIUM</span>
+            <NeptliumWordmark width={98} decorative />
           </div>
           <span className="hidden text-[11px] font-medium text-text-muted sm:block">Secure access</span>
         </header>

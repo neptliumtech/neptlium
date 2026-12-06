@@ -26,7 +26,7 @@ Capital link and button feedback uses the shared fast motion duration and easing
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
-The approved NXS Sovereign foundation is:
+The existing operational NXS Sovereign foundation is (unchanged until authenticated-surface reconciliation):
 
 - Absolute `#000000` — cinematic/deep transitions only.
 - Sovereign Obsidian `#090C11` — primary dark canvas.
@@ -52,6 +52,20 @@ The approved NXS Sovereign foundation is:
 
 Use labels or symbols alongside color for critical states. Distinguish chart series with direct labels, line patterns or accessible data tables.
 
+### Approved public Sovereign Chromatic Architecture (2026-12-06)
+
+The immutable corporate identity is Obsidian `#101214`, Pure White `#FFFFFF`, Brushed Platinum `#BFC5CB` and Deep Teal `#005C57`. The existing NXN outline and vector wordmark are unchanged. The canonical token file now defines Web-scoped tonal families and editorial roles; they are not independent product brands. Only the public Web root opts in with `data-neptlium-surface="web"`. Operational application colors, dimensions and financial states stay unchanged in this phase.
+
+| Public surface | Fixed hero / editorial plane |
+| --- | --- |
+| Home, footer | Obsidian |
+| Capital | Deep Teal |
+| Treasury, Contact | Platinum tint |
+| Institutional | Deep Obsidian-Teal |
+| Solutions, Company, Trust, Insights, legal | Pure White |
+
+Reading and secondary sections inherit resolved Light, Dark or System appearance except for deliberately fixed editorial planes. Scope their foreground, background, focus, border and artwork roles together through `data-sovereign-plane`. Never switch a fixed hero to an incompatible contrast scheme merely because the user changes appearance.
+
 ## 3. Themes
 
 Dark is the primary Neptlium experience. Light and System are first-class. System follows `prefers-color-scheme`; the explicit preference persists under `neptlium-theme`. Light uses a deliberately derived neutral Sovereign palette and is not an inversion.
@@ -71,10 +85,18 @@ Two roles govern typography:
    Canonical roles: Display XL/L/M, H1/H2/H3, Body XL/L/Body/Small, Label/Eyebrow/Caption, Financial XL/L/M/S and Mono/Data. Financial/data values use tabular numerals where alignment matters. Authenticated surfaces must not inherit poster-scale marketing type.
    Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack inherits the shared sans stack. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
 
+### Public Web type and space specification
+
+Use locally served, unmodified Geist Sans Variable and Geist Mono Variable (technical identifiers only); font files come from the pinned Next.js 16.2.10 distribution, with the Geist project OFL notice recorded in Web public fonts. The wordmark remains vector artwork. No external font calls are required. Body 16px/1.6 at 400; hero 600 at 1.05, inner page 600 at 1.1, section 500 at 1.15, subhead 500 at 1.25. Hero target sizes at 390/768/1440px: 44/60/80px, inner hero 38/48/64px, section 32/40/48px. Fluid rem-based interpolation respects browser text settings. Desktop header actions and navigation 15px, mobile navigation 18px and buttons 16px. Footer links 14px, legal metadata 13px, and captions 12px; preserve mobile 44px+ targets.
+
+Content width up to 1440px; 64/32/24px desktop/tablet/mobile gutters (20px on very narrow screens); sections 112/80/64px; header 80/72/64px; reading width 70ch. Footer top padding 80/64/48px. Shared type and layout tokens govern public Web while preserving operational density elsewhere.
+
 ## 5. Geometry
 
 Canonical spacing, containers, radii, shadows, motion, z-index and responsive gutters live in the token authority. Use the 4/8-derived rhythm. Marketing may breathe; operational surfaces may be denser. Elevation is exceptional. Prefer planes, rules, rows, tables and whitespace over nested cards.
-Marketing header target is 88px desktop and approximately 72–80px mobile. Authenticated shell uses its own compact operational header/navigation geometry.
+Public Web marketing header target is 80px desktop, 72px tablet and 64px mobile. Authenticated header sizing remains independently governed. Authenticated shell uses its own compact operational header/navigation geometry.
+
+Public Web identity hierarchy: the canonical standalone NXN emblem leads the horizontal lockup; the custom NEPTLIUM wordmark supports it. Its solid, optically weighted uppercase letterforms use closed vector outlines with controlled counters, not thin strokes or decorative 3D effects. The public masthead and mobile navigation use the dark two-colour lockup: Platinum emblem and White wordmark on opaque Obsidian. The footer uses the appropriate neutral, theme-aware lockup. The masthead reserves 36px emblem and 116px wordmark at desktop, 32px and 96px on narrow phones (28px/88px at 360px and below), with an 8px/4px gap and a minimum 44px link target. Artwork never substitutes for the identity lockup. Homepage artwork is a full-bleed, static architectural composition derived from the NXN geometry reference, not an enlarged emblem. Precisely cut platinum and graphite planes with restrained teal accents extend across the hero; responsive crops and an Obsidian overlay protect the copy on all screen sizes.
 
 ## 6. Component grammar
 
@@ -159,12 +181,14 @@ Before frontend work:
 
 ## 15. Neptlium Capital Rails
 
-Capital Rails are the proprietary spatial and authority grammar derived from the three canonical strokes of NeptliumMark. They are part of this design system, not a marketing artwork layer.
+The corporate identity uses Obsidian `#101214`, Pure White `#FFFFFF`, Deep Teal `#005C57` and Platinum `#BFC5CB`. These are identity roles, not replacements for accessible operational state tokens. Public homepage artwork is static, architectural and decorative; it must not depict financial execution.
+
+Capital Rails are the proprietary spatial and authority grammar derived from the three directional axes of the approved NXN Sovereign emblem. They are part of this design system, not a marketing artwork layer.
 
 ### Geometry
 
-- Preserve the mark's three independent curved strokes: upper movement, middle coordination/convergence, lower position/return.
-- Rails may translate, crop, branch through nodes and change depth, but must remain recognizably related to those stroke proportions and curvature.
+- Preserve the reference-derived NXN directional axes: two inclined structural axes and an oblique connecting axis. The emblem itself retains its stepped shoulders, narrow upper slit and asymmetric lower notch. The canonical source is `brandGeometry.ts`.
+- Rails may translate, crop, branch through nodes and change depth, but must remain recognizably related to the canonical angles and proportions.
 - Avoid literal pipes, generic blockchain networks, circuitry, particles, neon grids or arbitrary bezier decoration.
 - Most rail geometry is distant/structural. Active movement is exceptional.
 
@@ -213,14 +237,9 @@ Future developers MUST extend CapitalRails, its canonical rail tokens and docume
 
 The [Public Web contract](../../apps/web/AGENTS.md) governs executive direction and public language. The baseline below describes the existing product expression.
 
-Current public capability hierarchy:
-**Capital → Portfolio → Investments → Treasury → Intelligence → Infrastructure**.
+Public discovery is organized around **Solutions → Capital, Treasury, Institutional (planned)**, with grouped capabilities for individuals and businesses, and **Company → About, approach, trust, contact**, with a Resources group. The header's primary action is Get started (account creation); Contact us and Sign in stay beside it. Two customer-facing product families remain Capital and Treasury; Institutional is planned, not an available service. Portfolio, investments, allocation, intelligence, payments and liquidity are subordinate capabilities. Technical infrastructure and developer resources are secondary utility links. Insights enters primary discovery only when substantive authored publications exist.
 
-Supporting expressions are Institutional, Security, Insights and Company. Allocation remains a supported route and product concept inside Capital/Portfolio architecture rather than a competing top-level identity.
-
-The Web header uses progressive disclosure: product discovery exposes the six capabilities; Solutions, Institutional and Insights provide audience/context discovery; Sign in and Get started remain account actions. Mobile uses the same information architecture with progressive disclosure rather than Personal/Business account switches.
-
-The footer is an information architecture surface organized around Product, Platform, Resources, Company, Legal and Account destinations. Only real repository destinations may be listed.
+Public marketing uses a full-bleed static NXN-inspired architectural background, original editorial solution compositions, selective tonal sections, a shared financial journey layout and one shared editorial composition (`EditorialPage`) for supporting routes, which uses only fixed Sovereign planes (obsidian, capital, institutional, platinum, paper) and semantic tokens. Do not turn illustrations into synthetic account dashboards. The wordmark, mark geometry, artwork palette and theme semantics remain canonical. The footer uses shared theme preference (System, Light, Dark), legal, support and real account destinations. Preserve the same customer hierarchy and accessible disclosure on desktop and mobile.
 
 ### Public claims
 
@@ -300,3 +319,19 @@ These classifications authorize no migration by themselves. Theme and experience
 Capital Rails remain one Neptlium-owned spatial/motion grammar across modes. Web may use them expressively; App uses them quietly and operationally; Treasury may use them to clarify organization capital authority; Admin may use them diagnostically. The geometry, semantic state mapping and financial-authority constraints remain those defined in section 15.
 
 Provider replacement MUST NOT require new rail geometry, provider-colored lifecycle semantics, or a provider-branded customer experience.
+
+### Stable Sovereign masthead and editorial discovery
+
+The public marketing masthead is always opaque Obsidian with the verified NXN emblem in Brushed Platinum and NEPTLIUM wordmark in Pure White and a single Get started action (the existing Capital signup destination), independently of page, scrolling, and system appearance. Desktop access actions remain secondary. On mobile the portaled menu has a fixed masthead, independently scrolling grouped discovery, a distinct resource plane and an account-access layer; its CTA, close control, keyboard focus and scroll behavior remain available at narrow widths. The identity and page-specific chromatic planes are not changed.
+
+Capital discovery uses four distinct editorial photographs, while thematic research uses five distinct industry scenes. All nine are conceptual, synthetic editorial imagery; they must not imply a real facility, customer, product or investment performance.
+
+### Corporate brand distribution and company experience
+
+The emblem remains one solid path. Compose brand colours through the emblem, wordmark and appropriate surface: Deep Teal emblem with Obsidian lettering on White; Brushed Platinum emblem with White lettering on Obsidian. Monochrome alternatives support print and narrow use. The primary icon remains Platinum on Obsidian; a White-on-Deep-Teal icon is available only as an alternative for brand communications, not a replacement application identity. The public brand library at `/company/brand` presents the same source-derived assets with explicit background requirements and downloads.
+
+Company, Leadership and Press are shared Sovereign editorial experiences. Executive responsibilities are a framework, not a list of appointments. Publish individual profiles, images or partner names only when approved and verified. No fabricated corporate history or institutional proof.
+
+### Public experience completion
+
+Home and the Capital/Treasury journeys share a visual capability discovery composition with responsive conceptual editorial imagery for each of their seven capabilities. Use the same 3:2 image grammar, captions and semantic planes without presenting imagined people, workplaces or workflows as actual customers or product evidence. Journey pages progress from a financial objective to discovery, next steps, practical questions, availability and an audience-specific closing action. Contact separates financial inquiries, support, collaboration and press; topic links open email drafts rather than asserting delivery. Native disclosures and anchor navigation must remain keyboard usable and visible below the stable masthead. Learn is educational; dated Research/Insights and leadership profiles require genuine publication evidence.

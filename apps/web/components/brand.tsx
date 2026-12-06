@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { NeptliumMark, type NeptliumMarkTone } from '@neptlium/ui';
+import { NeptliumMark, NeptliumWordmark, type NeptliumMarkTone } from '@neptlium/ui';
 
 export function BrandMark({
   className = '',
@@ -8,20 +8,22 @@ export function BrandMark({
   className?: string;
   tone?: NeptliumMarkTone;
 }) {
-  return <NeptliumMark className={className} size={30} tone={tone} />;
+  return <NeptliumMark className={className} size={36} tone={tone} decorative />;
 }
 
 export function Brand({
   compact = false,
   tone = 'current',
+  onClick,
 }: {
   compact?: boolean;
+  onClick?: () => void;
   tone?: NeptliumMarkTone;
 }) {
   return (
-    <Link href="/" className="brand" aria-label="Neptlium home">
-      {!compact && <span>NEPTLIUM</span>}
+    <Link href="/" className="brand" aria-label="Neptlium home" onClick={onClick}>
       <BrandMark className="brand-mark" tone={tone} />
+      {!compact && <NeptliumWordmark width={116} className="brand-wordmark" decorative />}
     </Link>
   );
 }

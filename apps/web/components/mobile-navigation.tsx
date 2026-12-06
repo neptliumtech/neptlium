@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, ChevronLeft, X } from 'lucide-react';
+import { MarketingIcon } from '@/components/marketing-icon';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Brand } from './brand';
 import { NAVIGATION } from '@/lib/content/public-architecture';
@@ -24,6 +24,12 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
+    // The portaled dialog is outside these application siblings. Inert prevents
+    // pointer and assistive-technology access to the background while open.
+    const siblings = Array.from(document.querySelectorAll<HTMLElement>('body > *'))
+      .filter((node) => !node.contains(panelRef.current) && !['SCRIPT', 'STYLE', 'LINK'].includes(node.tagName));
+    const inertStates = siblings.map((node) => [node, node.inert] as const);
+    siblings.forEach((node) => { node.inert = true; });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { onClose(); return; }
       if (event.key !== 'Tab') return;
@@ -37,6 +43,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
+      inertStates.forEach(([node, wasInert]) => { node.inert = wasInert; });
       document.removeEventListener('keydown', onKeyDown);
       triggerRef.current?.focus();
     };
@@ -59,39 +66,65 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
       if (event.target === event.currentTarget) onClose();
     }}
   >
-    <div id="mobile-command-sheet" className="mobile-command-sheet" ref={panelRef}>
-      <div className="mobile-command-head"><Brand tone="teal" /><button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}><X aria-hidden="true" /></button></div>
+    <div id="mobile-command-sheet" className="mobile-command-sheet" data-sovereign-plane="obsidian" ref={panelRef}>
+      <div className="mobile-command-head">
+        <Brand onClick={onClose} />
+        <a className="elite-header-entry mobile-masthead-entry" href={SITE.personalSignUpUrl}>Get started</a>
+        <button ref={closeRef} type="button" aria-label="Close navigation" onClick={onClose}><MarketingIcon name="close" /></button>
+      </div>
       <nav className="mobile-command-nav" aria-label="Mobile navigation">
         {activeSection ? (
           <div className="mobile-nav-detail">
-            <button ref={backRef} className="mobile-nav-back" type="button" aria-label="Back to main navigation" onClick={() => setActiveSection(null)}><ChevronLeft aria-hidden="true" /> Back</button>
+            <button ref={backRef} className="mobile-nav-back" type="button" aria-label="Back to main navigation" onClick={() => setActiveSection(null)}><MarketingIcon name="back" /> Back</button>
             <h2>{activeSection}</h2>
             <div className="mobile-nav-detail-links">
               {activeNavigation ? (
                 <Link className="mobile-nav-overview" href={activeNavigation.href} onClick={onClose}>
                   <span>Overview<small>{activeNavigation.description}</small></span>
-                  <ArrowUpRight aria-hidden="true" />
+                  <MarketingIcon name="diagonal" />
                 </Link>
               ) : null}
               {activeLinks.map((link) => (
                 <Link href={link.href} key={link.href} onClick={onClose} aria-current={path === link.href || path.startsWith(`${link.href}/`) ? 'page' : undefined}>
-                  <span>{link.label}<small>{link.description}</small></span><ArrowUpRight aria-hidden="true" />
+                  <span>{link.label}<small>{link.description}</small></span><MarketingIcon name="diagonal" />
                 </Link>
               ))}
             </div>
+            {activeNavigation?.groups.map((group) => (
+              <div className="mobile-nav-detail-group" key={group.label}>
+                <h3>{group.label}</h3>
+                {group.links.map((link) => (
+                  <Link href={link.href} key={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>
+                    <span>{link.label}<small>{link.description}</small></span><MarketingIcon name="diagonal" />
+                  </Link>
+                ))}
+              </div>
+            ))}
           </div>
         ) : (
-          <div className="mobile-nav-grid">{NAVIGATION.map((section) => <section key={section.label}>
-            <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
-              <span>{section.label}</span><ArrowRight aria-hidden="true" />
-            </button>
-          </section>)}</div>
+          <div className="mobile-nav-grid">
+            {NAVIGATION.map((section) => <section key={section.label}>
+              <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
+                <span>{section.label}</span><MarketingIcon name="next" />
+              </button>
+              <div className="mobile-section-links">
+                {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+              </div>
+            </section>)}
+            <div className="mobile-nav-index" aria-label="More from Neptlium">
+              {NAVIGATION.flatMap((section) => section.groups).map((group) => (
+                <div key={group.label}>
+                  <p>{group.label}</p>
+                  {group.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">
-          <a href={SITE.personalSignInUrl}>Sign in</a>
+          <a className="mobile-signin-action" href={SITE.personalSignInUrl}>Sign in <MarketingIcon name="next" /></a>
           <a href={SITE.businessAppUrl}>Treasury access</a>
-          <a className="mobile-enter-action" href={SITE.personalSignUpUrl}>Open Capital <ArrowRight aria-hidden="true" /></a>
-          <Link className="mobile-contact-action" href="/contact" onClick={onClose}>Contact sales <ArrowUpRight aria-hidden="true" /></Link>
+          <Link className="mobile-wide-action" href="/contact" onClick={onClose}>Contact us</Link>
         </div>
 
       </nav>

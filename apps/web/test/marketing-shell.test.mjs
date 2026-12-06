@@ -14,13 +14,13 @@ test('homepage states the canonical capital proposition without fabricated finan
   assert.match(page, /Capital, intelligently managed\./);
   assert.match(
     page,
-    /Connecting capital, commerce and opportunity/i,
+    /A clearer way forward in finance/i,
   );
-  assert.match(page, /Contact sales/);
+  assert.match(page, /Contact us/);
   assert.match(page, /Explore solutions/);
-  assert.match(page, /A described workflow does not establish live execution or settlement availability/);
+  assert.match(page, /DISCLOSURES\.business/);
   if (/ProductStage|InvestCollections/.test(page)) {
-    assert.match(page, /Illustrative interface only\.[\s\S]*No customer balances, returns or performance data are[\s\S]*shown\./i);
+    assert.match(page, /Conceptual industry imagery\.[\s\S]*No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./i);
   }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
   assert.doesNotMatch(
@@ -29,14 +29,11 @@ test('homepage states the canonical capital proposition without fabricated finan
   );
 });
 
-test('homepage exposes the four canonical product families and contextual intelligence', () => {
-  for (const family of ['Capital', 'Treasury', 'Institutional', 'Intelligence'])
-    assert.match(page, new RegExp(family, 'i'));
-  for (const href of ['/capital', '/treasury', '/institutional', '/investments'])
-    assert.match(page, new RegExp(href.replaceAll('/', '\\/')));
-  assert.match(page, /PRODUCTS\.map/);
-  assert.match(page, /COMMERCIAL_SOLUTIONS\.map/);
-  assert.match(page, /Financial operations & intelligence/);
+test('homepage delegates two products and planned institutional storytelling to the shared solution composition', () => {
+  assert.match(page, /<SolutionStories/);
+  assert.match(page, /<SolutionStories/);
+  assert.doesNotMatch(page, /COMMERCIAL_SOLUTIONS\.map/);
+  assert.match(page, /Trust and responsibility/);
   assert.match(page, /DISCLOSURES\.general/);
 });
 
@@ -44,13 +41,13 @@ test('public conversion keeps account actions separate from product discovery', 
   assert.match(site, /personalSignInUrl:\s*'https:\/\/app\.neptlium\.com\/auth\/sign-in'/);
   assert.match(site, /personalSignUpUrl:\s*'https:\/\/app\.neptlium\.com\/auth\/sign-up'/);
   assert.match(header, /SITE\.personalSignInUrl/);
-  assert.match(page, /href="https:\/\/app\.neptlium\.com\/auth\/sign-up">Create a Capital account/);
-  assert.match(header, /Contact sales/);
+  assert.doesNotMatch(page, /auth\/sign-up/);
+  assert.match(header, /Contact us/);
   assert.match(header, /command-primary-action/);
 });
 
 test('navigation exposes canonical product discovery hierarchy', () => {
-  for (const domain of ['Products', 'Solutions', 'Institutional', 'Insights'])
+  for (const domain of ['Solutions', 'Company', 'Institutional', 'Insights'])
     assert.match(architecture, new RegExp(`label: '${domain}'`));
   for (const capability of ['Capital','Portfolio','Investments','Treasury','Intelligence','Infrastructure'])
     assert.match(architecture, new RegExp(`label: '${capability}'`));
@@ -59,7 +56,9 @@ test('navigation exposes canonical product discovery hierarchy', () => {
 });
 
 test('footer exposes canonical directory, legal and real status destinations', () => {
-  for (const destination of ['Capital','Portfolio','Investments','Treasury','Intelligence','Infrastructure','Institutional','Security','Insights','Company','Privacy','Terms','Risk disclosure','Accessibility','Cookies'])
+  assert.match(footer, /NAVIGATION\.map/);
+  assert.match(footer, /FOOTER_UTILITY_LINKS\.map/);
+  for (const destination of ['Privacy','Terms','Risk disclosure','Accessibility','Cookies'])
     assert.match(footer, new RegExp(destination));
   assert.match(footer, /SITE\.statusUrl/);
   assert.doesNotMatch(footer, /All systems operational/i);

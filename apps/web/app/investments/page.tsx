@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SolutionArt } from '@/components/solution-art';
 import { InvestCollections } from '@/components/invest-collections';
 import { COLLECTIONS, PLAN_FAMILIES, INVEST_FAQS } from '@/lib/content/invest';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -13,8 +14,9 @@ export const metadata = createPageMetadata({
 export default function InvestmentsPage() {
   return (
     <div className={styles.page}>
-      <section className={styles.discoveryHero}>
-        <div className={styles.shell}>
+      <section className={styles.discoveryHero} data-sovereign-plane="obsidian">
+        <div className={`${styles.shell} ${styles.split}`}>
+          <div>
           <p className={styles.eyebrow}>Neptlium Invest / Discovery</p>
           <h1>Discover investments with a clearer view of the details.</h1>
           <p className={styles.lead}>
@@ -39,6 +41,8 @@ export default function InvestmentsPage() {
             Research is available to read here. Collections are educational, not purchasable
             products. Account creation does not guarantee investment access.
           </p>
+          </div>
+          <SolutionArt kind="capital-investments" priority />
         </div>
       </section>
       <section id="collections" className={`${styles.section} ${styles.tonal}`}>
@@ -94,7 +98,7 @@ export default function InvestmentsPage() {
       </section>
       <div className={`${styles.shell} ${styles.disclosure}`}>
         <p>
-          {DISCLOSURES.investment} {DISCLOSURES.general}
+          {DISCLOSURES.investment}
         </p>
       </div>
     </div>

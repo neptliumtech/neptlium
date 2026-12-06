@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CapitalRails, NeptliumMark } from '@neptlium/ui';
+import { CapitalRails, NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 import { SignOutButton } from '@/app/auth/sign-out-button';
 
 const navigation = [
@@ -113,7 +113,7 @@ function Brand() {
     <Link className="treasury-brand" href="/dashboard" aria-label="Neptlium Treasury home">
       <NeptliumMark size={28} tone="teal" />
       <span>
-        <strong>NEPTLIUM</strong>
+        <NeptliumWordmark width={98} decorative />
         <small>Treasury</small>
       </span>
     </Link>

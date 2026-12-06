@@ -207,20 +207,13 @@ function CapitalHeadline({
 }
 
 function PrimaryActions() {
-  const { snapshot } = useProductBootstrap();
-  const funding = snapshot.fundingCapabilities.state === 'READY'
-    ? enabled(snapshot.fundingCapabilities.data) : [];
   return (
     <>
-      {funding.length ? (
-        <Link className="op-button op-button-primary" href="/dashboard/deposit">
-          <ArrowDownToLine size={15} aria-hidden="true" /> Add funds
-        </Link>
-      ) : (
-        <button className="op-button" disabled><ArrowDownToLine size={15} aria-hidden="true" /> Add funds · unavailable</button>
-      )}
+      <Link className="op-button op-button-primary" href="/dashboard/deposit">
+        <ArrowDownToLine size={15} aria-hidden="true" /> Add funds
+      </Link>
       <Link className="op-button" href="/dashboard/invest">
-        <TrendingUp size={15} aria-hidden="true" /> Explore investments
+        <TrendingUp size={15} aria-hidden="true" /> Invest
       </Link>
       <button className="op-button" disabled><MoveRight size={15} aria-hidden="true" /> Transfer · unavailable</button>
       <button className="op-button" disabled><CircleDollarSign size={15} aria-hidden="true" /> Withdraw · unavailable</button>
@@ -344,6 +337,7 @@ export function OverviewExperience() {
           <Metric label="Reserved" balance={balance} field="reserved_atomic" state="RESERVED" />
         </div>
       </section>
+      <div className="op-signature-actions" aria-label="Financial actions"><PrimaryActions /></div>
       <section className="op-panel op-chart-panel">
         <SectionHeading
           label="Portfolio"
@@ -356,7 +350,6 @@ export function OverviewExperience() {
         />
         <PerformanceHistory state={portfolio?.performance.state} />
       </section>
-      <div className="op-signature-actions" aria-label="Financial actions"><PrimaryActions /></div>
       <section className="op-panel">
         <SectionHeading label="Portfolio" title="Holdings" action={<Link href="/dashboard/portfolio">View holdings <ArrowRight size={14} aria-hidden="true" /></Link>} />
         <div className="op-empty-row"><strong>{portfolio?.positions.state === "EMPTY" ? "No holdings yet" : portfolio?.positions.state === "VALUE" ? "View recorded holdings" : "Holdings unavailable"}</strong></div>

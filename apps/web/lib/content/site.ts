@@ -4,7 +4,7 @@ export const SITE = {
   domain: 'neptlium.com',
   positioning: 'Capital, intelligently managed.',
   description:
-    'Neptlium is a solutions-led financial technology company serving individuals, businesses and institutions through capital, treasury, intelligence and financial infrastructure.',
+    'Neptlium is a financial technology company focused on investing, personal capital and business finances, with a developing institutional direction.',
   supportEmail: 'support@neptlium.com',
   personalAppUrl: 'https://app.neptlium.com',
   personalSignInUrl: 'https://app.neptlium.com/auth/sign-in',
@@ -21,10 +21,26 @@ export const SITE = {
   publicAccessUrl: 'https://app.neptlium.com/auth/sign-up',
   businessAccessUrl: 'https://treasury.neptlium.com',
   publicAccessLabel: 'Get started',
-  exploreUrl: '/platform',
-  exploreLabel: 'See the platform',
+  exploreUrl: '/solutions',
+  exploreLabel: 'Explore solutions',
   copyright: '© 2026 Neptlium. All rights reserved.',
 } as const;
+
+// Owner-provided public profiles. One registry for visible links and organization metadata.
+export const SOCIAL_PROFILES = [
+  { label: 'Bluesky', icon: 'bluesky', href: 'https://bsky.app/profile/neptlium.bsky.social' },
+  { label: 'X', icon: 'x', href: 'https://x.com/Neptlium' },
+  { label: 'YouTube', icon: 'youtube', href: 'https://youtube.com/@neptlium' },
+  { label: 'TikTok', icon: 'tiktok', href: 'https://www.tiktok.com/@neptlium' },
+  { label: 'Substack', icon: 'substack', href: 'https://substack.com/@neptlium' },
+  { label: 'Facebook', icon: 'facebook', href: 'https://www.facebook.com/share/1GVZB19pTu/' },
+] as const;
+
+// A source repository is a community destination, not an organization identity profile.
+export const FOOTER_SOCIAL_LINKS = [
+  ...SOCIAL_PROFILES,
+  { label: 'GitHub', icon: 'github', href: 'https://github.com/neptliumtech/neptlium' },
+] as const;
 
 export const DISCLOSURES = {
   general:
