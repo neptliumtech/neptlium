@@ -1,6 +1,7 @@
 # Neptlium Experience System (NXS)
 
 **Status:** Authoritative
+**Sovereign NXN Global Design System implementation:** [`@neptlium/ui`](../../packages/ui/README.md)
 **Runtime token authority:** `packages/ui/src/styles/tokens.css`
 **Shared component authority:** `packages/ui/src/components/**`
 **Company and product identity:** [Product constitution](../product/PRODUCT.md) and [product naming](../product/HIERARCHY.md)
@@ -24,6 +25,9 @@ Financial headlines use the shared numeric font with tabular figures. Overview a
 Capital link and button feedback uses the shared fast motion duration and easing, including the reduced-motion token overrides. Check both themes and keyboard focus on Overview, Portfolio, Invest, Capital, Activity, Support and Settings. Include long financial values and unavailable data when comparing the same authenticated fixtures at mobile, tablet and desktop widths.
 
 ## 2. Token authority
+
+`@neptlium/ui` owns the NXN geometry and brand assets, semantic tokens for color, type, spacing, focus, motion and layout, the Geist font declarations, shared interaction primitives and the appearance provider. `@neptlium/design-system` is a compatibility adapter over those roles. Each application owns its layout composition, routes, data and domain behavior. Keep a shared visual correction in the owning token or primitive and verify every affected consumer.
+
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
 The legacy operational NXS foundation remains a compatibility baseline for applications not yet migrated:
@@ -84,6 +88,10 @@ Two roles govern typography:
    Use repository/project-available licensed families and safe fallbacks. Do not claim proprietary third-party fonts.
    Canonical roles: Display XL/L/M, H1/H2/H3, Body XL/L/Body/Small, Label/Eyebrow/Caption, Financial XL/L/M/S and Mono/Data. Financial/data values use tabular numerals where alignment matters. Authenticated surfaces must not inherit poster-scale marketing type.
    Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack inherits the shared sans stack. Web and Wealth use the same locally served, unmodified Geist variable font files and shared `fonts.css` declarations; no external font request. Both deployments carry byte-identical font files and the OFL notice; enforce that parity through the source contract. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
+
+### Wealth operational type
+
+Wealth uses the shared `--font-sans` and `--font-numeric` roles. The default body is 15px at the standard root size. Under the Wealth scope, `--text-h1`, `--text-h2` and `--text-h3` keep the compact hierarchy, and `--text-wealth-financial-headline` retains 30–36px desktop and 26–32px narrow-screen financial headlines. Use tabular numerals, allow long amounts to wrap, and compare with the existing dashboard before replacing a local financial layout. A compact layout still needs visible keyboard focus, accessible icon names and touch targets.
 
 ### Public Web type and space specification
 
@@ -336,6 +344,10 @@ Company, Leadership and Press are shared Sovereign editorial experiences. Execut
 
 Home and the Capital/Treasury journeys share a visual capability discovery composition with responsive conceptual editorial imagery for each of their seven capabilities. Use the same 3:2 image grammar, captions and semantic planes without presenting imagined people, workplaces or workflows as actual customers or product evidence. Journey pages progress from a financial objective to discovery, next steps, practical questions, availability and an audience-specific closing action. Contact separates financial inquiries, support, collaboration and press; topic links open email drafts rather than asserting delivery. Native disclosures and anchor navigation must remain keyboard usable and visible below the stable masthead. Learn is educational; dated Research/Insights and leadership profiles require genuine publication evidence.
 
-## Shared website-to-Wealth acceptance gate
+## Release and reconstruction acceptance
 
-The brand foundation is shared, not the marketing layout: inspect the actual public homepage, sign-in, registration, onboarding, protected Overview, Portfolio, Capital and settings in the same browser at 320, 390, 768 and 1440 CSS px in Light, Dark and System. Compare computed font family, canvas, contrast, emblem geometry, browser theme and visible focus. Preserve compact financial headlines; unknown is never zero. Use genuine isolated Supabase Auth, dedicated test identity, and verify reload and sign-out. Static stories are component evidence only, not authenticated acceptance. No public release must depend on completing the Wealth reconstruction; no shared-design candidate may be merged without applicable checks and independent exact-SHA review.
+**Public Web.** Verify the standalone production build, indexed and legal routes, canonical links, conversion destinations, keyboard and responsive behavior, visual snapshots and screenshots in the Public Web browser gate. Record the exact source revision and proof on Blacksmith. Public Web release eligibility also requires legal and availability sign-off, independent review, deployment provenance and a compatible rollback. Wealth reconstruction is a separate acceptance milestone.
+
+**Wealth account entry.** The Wealth browser smoke verifies the production build's sign-in, registration and logged-out redirect, plus computed Geist, canonical NXN geometry, canvas, focus, compact type and Light, Dark and System at the documented widths. It uses startup placeholders and submits no forms.
+
+**Authenticated Wealth.** Use genuine isolated Supabase Auth and a dedicated test identity. Verify sign-in, reload/session refresh, onboarding and sign-out. Review protected Overview, Portfolio, Capital, Activity and Settings at 320, 390, 768 and 1440 CSS px in Light, Dark and System. Verify empty, loading, unavailable, restricted and populated states and long amounts. Preserve the distinction between unavailable and zero. Bind rendered evidence to the tested commit and fixture environment. Follow the root engineering constitution for independent review and integration authorization.

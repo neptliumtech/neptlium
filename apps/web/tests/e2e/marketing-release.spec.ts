@@ -76,11 +76,12 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(h1).toHaveText(/Give your capital a clearer purpose\./);
   });
 
-  test('Docs and Status Web routes hand off to their canonical products', async ({ page }) => {
-    await page.goto('/docs');
-    await expect(page).toHaveURL(/^https:\/\/docs\.neptlium\.com\/?$/);
-    await page.goto('/status');
-    await expect(page).toHaveURL(/^https:\/\/status\.neptlium\.com\/?$/);
+  test('Docs and Status Web routes hand off to their canonical products', async ({ request }) => {
+    for (const service of ['docs', 'status']) {
+      const response = await request.get(`/${service}`, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe(`https://${service}.neptlium.com/`);
+    }
   });
 
   test('desktop primary navigation exposes the unified product family', async ({

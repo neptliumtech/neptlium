@@ -179,13 +179,13 @@ export function SupabaseAuthForm({
           <p className="font-medium text-text-primary">Already have a Neptlium account?</p>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             <Link
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+              className="font-medium text-accent-primary underline-offset-4 hover:underline"
               href={accountEntryHref('sign-in', destination)}
             >
               Sign in
             </Link>
             <Link
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+              className="font-medium text-accent-primary underline-offset-4 hover:underline"
               href="/forgot-password"
             >
               Reset password
@@ -209,7 +209,7 @@ export function SupabaseAuthForm({
           <p className="text-sm text-text-muted">
             Wrong address?{' '}
             <button
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+              className="font-medium text-accent-primary underline-offset-4 hover:underline"
               disabled={submitting || resending}
               onClick={() => {
                 setCode('');
@@ -243,7 +243,7 @@ export function SupabaseAuthForm({
         <label className="block text-sm text-text-secondary">
           Email
           <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary outline-none focus:border-[#35D5C1]"
+            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
             type="email"
             autoComplete="email"
             required
@@ -254,7 +254,7 @@ export function SupabaseAuthForm({
         {isSignIn ? (
           <div className="-mt-2 text-right">
             <Link
-              className="text-sm font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+              className="text-sm font-medium text-accent-primary underline-offset-4 hover:underline"
               href="/forgot-password"
             >
               Forgot password?
@@ -264,7 +264,7 @@ export function SupabaseAuthForm({
         <label className="block text-sm text-text-secondary">
           Password
           <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary outline-none focus:border-[#35D5C1]"
+            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
             type="password"
             autoComplete={isSignIn ? 'current-password' : 'new-password'}
             minLength={isSignIn ? undefined : 8}
@@ -279,7 +279,7 @@ export function SupabaseAuthForm({
           </p>
         ) : null}
         <button
-          className="w-full rounded-[10px] bg-[#35D5C1] px-4 py-3 text-sm font-semibold text-[#050505] disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-[10px] bg-accent-primary hover:bg-accent-primary-hover px-4 py-3 text-sm font-semibold text-accent-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
           disabled={submitting}
           type="submit"
         >
@@ -290,7 +290,7 @@ export function SupabaseAuthForm({
       <p className="mt-6 text-sm text-text-muted">
         {isSignIn ? 'New to Neptlium? ' : 'Already have an account? '}
         <Link
-          className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+          className="font-medium text-accent-primary underline-offset-4 hover:underline"
           href={accountEntryHref(isSignIn ? 'sign-up' : 'sign-in', destination)}
         >
           {isSignIn ? 'Create account' : 'Sign in'}

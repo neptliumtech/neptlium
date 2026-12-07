@@ -487,8 +487,12 @@ html[data-neptlium-surface='wealth'] {
   --color-border-default: rgb(255 255 255 / 22%);
   --color-border-strong: rgb(255 255 255 / 40%);
   --shadow-focus-ring: 0 0 0 3px rgb(220 238 235 / 45%);
+  --text-h1: clamp(1.75rem, 2.25vw, 2.25rem);
+  --text-h2: clamp(1.2rem, 1.55vw, 1.5rem);
+  --text-h3: clamp(.975rem, 1.15vw, 1.075rem);
   --text-financial-xl: 2rem;
   --text-financial-l: 1.75rem;
+  --text-wealth-financial-headline: clamp(1.875rem, 2.5vw, 2.25rem);
 }
 html[data-neptlium-surface='wealth'][data-theme='light'] {
   --color-sidebar: var(--sovereign-paper-100);
@@ -505,6 +509,12 @@ html[data-neptlium-surface='wealth'][data-theme='light'] {
   --color-sidebar-border-default: var(--color-border-default);
   --color-sidebar-border-strong: var(--color-border-strong);
   --shadow-focus-ring: 0 0 0 3px rgb(0 92 87 / 35%);
+}
+
+@media (max-width: 700px) {
+  html[data-neptlium-surface='wealth'] {
+    --text-wealth-financial-headline: clamp(1.625rem, 4.6vw, 2rem);
+  }
 }
 
 @media (max-width: 1080px) {

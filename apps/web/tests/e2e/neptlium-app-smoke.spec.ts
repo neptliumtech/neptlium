@@ -1,45 +1,71 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { NXN_MARK_PATH, NXN_VIEWBOX } from '../../../../packages/ui/src/shell/brandGeometry';
 
-const baseURL = process.env.NEPTLIUM_APP_QA_URL ?? 'http://127.0.0.1:3001';
-const viewports = [
-  { name: 'mobile-360', width: 360, height: 780 },
-  { name: 'mobile-390', width: 390, height: 844 },
-  { name: 'tablet-768', width: 768, height: 1024 },
-  { name: 'desktop-1440', width: 1440, height: 900 },
-] as const;
-
-for (const viewport of viewports) {
-  test(`development sign-in renders at ${viewport.name}`, async ({ browser }, testInfo) => {
-    const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
-    const page = await context.newPage();
+for (const preference of ['light', 'dark', 'system'] as const) {
+  test(`Wealth sign-in uses Sovereign NXN in ${preference} appearance`, async ({ page }, testInfo) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.addInitScript((appearance) => {
+      localStorage.setItem('neptlium-theme', appearance);
+    }, preference);
 
-    try {
-      const response = await page.goto(`${baseURL}/auth/sign-in`, { waitUntil: 'networkidle' });
-      expect(response?.status()).toBe(200);
-      await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-      await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
-      await expect(page.locator('input[type="password"]')).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
-      await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-      expect(overflow, 'Page must not overflow horizontally').toBe(false);
-      expect(pageErrors, 'No uncaught browser errors').toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath(`sign-in-${viewport.name}.png`), fullPage: true });
-    } finally {
-      await context.close();
-    }
+    const response = await page.goto('/auth/sign-in');
+    expect(response?.status()).toBe(200);
+    const root = page.locator('html');
+    const heading = page.getByRole('heading', { name: 'Sign in', exact: true });
+    const email = page.getByRole('textbox', { name: 'Email' });
+    const emblem = page.getByRole('img', { name: 'Neptlium', exact: true });
+    const resolvedTheme = preference === 'dark' ? 'dark' : 'light';
+    await expect(root).toHaveAttribute('data-neptlium-surface', 'wealth');
+    await expect(root).toHaveAttribute('data-theme-preference', preference);
+    await expect(root).toHaveAttribute('data-theme', resolvedTheme);
+    await expect(root).toHaveCSS('color-scheme', resolvedTheme);
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible();
+    await expect(emblem).toHaveAttribute('viewBox', NXN_VIEWBOX);
+    await expect(emblem.locator('path')).toHaveAttribute('d', NXN_MARK_PATH);
+
+    await expect(page.locator('body')).toHaveCSS('font-size', '15px');
+    await expect(heading).toHaveCSS('font-family', /Neptlium Geist/);
+    expect(await page.evaluate(async () => {
+      const fonts = await document.fonts.load('400 15px "Neptlium Geist"', 'Neptlium');
+      return fonts.some((font) => font.status === 'loaded');
+    })).toBe(true);
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      resolvedTheme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(16, 18, 20)',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => document.documentElement.clientWidth),
+    );
+
+    await page.keyboard.press('Tab');
+    await expect(email).toBeFocused();
+    await expect(email).toHaveCSS('outline-style', 'solid');
+    await expect(email).toHaveCSS('outline-width', '2px');
+    await expect(email).toHaveCSS(
+      'outline-color',
+      resolvedTheme === 'light' ? 'rgb(0, 92, 87)' : 'rgb(220, 238, 235)',
+    );
+    await page.screenshot({ path: testInfo.outputPath(`sign-in-${preference}.png`), fullPage: true, animations: 'disabled' });
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(root).toHaveAttribute('data-theme', preference === 'system' ? 'dark' : resolvedTheme);
+    expect(pageErrors).toEqual([]);
   });
 }
 
 test('unauthenticated dashboard redirects to sign-in', async ({ page }) => {
-  await page.goto(`${baseURL}/dashboard`, { waitUntil: 'domcontentloaded' });
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL(/\/auth\/sign-in(?:\?|$)/);
 });
 
 test('sign-up form renders without creating an account', async ({ page }) => {
-  const response = await page.goto(`${baseURL}/auth/sign-up`, { waitUntil: 'networkidle' });
+  const response = await page.goto('/auth/sign-up');
   expect(response?.status()).toBe(200);
   await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
