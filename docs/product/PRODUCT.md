@@ -135,6 +135,10 @@ Neptlium uses the **Capital Precision** design doctrine:
 
 Marketing can be cinematic and category-defining. The authenticated product should be calm, information-first, mobile-excellent, and operationally clear. Visual sophistication exists to improve comprehension rather than decorate financial complexity.
 
+## Commercial membership
+
+[NXN-COM-001](MEMBERSHIP.md) records the approved annual catalogue, proposed benefit policy, and commercial entitlement boundaries. Plan access and billing are distinct from account ownership, financial eligibility, financial authority and ledger state.
+
 ## Evolution rule
 
 New assets, providers, funding rails, identity capabilities, and execution systems should extend stable Neptlium primitives rather than redefine them.
