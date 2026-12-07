@@ -661,7 +661,7 @@ const cookies: LegalDoc = {
       id: 'website',
       heading: 'Public website (neptlium.com)',
       paragraphs: [
-        'The public website does not set advertising or third-party analytics cookies. It stores your appearance choice (Dark, Light or System) in local storage under the name neptlium-theme. This stays on your device until you clear it and is not sent to Neptlium.',
+        'The public website does not set advertising or third-party analytics cookies. It stores your appearance choice (Dark, Light or System) in local storage as neptlium-theme. When you choose an appearance on the official website or personal application, a first-party neptlium-appearance cookie is also stored for up to one year and sent to Neptlium subdomains so the appearance can follow you. It stores only the appearance choice, not your identity or financial information. You can clear it in your browser settings.',
       ],
     },
     {
@@ -670,7 +670,7 @@ const cookies: LegalDoc = {
       paragraphs: ['When you sign in, the applications use:'],
       items: [
         'Authentication cookies set by Supabase Auth (named with an sb- prefix) that keep you signed in. They are strictly necessary; without them you cannot sign in. They last for your signed-in session and are refreshed while you remain active.',
-        'Appearance preference in local storage (neptlium-theme), as on the website.',
+        'Appearance preference in local storage (neptlium-theme) and the first-party neptlium-appearance cookie, as described for the website.',
         'Session storage for in-progress requests, where used, so that a request is not submitted twice if a page reloads. It is cleared when the browser tab closes.',
       ],
       pending: [PENDING.cookieInventory],

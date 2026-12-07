@@ -12,6 +12,32 @@ interface ThemeContextValue {
 }
 
 const STORAGE_KEY = 'neptlium-theme';
+const APPEARANCE_COOKIE = 'neptlium-appearance';
+
+// Appearance only. Never use this shared cookie for identity, sessions or authority.
+function officialAppearanceHost(): boolean {
+  return window.location.protocol === 'https:' &&
+    ['neptlium.com', 'www.neptlium.com', 'app.neptlium.com'].includes(window.location.hostname);
+}
+
+function readPreference(): ThemePreference {
+  let stored: string | null = null;
+  if (officialAppearanceHost()) {
+    const value = document.cookie.split(';').map(part => part.trim())
+      .find(part => part.startsWith(APPEARANCE_COOKIE + '='))?.split('=')[1];
+    if (value === 'light' || value === 'dark' || value === 'system') return value;
+  }
+  try { stored = window.localStorage.getItem(STORAGE_KEY); } catch { /* unavailable storage */ }
+  return stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+}
+
+function persistPreference(value: ThemePreference): void {
+  try { window.localStorage.setItem(STORAGE_KEY, value); } catch { /* unavailable storage */ }
+  if (officialAppearanceHost()) {
+    document.cookie = APPEARANCE_COOKIE + '=' + value +
+      '; Domain=neptlium.com; Path=/; Max-Age=31536000; Secure; SameSite=Lax';
+  }
+}
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function systemTheme(): ResolvedTheme {
@@ -31,24 +57,33 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }) {
   const [resolved, setResolved] = useState<ResolvedTheme>('dark');
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    const initial: ThemePreference =
-      stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
+    const initial = readPreference();
     setPreferenceState(initial);
     setResolved(applyTheme(initial));
 
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onSystemChange = () => {
-      if ((window.localStorage.getItem(STORAGE_KEY) ?? 'system') === 'system') {
+      if (readPreference() === 'system') {
         setResolved(applyTheme('system'));
       }
     };
     media.addEventListener('change', onSystemChange);
-    return () => media.removeEventListener('change', onSystemChange);
+    const refreshPreference = () => {
+      const next = readPreference();
+      setPreferenceState(next);
+      setResolved(applyTheme(next));
+    };
+    window.addEventListener('pageshow', refreshPreference);
+    window.addEventListener('focus', refreshPreference);
+    return () => {
+      media.removeEventListener('change', onSystemChange);
+      window.removeEventListener('pageshow', refreshPreference);
+      window.removeEventListener('focus', refreshPreference);
+    };
   }, []);
 
   const setPreference = useCallback((value: ThemePreference) => {
-    window.localStorage.setItem(STORAGE_KEY, value);
+    persistPreference(value);
     setPreferenceState(value);
     setResolved(applyTheme(value));
   }, []);
@@ -65,7 +100,16 @@ export function useTheme(): ThemeContextValue {
 
 export const themeBootScript = `(() => {
   try {
-    const stored = localStorage.getItem('neptlium-theme');
+    let stored = null;
+    if (location.protocol === 'https:' &&
+        ['neptlium.com', 'www.neptlium.com', 'app.neptlium.com'].includes(location.hostname)) {
+      const cookie = document.cookie.split(';').map(part => part.trim())
+        .find(part => part.startsWith('neptlium-appearance='))?.split('=')[1];
+      if (cookie === 'light' || cookie === 'dark' || cookie === 'system') stored = cookie;
+    }
+    if (stored === null) {
+      try { stored = localStorage.getItem('neptlium-theme'); } catch (_) {}
+    }
     const preference = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'system';
     const resolved = preference === 'system'
       ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
