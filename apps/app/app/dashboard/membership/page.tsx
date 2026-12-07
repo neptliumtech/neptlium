@@ -52,7 +52,7 @@ export default function MembershipPage() {
                 disabled
                 aria-describedby="membership-availability"
               >
-                <span className="sr-only">{tier.name}: </span>Not available yet
+                <span className="sr-only">{tier.name}, </span>Not available yet
               </button>
             </li>
           ))}

@@ -81,7 +81,7 @@ test('every upgrade action is disabled and truthfully labelled', () => {
   for (const [button, tier] of buttons.map((b, i) => [b, ['Essential', 'Premium', 'Private', 'Signature', 'Institutional'][i]])) {
     assert.match(button, /\sdisabled=""/);
     assert.match(button, /type="button"/);
-    assert.match(button, new RegExp(`${tier}: </span>Not available yet</button>$`));
+    assert.match(button, new RegExp(`${tier}, </span>Not available yet</button>$`));
   }
   assert.match(markup, /Membership is not yet available to purchase, and no payment is\s+taken/);
   assert.match(markup, /Tier benefits are not listed here yet/);
