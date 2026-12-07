@@ -105,6 +105,8 @@ An investment opportunity cannot appear as available until its strategy, terms, 
 
 Activity, Documents, Notifications, and Settings preserve API authority while sharing the authenticated bootstrap. Mutation actions such as downloads, notification acknowledgement, and authentication controls retain their governed server/action boundaries.
 
+Membership (`/dashboard/membership`, linked from Settings and header search) presents the NXN-COM-001 annual tiers as information only. CURRENT: no server-owned membership state or billing exists in this application or the API, so the page shows "Membership status not available", never infers a tier, and keeps every upgrade action disabled. It reads no account data and makes no billing or provider call.
+
 ## Deposit architecture
 
 Deposit is a first-class workflow. The server contracts are defined in [Funding](../financial/FUNDING.md).

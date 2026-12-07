@@ -18,6 +18,7 @@ const titles: readonly [string, string][] = [
   ['/dashboard/documents', 'Documents'],
   ['/dashboard/notifications', 'Notifications'],
   ['/dashboard/settings', 'Settings'],
+  ['/dashboard/membership', 'Membership'],
   ['/dashboard/more', 'More'],
   ['/dashboard/support', 'Help & Support'],
   ['/dashboard/deposit', 'Add funds'],
