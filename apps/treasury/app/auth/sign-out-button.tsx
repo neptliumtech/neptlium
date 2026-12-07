@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { LogOut } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 
 export function SignOutButton() {
@@ -10,5 +11,5 @@ export function SignOutButton() {
     await supabase.auth.signOut();
     router.replace('/auth/sign-in');
     router.refresh();
-  }}>Sign out</button>;
+  }}><LogOut className="size-4" aria-hidden="true" />Sign out</button>;
 }

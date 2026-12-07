@@ -19,6 +19,7 @@ test('Neptlium Treasury protects the authenticated dashboard with a Supabase ses
 
 test('Neptlium Treasury preserves institutional navigation and authority boundaries', () => {
   const dashboard = read('app/dashboard/[[...section]]/page.tsx');
+  const navigation = read('app/dashboard/navigation.tsx');
   for (const label of [
     'Overview',
     'Treasury',
@@ -28,7 +29,7 @@ test('Neptlium Treasury preserves institutional navigation and authority boundar
     'Authority',
     'Records',
   ])
-    assert.match(dashboard, new RegExp(label));
+    assert.match(navigation, new RegExp(`label: '${label}'`));
   for (const action of ['Fund', 'Move', 'Allocate', 'Settle', 'Reconcile', 'Govern'])
     assert.match(dashboard, new RegExp(action));
   for (const layer of [
@@ -77,11 +78,18 @@ test('Neptlium Treasury native access uses the shared browser client and never e
 });
 
 test('Neptlium Treasury renders the shared NXN emblem and vector wordmark on every brand lockup', () => {
-  for (const path of ['app/dashboard/[[...section]]/page.tsx', 'app/auth/sign-in/page.tsx', 'app/onboarding/page.tsx']) {
+  for (const path of ['app/auth/sign-in/page.tsx', 'app/onboarding/page.tsx']) {
     const source = read(path);
     assert.match(source, /import \{[^}]*NeptliumMark[^}]*NeptliumWordmark[^}]*\} from '@neptlium\/ui'/, path);
     assert.match(source, /<NeptliumMark size=\{\d+\} tone="teal" \/>/, path);
     assert.match(source, /<NeptliumWordmark width=\{98\} decorative \/>/, path);
     assert.doesNotMatch(source, /<strong>NEPTLIUM<\/strong>/, path);
   }
+  // The dashboard lockup is the shared AppShell brand; the mobile header keeps the shared emblem.
+  const dashboard = read('app/dashboard/[[...section]]/page.tsx');
+  const mobile = read('app/dashboard/mobile-navigation.tsx');
+  assert.match(dashboard, /brandTone="teal"/);
+  assert.match(dashboard, /brandDescriptor="Treasury"/);
+  assert.match(mobile, /<NeptliumMark size=\{\d+\} tone="teal" \/>/);
+  assert.doesNotMatch(`${dashboard}\n${mobile}`, /<strong>NEPTLIUM<\/strong>/);
 });

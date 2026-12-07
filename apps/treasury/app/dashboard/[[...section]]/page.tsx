@@ -1,16 +1,15 @@
 import Link from 'next/link';
-import { CapitalRails, NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
+import { AccountMenu, AppShell, CapitalRails, CommandPalette, Sidebar } from '@neptlium/ui';
+import { createSupabaseServerClient } from '@neptlium/lib/supabase/server';
 import { SignOutButton } from '@/app/auth/sign-out-button';
-
-const navigation = [
-  ['Overview', '/dashboard', 'overview'],
-  ['Treasury', '/dashboard/treasury', 'treasury'],
-  ['Investments', '/dashboard/investments', 'investments'],
-  ['Allocations', '/dashboard/allocations', 'allocations'],
-  ['Operations', '/dashboard/operations', 'operations'],
-  ['Authority', '/dashboard/authority', 'authority'],
-  ['Records', '/dashboard/records', 'records'],
-] as const;
+import { TreasuryMobileNavigation } from '../mobile-navigation';
+import {
+  treasuryAccountLinks,
+  treasuryCommandItems,
+  treasuryNavItems,
+  treasurySection,
+  treasuryTitle,
+} from '../navigation';
 
 const operatingMetrics = [
   ['Capital', 'Canonical Treasury projection unavailable'],
@@ -107,72 +106,6 @@ const routeCopy: Record<string, [string, string, string]> = {
     'Authoritative activity, approvals, settlements, reconciliation and audit records will appear with their source and status when available.',
   ],
 };
-
-function Brand() {
-  return (
-    <Link className="treasury-brand" href="/dashboard" aria-label="Neptlium Treasury home">
-      <NeptliumMark size={28} tone="teal" />
-      <span>
-        <NeptliumWordmark width={98} decorative />
-        <small>Treasury</small>
-      </span>
-    </Link>
-  );
-}
-
-function Navigation({ active }: { readonly active: string }) {
-  return (
-    <>
-      {navigation.map(([label, href, key]) => (
-        <Link key={href} href={href} aria-current={active === key ? 'page' : undefined}>
-          {label}
-        </Link>
-      ))}
-    </>
-  );
-}
-
-function Sidebar({ active }: { readonly active: string }) {
-  return (
-    <aside className="treasury-sidebar">
-      <Brand />
-      <p className="treasury-nav-label">Institutional</p>
-      <nav className="treasury-navigation" aria-label="Institutional navigation">
-        <Navigation active={active} />
-      </nav>
-      <div className="treasury-sidebar-note">
-        <span>Operating state</span>
-        <strong>Authority unavailable</strong>
-        <p>No organization-scoped authority projection is active.</p>
-      </div>
-    </aside>
-  );
-}
-
-function MobileNav({ active }: { readonly active: string }) {
-  const mobile = navigation.filter(([, , key]) =>
-    ['overview', 'treasury', 'operations', 'authority'].includes(key),
-  );
-  return (
-    <nav className="treasury-mobile" aria-label="Institutional mobile navigation">
-      {mobile.map(([label, href, key]) => (
-        <Link key={href} href={href} aria-current={active === key ? 'page' : undefined}>
-          {label}
-        </Link>
-      ))}
-      <Link
-        href="/dashboard/records"
-        aria-current={
-          active === 'records' || active === 'investments' || active === 'allocations'
-            ? 'page'
-            : undefined
-        }
-      >
-        More
-      </Link>
-    </nav>
-  );
-}
 
 function EmptyState({
   title,
@@ -418,41 +351,87 @@ function StandardPage({ page }: { readonly page: string }) {
   );
 }
 
+function WorkspaceContext({ title }: { readonly title: string }) {
+  return (
+    <div className="treasury-context">
+      <nav aria-label="Breadcrumb">
+        <ol>
+          <li>Treasury</li>
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
+      <span className="treasury-authority-state">
+        <span className="treasury-live-dot" aria-hidden="true" />
+        Organization authority unavailable
+      </span>
+    </div>
+  );
+}
+
 export default async function TreasuryDashboard({
   params,
 }: {
   readonly params: Promise<{ section?: string[] }>;
 }) {
   const { section = [] } = await params;
-  const requested = section[0] ?? 'overview';
-  const active = navigation.some(([, , key]) => key === requested) ? requested : 'overview';
+  const active = treasurySection(section[0]);
+  const title = treasuryTitle(active);
+  // Authentication identifies the person only; it grants no organization or Treasury authority.
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const email = user?.email ?? '';
+  const search = (
+    <CommandPalette items={treasuryCommandItems} placeholder="Search Treasury pages" />
+  );
+  const account = (
+    <AccountMenu
+      name={email || 'Account'}
+      email={email}
+      context="Neptlium Treasury"
+      triggerLabel="Account and organization"
+      links={treasuryAccountLinks}
+      footer={<SignOutButton />}
+    />
+  );
   return (
-    <div className="treasury-shell">
-      <Sidebar active={active} />
-      <main className="treasury-main">
-        <header className="treasury-topbar">
-          <div>
-            <span className="treasury-live-dot" aria-hidden="true" />
-            Institutional workspace
-          </div>
-          <div className="treasury-topbar-actions">
-            <small>Organization authority unavailable</small>
-            <SignOutButton />
-          </div>
-        </header>
-        <div className="treasury-content">
-          {active === 'overview' ? (
-            <Overview />
-          ) : active === 'treasury' ? (
-            <Treasury />
-          ) : active === 'authority' ? (
-            <Authority />
-          ) : (
-            <StandardPage page={active} />
-          )}
-        </div>
-      </main>
-      <MobileNav active={active} />
-    </div>
+    <AppShell
+      className="treasury-app"
+      brandDescriptor="Treasury"
+      brandTone="teal"
+      sidebar={<Sidebar items={treasuryNavItems} />}
+      header={<WorkspaceContext title={title} />}
+      utility={
+        <>
+          {search}
+          {account}
+        </>
+      }
+      mobileNav={
+        <TreasuryMobileNavigation
+          section={active}
+          title={title}
+          actions={
+            <>
+              {search}
+              {account}
+            </>
+          }
+        />
+      }
+    >
+      <div className="treasury-content">
+        {active === 'overview' ? (
+          <Overview />
+        ) : active === 'treasury' ? (
+          <Treasury />
+        ) : active === 'authority' ? (
+          <Authority />
+        ) : (
+          <StandardPage page={active} />
+        )}
+      </div>
+    </AppShell>
   );
 }
