@@ -59,6 +59,7 @@ pids/
 .fusebox/
 .vitest/
 playwright-report/
+storybook-static/
 test-results/
 .firebase/
 .serverless/
