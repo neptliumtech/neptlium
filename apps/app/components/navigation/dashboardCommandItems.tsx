@@ -3,6 +3,7 @@ import {
   Bell,
   Building2,
   FileText,
+  Gem,
   Palette,
   PieChart,
   ShieldCheck,
@@ -23,5 +24,6 @@ export const dashboardCommandItems: readonly RoleAwareNavItem[] = [
   { label: 'Security', href: '/dashboard/settings/security', minRole: 'user', group: 'Settings', icon: <ShieldCheck className="size-4" /> },
   { label: 'Appearance', href: '/dashboard/settings/appearance', minRole: 'user', group: 'Settings', icon: <Palette className="size-4" />, keywords: ['theme', 'dark', 'light'] },
   { label: 'Notification preferences', href: '/dashboard/settings/notifications', minRole: 'user', group: 'Settings', icon: <Bell className="size-4" /> },
+  { label: 'Membership', href: '/dashboard/membership', minRole: 'user', group: 'Settings', icon: <Gem className="size-4" />, keywords: ['plan', 'tier', 'pricing'] },
   { label: 'Verification', href: '/dashboard/settings/verification', minRole: 'user', group: 'Settings', icon: <ShieldCheck className="size-4" />, keywords: ['identity'] },
 ];
