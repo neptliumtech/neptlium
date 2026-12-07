@@ -17,7 +17,7 @@ Use the [asset authority](ASSETS.md) for original imagery, approval and producti
 
 ### Capital application shell
 
-The authenticated Capital layout opts into the shared `nxs-capital` theme scope through `AppShell`. The shared token file owns the light and dark surface, navigation and accent roles. The shared theme provider continues to own appearance preference and initialization. Capital uses the existing navigation routes, with a visible focus treatment and a 44px minimum sidebar row height at default text size.
+The authenticated Capital layout opts into the shared `nxs-capital` theme scope through `AppShell`. The shared token file owns the light and dark surface, navigation and accent roles. The shared theme provider continues to own appearance preference and initialization. Capital uses the existing navigation routes, with a visible focus treatment and a 44px minimum sidebar row height at default text size. The shared shell uses a 64px rail (220px expanded at `xl`) and a 56px header on the base surface. Header actions are shared `@neptlium/ui` primitives: `CommandPalette` (Ctrl/Cmd K, navigation to existing routes only, filtered by role) and `AccountMenu` (identity, account destinations and sign out). Wealth Overview leads with recorded capital and keeps unknown figures as a dash with an accessible "not available" label, never a zero.
 
 Financial headlines use the shared numeric font with tabular figures. Overview and Capital target 30–36px on desktop and 26–32px on mobile at default text size. Long values may wrap. A recorded zero, an uninitialized balance and unavailable data each retain their existing domain state.
 

@@ -10,9 +10,10 @@ const menu = read('components/navigation/ProfileMenu.tsx');
 const shell = read('components/settings/SettingsShell.tsx');
 const verificationRoute = '/dashboard/settings/verification';
 
-test('compact profile entry routes to the settings hub', () => {
-  assert.match(menu, /href="\/dashboard\/settings"/);
-  assert.match(menu, /aria-label="Account and settings"/);
+test('account menu routes to the settings hub and signs out through Supabase', () => {
+  assert.match(menu, /href: '\/dashboard\/settings'/);
+  assert.match(menu, /triggerLabel="Account and settings"/);
+  assert.match(menu, /<AccountSignOut /);
 });
 
 test('identity verification remains discoverable through settings without implying an outcome', () => {

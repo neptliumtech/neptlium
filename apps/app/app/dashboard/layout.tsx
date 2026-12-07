@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AppShell, Sidebar } from '@neptlium/ui';
+import { AppShell, CommandPalette, Sidebar } from '@neptlium/ui';
+import { dashboardCommandItems } from '@/components/navigation/dashboardCommandItems';
 import {
   dashboardMobilePrimaryNavItems,
   dashboardNavItems,
   dashboardSecondaryNavItems,
 } from '@/components/navigation/dashboardNav';
 import { ProductMobileNavigation } from '@/components/navigation/ProductMobileNavigation';
+import { NotificationsLink } from '@/components/navigation/NotificationsLink';
 import { ProfileMenu } from '@/components/navigation/ProfileMenu';
 import { WorkspaceTitle } from '@/components/navigation/WorkspaceTitle';
 import { ProductBootstrapProvider } from '@/components/product/ProductBootstrapProvider';
@@ -23,6 +25,7 @@ export default async function DashboardLayout({ children }: { readonly children:
   const navItems = filterNavByRole(dashboardNavItems, role);
   const secondaryItems = filterNavByRole(dashboardSecondaryNavItems, role);
   const mobilePrimaryItems = filterNavByRole(dashboardMobilePrimaryNavItems, role);
+  const commandItems = filterNavByRole(dashboardCommandItems, role);
   const displayName =
     profile.fullName ?? profile.displayName ?? profile.email ?? user.email ?? 'Account';
   const profileMenu = (
@@ -32,6 +35,7 @@ export default async function DashboardLayout({ children }: { readonly children:
       verified={isIdentityVerified(status?.identity_verification)}
     />
   );
+  const search = <CommandPalette items={commandItems} />;
   const bootstrap = await getAuthenticatedProductBootstrap({
     id: user.id,
     email: profile.email ?? user.email ?? null,
@@ -53,8 +57,8 @@ export default async function DashboardLayout({ children }: { readonly children:
         sidebar={<Sidebar items={navItems} />}
         sidebarFooter={<Sidebar items={secondaryItems} />}
         header={<WorkspaceTitle />}
-        utility={profileMenu}
-        mobileNav={<ProductMobileNavigation items={mobilePrimaryItems} profile={profileMenu} />}
+        utility={<>{search}<NotificationsLink />{profileMenu}</>}
+        mobileNav={<ProductMobileNavigation items={mobilePrimaryItems} profile={<>{search}{profileMenu}</>} />}
       >
         <div id="app-workspace" tabIndex={-1}>
           {children}
