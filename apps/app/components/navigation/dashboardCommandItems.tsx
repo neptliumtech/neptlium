@@ -2,6 +2,8 @@ import {
   ArrowDownToLine,
   Bell,
   Building2,
+  CircleUser,
+  FileLock2,
   FileText,
   Palette,
   PieChart,
@@ -24,4 +26,6 @@ export const dashboardCommandItems: readonly RoleAwareNavItem[] = [
   { label: 'Appearance', href: '/dashboard/settings/appearance', minRole: 'user', group: 'Settings', icon: <Palette className="size-4" />, keywords: ['theme', 'dark', 'light'] },
   { label: 'Notification preferences', href: '/dashboard/settings/notifications', minRole: 'user', group: 'Settings', icon: <Bell className="size-4" /> },
   { label: 'Verification', href: '/dashboard/settings/verification', minRole: 'user', group: 'Settings', icon: <ShieldCheck className="size-4" />, keywords: ['identity'] },
+  { label: 'Account', href: '/dashboard/settings/account', minRole: 'user', group: 'Settings', icon: <CircleUser className="size-4" />, keywords: ['email'] },
+  { label: 'Privacy', href: '/dashboard/settings/privacy', minRole: 'user', group: 'Settings', icon: <FileLock2 className="size-4" />, keywords: ['data', 'policy'] },
 ];

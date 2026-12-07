@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Bell, Building2, FileText, ShieldCheck, UserRound } from 'lucide-react';
+import { ArrowRight, Building2, FileText } from 'lucide-react';
 import { useProductBootstrap } from './ProductBootstrapProvider';
-import { ProductStateBadge } from './ProductState';
 import { DownloadButton } from '@/app/dashboard/documents/DownloadButton';
 import { NotificationItem } from '@/app/dashboard/notifications/NotificationItem';
 import { MarkAllReadButton } from '@/app/dashboard/notifications/MarkAllReadButton';
@@ -160,93 +159,6 @@ export function NotificationsExperience() {
               <NotificationItem key={item.id} {...item} />
             ))}
           </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
-export function SettingsExperience() {
-  const { snapshot } = useProductBootstrap();
-  const settings = snapshot.settings.state === 'READY' ? snapshot.settings.data : null;
-  const account = settings?.profile ?? snapshot.account;
-  const security = settings?.securityActivity ?? [];
-  return (
-    <div className="op-stack">
-      <Header
-        eyebrow="Account"
-        title="Settings"
-        description="Profile, identity verification and security for your personal Neptlium Wealth account."
-      />
-      <section className="op-grid-2">
-        <article className="op-panel">
-          <Heading label="Profile" title="Personal account" />
-          <div className="op-settings-list">
-            <div>
-              <UserRound size={16} />
-              <span>
-                <small>Name</small>
-                <strong>{account.fullName ?? account.displayName ?? 'Not provided'}</strong>
-              </span>
-            </div>
-            <div>
-              <Bell size={16} />
-              <span>
-                <small>Email</small>
-                <strong>{account.email ?? 'Not provided'}</strong>
-              </span>
-            </div>
-          </div>
-          {/* complianceStatus is account standing, not identity verification; it is never shown as verification. */}
-          <Link className="op-inline-link" href="/dashboard/settings/profile">
-            Edit profile <ArrowRight size={14} />
-          </Link>
-          <Link className="op-inline-link" href="/dashboard/settings/verification">
-            Verify your identity <ArrowRight size={14} />
-          </Link>
-        </article>
-        <article className="op-panel">
-          <Heading label="Business" title="Need an organization workspace?" />
-          <div className="op-empty-row">
-            <strong>Your personal Wealth account stays separate.</strong>
-            <span>
-              Neptlium Treasury creates or joins an organization with its own ownership, permissions
-              and financial context.
-            </span>
-          </div>
-          <Link className="op-inline-link" href="/dashboard/treasury-upgrade">
-            Explore Treasury <ArrowRight size={14} />
-          </Link>
-        </article>
-      </section>
-      <section className="op-panel">
-        <Heading label="Security" title="Recent security activity" />
-        {settings === null ? (
-          <div className="op-empty-row">
-            <strong>Security activity unavailable</strong>
-            <span>Settings could not be loaded.</span>
-          </div>
-        ) : security.length === 0 ? (
-          <div className="op-empty-row">
-            <strong>No recent security activity</strong>
-            <span>No security events are present in the current projection.</span>
-          </div>
-        ) : (
-          <div className="op-security-list">
-            {security.slice(0, 12).map((event) => (
-              <div key={event.id}>
-                <ShieldCheck size={15} />
-                <span>
-                  <strong>{event.eventType.replaceAll('_', ' ')}</strong>
-                  <small>
-                    {new Date(event.createdAt).toLocaleString()}
-                    {event.userAgent ? ` · ${event.userAgent}` : ''}
-                  </small>
-                </span>
-                <ProductStateBadge state="AVAILABLE">Recorded</ProductStateBadge>
-              </div>
-            ))}
-          </div>
         )}
       </section>
     </div>

@@ -50,6 +50,7 @@ const dashboardPages = new Set([
   '/dashboard/settings/appearance',
   '/dashboard/settings/notifications',
   '/dashboard/settings/payment-methods',
+  '/dashboard/settings/privacy',
   '/dashboard/settings/profile',
   '/dashboard/settings/security',
   '/dashboard/settings/support',
