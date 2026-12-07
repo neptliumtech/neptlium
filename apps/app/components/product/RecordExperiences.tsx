@@ -4,6 +4,14 @@ import Link from 'next/link';
 import { ArrowRight, Bell, Building2, FileText, ShieldCheck, UserRound } from 'lucide-react';
 import { useProductBootstrap } from './ProductBootstrapProvider';
 import { ProductStateBadge } from './ProductState';
+import {
+  SectionHeading,
+  TextFigure,
+  UnknownFigure,
+  WealthFigure,
+  WealthPageHeader,
+  WealthStrip,
+} from './WealthLayout';
 import { DownloadButton } from '@/app/dashboard/documents/DownloadButton';
 import { NotificationItem } from '@/app/dashboard/notifications/NotificationItem';
 import { MarkAllReadButton } from '@/app/dashboard/notifications/MarkAllReadButton';
@@ -31,17 +39,6 @@ function Header({
   );
 }
 
-function Heading({ label, title }: { readonly label: string; readonly title: string }) {
-  return (
-    <div className="op-section-heading">
-      <div>
-        <span>{label}</span>
-        <h2>{title}</h2>
-      </div>
-    </div>
-  );
-}
-
 export function CompaniesExperience() {
   return (
     <div className="op-stack">
@@ -51,7 +48,7 @@ export function CompaniesExperience() {
         description="Investment entities and portfolio context, without inferred exposure or invented valuation."
       />
       <section className="op-panel">
-        <Heading label="Investment context" title="Companies" />
+        <SectionHeading label="Investment context" title="Companies" />
         <div className="op-evidence-canvas">
           <div className="op-evidence-grid" aria-hidden="true" />
           <div className="op-evidence-message">
@@ -66,7 +63,7 @@ export function CompaniesExperience() {
         </div>
       </section>
       <section className="op-panel">
-        <Heading label="Research" title="Market context" />
+        <SectionHeading label="Research" title="Market context" />
         <div className="op-empty-row">
           <strong>Public company research remains separate from customer holdings.</strong>
           <span>
@@ -85,22 +82,43 @@ export function CompaniesExperience() {
 export function DocumentsExperience() {
   const { snapshot } = useProductBootstrap();
   const documents = snapshot.documents.state === 'READY' ? snapshot.documents.data : null;
+  const latest = documents?.reduce<string | null>(
+    (current, document) => (!current || document.createdAt > current ? document.createdAt : current),
+    null,
+  );
   return (
-    <div className="op-stack">
-      <Header
-        eyebrow="Records"
+    <div className="wx-page">
+      <WealthPageHeader
         title="Documents"
-        description="Statements, reports and account evidence associated with your governed capital state."
+        description="Statements, reports and account files for your personal Wealth account."
       />
-      <section className="op-panel">
-        <Heading label="Document record" title="Available files" />
+      <WealthStrip
+        label="Document summary"
+        note={
+          documents === null
+            ? 'Your documents could not be loaded. This does not mean there are none.'
+            : null
+        }
+      >
+        <WealthFigure label="Files">
+          {documents ? <TextFigure>{documents.length}</TextFigure> : <UnknownFigure label="Files" />}
+        </WealthFigure>
+        <WealthFigure label="Most recent">
+          {latest ? (
+            <TextFigure>{new Date(latest).toLocaleDateString()}</TextFigure>
+          ) : documents ? (
+            <TextFigure>None</TextFigure>
+          ) : (
+            <UnknownFigure label="Most recent" />
+          )}
+        </WealthFigure>
+      </WealthStrip>
+      <section className="op-panel wx-panel">
+        <SectionHeading label="Document record" title="Available files" />
         {documents === null ? (
           <div className="op-empty-row">
             <strong>Documents unavailable</strong>
-            <span>
-              The document projection could not be loaded. No missing file is represented as an
-              empty account.
-            </span>
+            <span>We could not load your documents right now. Try again shortly.</span>
           </div>
         ) : documents.length === 0 ? (
           <div className="op-empty-row">
@@ -111,7 +129,7 @@ export function DocumentsExperience() {
           <div className="op-document-list">
             {documents.map((document) => (
               <div className="op-document-row" key={document.id}>
-                <FileText size={16} />
+                <FileText size={16} aria-hidden="true" />
                 <div>
                   <strong>{document.title}</strong>
                   <span>
@@ -135,24 +153,42 @@ export function NotificationsExperience() {
     snapshot.notifications.state === 'READY' ? snapshot.notifications.data : null;
   const unread = notifications?.filter((item) => !item.readAt).length ?? 0;
   return (
-    <div className="op-stack">
-      <Header
-        eyebrow="Records"
+    <div className="wx-page">
+      <WealthPageHeader
         title="Notifications"
         description="Account, security and financial-lifecycle notices that require awareness or action."
-        action={unread > 0 ? <MarkAllReadButton /> : undefined}
+        actions={unread > 0 ? <MarkAllReadButton /> : undefined}
       />
-      <section className="op-panel">
-        <Heading label="Inbox" title={notifications ? `${unread} unread` : 'Notification state'} />
+      <WealthStrip
+        label="Notification summary"
+        note={
+          notifications === null
+            ? 'Your notifications could not be loaded. This does not mean there are none.'
+            : null
+        }
+      >
+        <WealthFigure label="Unread">
+          {notifications ? <TextFigure>{unread}</TextFigure> : <UnknownFigure label="Unread" />}
+        </WealthFigure>
+        <WealthFigure label="Total">
+          {notifications ? (
+            <TextFigure>{notifications.length}</TextFigure>
+          ) : (
+            <UnknownFigure label="Total" />
+          )}
+        </WealthFigure>
+      </WealthStrip>
+      <section className="op-panel wx-panel">
+        <SectionHeading label="Inbox" title="Inbox" />
         {notifications === null ? (
           <div className="op-empty-row">
             <strong>Notifications unavailable</strong>
-            <span>The notification projection could not be loaded.</span>
+            <span>We could not load your notifications right now. Try again shortly.</span>
           </div>
         ) : notifications.length === 0 ? (
           <div className="op-empty-row">
             <strong>No notifications</strong>
-            <span>There are no account notices recorded for this snapshot.</span>
+            <span>There are no account notices for you right now.</span>
           </div>
         ) : (
           <ul className="op-notification-list">
@@ -180,7 +216,7 @@ export function SettingsExperience() {
       />
       <section className="op-grid-2">
         <article className="op-panel">
-          <Heading label="Profile" title="Personal account" />
+          <SectionHeading label="Profile" title="Personal account" />
           <div className="op-settings-list">
             <div>
               <UserRound size={16} />
@@ -206,7 +242,7 @@ export function SettingsExperience() {
           </Link>
         </article>
         <article className="op-panel">
-          <Heading label="Business" title="Need an organization workspace?" />
+          <SectionHeading label="Business" title="Need an organization workspace?" />
           <div className="op-empty-row">
             <strong>Your personal Wealth account stays separate.</strong>
             <span>
@@ -220,7 +256,7 @@ export function SettingsExperience() {
         </article>
       </section>
       <section className="op-panel">
-        <Heading label="Security" title="Recent security activity" />
+        <SectionHeading label="Security" title="Recent security activity" />
         {settings === null ? (
           <div className="op-empty-row">
             <strong>Security activity unavailable</strong>

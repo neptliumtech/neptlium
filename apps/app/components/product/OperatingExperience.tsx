@@ -6,7 +6,6 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Bell,
-  Check,
   Clock3,
   CircleDollarSign,
   FileText,
@@ -20,10 +19,18 @@ import {
 } from 'lucide-react';
 import { useProductBootstrap } from './ProductBootstrapProvider';
 import { FinancialValue, ProductStateBadge, type ProductStateName } from './ProductState';
-import type { ResourceState } from '@/lib/api/client';
+import type { PortfolioState, ResourceState } from '@/lib/api/client';
 import type { CanonicalBalance, FundingCapability } from '@/lib/api/financial';
 import { customerStateFromCapability, customerStateFromLifecycle } from './customer-state';
 import { capitalBalanceView, type CapitalBalanceView } from './capital-balance';
+import {
+  SectionHeading,
+  TextFigure,
+  UnknownFigure,
+  WealthFigure,
+  WealthPageHeader,
+  WealthStrip,
+} from './WealthLayout';
 
 function relativeFreshness(value: string) {
   const delta = Date.now() - new Date(value).getTime();
@@ -50,6 +57,12 @@ function lifecycleState(state: string): ProductStateName {
   return 'UNAVAILABLE';
 }
 
+/** Joins the footnote sentences that apply; one footnote replaces a badge per figure. */
+function footnote(...parts: readonly (string | null | undefined | false)[]) {
+  const text = parts.filter(Boolean).join(' ');
+  return text || null;
+}
+
 function PageHeader({
   eyebrow,
   title,
@@ -70,26 +83,6 @@ function PageHeader({
       </div>
       {actions ? <div className="op-header-actions">{actions}</div> : null}
     </header>
-  );
-}
-
-function SectionHeading({
-  label,
-  title,
-  action,
-}: {
-  readonly label: string;
-  readonly title: string;
-  readonly action?: ReactNode;
-}) {
-  return (
-    <div className="op-section-heading">
-      <div>
-        <span>{label}</span>
-        <h2>{title}</h2>
-      </div>
-      {action}
-    </div>
   );
 }
 
@@ -134,33 +127,7 @@ function BalanceFigure({
   );
 }
 
-function Metric({
-  label,
-  balance,
-  field,
-  state,
-}: {
-  readonly label: string;
-  readonly balance: CanonicalBalance | undefined;
-  readonly field: 'available_atomic' | 'reserved_atomic' | 'pending_atomic' | 'total_atomic';
-  readonly state: ProductStateName;
-}) {
-  const { snapshot } = useProductBootstrap();
-  const view = capitalBalanceView(snapshot.balanceSummary);
-  return (
-    <div className="op-metric">
-      <span>{label}</span>
-      {view.kind === 'ZERO' ? (
-        <span className="op-value-compact tabular-nums">{view.display}</span>
-      ) : (
-        <BalanceFigure balance={balance} field={field} compact />
-      )}
-      <ProductStateBadge state={view.kind === 'ZERO' || balance ? state : 'UNAVAILABLE'} />
-    </div>
-  );
-}
-
-function CapitalHeadline({
+export function CapitalHeadline({
   view,
   multipleNote,
 }: {
@@ -298,7 +265,7 @@ function PerformanceHistory({ state }: { readonly state: ResourceState['state'] 
   );
 }
 
-function PositionFigure({
+export function PositionFigure({
   label,
   view,
   field,
@@ -308,30 +275,33 @@ function PositionFigure({
   readonly field: 'available_atomic' | 'reserved_atomic' | 'pending_atomic';
 }) {
   return (
-    <div className="wx-figure">
-      <dt>{label}</dt>
-      <dd>
-        {view.kind === 'ZERO' ? (
-          <span className="op-value-compact tabular-nums">{view.display}</span>
-        ) : view.kind === 'SINGLE' ? (
-          <BalanceFigure balance={view.balance} field={field} compact />
-        ) : (
-          <span className="op-value-compact" aria-label={`${label} not available`}>—</span>
-        )}
-      </dd>
-    </div>
+    <WealthFigure label={label}>
+      {view.kind === 'ZERO' ? (
+        <span className="op-value-compact tabular-nums">{view.display}</span>
+      ) : view.kind === 'SINGLE' ? (
+        <BalanceFigure balance={view.balance} field={field} compact />
+      ) : (
+        <UnknownFigure label={label} />
+      )}
+    </WealthFigure>
   );
 }
 
-function positionNote(view: CapitalBalanceView) {
+export function positionNote(view: CapitalBalanceView) {
   switch (view.kind) {
     case 'MULTIPLE':
       return 'Each asset is shown separately in Capital.';
+    case 'NOT_INITIALIZED':
+      return 'Balance figures appear once a balance is recorded.';
     case 'UNAVAILABLE':
       return 'Balances could not be loaded. Try again shortly.';
     default:
       return null;
   }
+}
+
+function balanceEstablished(view: CapitalBalanceView) {
+  return view.kind === 'ZERO' || view.kind === 'SINGLE' || view.kind === 'MULTIPLE';
 }
 
 function greetingName(account: { readonly fullName?: string | null; readonly displayName?: string | null }) {
@@ -355,45 +325,44 @@ export function OverviewExperience() {
       : [];
   const unread = notifications.filter((item) => !item.readAt);
   const name = greetingName(snapshot.account);
-  const note = positionNote(balanceView);
   const holdings = portfolio?.positions.state;
 
   return (
-    <div className="wx-overview">
-      <header className="wx-overview-header">
-        <div>
-          <h1>{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
-          <p>Neptlium Wealth · Personal account</p>
-        </div>
-        <div className="wx-actions" aria-label="Financial actions" role="group"><PrimaryActions /></div>
-      </header>
+    <div className="wx-page">
+      <WealthPageHeader
+        title={name ? `Welcome back, ${name}` : 'Welcome back'}
+        description="Neptlium Wealth · Personal account"
+        actions={<PrimaryActions />}
+        actionsLabel="Financial actions"
+      />
 
-      <section className="wx-position" aria-labelledby="overview-capital-label">
-        <div className="wx-position-primary">
-          <span id="overview-capital-label">Recorded capital</span>
-          <CapitalHeadline
-            view={balanceView}
-            multipleNote="Shown separately because no verified combined valuation is available."
-          />
-          {balanceView.kind === 'ZERO' || balanceView.kind === 'SINGLE' || balanceView.kind === 'MULTIPLE' ? (
-            <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
-          ) : null}
-        </div>
-        <dl className="wx-figures">
-          <PositionFigure label="Available" view={balanceView} field="available_atomic" />
-          <div className="wx-figure">
-            <dt>Invested</dt>
-            <dd><span className="op-value-compact" aria-label="Invested value not available">—</span></dd>
-          </div>
-          <PositionFigure label="Reserved" view={balanceView} field="reserved_atomic" />
-        </dl>
-        <p className="wx-position-note">
-          {balanceView.kind === 'UNAVAILABLE' ? <ProductStateBadge state="UNAVAILABLE" /> : null}
-          <span>{note ? `${note} ` : ''}Invested value appears once a verified portfolio valuation exists.</span>
-        </p>
-      </section>
+      <WealthStrip
+        labelledBy="overview-capital-label"
+        primary={
+          <>
+            <span id="overview-capital-label">Recorded capital</span>
+            <CapitalHeadline
+              view={balanceView}
+              multipleNote="Shown separately because no verified combined valuation is available."
+            />
+            {balanceView.kind === 'ZERO' || balanceView.kind === 'SINGLE' || balanceView.kind === 'MULTIPLE' ? (
+              <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
+            ) : null}
+          </>
+        }
+        note={footnote(
+          positionNote(balanceView),
+          'Invested value appears once a verified portfolio valuation exists.',
+        )}
+      >
+        <PositionFigure label="Available" view={balanceView} field="available_atomic" />
+        <WealthFigure label="Invested">
+          <span className="op-value-compact" aria-label="Invested value not available">—</span>
+        </WealthFigure>
+        <PositionFigure label="Reserved" view={balanceView} field="reserved_atomic" />
+      </WealthStrip>
 
-      <div className="wx-overview-grid">
+      <div className="wx-grid">
         <div className="wx-column">
           <section className="op-panel wx-panel">
             <SectionHeading
@@ -469,12 +438,6 @@ export function OverviewExperience() {
 export function CapitalExperience() {
   const { snapshot } = useProductBootstrap();
   const balanceView = capitalBalanceView(snapshot.balanceSummary);
-  const balances =
-    balanceView.kind === 'SINGLE'
-      ? [balanceView.balance]
-      : balanceView.kind === 'MULTIPLE'
-        ? balanceView.balances
-        : [];
   const balance = balanceView.kind === 'SINGLE' ? balanceView.balance : undefined;
   const funding =
     snapshot.fundingCapabilities.state === 'READY' ? snapshot.fundingCapabilities.data : [];
@@ -492,158 +455,188 @@ export function CapitalExperience() {
   const pendingPercent = Math.max(0, 100 - availablePercent - reservedPercent);
 
   return (
-    <div className="op-stack">
-      <PageHeader
-        eyebrow="Capital"
-        title="Manage your money"
+    <div className="wx-page">
+      <WealthPageHeader
+        title="Capital"
         description="Add funds, review balances and manage money available to your personal account."
         actions={<PrimaryActions />}
+        actionsLabel="Financial actions"
       />
-      <section className="op-hero">
-        <div className="op-hero-primary">
-          <span>Your capital</span>
-          <CapitalHeadline view={balanceView} multipleNote="Values remain separated by asset." />
-          <small>{relativeFreshness(snapshot.asOf)}</small>
-        </div>
-        <div className="op-metric-grid">
-          <Metric
-            label="Available"
-            balance={balance}
-            field="available_atomic"
-            state="AVAILABLE"
-          />
-          <Metric label="Reserved" balance={balance} field="reserved_atomic" state="RESERVED" />
-          <Metric label="Pending" balance={balance} field="pending_atomic" state="PENDING" />
-        </div>
-      </section>
-      <section className="op-panel">
-        <SectionHeading label="State" title="Capital breakdown" />
-        {balance && total > 0n ? (
-          <div className="op-capital-breakdown">
-            <div className="op-breakdown-bar">
-              <i style={{ width: `${availablePercent}%` }} />
-              <i style={{ width: `${reservedPercent}%` }} />
-              <i style={{ width: `${pendingPercent}%` }} />
-            </div>
-            <div className="op-breakdown-legend">
-              <span>
-                <i />
-                Available {availablePercent.toFixed(1)}%
-              </span>
-              <span>
-                <i />
-                Reserved {reservedPercent.toFixed(1)}%
-              </span>
-              <span>
-                <i />
-                Pending {pendingPercent.toFixed(1)}%
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="op-empty-row">
-            <strong>No capital breakdown yet</strong>
-            <span>Your capital breakdown will appear when verified balances are available.</span>
-          </div>
+      <WealthStrip
+        labelledBy="capital-label"
+        primary={
+          <>
+            <span id="capital-label">Your capital</span>
+            <CapitalHeadline view={balanceView} multipleNote="Values remain separated by asset." />
+            {balanceEstablished(balanceView) ? (
+              <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
+            ) : null}
+          </>
+        }
+        note={footnote(
+          positionNote(balanceView),
+          transferCapabilitiesAvailable && liveTransfers.length
+            ? 'Transfer and withdrawal options are available from this Capital account.'
+            : 'Transfer and withdrawal are not currently available for this account.',
         )}
-      </section>
-      <section className="op-grid-2">
-        <article className="op-panel">
-          <SectionHeading
-            label="Funding"
-            title="Add funds"
-            action={
-              liveFunding.length ? (
-                <Link href="/dashboard/deposit">
-                  Add funds <ArrowRight size={14} />
+      >
+        <PositionFigure label="Available" view={balanceView} field="available_atomic" />
+        <PositionFigure label="Reserved" view={balanceView} field="reserved_atomic" />
+        <PositionFigure label="Pending" view={balanceView} field="pending_atomic" />
+      </WealthStrip>
+
+      <div className="wx-grid">
+        <div className="wx-column">
+          {balance && total > 0n ? (
+            <section className="op-panel wx-panel">
+              <SectionHeading label="State" title="Capital breakdown" />
+              <div className="op-capital-breakdown">
+                <div className="op-breakdown-bar">
+                  <i style={{ width: `${availablePercent}%` }} />
+                  <i style={{ width: `${reservedPercent}%` }} />
+                  <i style={{ width: `${pendingPercent}%` }} />
+                </div>
+                <div className="op-breakdown-legend">
+                  <span>
+                    <i />
+                    Available {availablePercent.toFixed(1)}%
+                  </span>
+                  <span>
+                    <i />
+                    Reserved {reservedPercent.toFixed(1)}%
+                  </span>
+                  <span>
+                    <i />
+                    Pending {pendingPercent.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            </section>
+          ) : null}
+          <section className="op-panel wx-panel">
+            <SectionHeading
+              label="History"
+              title="Capital activity"
+              action={
+                <Link href="/dashboard/activity">
+                  View all <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-              ) : null
-            }
-          />
-          <div className="op-row-list">
-            {snapshot.fundingCapabilities.state !== 'READY' ? (
-              <div className="op-empty-row">
-                <strong>Funding methods unavailable</strong>
-                <span>We could not confirm which funding methods are available right now.</span>
-              </div>
-            ) : funding.length ? (
-              funding.map((item) => (
-                <div className="op-data-row" key={item.code}>
-                  <span>
-                    <strong>{item.asset}</strong>
-                    <small>{item.network}</small>
-                  </span>
-                  <ProductStateBadge
-                    state={customerStateFromCapability(item.state).state === 'AVAILABLE' ? 'AVAILABLE' : customerStateFromCapability(item.state).state === 'RESTRICTED' ? 'RESTRICTED' : 'UNAVAILABLE'}
-                  >
-                    {customerStateFromCapability(item.state).label}
-                  </ProductStateBadge>
+              }
+            />
+            <ActivityRows limit={8} />
+          </section>
+        </div>
+        <div className="wx-column">
+          <section className="op-panel wx-panel">
+            <SectionHeading
+              label="Funding"
+              title="Add funds"
+              action={
+                <Link href="/dashboard/deposit">
+                  Funding methods <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              }
+            />
+            <div className="op-row-list">
+              {snapshot.fundingCapabilities.state !== 'READY' ? (
+                <div className="op-empty-row">
+                  <strong>Funding methods unavailable</strong>
+                  <span>We could not confirm which funding methods are available right now.</span>
                 </div>
-              ))
-            ) : (
-              <div className="op-empty-row">
-                <strong>No funding methods available</strong>
-                <span>There are no funding methods available for this account right now.</span>
-              </div>
-            )}
-          </div>
-        </article>
-        <article className="op-panel">
-          <SectionHeading label="Funding" title="Recent funding" />
-          <div className="op-row-list">
-            {activity.length ? (
-              activity.slice(0, 5).map((item) => (
-                <div className="op-data-row" key={item.id}>
-                  <span>
-                    <strong>
-                      {item.asset} · {item.rail}
-                    </strong>
-                    <small>{new Date(item.updated_at).toLocaleString()}</small>
-                  </span>
-                  <ProductStateBadge state={lifecycleState(item.state)}>
-                    {customerStateFromLifecycle(item.state).label}
-                  </ProductStateBadge>
+              ) : funding.length ? (
+                funding.map((item) => {
+                  const view = customerStateFromCapability(item.state);
+                  return (
+                    <div className="op-data-row" key={item.code}>
+                      <span>
+                        <strong>{item.asset}</strong>
+                        <small>{item.network}</small>
+                      </span>
+                      {/* Without any enabled method the panel footnote states it once. */}
+                      {liveFunding.length === 0 ? null : view.state === 'UNAVAILABLE' ? (
+                        <span className="wx-state-text">Not available</span>
+                      ) : (
+                        <ProductStateBadge state={view.state === 'AVAILABLE' ? 'AVAILABLE' : 'RESTRICTED'}>
+                          {view.label}
+                        </ProductStateBadge>
+                      )}
+                    </div>
+                  );
+                })
+              ) : (
+                <div className="op-empty-row">
+                  <strong>No funding methods available</strong>
+                  <span>There are no funding methods available for this account right now.</span>
                 </div>
-              ))
-            ) : (
-              <div className="op-empty-row">
-                <strong>No funding activity yet</strong>
-                <span>Your funding activity will appear here.</span>
-              </div>
-            )}
-          </div>
-        </article>
-      </section>
-      <section className="op-panel">
-        <SectionHeading label="History" title="Capital activity" />
-        <ActivityRows />
-      </section>
-      <p className="op-footnote">
-        {transferCapabilitiesAvailable && liveTransfers.length
-          ? 'Transfer and withdrawal options are available from this Capital account.'
-          : 'Transfer and withdrawal are not currently available for this account.'}
-      </p>
+              )}
+            </div>
+            {funding.length > 0 && liveFunding.length === 0 ? (
+              <p className="wx-panel-note">None of these funding methods is available for this account right now.</p>
+            ) : null}
+          </section>
+          <section className="op-panel wx-panel">
+            <SectionHeading label="Funding" title="Recent funding" />
+            <div className="op-row-list">
+              {snapshot.fundingActivity.state !== 'READY' ? (
+                <div className="op-empty-row">
+                  <strong>Funding activity unavailable</strong>
+                  <span>We could not load your funding activity right now.</span>
+                </div>
+              ) : activity.length ? (
+                activity.slice(0, 5).map((item) => (
+                  <div className="op-data-row" key={item.id}>
+                    <span>
+                      <strong>
+                        {item.asset} · {item.rail}
+                      </strong>
+                      <small>{new Date(item.updated_at).toLocaleString()}</small>
+                    </span>
+                    <ProductStateBadge state={lifecycleState(item.state)}>
+                      {customerStateFromLifecycle(item.state).label}
+                    </ProductStateBadge>
+                  </div>
+                ))
+              ) : (
+                <div className="op-empty-row">
+                  <strong>No funding activity yet</strong>
+                  <span>Your funding activity will appear here.</span>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   );
+}
+
+function portfolioNote(portfolio: PortfolioState | undefined) {
+  if (!portfolio)
+    return 'Portfolio information could not be loaded. Unknown figures are never shown as zero.';
+  if (portfolio.value.state === 'EMPTY') return 'You have no recorded investments yet.';
+  if (portfolio.value.state === 'UNAVAILABLE')
+    return 'Return and positions appear once verified valuations and positions are recorded for this account.';
+  return 'Portfolio figures reflect available account records.';
 }
 
 export function PortfolioExperience() {
   const { snapshot } = useProductBootstrap();
   const portfolio = snapshot.portfolio.state === 'READY' ? snapshot.portfolio.data : undefined;
-  const portfolioAvailable = portfolio !== undefined;
-  const positionState = portfolio?.positions.state ?? 'UNAVAILABLE';
-  const performanceState = portfolio?.performance.state ?? 'UNAVAILABLE';
-  const valueState = portfolio?.value.state ?? 'UNAVAILABLE';
+  const balanceView = capitalBalanceView(snapshot.balanceSummary);
+  // An undefined state means the portfolio could not be loaded; UNAVAILABLE
+  // means the API has no verified record yet. They are presented differently.
+  const positionState = portfolio?.positions.state;
+  const performanceState = portfolio?.performance.state;
+  const valueState = portfolio?.value.state;
   return (
-    <div className="op-stack">
-      <PageHeader
-        eyebrow="Portfolio"
-        title="Your portfolio"
-        description="Explore your holdings, allocation and investment performance in one place."
+    <div className="wx-page">
+      <WealthPageHeader
+        title="Portfolio"
+        description="Holdings, allocation and investment performance for your personal account."
         actions={
           <>
             <Link className="op-button op-button-primary" href="/dashboard/invest">
-              Explore investments <ArrowRight size={14} />
+              Explore investments <ArrowRight size={14} aria-hidden="true" />
             </Link>
             <Link className="op-button" href="/dashboard/activity">
               View activity
@@ -660,79 +653,59 @@ export function PortfolioExperience() {
           ),
         )}
       </nav>
-      <section className="op-hero" id="overview" aria-labelledby="portfolio-overview-title">
-        <div className="op-hero-primary">
-          <span id="portfolio-overview-title">Portfolio value</span>
-          <strong>—</strong>
-          <p>
-            {valueState === 'UNAVAILABLE'
-              ? 'Your portfolio value will appear once investments are recorded.'
-              : 'Your portfolio value is not available to display right now.'}
-          </p>
-          <small>{relativeFreshness(snapshot.asOf)}</small>
-        </div>
-        <div className="op-metric-grid">
-          <div className="op-metric">
-            <span>Available capital</span>
+      <WealthStrip
+        id="overview"
+        labelledBy="portfolio-overview-title"
+        primary={
+          <>
+            <span id="portfolio-overview-title">Portfolio value</span>
             <strong>—</strong>
-            <ProductStateBadge state="UNAVAILABLE" />
-          </div>
-          <div className="op-metric">
-            <span>Total return</span>
-            <strong>—</strong>
-            <ProductStateBadge state={performanceState === 'VALUE' ? 'AVAILABLE' : 'UNAVAILABLE'} />
-          </div>
-          <div className="op-metric">
-            <span>Positions</span>
-            <strong>—</strong>
-            <ProductStateBadge state={positionState === 'VALUE' ? 'AVAILABLE' : 'UNAVAILABLE'} />
-          </div>
-        </div>
-      </section>
-      <section className="op-panel" id="positions" aria-labelledby="portfolio-positions-title">
-        <SectionHeading label="Positions" title="What you own" />
-        <div className="op-empty-row">
-          <strong id="portfolio-positions-title">
-            {positionState === 'EMPTY'
-              ? 'No investments yet'
-              : 'Your investments could not be loaded'}
-          </strong>
-          <span>
-            Your investments and their details will appear here once they are recorded in your account.
-          </span>
-        </div>
-      </section>
-      <section className="op-grid-2" id="allocation" aria-labelledby="portfolio-allocation-title">
-        <article className="op-panel">
-          <SectionHeading
-            label="Allocation"
-            title="Portfolio composition"
-            action={
-              <Link href="/dashboard/allocation">
-                View allocation <ArrowRight size={14} />
-              </Link>
-            }
-          />
-          <EmptyCanvas
-            title="No allocation to show yet"
-            detail="Your portfolio breakdown will appear when your investments have verified values."
-          />
-        </article>
-        <article className="op-panel">
-          <SectionHeading label="Concentration" title="Exposure" />
-          <EmptyCanvas
-            title="No exposure details yet"
-            detail="Explore your portfolio by sector, region and asset class when holdings are available."
-          />
-        </article>
-      </section>
-      <section className="op-panel op-chart-panel" id="performance">
-        <SectionHeading label="Performance" title="Portfolio value over time" />
-        <PerformanceHistory state={performanceState} />
-      </section>
-      <section className="op-grid-2">
-        <article className="op-panel">
-          <div id="income">
+            <p>
+              {valueState === 'EMPTY'
+                ? 'No investments are recorded for this account.'
+                : valueState === 'UNAVAILABLE'
+                  ? 'Your portfolio value will appear once investments are recorded.'
+                  : 'Your portfolio value is not available to display right now.'}
+            </p>
+          </>
+        }
+        note={footnote(
+          portfolioNote(portfolio),
+          balanceView.kind === 'UNAVAILABLE' ? 'Available capital could not be loaded.' : null,
+        )}
+      >
+        <PositionFigure label="Available capital" view={balanceView} field="available_atomic" />
+        <WealthFigure label="Total return">
+          <UnknownFigure label="Total return" />
+        </WealthFigure>
+        <WealthFigure label="Positions">
+          {positionState === 'EMPTY' ? <TextFigure>None</TextFigure> : <UnknownFigure label="Positions" />}
+        </WealthFigure>
+      </WealthStrip>
+      <div className="wx-grid">
+        <div className="wx-column">
+          <section className="op-panel wx-panel" id="positions" aria-labelledby="portfolio-positions-title">
+            <SectionHeading label="Positions" title="What you own" id="portfolio-positions-title" />
+            <div className="op-empty-row">
+              <strong>
+                {positionState === 'EMPTY'
+                  ? 'No investments yet'
+                  : positionState === undefined
+                    ? 'Your investments could not be loaded'
+                    : 'Positions not available yet'}
+              </strong>
+              <span>
+                {positionState === undefined
+                  ? 'We could not load your positions right now. Try again shortly.'
+                  : 'Your investments and their details will appear here once they are recorded in your account.'}
+              </span>
+            </div>
+          </section>
+          <section className="op-panel wx-panel" id="performance">
+            <SectionHeading label="Performance" title="Portfolio value over time" />
+            <PerformanceHistory state={performanceState} />
+          </section>
+          <section className="op-panel wx-panel" id="income">
             <SectionHeading label="Income" title="Distributions and income" />
             <div className="op-empty-row">
               <strong>No income recorded yet</strong>
@@ -740,33 +713,37 @@ export function PortfolioExperience() {
                 Dividends, interest and distributions will appear here when they are recorded.
               </span>
             </div>
-          </div>
-        </article>
-        <article className="op-panel">
-          <div id="documents">
+          </section>
+        </div>
+        <div className="wx-column">
+          <section className="op-panel wx-panel" id="allocation">
             <SectionHeading
-              label="Documents"
-              title="Portfolio records"
+              label="Allocation"
+              title="Portfolio composition"
               action={
-                <Link href="/dashboard/documents">
-                  View documents <ArrowRight size={14} />
+                <Link href="/dashboard/allocation">
+                  View allocation <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               }
             />
-            <div className="op-empty-row">
-              <strong>Statements and account files</strong>
-              <span>
-                View statements and documents associated with your account.
-              </span>
-            </div>
-          </div>
-        </article>
-      </section>
-      <p className="op-footnote">
-        {portfolioAvailable
-          ? 'Portfolio figures reflect available account records.'
-          : 'Some portfolio information is temporarily unavailable. Please try again later.'}
-      </p>
+            <EmptyCanvas
+              title="No allocation to show yet"
+              detail="Your portfolio breakdown will appear when your investments have verified values."
+            />
+          </section>
+          <section className="op-panel wx-panel">
+            <SectionHeading label="Concentration" title="Exposure" />
+            <EmptyCanvas
+              title="No exposure details yet"
+              detail="Explore your portfolio by sector, region and asset class when holdings are available."
+            />
+          </section>
+          <nav className="op-panel wx-panel wx-shortcuts" id="documents" aria-label="Portfolio records">
+            <Link href="/dashboard/documents"><FileText size={16} aria-hidden="true" /><span>Statements and account files</span><ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href="/dashboard/activity"><Clock3 size={16} aria-hidden="true" /><span>Account activity</span><ArrowRight size={14} aria-hidden="true" /></Link>
+          </nav>
+        </div>
+      </div>
     </div>
   );
 }
@@ -785,56 +762,81 @@ export function AllocationExperience() {
   );
 
   return (
-    <div className="op-stack">
-      <PageHeader
-        eyebrow="Allocation"
+    <div className="wx-page">
+      <WealthPageHeader
         title="Allocation"
         description="Review allocation information supported by your account records."
+        actions={
+          <Link className="op-button" href="/dashboard/portfolio">
+            View portfolio <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        }
       />
-      <section className="op-state-hero">
-        <span>Allocation information</span>
-        <strong>{allocationAvailable ? 'Available' : 'Unavailable'}</strong>
-        <ProductStateBadge state={allocationAvailable ? 'AVAILABLE' : 'UNAVAILABLE'} />
-        {!allocationAvailable ? (
-          <p>Allocation information is not currently available for this account.</p>
-        ) : null}
-      </section>
-      <section className="op-grid-2">
-        <article className="op-panel">
+      <WealthStrip
+        labelledBy="allocation-label"
+        primary={
+          <>
+            <span id="allocation-label">Allocation information</span>
+            <strong>{allocationAvailable ? 'Available' : 'Not available yet'}</strong>
+            <p>
+              {allocationAvailable
+                ? 'Allocation records exist for this account.'
+                : 'Allocation information is not currently available for this account.'}
+            </p>
+          </>
+        }
+        note={
+          allocation
+            ? 'Weights are never inferred without verified positions and valuation.'
+            : 'Allocation information could not be loaded. Try again shortly.'
+        }
+      >
+        <WealthFigure label="Observed">
+          <UnknownFigure label="Observed weights" />
+        </WealthFigure>
+        <WealthFigure label="Target">
+          <UnknownFigure label="Target weights" />
+        </WealthFigure>
+        <WealthFigure label="Reconciled">
+          <UnknownFigure label="Reconciled weights" />
+        </WealthFigure>
+      </WealthStrip>
+      <div className="wx-grid wx-grid-even">
+        <section className="op-panel wx-panel">
           <SectionHeading label="Current" title="Observed portfolio" />
           <EmptyCanvas
             title="Observed allocation unavailable"
             detail="Current weights are not inferred without canonical positions and valuation."
           />
-        </article>
-        <article className="op-panel">
+        </section>
+        <section className="op-panel wx-panel">
           <SectionHeading label="Target" title="Authorized allocation" />
           <EmptyCanvas
             title="Target allocation unavailable"
             detail="Target weights appear only when an authoritative allocation is available for this account."
           />
-        </article>
-      </section>
-      <section className="op-panel">
+        </section>
+      </div>
+      <section className="op-panel wx-panel">
         <SectionHeading label="Decision record" title="Authority boundaries" />
         <div className="op-governance-grid">
           <div>
-            <Layers3 size={17} />
+            <Layers3 size={17} aria-hidden="true" />
             <strong>Model</strong>
             <p>Defines a proposed capital arrangement.</p>
           </div>
           <div>
-            <ShieldCheck size={17} />
+            <ShieldCheck size={17} aria-hidden="true" />
             <strong>Approval</strong>
             <p>Records explicit authority separately from modeling.</p>
           </div>
           <div>
-            <Wallet size={17} />
+            <Wallet size={17} aria-hidden="true" />
             <strong>Reservation</strong>
             <p>Prevents capital from being promised twice.</p>
           </div>
           <div>
-            <Landmark size={17} />
+            <Landmark size={17} aria-hidden="true" />
             <strong>Reconciliation</strong>
             <p>Certifies executed state against evidence.</p>
           </div>
@@ -845,14 +847,41 @@ export function AllocationExperience() {
 }
 
 export function ActivityExperience() {
+  const { snapshot } = useProductBootstrap();
+  const activity = snapshot.activity.state === 'READY' ? snapshot.activity.data : undefined;
+  const funding = snapshot.fundingActivity.state === 'READY' ? snapshot.fundingActivity.data : undefined;
+  const transfers = snapshot.transfers.state === 'READY' ? snapshot.transfers.data : undefined;
   return (
-    <div className="op-stack">
-      <PageHeader
-        eyebrow="Activity"
-        title="Account activity"
+    <div className="wx-page">
+      <WealthPageHeader
+        title="Activity"
         description="Review your deposits, transfers and account activity in one place."
+        actions={
+          <Link className="op-button" href="/dashboard/capital">
+            View capital <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        }
       />
-      <section className="op-panel">
+      <WealthStrip
+        label="Activity summary"
+        note={footnote(
+          !activity || !funding || !transfers
+            ? 'Some activity could not be loaded. Counts that could not be loaded are not shown.'
+            : null,
+          'A recorded request is not a completed movement until it is verified and reconciled.',
+        )}
+      >
+        <WealthFigure label="Recorded entries">
+          {activity ? <TextFigure>{activity.total}</TextFigure> : <UnknownFigure label="Recorded entries" />}
+        </WealthFigure>
+        <WealthFigure label="Funding requests">
+          {funding ? <TextFigure>{funding.length}</TextFigure> : <UnknownFigure label="Funding requests" />}
+        </WealthFigure>
+        <WealthFigure label="Transfers">
+          {transfers ? <TextFigure>{transfers.length}</TextFigure> : <UnknownFigure label="Transfers" />}
+        </WealthFigure>
+      </WealthStrip>
+      <section className="op-panel wx-panel">
         <SectionHeading label="Account activity" title="Recent activity" />
         <ActivityRows />
       </section>
@@ -861,64 +890,85 @@ export function ActivityExperience() {
 }
 
 export function InvestExperience() {
+  const { snapshot } = useProductBootstrap();
+  const balanceView = capitalBalanceView(snapshot.balanceSummary);
   return (
-    <div className="op-stack">
-      <PageHeader
-        eyebrow="Invest"
-        title="Discover investments"
+    <div className="wx-page">
+      <WealthPageHeader
+        title="Invest"
         description="Evaluate opportunities supported by your account without mistaking research coverage for investable inventory."
         actions={
           <Link className="op-button" href="/dashboard/portfolio">
-            View portfolio <ArrowRight size={14} />
+            View portfolio <ArrowRight size={14} aria-hidden="true" />
           </Link>
         }
       />
-      <section className="op-panel op-chart-panel">
-        <SectionHeading label="Opportunities" title="No investments are currently available" />
-        <EmptyCanvas
-          title="Investment discovery is not available yet"
-          detail="Opportunities will appear here only when their terms, documents, risks and account eligibility are available. Neptlium does not present planned categories as current inventory."
-        />
-      </section>
-      <section className="op-panel">
-        <SectionHeading label="Product standard" title="What every opportunity must establish" />
-        <div className="op-readiness-grid">
-          {[
-            ['Strategy', 'What the investment is designed to do.'],
-            ['Terms', 'Minimums, duration, liquidity and fees.'],
-            ['Documents', 'The records required to evaluate the product.'],
-            ['Risks', 'Material risks presented before any allocation action.'],
-            ['Eligibility', 'Whether this account may access the opportunity.'],
-          ].map(([title, detail]) => (
-            <div key={title}>
-              <ShieldCheck size={16} aria-hidden="true" />
-              <strong>{title}</strong>
-              <span>{detail}</span>
+      <WealthStrip
+        labelledBy="invest-opportunities-label"
+        primary={
+          <>
+            <span id="invest-opportunities-label">Opportunities</span>
+            <strong>No investments are currently available</strong>
+            <p>Investment discovery is not available yet.</p>
+          </>
+        }
+        note={footnote(
+          'Opportunities appear only when their terms, documents, risks and account eligibility are available. Neptlium does not present planned categories as current inventory.',
+          positionNote(balanceView),
+        )}
+      >
+        <PositionFigure label="Available capital" view={balanceView} field="available_atomic" />
+        <WealthFigure label="Listings">
+          <TextFigure>Preview only</TextFigure>
+        </WealthFigure>
+      </WealthStrip>
+      <div className="wx-grid">
+        <div className="wx-column">
+          <section className="op-panel wx-panel">
+            <SectionHeading label="Product standard" title="What every opportunity must establish" />
+            <dl className="wx-list">
+              {[
+                ['Strategy', 'What the investment is designed to do.'],
+                ['Terms', 'Minimums, duration, liquidity and fees.'],
+                ['Documents', 'The records required to evaluate the product.'],
+                ['Risks', 'Material risks presented before any allocation action.'],
+                ['Eligibility', 'Whether this account may access the opportunity.'],
+              ].map(([title, detail]) => (
+                <div key={title}>
+                  <dt>{title}</dt>
+                  <dd>{detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section className="op-panel wx-panel">
+            <SectionHeading
+              label="Listings"
+              title="Neptlium Listings preview"
+              action={
+                <Link href="/dashboard/listings">
+                  Explore proposed listings <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              }
+            />
+            <div className="op-empty-row">
+              <strong>Investment order enrollment is unavailable</strong>
+              <span>Review proposed investment orders. Enrollment is unavailable and no funds are being accepted.</span>
             </div>
-          ))}
+          </section>
         </div>
-      </section>
-      <section className="op-grid-2">
-        <article className="op-panel">
-          <SectionHeading label="Intelligence" title="Research before you act" />
-          <p className="text-sm leading-6 text-text-secondary">
+        <div className="wx-column">
+          <nav className="op-panel wx-panel wx-shortcuts" aria-label="Before you invest">
+            <Link href="/dashboard/companies"><Layers3 size={16} aria-hidden="true" /><span>Company research</span><ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href="/dashboard/capital"><Wallet size={16} aria-hidden="true" /><span>Review capital</span><ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href="/dashboard/portfolio"><SlidersHorizontal size={16} aria-hidden="true" /><span>Portfolio</span><ArrowRight size={14} aria-hidden="true" /></Link>
+          </nav>
+          <p className="op-footnote">
             Company intelligence is research context, not an offer, recommendation or portfolio
             position.
           </p>
-          <Link className="op-inline-link" href="/dashboard/companies">
-            Explore company research <ArrowRight size={14} />
-          </Link>
-        </article>
-        <article className="op-panel">
-          <SectionHeading label="Capital" title="Available to invest" />
-          <p className="text-sm leading-6 text-text-secondary">
-            Review your capital and the funding routes currently available to your account.
-          </p>
-          <Link className="op-inline-link" href="/dashboard/capital">
-            Review capital <ArrowRight size={14} />
-          </Link>
-        </article>
-      </section>
+        </div>
+      </div>
     </div>
   );
 }
