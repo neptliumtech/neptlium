@@ -21,6 +21,10 @@ The authenticated Capital layout opts into the shared `nxs-capital` theme scope 
 
 Financial headlines use the shared numeric font with tabular figures. Overview and Capital target 30–36px on desktop and 26–32px on mobile at default text size. Long values may wrap. A recorded zero, an uninitialized balance and unavailable data each retain their existing domain state.
 
+### Wealth entry
+
+Sign-in, sign-up, email confirmation, password recovery and Wealth setup share one entry composition in `apps/app` (`EntryFrame`), inside the same `nxs-capital` scope. Wide screens pair a surface-1 context plane (Neptlium Wealth lockup, product context or setup steps, legal links) with a centered task column of about 400px. Narrow screens lead with the task under a 56px header. Forms use the shared `Field`, `Input`, `Label` and `Button` (`size="lg"`, 44px) primitives with credential autocomplete (`username`/`current-password` to sign in, `email`/`new-password` to sign up, `one-time-code` for verification). Errors are announced inline, tied to their fields, and never echo provider or URL text. Context copy describes what each area shows, never what an account holds.
+
 Capital link and button feedback uses the shared fast motion duration and easing, including the reduced-motion token overrides. Check both themes and keyboard focus on Overview, Portfolio, Invest, Capital, Activity, Support and Settings. Include long financial values and unavailable data when comparing the same authenticated fixtures at mobile, tablet and desktop widths.
 
 ## 2. Token authority

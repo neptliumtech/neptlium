@@ -1,9 +1,12 @@
 import { redirect } from 'next/navigation';
+import { Button } from '@neptlium/ui';
 import { requireUser } from '@/lib/auth';
 import { ApiClientError } from '@/lib/api/client';
 import { getCurrentProfile } from '@/lib/auth/session';
 import { getOnboardingReturnPath } from '@/lib/auth/return-context';
 import { OnboardingWizard } from './OnboardingWizard';
+import { OnboardingShell } from './components/OnboardingShell';
+import { EntryHeading } from '../(auth)/components/EntryHeading';
 
 export default async function OnboardingPage() {
   const user = await requireUser();
@@ -14,16 +17,23 @@ export default async function OnboardingPage() {
   } catch (error) {
     if (!(error instanceof ApiClientError) || error.status < 500) throw error;
     return (
-      <main className="mx-auto max-w-lg px-6 py-16">
-        <h1 className="np-h3 text-text-primary">Wealth setup is unavailable</h1>
-        <p className="mt-2 text-sm leading-6 text-text-secondary">
+      <OnboardingShell>
+        <EntryHeading title="Wealth setup is unavailable">
           We couldn’t check your Wealth profile. Try again in a moment or return to your dashboard.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <a className="op-button op-button-primary" href={'/onboarding?next=' + encodeURIComponent(returnTo)}>Try again</a>
-          <a className="op-button" href="/dashboard">Back to dashboard</a>
+        </EntryHeading>
+        <div className="wx-entry-form">
+          <Button
+            href={'/onboarding?next=' + encodeURIComponent(returnTo)}
+            size="lg"
+            className="w-full"
+          >
+            Try again
+          </Button>
+          <Button href="/dashboard" variant="outline" size="lg" className="w-full">
+            Back to dashboard
+          </Button>
         </div>
-      </main>
+      </OnboardingShell>
     );
   }
   if (profile?.provisionedAt) redirect(returnTo);

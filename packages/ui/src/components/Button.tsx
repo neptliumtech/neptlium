@@ -8,8 +8,9 @@ import { Loader2 } from 'lucide-react';
 import { cn } from './utils/cn';
 import { MOTION_DURATION, MOTION_EASE } from '../theme/motion';
 
+// Font sizes use the length hint so tailwind-merge never mistakes them for the variant text color.
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium transition duration-[120ms] ease-out focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-ring)] disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-[length:var(--text-body)] font-medium transition duration-[120ms] ease-out focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-ring)] disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {
@@ -29,9 +30,9 @@ export const buttonVariants = cva(
         warning: 'bg-warning text-warning-foreground hover:brightness-110',
       },
       size: {
-        sm: 'h-9 px-3 text-body-sm',
+        sm: 'h-9 px-3 text-[length:var(--text-body-sm)]',
         md: 'h-10 px-4',
-        lg: 'h-11 px-5 text-body-lg',
+        lg: 'h-11 px-5 text-[length:var(--text-body-lg)]',
         icon: 'size-10 p-0',
       },
     },
