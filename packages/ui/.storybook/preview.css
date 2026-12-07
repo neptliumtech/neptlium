@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+@import '../src/styles/brand.css';
+@import '../src/styles/tokens.css';
+@import '../src/styles/nts.css';
+@source '../src';
+@source '../stories';
+
+/* Mirrors the authenticated application body so stories render on the canonical canvas. */
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-ring);
+  }
+}

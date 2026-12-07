@@ -1,0 +1,54 @@
+name: Chromatic
+
+# Builds the @neptlium/ui Storybook and publishes it to Chromatic for visual review.
+# Publishing needs the CHROMATIC_PROJECT_TOKEN repository secret. When it is absent (including
+# fork pull requests), the Storybook build still runs and the publish step is skipped with a notice.
+
+on:
+  pull_request:
+    paths:
+      - 'packages/ui/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/chromatic.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/ui/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/chromatic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chromatic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storybook:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 20
+    env:
+      CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          # Chromatic derives baselines from git history.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build Storybook
+        run: pnpm --filter @neptlium/ui build-storybook
+      - name: Publish to Chromatic
+        if: env.CHROMATIC_PROJECT_TOKEN != ''
+        run: pnpm exec chromatic --storybook-build-dir packages/ui/storybook-static --exit-zero-on-changes
+      - name: Chromatic skipped
+        if: env.CHROMATIC_PROJECT_TOKEN == ''
+        run: echo "::notice title=Chromatic skipped::CHROMATIC_PROJECT_TOKEN is not configured; Storybook was built but not published."
