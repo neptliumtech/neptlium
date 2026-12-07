@@ -24,14 +24,15 @@
   :where(button, input, select, textarea) { font: inherit; }
   :where(button, [role='button']) { font-weight: 500; }
   :where(code, pre, kbd, samp) { font-family: var(--font-mono); }
-  :focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
-
   ::selection { background: rgb(15 143 134 / 14%); color: var(--color-text-primary); }
   * { scrollbar-color: var(--color-border-strong) transparent; scrollbar-width: thin; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-thumb { background-color: var(--color-border-strong); border: 2px solid transparent; border-radius: var(--radius-full); background-clip: content-box; }
   *::-webkit-scrollbar-track { background-color: transparent; }
 }
+
+/* Keep this outline when component utilities customize box shadows. */
+:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
 
 main h1 { font-family: var(--font-sans); font-size: var(--text-h1); font-weight: 540; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
 main h2 { font-size: var(--text-h2); font-weight: 550; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }

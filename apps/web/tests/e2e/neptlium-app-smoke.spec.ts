@@ -75,3 +75,17 @@ test('sign-up form renders without creating an account', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toBeVisible();
 });
+
+test('shared Wealth actions retain visible keyboard focus', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/unauthorized');
+  await page.keyboard.press('Tab');
+  const dashboard = page.getByRole('link', { name: 'Return to Dashboard' });
+  await expect(dashboard).toBeFocused();
+  await expect(dashboard).toHaveCSS('outline-style', 'solid');
+  await expect(dashboard).toHaveCSS('outline-color', 'rgb(0, 92, 87)');
+  await page.keyboard.press('Tab');
+  const signOut = page.getByRole('button', { name: 'Sign Out' });
+  await expect(signOut).toBeFocused();
+  await expect(signOut).toHaveCSS('outline-style', 'solid');
+});
