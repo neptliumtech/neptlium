@@ -6,10 +6,10 @@
 // environment binding, durable inbox, fencing and ownership checks as any live delivery, and the
 // inbox's (provider, environment, provider_event_id) key plus payload digest make it idempotent.
 //
-// Modes (all read-only unless --resend is given):
+// Modes (only resend writes):
 //   plan      List subscribed events in the window and compare each with the durable inbox.
 //   describe  Server-side facts for one Checkout event (payment, customer, ownership candidate).
-//   resend    Ask Stripe to redeliver the planned events to one endpoint (requires authorization).
+//   resend    Ask Stripe to redeliver one approved event to the incident endpoint.
 //
 // Environment (never printed):
 //   STRIPE_RECONCILE_KEY        live restricted key: Events read (plan/describe); resend also
@@ -20,7 +20,7 @@
 // Usage:
 //   node scripts/stripe-missed-event-reconciliation.mjs plan [--since 2026-11-30T00:00:00Z]
 //   node scripts/stripe-missed-event-reconciliation.mjs describe evt_...
-//   node scripts/stripe-missed-event-reconciliation.mjs resend --endpoint we_... --confirm we_...
+//   node scripts/stripe-missed-event-reconciliation.mjs resend --event evt_... --endpoint we_... --confirm we_...
 const SUBSCRIBED = [
   'checkout.session.completed',
   'invoice.paid',
@@ -28,6 +28,7 @@ const SUBSCRIBED = [
   'customer.subscription.deleted',
 ];
 const DEFAULT_SINCE = '2026-11-30T00:00:00Z';
+const INCIDENT_ENDPOINT = 'we_1UDIwnGGERAhU93mz9TxukUq';
 
 const [mode = 'plan', ...rest] = process.argv.slice(2);
 const flag = (name) => {
@@ -176,31 +177,28 @@ async function describe(eventId) {
   };
 }
 
-async function resend(endpoint, confirm, since) {
-  if (!/^we_[A-Za-z0-9]+$/.test(endpoint ?? '') || endpoint !== confirm)
-    throw new Error('resend requires --endpoint we_... and an identical --confirm value');
+async function resend(endpoint, confirm, eventId, since) {
+  if (endpoint !== INCIDENT_ENDPOINT || endpoint !== confirm)
+    throw new Error('resend requires the incident endpoint and an identical --confirm value');
+  if (!/^evt_[A-Za-z0-9_]+$/.test(eventId ?? ''))
+    throw new Error('resend requires one explicitly authorized --event evt_...');
+
   const planned = await plan(since);
-  const results = [];
-  for (const item of planned.items.filter(
-    (entry) => entry.action === 'resend' || entry.action === 'await_stripe_retry_or_resend',
-  )) {
-    // Same request the official Stripe CLI makes for `stripe events resend <id> --webhook-endpoint <we_>`.
-    try {
-      await stripe(`/v1/events/${item.id}/retry`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ webhook_endpoint: endpoint }),
-      });
-      results.push({ id: item.id, requested: true });
-    } catch (error) {
-      results.push({ id: item.id, requested: false, error: String(error.message) });
-    }
-  }
+  const item = planned.items.find((entry) => entry.id === eventId);
+  if (item?.action !== 'resend' && item?.action !== 'await_stripe_retry_or_resend')
+    throw new Error('Event is outside the recovery window or no longer eligible for resend');
+
+  // Stripe performs the delivery through the normal signed webhook path.
+  await stripe(`/v1/events/${item.id}/retry`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ webhook_endpoint: endpoint }),
+  });
   return {
     endpoint,
-    requested: results.filter((r) => r.requested).length,
-    results,
-    next: 'Re-run plan; every event must reach inbox=processed or an explained dead_letter.',
+    id: item.id,
+    requested: true,
+    next: 'Check Stripe delivery and inbox disposition, then re-run the read-only plan.',
   };
 }
 
@@ -211,7 +209,7 @@ const output =
     : mode === 'describe'
       ? await describe(rest[0])
       : mode === 'resend'
-        ? await resend(flag('endpoint'), flag('confirm'), since)
+        ? await resend(flag('endpoint'), flag('confirm'), flag('event'), since)
         : (() => {
             throw new Error(`Unknown mode ${mode}`);
           })();

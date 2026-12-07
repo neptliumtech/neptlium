@@ -1,49 +1,48 @@
 # Stripe snapshot webhook incident (from 2026-11-30): recovery and release package
 
 Endpoint: `we_1UDIwnGGERAhU93mz9TxukUq` -> `https://api.neptlium.com/v1/webhooks/stripe` (live).
-Stripe reported 654 failed delivery attempts and will disable the endpoint on **2026-12-09 22:45:30 UTC**.
+The provider notice reported 654 failed attempts and gave **2026-12-09 22:45:30 UTC** as the disablement deadline. Stripe reported the endpoint enabled on December 7. Confirm the deadline in Workbench before relying on it.
 Related: [provider webhook fencing runbook](provider-webhook-fencing.md), PR #225.
 
-## CURRENT: diagnosis (evidence collected 2026-12-06)
+## Current diagnosis and evidence
 
-Two independent defects sit in series. Both must be cleared before any delivery succeeds.
+| Read-only check, December 7, 2026 | Result |
+| --- | --- |
+| Stripe endpoint record | Live, enabled, `https://api.neptlium.com/v1/webhooks/stripe`, four subscribed snapshot event types |
+| Production API, Vercel | `dpl_6f6DNy7AuhqHb4ACqbYsmt3yAWiq` at `4ff9b49c9bb735b52dcc44af194f6190d0fe2d45` |
+| Production Supabase catalog | Latest migration `20261202090000`, five required v2 RPCs absent, zero live Stripe inbox rows |
+| Stripe Events read-only reconciliation | One live `checkout.session.completed` since November 30 across the four subscribed types. Stripe reported one pending webhook. Production inbox lookup found no live Stripe rows. The pending count is account-wide and does not identify the failed destination. |
+| Hosted Dev catalog | Latest migration `20261021200000`, five required v2 RPCs absent |
+| Stripe failed delivery response | BLOCKED. The connected Stripe API returned endpoint configuration and exposes no delivery-attempt response operation. The Vercel 45-minute runtime query produced no matching output. |
 
-### Defect 1: every live delivery is rejected before durable storage
+The historical unsigned probe returned `401 invalid_webhook` with “Missing Stripe-Signature header.”
+It reached the header guard. By execution order, storage and signing-secret configuration were
+present for that request. The response establishes neither the correctness of those values nor
+signature verification, database connectivity or downstream processing.
 
-| Evidence                                                      | Result                                                                    |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Production `provider_webhook_inbox` row count (read-only SQL) | 0, ever                                                                   |
-| Production Supabase gateway logs, last 24 h                   | no `POST /rest/v1/provider_webhook_inbox`, no `*_provider_webhook_v2` RPC |
-| Unsigned `POST /v1/webhooks/stripe` to production             | `401 invalid_webhook "Missing Stripe-Signature header"`                   |
-| `GET https://api.neptlium.com/v1/health`                      | `build_id 4ff9b49c...`, `stripe: configured_webhook_evidence_only`        |
+| Actual attempt evidence | Operator diagnosis |
+| --- | --- |
+| `401 invalid_webhook` with a signature error | Compare endpoint identity, signing-secret provenance, raw bytes and timestamp tolerance. A 401 alone is insufficient to choose rotation. |
+| `503 provider_environment_mismatch` | Compare the signed event mode, destination mode and Vercel runtime environment value. |
+| `503 webhook_inbox_unavailable`, no inbox row | Check authorized storage access, target project, insert error and gateway evidence. |
+| `503 webhook_inbox_unavailable`, row remains `received` | Check the fenced RPC catalog and PostgREST visibility. The deployed build calls v2 RPCs and Production is missing them. |
+| Verified row with `failed` or `dead_letter` | Review the row's error code and disposition, verified ownership, binding and downstream processing. Retries depend on inbox state and retry policy. |
 
-In build `4ff9b49c` the handler checks, in order: storage configured, `STRIPE_WEBHOOK_SECRET` present,
-signature, then `STRIPE_WEBHOOK_ENVIRONMENT` equal to the event's mode, and only then inserts into the
-inbox. The unsigned probe proves the first two pass. A delivery that passed the signature and environment
-checks would have created an inbox row even with Defect 2. None exists, so each delivery fails at one of:
+An empty inbox does not identify the actual delivery failure. Capture a real failed attempt's UTC
+timestamp, endpoint, HTTP status and redacted error code or body in Stripe Workbench. Pair it with
+any retained Vercel or Supabase evidence by UTC and request ID. Avoid capturing authorization headers,
+signatures, secrets or customer details. A response from a different destination does not diagnose
+this endpoint.
 
-- `401 invalid_webhook "Stripe webhook signature verification failed"`: the production
-  `STRIPE_WEBHOOK_SECRET` is not the signing secret of `we_1UDIwn...` (for example the secret of the
-  thin destination or of a deleted endpoint), or
-- `503 provider_environment_mismatch`: `STRIPE_WEBHOOK_ENVIRONMENT` is unset or `test`.
+The schema incompatibility is independently established. Both the deployed API and current main call
+`claim/finish/fail/renew_provider_webhook_v2` and `due_provider_webhooks_v2`. The reviewed migration
+`20261206120000_fenced_provider_webhooks_and_nxn_membership.sql` introduces that contract. With the
+pre-migration catalog, a correctly signed event can reach durable storage and still return
+`503 webhook_inbox_unavailable`. The general health probe does not cover the fenced RPC contract.
 
-Which one is visible in the response body of any failed attempt (Stripe Dashboard > Workbench >
-Webhooks > `we_1UDIwn...` > an event > delivery attempt). Vercel runtime logs show the same status
-codes. Neither source is readable from the engineering session (no Stripe or Vercel credential).
+## Acceptance evidence
 
-### Defect 2: deployed API and production schema disagree
-
-`4ff9b49c` and `main` call `claim/finish/fail/renew_provider_webhook_v2` and
-`due_provider_webhooks_v2`. No migration on `main` defines them; they arrive only with
-`20261206120000_fenced_provider_webhooks_and_nxn_membership.sql` (PR #225). Production has only the
-legacy functions. Reproduced locally (negative control, deployed build on a schema at
-`20261202090000`): a correctly signed event is stored as `received`, then every delivery returns
-`503 webhook_inbox_unavailable` and the row never progresses.
-
-`/v1/health` reports `governed_financial_storage: ready` in this state. The readiness probe does not
-cover the fenced RPC contract (follow-up).
-
-## Acceptance evidence (isolated local Supabase, full migration chain, 52 migrations)
+### Inherited full migration chain evidence
 
 Harness: `bash supabase/test/stripe-webhook-acceptance/run.sh <apps/api dist> <plan> <build id>`. It
 drives the real Vercel entrypoint (`stripeServerlessHandler`) over HTTP with raw bytes, synthetic
@@ -68,35 +67,29 @@ Not covered here: Vercel's runtime in front of the handler, real Stripe signatur
 end to end (unit tests only), and Dev (hibernated; reachable again after a wake request, still at 50
 migrations, not migrated).
 
-## Earliest safe recovery
+### December 7 rerun
 
-The deployed build `4ff9b49c` is compatible with the migrated schema (28/28). Recovery therefore does
-not depend on an API release:
+The disposable PostgreSQL 17 and PostgREST 14.14 stack used the tracked production-catalog fixture and unchanged migration. No hosted Dev or Production data was used.
 
-1. **Diagnose (human, Stripe Dashboard, read-only):** read one failed attempt's response body. Record
-   `401 signature` or `503 provider_environment_mismatch`.
-2. **Migrate production (authorization required):** apply `20261206120000`. Production is Git-linked,
-   so merging #225 applies it; that also requires the API release below in the same window. Applying
-   the reviewed file through the Supabase migration path without merging keeps `4ff9b49c` serving and
-   records the same version, so the later merge skips it.
-3. **Fix configuration (authorization required, Vercel production):** set `STRIPE_WEBHOOK_SECRET` to
-   the signing secret of `we_1UDIwn...` and `STRIPE_WEBHOOK_ENVIRONMENT=live`. Record the previous
-   values' fingerprints (not values) for rollback. Redeploy the current production build so the
-   function reads them.
-4. **Verify:** watch the next automatic Stripe retry (or resend one event, below). Expect HTTP 2xx in the attempt log and a `processed` (or explained `failed`)
-   inbox row: `select provider_event_id, processing_state, last_error_code from
-provider_webhook_inbox where provider='stripe' order by received_at desc limit 20;`
-5. **Reconcile** missed events (below).
+| Verification | Result |
+| --- | --- |
+| Reconciled API and migrations vs original PR #225 | No diff in `apps/api` or `supabase/migrations` |
+| Tracked SQL fencing assertions | PASS |
+| Reconciled PR #225 API, signed snapshot harness, `premium` binding | 28/28 PASS |
+| Deployed exact API with pre-migration schema, one correctly signed snapshot | PASS negative control. Durable `received` row and 503 `webhook_inbox_unavailable`. |
+| Deployed exact API with reviewed migration, signed snapshot harness, `pro` binding | 28/28 PASS |
+| Read-only plan and single-event resend guard, in an offline fixture | PASS. Rejected missing, test-mode, processed and dead-letter event IDs. |
+| Hosted Dev migration and signed deployment test | BLOCKED. Hosted Dev still trails Production and needs an approved forward migration sequence and isolated test bindings. |
 
-Order: migration before configuration. Reversed, events are stored and then fail with Defect 2 until
-the migration lands; they remain recoverable but keep failing in Stripe's log.
+## Production recovery approval
 
-If Stripe disables the endpoint first, re-enable it in the Dashboard after steps 2-3. Events stay
-retrievable and resendable for 30 days (window start 2026-11-30, so before 2026-12-30).
+1. **Diagnose first.** The incident owner supplies the redacted response from one real failed live snapshot attempt. Record the status, error code, time and destination. Determine which environment or secret change is justified before requesting it.
+2. **Authorize the reviewed migration separately.** Record the exact migration SHA-256, production backup or recovery point, migration version, approved operator and window. A merge is coupled to Production through Git and requires separate authorization. The exact deployed API can run with the migrated contract in isolation, which allows the migration and any new API release to remain separate operations. After migration, verify the five RPCs, restricted grants, and PostgREST visibility before any redelivery.
+3. **Authorize configuration and redeployment only when warranted.** Verify `STRIPE_WEBHOOK_ENVIRONMENT` is `live` and identify the secret associated with this snapshot endpoint in the approved secret store. Record version references or fingerprints only. Approve any necessary production configuration change, secret rotation or redeployment explicitly. Preserve API rollback target `dpl_6f6DNy7AuhqHb4ACqbYsmt3yAWiq` at `4ff9b49c9bb735b52dcc44af194f6190d0fe2d45`. Restore a known-good configuration via secret-store versions if rollback is needed.
+4. **Observe an automatic retry first.** Confirm provider response and the inbox row's durable state. Where no automatic retry is available, ask the owner to authorize one event ID and allow the operator to authorize re-enabling the endpoint if Stripe disables it.
+5. **Reconcile after the canary.** Approve the event IDs and sending window. Review bindings and dispositions before expanding recovery. Stop on wrong environment, missing RPC, divergent payload, binding or ownership mismatch, unexpected entitlement change or repeated failure.
 
-Known limitation of `4ff9b49c`: Checkout `metadata.plan` must be `pro` or `elite`; NXN plans return
-422 and dead-letter after 8 attempts without activating anything. With no production binding, no
-Checkout can activate under either build.
+Stripe's Events API retains events for 30 days. Manual resend tooling and automatic retry use different windows. Record the oldest unresolved event and validate its current resend option in Stripe before the window closes. The existing deployed build expects legacy Checkout plan labels `pro` and `elite`; keep NXN purchase and entitlement activation separately gated.
 
 ## Missed-event reconciliation
 
@@ -110,10 +103,7 @@ Checkout can activate under either build.
    current Checkout Session and returns payment status, amount, customer, subscription,
    `metadata.user_id`/`client_reference_id`, price lookup keys, whether that profile exists, its
    subscription row and inbox state. It never fulfils.
-3. `resend --endpoint we_1UDIwn... --confirm we_1UDIwn...` (authorization required): asks Stripe to
-   redeliver each unprocessed event, the request the Stripe CLI makes for `stripe events resend`.
-   Redeliveries are signed by Stripe and pass the normal handler; duplicates are answered 200 and
-   never reprocessed.
+3. `resend --event evt_... --endpoint we_1UDIwnGGERAhU93mz9TxukUq --confirm we_1UDIwnGGERAhU93mz9TxukUq` (authorization required) asks Stripe to redeliver exactly one currently eligible event. Verify the resulting attempt and inbox state before approving the next event.
 4. Re-run `plan` until every event is `processed` or an explained `dead_letter`.
 
 Checkout obligation: activation requires `payment_status=paid`, a complete session, an active Stripe
@@ -121,11 +111,10 @@ subscription, a profile matching `metadata.user_id`, and a binding created by a 
 workflow. No such workflow exists yet, so the event will fail closed (row kept, retried, then
 dead-lettered). Fulfilment is a separate, explicitly authorized operator decision.
 
-## Release package (one exact SHA)
+## Release package and rollback
 
-- Commit: the PR #225 head recorded in the PR description. `git diff cada5c16 <head> -- apps/api
-supabase/migrations` must be empty for the evidence above to apply to it.
-- Migration: `20261206120000_fenced_provider_webhooks_and_nxn_membership.sql`.
+- Original PR #225 head `2cd06284e337b14cc452a346d53e1eb6bcefb174`, reconciled against main `0337dea89a5a21f78c5b2026dcf05d500e016eb4`. The follow-up records only incident operations and reconciliation command changes. The exact follow-up revision and evidence accompany the independent review.
+- Migration `20261206120000_fenced_provider_webhooks_and_nxn_membership.sql`, SHA-256 `d79a76860a84e91489296f0adffdb276783492d20a689bbd5d8e33af63c790f9`.
 - API: Vercel deployment of `apps/api` built from that commit.
 - Production configuration (names only): `STRIPE_WEBHOOK_SECRET` (we_1UDIwn signing secret),
   `STRIPE_WEBHOOK_ENVIRONMENT=live`, existing `SUPABASE_URL` and server key. For the thin cutover:
