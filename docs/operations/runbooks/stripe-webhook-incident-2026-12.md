@@ -106,10 +106,15 @@ Stripe's Events API retains events for 30 days. Manual resend tooling and automa
 3. `resend --event evt_... --endpoint we_1UDIwnGGERAhU93mz9TxukUq --confirm we_1UDIwnGGERAhU93mz9TxukUq` (authorization required) asks Stripe to redeliver exactly one currently eligible event. Verify the resulting attempt and inbox state before approving the next event.
 4. Re-run `plan` until every event is `processed` or an explained `dead_letter`.
 
-Checkout obligation: activation requires `payment_status=paid`, a complete session, an active Stripe
-subscription, a profile matching `metadata.user_id`, and a binding created by a reviewed provisioning
-workflow. No such workflow exists yet, so the event will fail closed (row kept, retried, then
-dead-lettered). Fulfilment is a separate, explicitly authorized operator decision.
+The only listed event was created on December 5 at 14:57:23 UTC. Both the event snapshot and the
+current Checkout Session report `complete`, `mode=payment`, `unpaid`, with neither a subscription
+nor customer-ownership metadata. Classify it as an unresolved delivery for a non-subscription
+payment. Expected handler disposition after verified delivery is `ignored` with
+`stripe_capital_funding_not_enabled`. Any operator-authorized redelivery is for durable evidence
+only. Do not provision a binding, credit funds or grant an entitlement from this event.
+
+Subscription activation separately requires a verified paid subscription Checkout, account ownership
+and a server-provisioned binding. Fulfilment and feature activation require separate authorization.
 
 ## Release package and rollback
 
