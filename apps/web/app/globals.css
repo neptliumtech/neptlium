@@ -1,30 +1,7 @@
 @import 'tailwindcss';
 @import '../../../packages/ui/src/styles/tokens.css';
+@import '@neptlium/ui/styles/fonts.css';
 @source '../../../packages/ui/src';
-
-/* Unmodified Geist variable font subsets distributed with pinned Next.js. */
-@font-face {
-  font-family: 'Neptlium Geist';
-  src: url('/fonts/geist-latin.woff2') format('woff2');
-  font-style: normal; font-weight: 100 900; font-display: swap;
-}
-@font-face {
-  font-family: 'Neptlium Geist';
-  src: url('/fonts/geist-latin-ext.woff2') format('woff2');
-  font-style: normal; font-weight: 100 900; font-display: swap;
-  unicode-range: U+0100-02FF,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Neptlium Geist Mono';
-  src: url('/fonts/geist-mono-latin.woff2') format('woff2');
-  font-style: normal; font-weight: 100 900; font-display: swap;
-}
-@font-face {
-  font-family: 'Neptlium Geist Mono';
-  src: url('/fonts/geist-mono-latin-ext.woff2') format('woff2');
-  font-style: normal; font-weight: 100 900; font-display: swap;
-  unicode-range: U+0100-02FF,U+1E00-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
 
 :root {
   --bg: var(--color-canvas);
