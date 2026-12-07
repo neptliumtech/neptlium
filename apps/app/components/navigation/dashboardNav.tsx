@@ -12,6 +12,7 @@ import type { NavItem } from '@neptlium/ui';
 
 export interface RoleAwareNavItem extends NavItem {
   readonly minRole: Role;
+  readonly keywords?: readonly string[];
 }
 
 export const dashboardNavItems: readonly RoleAwareNavItem[] = [
@@ -101,3 +102,4 @@ export const dashboardMobilePrimaryNavItems: readonly RoleAwareNavItem[] = [
     icon: <List className="size-4" />,
   },
 ];
+

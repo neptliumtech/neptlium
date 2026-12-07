@@ -79,8 +79,8 @@ test('Capital funding discovery is reachable while movement stays gated', () => 
   const actions = experience.slice(experience.indexOf('function PrimaryActions()'), experience.indexOf('function ActivityRows('));
   assert.match(actions, /href="\/dashboard\/deposit"/);
   assert.doesNotMatch(actions, /Add funds · unavailable/);
-  assert.match(actions, /<button[^>]* disabled>[^\n]*Transfer · unavailable/);
-  assert.match(actions, /<button[^>]* disabled>[^\n]*Withdraw · unavailable/);
+  assert.match(actions, /<button[^>]*aria-label="Transfer, not available yet"[^>]* disabled>/);
+  assert.match(actions, /<button[^>]*aria-label="Withdraw, not available yet"[^>]* disabled>/);
   assert.match(experience, /state === 'ENABLED'/);
   assert.match(experience, /Add funds/);
   assert.doesNotMatch(experience, /Review funding/);
@@ -101,7 +101,8 @@ test('authenticated product keeps the canonical Sovereign system', () => {
 test('account appearance delegates to shared theme authority', () => {
   const appearance = read('app/dashboard/settings/appearance/page.tsx');
   const switcher = read('components/navigation/ThemeSwitcher.tsx');
-  assert.match(profileMenu, /href="\/dashboard\/settings"/);
+  assert.match(profileMenu, /href: '\/dashboard\/settings'/);
+  assert.match(profileMenu, /href: '\/dashboard\/settings\/appearance'/);
   assert.match(appearance, /<ThemeSwitcher \/>/);
   assert.match(switcher, /useTheme/);
   assert.match(switcher, /preference, setPreference/);

@@ -77,7 +77,10 @@ test('destinations outside the mobile bar stay discoverable in context', () => {
   assert.match(section('PortfolioExperience'), /href="\/dashboard\/documents"/);
   assert.match(section('PortfolioExperience'), /href="\/dashboard\/allocation"/);
   assert.match(section('InvestExperience'), /href="\/dashboard\/companies"/);
-  assert.match(read('components/navigation/ProfileMenu.tsx'), /href="\/dashboard\/settings"/);
+  assert.match(read('components/navigation/ProfileMenu.tsx'), /href: '\/dashboard\/settings'/);
+  const commands = read('components/navigation/dashboardCommandItems.tsx');
+  for (const href of ['/dashboard/documents', '/dashboard/notifications', '/dashboard/allocation', '/dashboard/companies'])
+    assert.ok(commands.includes(`href: '${href}'`), `header search is missing ${href}`);
   assert.doesNotMatch(experience, /href=['"]\/dashboard\/treasury['"]/);
 });
 

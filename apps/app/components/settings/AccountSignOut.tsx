@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 
-export function AccountSignOut() {
+export function AccountSignOut({ className = 'op-inline-link min-h-11' }: { readonly className?: string } = {}) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -24,7 +24,7 @@ export function AccountSignOut() {
       setPending(false);
     }
   }
-  return <div><button type="button" onClick={signOut} disabled={pending} className="op-inline-link min-h-11" aria-label="Sign out of Neptlium">
+  return <div><button type="button" onClick={signOut} disabled={pending} className={className} aria-label="Sign out of Neptlium">
     <LogOut size={16} aria-hidden="true" /> {pending ? 'Signing out…' : 'Sign out'}
   </button>{message && <p role="alert" className="text-sm text-text-muted">{message}</p>}</div>;
 }
