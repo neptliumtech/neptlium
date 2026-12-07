@@ -2,6 +2,7 @@
 
 import { useActionState, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Button, Field, FieldError, Input, Label } from '@neptlium/ui';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 import { isValidEmail } from '../auth-utils';
@@ -11,6 +12,11 @@ import { PasswordRequirements } from './PasswordRequirements';
 
 const heading = 'text-[24px] font-semibold tracking-[-0.02em] text-text-primary';
 const linkClass = 'text-[13px] font-medium text-accent-primary hover:brightness-110';
+
+export function PasswordRecoveryEntry() {
+  const params = useSearchParams();
+  return <PasswordRecoveryRequestForm linkInvalid={params.get('error') === 'recovery_link_invalid'} />;
+}
 
 export function PasswordRecoveryRequestForm({ linkInvalid }: { readonly linkInvalid: boolean }) {
   const [email, setEmail] = useState('');

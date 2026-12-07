@@ -8,7 +8,7 @@ Deploy when runtime code, deployment configuration, a consumed shared runtime pa
 
 Every production deployment should be traceable to a Git commit SHA. Verify the affected application after deployment and distinguish deployment readiness from financial/provider capability readiness.
 
-See [Vercel](VERCEL.md) for the environment-specific project observations.
+See [Vercel](VERCEL.md) for the environment-specific project observations and the [legal approval register](LEGAL_APPROVAL_REGISTER.md) for Public Web and enrollment obligations.
 
 ## Release and rollback
 

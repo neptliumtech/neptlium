@@ -10,5 +10,8 @@ export default defineConfig(webConfig, {
   projects: [
     ...(webConfig.projects ?? []),
     { name: 'mobile-320', use: { viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true } },
+    { name: 'mobile-430', use: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true } },
+    { name: 'tablet-1024', use: { viewport: { width: 1024, height: 900 } } },
+    { name: 'desktop-1920', use: { viewport: { width: 1920, height: 1080 } } },
   ],
 });

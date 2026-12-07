@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Button } from '@neptlium/ui';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 import { accountEntryHref, safeInternalPath } from '../auth-utils';
 
@@ -159,7 +160,7 @@ export function SupabaseAuthForm({
             Email verification code
           </label>
           <input
-            className="w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary"
+            className="w-full rounded-[10px] border border-border-default bg-surface-inset px-3.5 py-3 text-text-primary"
             id="signup-email-code"
             inputMode="numeric"
             autoComplete="one-time-code"
@@ -170,12 +171,18 @@ export function SupabaseAuthForm({
             aria-describedby={error ? 'signup-code-error' : undefined}
             onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
           />
-          {error ? <p id="signup-code-error" role="alert" className="text-sm text-status-error">{error}</p> : null}
-          <button className="w-full rounded-[10px] bg-accent-primary px-4 py-3 text-sm font-semibold text-black disabled:opacity-60" disabled={submitting || resending} type="submit">
+          {error ? <p id="signup-code-error" role="alert" className="text-sm text-danger">{error}</p> : null}
+          <Button
+            className="h-auto w-full rounded-[10px] px-4 py-3 text-sm font-semibold disabled:opacity-100"
+            disabled={resending}
+            loading={submitting}
+            aria-busy={submitting}
+            type="submit"
+          >
             {submitting ? 'Verifying…' : 'Verify email'}
-          </button>
+          </Button>
         </form>
-        <div className="mt-5 rounded-[10px] border border-border-hairline bg-surface-0 p-4 text-sm leading-6 text-text-secondary">
+        <div className="mt-5 rounded-[10px] border border-border-hairline bg-surface-inset p-4 text-sm leading-6 text-text-secondary">
           <p className="font-medium text-text-primary">Already have a Neptlium account?</p>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
             <Link
@@ -243,7 +250,7 @@ export function SupabaseAuthForm({
         <label className="block text-sm text-text-secondary">
           Email
           <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
+            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-inset px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
             type="email"
             autoComplete="email"
             required
@@ -264,7 +271,7 @@ export function SupabaseAuthForm({
         <label className="block text-sm text-text-secondary">
           Password
           <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
+            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-inset px-3.5 py-3 text-text-primary focus:border-[var(--color-border-focus)]"
             type="password"
             autoComplete={isSignIn ? 'current-password' : 'new-password'}
             minLength={isSignIn ? undefined : 8}
@@ -274,7 +281,7 @@ export function SupabaseAuthForm({
           />
         </label>
         {error ? (
-          <p className="text-sm text-status-error" role="alert">
+          <p className="text-sm text-danger" role="alert">
             {error}
           </p>
         ) : null}

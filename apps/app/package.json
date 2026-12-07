@@ -13,6 +13,7 @@
     "test": "node --test test/*.mjs"
   },
   "dependencies": {
+    "@neptlium/config": "workspace:*",
     "@neptlium/types": "workspace:*",
     "@neptlium/ui": "workspace:*",
     "@neptlium/lib": "workspace:*",

@@ -1,3 +1,4 @@
+import capitalEnrollment from '@neptlium/config/capital-enrollment';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { ApiClientError } from '@/lib/api/client';
@@ -27,6 +28,16 @@ export default async function OnboardingPage() {
     );
   }
   if (profile?.provisionedAt) redirect(returnTo);
+
+  if (!capitalEnrollment.open) {
+    return (
+      <main className="mx-auto max-w-lg px-6 py-16">
+        <h1 className="np-h3 text-text-primary">Capital setup is paused</h1>
+        <p className="mt-2 text-sm leading-6 text-text-secondary">{capitalEnrollment.message}</p>
+        <a className="op-button mt-5" href="https://neptlium.com/contact">Contact Neptlium</a>
+      </main>
+    );
+  }
 
   return <OnboardingWizard email={user.email ?? 'Verified account'} returnTo={returnTo} />;
 }

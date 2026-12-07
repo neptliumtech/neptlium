@@ -60,7 +60,7 @@ export const SelectItem = forwardRef<
     <SelectPrimitive.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2 text-body text-text-primary outline-none data-[highlighted]:bg-surface-3 data-[state=checked]:text-accent-emerald",
+        "relative flex cursor-pointer select-none items-center rounded-sm px-3 py-2 text-body text-text-primary outline-none data-[highlighted]:bg-surface-3 data-[state=checked]:text-accent-primary",
         className
       )}
       {...props}

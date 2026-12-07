@@ -220,6 +220,7 @@ function formFixture(mode, returnTo, results = {}) {
     },
   };
   const { SupabaseAuthForm } = load('app/(auth)/components/SupabaseAuthForm.tsx', {
+    '@neptlium/ui': { Button: 'button' },
     react: fakeReact,
     'next/navigation': {
       useRouter: () => ({ replace: (path) => navigations.push(path), refresh() {} }),

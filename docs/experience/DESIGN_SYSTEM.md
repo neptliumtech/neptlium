@@ -318,7 +318,7 @@ The following verified implementation debt is recorded for focused follow-up wor
 | `apps/app/components/navigation/ThemeSwitcher.tsx` | REPLACE local theme-control behavior with shared authority                    |
 | `apps/app/app/global.css`                          | CONVERGE dark-only color-scheme assumption with first-class Light/Dark/System |
 
-The numeric timings in [motion.ts](../../packages/ui/src/theme/motion.ts) currently differ from the CSS durations in [tokens.css](../../packages/ui/src/styles/tokens.css). CSS uses 100/140/200/320 ms and currently reduces those values to 1 ms under reduced motion. The JavaScript fast/normal/slow durations are 120/180/250 ms. Treat CSS as canonical for new CSS work and verify reduced-motion behavior separately for JavaScript consumers. Prefer transform and opacity for short feedback. Keep essential content and interaction available throughout transitions. For editorial video and scroll-linked motion, preserve a static alternative and verify initial-load impact.
+The [CSS motion tokens](../../packages/ui/src/styles/tokens.css) define immediate, fast, normal and slow durations of 100, 180, 240 and 320 ms. The [JavaScript motion constants](../../packages/ui/src/theme/motion.ts) mirror fast, normal and slow as 0.18, 0.24 and 0.32 seconds, with matching easing curves. CSS reduces those durations to 1 ms when reduced motion is requested. JavaScript consumers must honor reduced motion at their interaction boundary. Prefer transform and opacity for short feedback. Keep essential content and interaction available throughout transitions. For editorial video and scroll-linked motion, preserve a static alternative and verify initial-load impact.
 
 These classifications authorize no migration by themselves. Theme and experience migrations require focused implementation PRs with responsive, accessibility and financial-state validation.
 
@@ -351,3 +351,8 @@ Home and the Capital/Treasury journeys share a visual capability discovery compo
 **Wealth account entry.** The Wealth browser smoke verifies the production build's sign-in, registration and logged-out redirect, plus computed Geist, canonical NXN geometry, canvas, focus, compact type and Light, Dark and System at the documented widths. It uses startup placeholders and submits no forms.
 
 **Authenticated Wealth.** Use genuine isolated Supabase Auth and a dedicated test identity. Verify sign-in, reload/session refresh, onboarding and sign-out. Review protected Overview, Portfolio, Capital, Activity and Settings at 320, 390, 768 and 1440 CSS px in Light, Dark and System. Verify empty, loading, unavailable, restricted and populated states and long amounts. Preserve the distinction between unavailable and zero. Bind rendered evidence to the tested commit and fixture environment. Follow the root engineering constitution for independent review and integration authorization.
+
+
+### Product family asset contract
+
+Each Next.js product surface serves the same licensed Geist files and approved favicon. The Web validation suite verifies byte parity, declared semantic color utilities and CSS/JavaScript motion timing. Public Web and Wealth have separate rendered acceptance gates. Treasury, Admin, Pay, Docs and Status require their own component, appearance and interaction acceptance before those surfaces are released under the full Sovereign NXN system.

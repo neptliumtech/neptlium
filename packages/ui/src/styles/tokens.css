@@ -253,6 +253,10 @@ html[data-theme='light'] {
   --color-text-secondary: #394554;
   --color-text-muted: #536276;
   --color-text-disabled: #9ba19f;
+  --color-success: #17613f;
+  --color-success-foreground: #ffffff;
+  --color-danger: #a32336;
+  --color-danger-foreground: #ffffff;
   --color-text-inverse: #f8f8f8;
   --color-border-hairline: rgb(16 27 43 / 8%);
   --color-border-default: rgb(16 27 43 / 14%);

@@ -89,3 +89,90 @@ test('shared Wealth actions retain visible keyboard focus', async ({ page }) => 
   await expect(signOut).toBeFocused();
   await expect(signOut).toHaveCSS('outline-style', 'solid');
 });
+
+const verificationAppearances = [
+  { preference: 'light', system: 'dark' },
+  { preference: 'dark', system: 'light' },
+  { preference: 'system', system: 'light' },
+  { preference: 'system', system: 'dark' },
+] as const;
+
+for (const { preference, system } of verificationAppearances) {
+  test(`post-registration verification stays legible in ${preference} with OS ${system}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+    await page.addInitScript((value) => localStorage.setItem('neptlium-theme', value), preference);
+
+    // UI regression fixture for an unconfirmed registration. It never returns a session.
+    await page.route('https://example.supabase.co/auth/v1/signup**', (route) => route.fulfill({
+      json: { user: { id: '00000000-0000-4000-8000-000000000001', aud: 'authenticated' } },
+    }));
+    let finishVerification!: () => void;
+    const verificationPending = new Promise<void>((resolve) => { finishVerification = resolve; });
+    await page.route('https://example.supabase.co/auth/v1/verify', async (route) => {
+      await verificationPending;
+      await route.fulfill({ status: 400, json: { code: 'otp_expired', message: 'Expired test code' } });
+    });
+
+    await page.goto('/auth/sign-up');
+    await page.getByRole('textbox', { name: 'Email' }).fill('verification@example.invalid');
+    await page.locator('input[type="password"]').fill('fixture-password-123');
+    await page.getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'system' ? system : preference);
+    const verify = page.locator('button[aria-busy]');
+    const contrast = () => verify.evaluate((button) => {
+      const css = getComputedStyle(button);
+      const linear = (value: number) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 1;
+      const ctx = canvas.getContext('2d')!;
+      const luminance = (color: string) => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [red, green, blue] = ctx.getImageData(0, 0, 1, 1).data;
+        return 0.2126 * linear(red / 255) + 0.7152 * linear(green / 255) + 0.0722 * linear(blue / 255);
+      };
+      const values = [luminance(css.color), luminance(css.backgroundColor)];
+      return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+    });
+    const assertContrast = async () => {
+      await expect(verify).toHaveCSS('opacity', '1');
+      expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+    };
+
+    await assertContrast();
+    await page.getByRole('textbox', { name: 'Email verification code' }).fill('123456');
+    await page.keyboard.press('Tab');
+    await expect(verify).toBeFocused();
+    await expect(verify).toHaveCSS('outline-style', 'solid');
+    await assertContrast();
+    await verify.hover();
+    await assertContrast();
+    await page.mouse.down();
+    await assertContrast();
+    await page.mouse.up();
+    try {
+      await expect(verify).toHaveText('Verifying…');
+      await expect(verify).toBeDisabled();
+      await expect(verify).toHaveAttribute('aria-busy', 'true');
+      await assertContrast();
+      await page.screenshot({ path: testInfo.outputPath(`verification-${preference}-${system}.png`), fullPage: true });
+    } finally {
+      finishVerification();
+    }
+    await expect(page.getByRole('main').getByRole('alert')).toHaveText('This code is invalid or has expired. Check the latest email or request a new code.');
+    await expect(verify).toBeEnabled();
+  });
+}
+
+test('password recovery opens with the invalid-link message and hydrates', async ({ page }, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/forgot-password?error=recovery_link_invalid');
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await expect(page.getByText('That reset link is invalid or has expired.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: testInfo.outputPath('password-recovery.png'), fullPage: true });
+});
