@@ -43,6 +43,10 @@ for (const preference of ['light', 'dark', 'system'] as const) {
       await page.evaluate(() => document.documentElement.clientWidth),
     );
 
+    const privacy = page.getByRole('link', { name: 'Privacy', exact: true });
+    await expect(privacy).toHaveCSS('color', resolvedTheme === 'light' ? 'rgb(66, 71, 76)' : 'rgb(191, 197, 203)');
+    expect((await privacy.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+
     await page.keyboard.press('Tab');
     await expect(email).toBeFocused();
     await expect(email).toHaveCSS('outline-style', 'solid');
