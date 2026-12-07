@@ -18,3 +18,9 @@ test('public Pay application contains no authenticated treasury management surfa
   assert.match(entry, /intent-driven public payment surface/);
   assert.doesNotMatch(entry, /Approvals|Policies|Audit Log|Treasury dashboard/i);
 });
+
+test('public Pay does not mount the authenticated shell, account menu or search', () => {
+  // Pay has no session; an account menu or workspace search would imply an account that does not exist.
+  const sources = [read('app/layout.tsx'), read('app/page.tsx'), read('app/i/[publicToken]/page.tsx')].join('\n');
+  assert.doesNotMatch(sources, /AppShell|AccountMenu|CommandPalette|auth\.getUser|createSupabase/);
+});

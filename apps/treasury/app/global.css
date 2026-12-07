@@ -1,11 +1,11 @@
+@import 'tailwindcss';
 @import '@neptlium/ui/styles/brand.css';
 @import '@neptlium/ui/styles/tokens.css';
+@source "../../../packages/ui/src";
 
 :root {
   --app-black: var(--color-canvas);
-  --app-black-raised: var(--color-surface-inset);
   --app-panel: var(--color-surface-1);
-  --app-panel-2: var(--color-surface-2);
   --app-text: var(--color-text-primary);
   --app-muted: var(--color-text-secondary);
   --app-tertiary: var(--color-text-muted);
@@ -14,45 +14,30 @@
   --app-teal-muted: var(--color-brand);
   --app-warning: var(--color-warning);
 }
-* {
-  box-sizing: border-box;
-}
-html {
-  background: var(--app-black);
-}
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--app-black);
-  color: var(--app-text);
-  font-family: var(--font-sans);
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-button,
-input {
-  font: inherit;
-}
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--app-teal);
-  outline-offset: 3px;
-}
-.treasury-shell {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: 244px minmax(0, 1fr);
-}
-.treasury-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  border-right: 1px solid var(--app-line);
-  padding: 25px 18px;
-  background: var(--app-black-raised);
-  overflow: auto;
+@layer base {
+  html {
+    background: var(--app-black);
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--app-black);
+    color: var(--app-text);
+    font-family: var(--font-sans);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button,
+  input {
+    font: inherit;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--app-teal);
+    outline-offset: 3px;
+  }
 }
 .treasury-brand {
   display: flex;
@@ -64,100 +49,51 @@ button:focus-visible {
   display: grid;
   gap: 1px;
 }
-.treasury-brand strong {
-  letter-spacing: 0.08em;
-  font-size: 12px;
-}
 .treasury-brand small {
   color: var(--app-teal-muted);
   font-size: 10px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
-.treasury-nav-label {
-  margin: 0 10px 9px;
-  color: var(--app-tertiary);
-  font-size: 10px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-.treasury-navigation {
-  display: grid;
-  gap: 2px;
-}
-.treasury-navigation a {
-  padding: 10px;
-  border-radius: 6px;
-  color: var(--app-muted);
-  font-size: 14px;
-  border: 1px solid transparent;
-}
-.treasury-navigation a:hover {
-  background: var(--app-panel);
-  color: var(--app-text);
-}
-.treasury-navigation a[aria-current='page'] {
-  background: var(--app-panel-2);
-  border-color: var(--app-line);
-  color: var(--app-text);
-}
-.treasury-navigation a[aria-current='page']::before {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: 0 10px 2px 0;
-  border-radius: 50%;
-  background: var(--app-teal);
-}
-.treasury-sidebar-note {
-  position: absolute;
-  inset: auto 18px 24px;
-  padding: 16px;
-  border-top: 1px solid var(--app-line);
-}
-.treasury-sidebar-note span {
-  color: var(--app-tertiary);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.treasury-sidebar-note strong {
-  display: block;
-  margin-top: 7px;
-  color: var(--app-warning);
-  font-size: 13px;
-  font-weight: 560;
-}
-.treasury-sidebar-note p {
-  margin: 7px 0 0;
-  color: var(--app-tertiary);
-  font-size: 11px;
-  line-height: 1.5;
-}
-.treasury-main {
+/* Shared AppShell composition: Treasury owns only its header context and mobile chrome. */
+.treasury-context {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
 }
-.treasury-topbar {
-  height: 64px;
-  border-bottom: 1px solid var(--app-line);
+.treasury-context ol {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 0 32px;
-  background: rgb(5 6 6 / 92%);
-  backdrop-filter: blur(16px);
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  color: var(--app-muted);
-  font-size: 12px;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.treasury-topbar > div:first-child {
-  display: flex;
+.treasury-context li {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.treasury-context li + li::before {
+  content: '/';
+  margin-right: 8px;
+  color: var(--color-border-strong);
+}
+.treasury-context li[aria-current='page'] {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.treasury-authority-state {
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--color-border-hairline);
+  color: var(--color-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .treasury-live-dot {
   width: 6px;
@@ -165,27 +101,99 @@ button:focus-visible {
   border-radius: 50%;
   background: var(--app-warning);
 }
-.treasury-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
 .treasury-sign-out {
-  border: 1px solid var(--app-line);
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--app-muted);
-  padding: 7px 10px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
   cursor: pointer;
 }
 .treasury-sign-out:hover {
-  color: var(--app-text);
-  border-color: rgb(255 255 255 / 18%);
+  background: var(--color-surface-2);
+  color: var(--color-text-primary);
+}
+.treasury-mobile-header {
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 16px;
+}
+.treasury-mobile-header > div:nth-child(2) {
+  min-width: 0;
+  display: grid;
+}
+.treasury-mobile-header > div:nth-child(2) > span {
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.treasury-mobile-header > div:nth-child(2) > strong {
+  overflow: hidden;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treasury-mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.treasury-mobile-actions > div > button > svg:last-child {
+  display: none;
+}
+.treasury-mobile {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 0 4px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-border-hairline);
+  background: var(--color-surface-1);
+}
+.treasury-mobile a {
+  min-width: 0;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 560;
+}
+.treasury-mobile a small {
+  font-size: 11px;
+}
+.treasury-mobile a[aria-current='page'] {
+  color: var(--color-text-primary);
+}
+.treasury-mobile a[aria-current='page'] > span {
+  color: var(--color-accent-primary);
+}
+.treasury-mobile a:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: -2px;
+}
+@media (min-width: 1024px) {
+  .treasury-mobile {
+    display: none;
+  }
 }
 .treasury-content {
-  max-width: 1480px;
-  margin: 0 auto;
-  padding: 48px 40px 96px;
+  padding-top: 4px;
 }
 .treasury-page-heading {
   display: grid;
@@ -464,9 +472,6 @@ button:focus-visible {
   font-size: 13px;
   line-height: 1.65;
 }
-.treasury-mobile {
-  display: none;
-}
 .treasury-auth-shell {
   min-height: 100vh;
   display: grid;
@@ -484,6 +489,7 @@ button:focus-visible {
 .treasury-auth-card h1 {
   margin: 10px 0 12px;
   font-size: 32px;
+  line-height: 1.1;
   letter-spacing: -0.035em;
 }
 .treasury-auth-card > p:not(.treasury-eyebrow) {
@@ -546,48 +552,12 @@ button:focus-visible {
   }
 }
 @media (max-width: 840px) {
-  .treasury-shell {
-    display: block;
-    padding-bottom: 72px;
-  }
-  .treasury-sidebar {
-    display: none;
-  }
-  .treasury-topbar {
-    padding: 0 20px;
-  }
-  .treasury-topbar-actions small {
-    display: none;
-  }
-  .treasury-content {
-    padding: 36px 20px 88px;
-  }
   .treasury-page-heading {
     grid-template-columns: 1fr;
     gap: 22px;
   }
   .treasury-operating-grid {
     grid-template-columns: 1fr;
-  }
-  .treasury-mobile {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 10;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    border-top: 1px solid var(--app-line);
-    background: var(--color-surface-inset);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .treasury-mobile a {
-    min-height: 60px;
-    display: grid;
-    place-items: center;
-    color: var(--app-muted);
-    font-size: 10px;
-  }
-  .treasury-mobile a[aria-current='page'] {
-    color: var(--app-teal);
   }
   .treasury-authority-flow {
     grid-template-columns: repeat(2, 1fr);

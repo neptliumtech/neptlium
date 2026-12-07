@@ -23,6 +23,10 @@ Financial headlines use the shared numeric font with tabular figures. Overview a
 
 Capital link and button feedback uses the shared fast motion duration and easing, including the reduced-motion token overrides. Check both themes and keyboard focus on Overview, Portfolio, Invest, Capital, Activity, Support and Settings. Include long financial values and unavailable data when comparing the same authenticated fixtures at mobile, tablet and desktop widths.
 
+### Treasury and other surfaces
+
+**CURRENT:** The Treasury dashboard composes the same `AppShell`, `Sidebar`, `CommandPalette` and `AccountMenu` primitives with its own institutional navigation, header context ("Organization authority unavailable"), mobile bottom navigation and higher-density content. Treasury compiles the shared Tailwind-authored primitives through its own stylesheet. Its search and account destinations are existing Treasury routes only; it shows no notifications entry because no Treasury notification route exists. Pay is a public, sessionless surface and does not mount the authenticated shell, account menu or search. Admin (Neptlium One) keeps its operator shell at operator density; its convergence remains recorded debt in section 20.
+
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
