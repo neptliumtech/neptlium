@@ -166,13 +166,75 @@ for (const { preference, system } of verificationAppearances) {
   });
 }
 
-test('password recovery opens with the invalid-link message and hydrates', async ({ page }, testInfo) => {
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/forgot-password?error=recovery_link_invalid');
-  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
-  await expect(page.getByText('That reset link is invalid or has expired.', { exact: false })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
-  expect(errors).toEqual([]);
-  await page.screenshot({ path: testInfo.outputPath('password-recovery.png'), fullPage: true });
-});
+for (const { preference, system } of verificationAppearances) {
+  test(`password recovery preserves its server-rendered form in ${preference} with OS ${system}`, async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.emulateMedia({ colorScheme: system, reducedMotion: 'reduce' });
+    await page.addInitScript((value) => localStorage.setItem('neptlium-theme', value), preference);
+    const defaultMessage = 'Enter the email for your account';
+    const expiredMessage = 'That reset link is invalid or has expired.';
+    const resetHeading = page.getByRole('heading', { name: 'Reset your password' });
+    const email = page.getByRole('textbox', { name: 'Email' });
+    const submit = page.getByRole('button', { name: 'Send reset link' });
+    let requestCount = 0;
+    let finishFirstRequest!: () => void;
+    const firstRequestPending = new Promise<void>((resolve) => { finishFirstRequest = resolve; });
+
+    await page.route('https://example.supabase.co/auth/v1/recover**', async (route) => {
+      const request = route.request();
+      const redirect = new URL(request.url()).searchParams.get('redirect_to');
+      expect(redirect).toBe(new URL('/auth/recovery', page.url()).href);
+      expect(request.postDataJSON().email).toBe('recovery@example.invalid');
+      requestCount += 1;
+      if (requestCount === 1) {
+        await firstRequestPending;
+        await route.fulfill({ status: 429, json: { code: 'over_email_send_rate_limit', message: 'Retry later' } });
+        return;
+      }
+      await route.fulfill({ json: {} });
+    });
+
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      // Start from the same warming navigation used by the release matrix.
+      await page.goto('/auth/sign-up');
+      const invalid = attempt % 2 === 1;
+      const path = invalid ? '/forgot-password?error=recovery_link_invalid' : '/forgot-password';
+      const response = await page.goto(attempt % 4 === 3 ? '/auth/recovery' : path);
+      await expect(page).toHaveURL(new URL(path, page.url()).href);
+      expect(response?.status()).toBe(200);
+      const serverMarkup = (await response!.text()).split('</form>', 1)[0];
+      expect(serverMarkup).toContain(invalid ? expiredMessage : defaultMessage);
+      expect(serverMarkup).not.toContain(invalid ? defaultMessage : expiredMessage);
+      await expect(resetHeading).toBeVisible();
+      await expect(page.getByText(invalid ? expiredMessage : defaultMessage, { exact: false })).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'system' ? system : preference);
+      await expect(email).toHaveValue('');
+      // Media changes in the provider require a hydrated document in System appearance.
+      if (preference === 'system') {
+        const alternate = system === 'dark' ? 'light' : 'dark';
+        await page.emulateMedia({ colorScheme: alternate });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', alternate);
+        await page.emulateMedia({ colorScheme: system });
+      }
+      expect(errors).toEqual([]);
+    }
+
+    await page.screenshot({ path: testInfo.outputPath('password-recovery.png'), fullPage: true });
+    await email.fill('recovery@example.invalid');
+    try {
+      await submit.click();
+      await expect(page.getByRole('button', { name: 'Sending…' })).toBeDisabled();
+    } finally {
+      finishFirstRequest();
+    }
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Too many requests.');
+    await submit.click();
+    await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('status')).toContainText('If an account exists');
+    expect(requestCount).toBe(2);
+    await page.getByRole('link', { name: 'Return to sign in' }).click();
+    await expect(page).toHaveURL(/\/auth\/sign-in$/);
+    expect(errors).toEqual([]);
+  });
+}

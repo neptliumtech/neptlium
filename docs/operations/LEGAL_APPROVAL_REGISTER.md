@@ -15,3 +15,16 @@ The [public document registry](../../apps/web/lib/content/legal.ts) identifies t
 | Accessibility Statement | Published statement of aims | Accessibility owner verifies public claims and contact route | Public evidence review. Statement makes no formal certification claim. |
 
 The [Capital enrollment control](../../packages/config/capital-enrollment.json) holds customer setup while there are no effective agreements. The App hides the draft acceptance form and guards its actions. The API enforces the hold on customer provisioning and completion. Existing sessions and the financial authority chain retain their existing boundaries. Reopening requires approved versions, effective dates, an auditable consent contract and an authorized release. Receipt of an authentication email does not enroll a Capital customer.
+
+## Owner decisions for this release candidate
+
+| Surface | Candidate public treatment | Owner decision required |
+| --- | --- | --- |
+| Public Web and contact | Information, educational research and inquiries. Draft legal pages remain visibly identified. | Approve publication scope, jurisdictions, contact ownership and response obligations with counsel. |
+| Capital account entry | The site links to registration and sign-in on the App origin. Registration verifies an identity email. Governed customer setup is paused. | Approve whether identity registration may remain exposed while enrollment is paused, including the effective privacy notice at collection. |
+| Capital investments, portfolio and allocation | Public research and product explanations. Account-specific information remains governed by the App and API. | Confirm the permitted claims and eligibility language with compliance. Identify any verified live capabilities and their restrictions before changing the public availability language. |
+| Treasury and Pay | Conditional access and product inquiries. Illustrated workflows describe capabilities subject to eligibility and availability. | Confirm which journeys, customers and jurisdictions may be advertised, with compliance and operational evidence. |
+| Institutional | Planned, with a contact route for inquiries. | Approve inquiry positioning and claims with counsel. |
+| NXN-COM-001 memberships | Approved commercial direction and tier presentation. Purchases, billing and entitlement activation are unavailable. | Approve public pricing disclosures with counsel. Authorize billing or entitlement changes separately after their own acceptance. |
+
+For each approved item, record the source version or commit, published text, authorized jurisdictions and audience, approving counsel or compliance reviewer, accountable owner, decision date, effective date and release scope. If counsel determines a draft may be published in a limited scope, record that determination and the treatment of those pages in indexing and registration links. Public publication, identity data collection and financial enrollment are separate decisions. A missing decision leaves the applicable gate open.

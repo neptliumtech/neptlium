@@ -13,6 +13,8 @@ The dedicated Vercel project domains endpoint and project detail snapshot on 202
 | Docs     | `neptlium-docs`     | `docs.neptlium.com`       | Verified                     | READY, target unset     |
 | Status   | `neptlium-status`   | `status.neptlium.com`     | Verified                     | CANCELED, production    |
 
+See the [Public Web apex cutover runbook](runbooks/public-web-apex-cutover.md) for the verified Web rollback reference and owner-gated domain configuration.
+
 ## Build and Git coupling
 
 The integration base is `main` in `neptliumtech/neptlium`. Confirm each Vercel project's production branch, Git connection, root directory, install command and active alias before release. The connector detail response did not establish those settings or the exact production SHA for each surface.
