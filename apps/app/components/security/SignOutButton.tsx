@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@neptlium/ui";
 import { createSupabaseBrowserClient } from "@neptlium/lib/supabase/browser";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { readonly className?: string } = {}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -22,8 +22,8 @@ export function SignOutButton() {
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={signOut}>
-      {busy ? 'Signing out…' : 'Sign Out'}
+    <Button type="button" variant="outline" size="sm" className={className} disabled={busy} onClick={signOut}>
+      {busy ? 'Signing out…' : 'Sign out'}
     </Button>
   );
 }

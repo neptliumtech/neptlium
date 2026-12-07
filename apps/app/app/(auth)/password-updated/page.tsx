@@ -1,31 +1,18 @@
-import { Button } from "@neptlium/ui";
-import { AuthShell } from "../components/AuthShell";
+import { CheckCircle2 } from 'lucide-react';
+import { Button } from '@neptlium/ui';
+import { AuthShell } from '../components/AuthShell';
+import { EntryHeading } from '../components/EntryHeading';
 
 export default function PasswordUpdatedPage() {
   return (
     <AuthShell>
-      <div className="mb-6 h-7" />
-
-      <div className="flex flex-col gap-6">
-        <div className="space-y-1.5">
-          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-text-primary">
-            Password updated
-          </h1>
-          <p className="text-[13px] text-text-muted">
-            Your Neptlium account password has been changed successfully.
-          </p>
-          <p className="text-[13px] text-text-muted">
-            For your security, review active sessions after signing in.
-          </p>
-        </div>
-        <Button
-          href="/auth/sign-in"
-          variant="cta"
-          className="h-11 w-full rounded-md text-[14px] font-semibold"
-        >
-          Sign In
-        </Button>
-      </div>
+      <EntryHeading title="Password updated" icon={<CheckCircle2 className="size-5" />}>
+        Your Neptlium account password has changed and other sessions were signed out. Sign in with
+        your new password, then review account security.
+      </EntryHeading>
+      <Button href="/auth/sign-in" size="lg" className="w-full">
+        Sign in
+      </Button>
     </AuthShell>
   );
 }
