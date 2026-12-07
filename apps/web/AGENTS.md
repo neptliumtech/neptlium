@@ -38,7 +38,7 @@ Qualify claims where needed to keep them accurate. Identify a concept or illustr
 
 ## Marketing visual character
 
-One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved Sovereign Chromatic Architecture and typography through Web-scoped tokens in packages/ui/src/styles/tokens.css; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
+One canonical semantic token system applies across public Web, Capital and Treasury. Web MUST consume the approved Sovereign Chromatic Architecture and typography through shared Sovereign tokens in packages/ui/src/styles/tokens.css and Web-only editorial density; raw page-local brand palettes are prohibited. Dark is primary; Light and System are supported. Capital Rails use the canonical rail tokens and the existing Neptlium mark geometry.
 
 Differentiate journeys through product content, information density, rail variant, workflows and fixed editorial planes from the same canonical palette. The fixed brand planes remain stable across the resolved Light/Dark/System theme; the operational surfaces do not opt into this public Web scale.
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -54,6 +55,39 @@ test('authenticated App no longer imposes a dark-only root color scheme', async 
 
   assert.doesNotMatch(globalCss, /html\s*\{\s*color-scheme:\s*dark/);
   assert.match(layout, /colorScheme: 'light dark'/);
-  assert.match(layout, /'#f4f5f2'/);
-  assert.match(layout, /'#0b0c0e'/);
+  assert.match(layout, /'#ffffff'/);
+  assert.match(layout, /'#101214'/);
+});
+
+test('personal application opts into the shared NXN identity, not the Web editorial scale', async () => {
+  const layout = await source('apps/app/app/layout.tsx');
+  const tokens = await source('packages/ui/src/styles/tokens.css');
+  assert.match(layout, /data-neptlium-surface="wealth"/);
+  assert.ok(tokens.includes("html:is([data-neptlium-surface='web'], [data-neptlium-surface='wealth'])"));
+  assert.match(await source('apps/app/app/global.css'), /@neptlium\/ui\/styles\/fonts\.css/);
+});
+
+test('boot resolves the same validated appearance on official origins only', async () => {
+  const provider = await source('packages/ui/src/providers/ThemeProvider.tsx');
+  const script = provider.match(/export const themeBootScript = `([\s\S]*?)`;/)?.[1];
+  assert.ok(script);
+  function boot(hostname, cookie, stored, dark = true, protocol = 'https:') {
+    const element = { dataset: {}, style: {} };
+    vm.runInNewContext(script, {
+      location: { hostname, protocol },
+      document: { cookie, documentElement: element },
+      localStorage: { getItem: () => stored },
+      matchMedia: () => ({ matches: dark }),
+    });
+    return [element.dataset.themePreference, element.dataset.theme, element.style.colorScheme];
+  }
+  for (const host of ['neptlium.com', 'www.neptlium.com', 'app.neptlium.com']) {
+    assert.deepEqual(boot(host, 'neptlium-appearance=light', 'dark'), ['light', 'light', 'light']);
+    assert.deepEqual(boot(host, 'neptlium-appearance=system', 'dark', false), ['system', 'light', 'light']);
+    assert.deepEqual(boot(host, 'neptlium-appearance=invalid', 'dark'), ['dark', 'dark', 'dark']);
+  }
+  for (const host of ['preview.vercel.app', 'localhost', 'neptlium.com.example.org', 'admin.neptlium.com']) {
+    assert.deepEqual(boot(host, 'neptlium-appearance=light', 'dark'), ['dark', 'dark', 'dark']);
+  }
+  assert.deepEqual(boot('app.neptlium.com', 'neptlium-appearance=light', 'dark', true, 'http:'), ['dark', 'dark', 'dark']);
 });

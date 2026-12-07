@@ -365,9 +365,8 @@ html[data-theme='light'] {
   .n-capital-rails.is-active .n-capital-rails__node { animation: none; }
 }
 
-/* Approved Sovereign Chromatic Architecture: public Web opt-in only.
-   Existing operational applications keep their established density and state semantics. */
-html[data-neptlium-surface='web'] {
+/* Sovereign NXN shared identity; product density and financial semantics remain independent. */
+html:is([data-neptlium-surface='web'], [data-neptlium-surface='wealth']) {
   --sovereign-ink-800: #232629;
   --sovereign-ink-600: #42474c;
   --sovereign-ink-400: #777d83;
@@ -390,6 +389,51 @@ html[data-neptlium-surface='web'] {
   --font-display: var(--font-sans);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-numeric: var(--font-sans);
+  --n-canvas: var(--nxn-obsidian);
+  --n-canvas-deep: var(--nxn-obsidian);
+  --n-surface: var(--sovereign-ink-800);
+  --n-surface-raised: var(--sovereign-metal-800);
+  --n-warm-white: var(--nxn-paper);
+  --n-high-white: var(--nxn-paper);
+  --color-canvas: var(--nxn-obsidian);
+  --color-background: var(--nxn-obsidian);
+  --color-background-deep: var(--nxn-obsidian);
+  --color-surface-1: var(--sovereign-ink-800);
+  --color-surface-2: var(--sovereign-metal-800);
+  --color-surface-3: var(--sovereign-metal-800);
+  --color-surface-interactive: var(--sovereign-metal-800);
+  --color-text-primary: var(--nxn-paper);
+  --color-text-secondary: var(--nxn-platinum);
+  --color-text-muted: var(--nxn-platinum);
+  --color-text-inverse: var(--nxn-obsidian);
+  --color-accent-primary: var(--sovereign-teal-100);
+  --color-accent-primary-hover: var(--nxn-paper);
+  --color-accent-primary-foreground: var(--nxn-obsidian);
+  --color-brand: var(--sovereign-teal-100);
+  --color-brand-emphasis: var(--sovereign-teal-100);
+  --color-border-focus: var(--sovereign-teal-100);
+}
+html:is([data-neptlium-surface='web'], [data-neptlium-surface='wealth'])[data-theme='light'] {
+  --color-canvas: var(--nxn-paper);
+  --color-background: var(--nxn-paper);
+  --color-background-deep: var(--sovereign-paper-200);
+  --color-surface-1: var(--sovereign-paper-100);
+  --color-surface-2: var(--sovereign-metal-100);
+  --color-surface-3: var(--sovereign-paper-300);
+  --color-surface-interactive: var(--sovereign-paper-300);
+  --color-text-primary: var(--nxn-obsidian);
+  --color-text-secondary: var(--sovereign-ink-600);
+  --color-text-muted: var(--sovereign-ink-600);
+  --color-text-inverse: var(--nxn-paper);
+  --color-accent-primary: var(--nxn-deep-teal);
+  --color-accent-primary-hover: var(--sovereign-teal-800);
+  --color-accent-primary-foreground: var(--nxn-paper);
+  --color-brand: var(--nxn-deep-teal);
+  --color-brand-emphasis: var(--nxn-deep-teal);
+  --color-border-focus: var(--nxn-deep-teal);
+}
+/* Marketing density is deliberately not inherited by financial workspaces. */
+html[data-neptlium-surface='web'] {
   --text-display-xl: clamp(3.75rem, calc(2.3214rem + 2.9762vw), 5rem);
   --text-display-l: clamp(3rem, calc(1.8571rem + 2.381vw), 4rem);
   --text-display-m: clamp(2.5rem, calc(1.9286rem + 1.1905vw), 3rem);
@@ -423,50 +467,46 @@ html[data-neptlium-surface='web'] {
   --web-action-gap: 2rem;
   --web-footer-space: 5rem;
   --web-footer-gap: .75rem;
+}
+/* Product chrome uses the same identity without inheriting fixed editorial planes. */
+html[data-neptlium-surface='wealth'] {
+  --color-surface-inset: var(--color-canvas);
+  --color-surface-floating: var(--color-surface-3);
+  --color-dialog: var(--color-surface-3);
+  --color-sidebar: var(--nxn-obsidian);
+  --color-sidebar-surface-secondary: var(--sovereign-ink-800);
+  --color-sidebar-surface-raised: var(--sovereign-metal-800);
+  --color-sidebar-text-primary: var(--nxn-paper);
+  --color-sidebar-text-secondary: var(--nxn-platinum);
+  --color-sidebar-text-muted: var(--nxn-platinum);
+  --color-topnav: var(--nxn-obsidian);
+  --color-accent-primary-pressed: var(--color-accent-primary-hover);
+  --color-border-interactive: var(--color-accent-primary);
+  --color-border-selected: var(--color-accent-primary);
+  --color-border-hairline: rgb(255 255 255 / 12%);
+  --color-border-default: rgb(255 255 255 / 22%);
+  --color-border-strong: rgb(255 255 255 / 40%);
+  --shadow-focus-ring: 0 0 0 3px rgb(220 238 235 / 45%);
+  --text-financial-xl: 2rem;
+  --text-financial-l: 1.75rem;
+}
+html[data-neptlium-surface='wealth'][data-theme='light'] {
+  --color-sidebar: var(--sovereign-paper-100);
+  --color-sidebar-surface-secondary: var(--sovereign-paper-200);
+  --color-sidebar-surface-raised: var(--sovereign-paper-300);
+  --color-sidebar-text-primary: var(--nxn-obsidian);
+  --color-sidebar-text-secondary: var(--sovereign-ink-600);
+  --color-sidebar-text-muted: var(--sovereign-ink-600);
+  --color-topnav: var(--nxn-paper);
+  --color-border-hairline: rgb(16 18 20 / 12%);
+  --color-border-default: rgb(16 18 20 / 22%);
+  --color-border-strong: rgb(16 18 20 / 40%);
+  --color-sidebar-border-hairline: var(--color-border-hairline);
+  --color-sidebar-border-default: var(--color-border-default);
+  --color-sidebar-border-strong: var(--color-border-strong);
+  --shadow-focus-ring: 0 0 0 3px rgb(0 92 87 / 35%);
+}
 
-  --n-canvas: var(--nxn-obsidian);
-  --n-canvas-deep: var(--nxn-obsidian);
-  --n-surface: var(--sovereign-ink-800);
-  --n-surface-raised: var(--sovereign-metal-800);
-  --n-warm-white: var(--nxn-paper);
-  --n-high-white: var(--nxn-paper);
-  --color-canvas: var(--nxn-obsidian);
-  --color-background: var(--nxn-obsidian);
-  --color-background-deep: var(--nxn-obsidian);
-  --color-surface-1: var(--sovereign-ink-800);
-  --color-surface-2: var(--sovereign-metal-800);
-  --color-surface-3: var(--sovereign-metal-800);
-  --color-surface-interactive: var(--sovereign-metal-800);
-  --color-text-primary: var(--nxn-paper);
-  --color-text-secondary: var(--nxn-platinum);
-  --color-text-muted: var(--nxn-platinum);
-  --color-text-inverse: var(--nxn-obsidian);
-  --color-accent-primary: var(--sovereign-teal-100);
-  --color-accent-primary-hover: var(--nxn-paper);
-  --color-accent-primary-foreground: var(--nxn-obsidian);
-  --color-brand: var(--sovereign-teal-100);
-  --color-brand-emphasis: var(--sovereign-teal-100);
-  --color-border-focus: var(--sovereign-teal-100);
-}
-html[data-neptlium-surface='web'][data-theme='light'] {
-  --color-canvas: var(--nxn-paper);
-  --color-background: var(--nxn-paper);
-  --color-background-deep: var(--sovereign-paper-200);
-  --color-surface-1: var(--sovereign-paper-100);
-  --color-surface-2: var(--sovereign-metal-100);
-  --color-surface-3: var(--sovereign-paper-300);
-  --color-surface-interactive: var(--sovereign-paper-300);
-  --color-text-primary: var(--nxn-obsidian);
-  --color-text-secondary: var(--sovereign-ink-600);
-  --color-text-muted: var(--sovereign-ink-600);
-  --color-text-inverse: var(--nxn-paper);
-  --color-accent-primary: var(--nxn-deep-teal);
-  --color-accent-primary-hover: var(--sovereign-teal-800);
-  --color-accent-primary-foreground: var(--nxn-paper);
-  --color-brand: var(--nxn-deep-teal);
-  --color-brand-emphasis: var(--nxn-deep-teal);
-  --color-border-focus: var(--nxn-deep-teal);
-}
 @media (max-width: 1080px) {
   html[data-neptlium-surface='web'] {
     --page-gutter: 2rem; --header-marketing: 4.5rem;
