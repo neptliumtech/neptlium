@@ -2,15 +2,28 @@
 
 import { useActionState, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { Button, Field, FieldError, Input, Label } from '@neptlium/ui';
+import { KeyRound, MailCheck } from 'lucide-react';
+import { Button, Field, Input, Label } from '@neptlium/ui';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 import { isValidEmail } from '../auth-utils';
 import { RECOVERY_REDIRECT_PATH } from '../recovery';
 import { resetPasswordAction, type ResetPasswordState } from '../reset-password/actions';
+import { AuthNotice } from './AuthNotice';
+import { EntryHeading } from './EntryHeading';
 import { PasswordRequirements } from './PasswordRequirements';
 
-const heading = 'text-[24px] font-semibold tracking-[-0.02em] text-text-primary';
-const linkClass = 'text-[13px] font-medium text-accent-primary hover:brightness-110';
+const ERROR_ID = 'recovery-error';
+
+function ReturnToSignIn() {
+  return (
+    <p className="wx-entry-switch">
+      <span>Remembered it?</span>
+      <Link href="/auth/sign-in" className="wx-entry-link">
+        Return to sign in
+      </Link>
+    </p>
+  );
+}
 
 export function PasswordRecoveryRequestForm({ linkInvalid }: { readonly linkInvalid: boolean }) {
   const [email, setEmail] = useState('');
@@ -47,55 +60,62 @@ export function PasswordRecoveryRequestForm({ linkInvalid }: { readonly linkInva
 
   if (sent) {
     return (
-      <div className="flex flex-col gap-6">
-        <div className="space-y-1.5">
-          <h1 className={heading}>Check your email</h1>
-          <p className="text-[13px] text-text-muted" role="status">
-            If an account exists for {email.trim()}, we’ve sent a link to reset your password. The
-            link expires after a short time.
-          </p>
-        </div>
-        <Link href="/auth/sign-in" className={linkClass}>
-          Return to sign in
-        </Link>
+      <div>
+        <EntryHeading title="Check your email" icon={<MailCheck className="size-5" />} live>
+          If an account exists for {email.trim()}, we’ve sent a link to reset your password. Open it
+          in this browser. The link expires after a short time.
+        </EntryHeading>
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={() => setSent(false)}
+        >
+          Use a different email
+        </Button>
+        <ReturnToSignIn />
       </div>
     );
   }
 
   return (
-    <form className="flex flex-col gap-6" onSubmit={submit}>
-      <div className="space-y-1.5">
-        <h1 className={heading}>Reset your password</h1>
-        <p className="text-[13px] text-text-muted">
-          {linkInvalid
-            ? 'That reset link is invalid or has expired. Enter your email to get a new one.'
-            : 'Enter the email for your account and we’ll send you a reset link.'}
-        </p>
-      </div>
-      <Field>
-        <Label htmlFor="recovery-email">Email</Label>
-        <Input
-          id="recovery-email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </Field>
-      {error ? <FieldError>{error}</FieldError> : null}
-      <Button
-        type="submit"
-        variant="cta"
-        className="h-11 w-full rounded-md text-[14px] font-semibold"
-        disabled={submitting}
-      >
-        {submitting ? 'Sending…' : 'Send reset link'}
-      </Button>
-      <Link href="/auth/sign-in" className={`${linkClass} text-center`}>
-        Return to sign in
-      </Link>
-    </form>
+    <div>
+      <EntryHeading title="Reset your password" icon={<KeyRound className="size-5" />}>
+        Enter the email for your Neptlium account and we’ll send you a reset link.
+      </EntryHeading>
+      {linkInvalid ? (
+        <div className="mb-4">
+          <AuthNotice>
+            That reset link is invalid or has expired. Request a new one below.
+          </AuthNotice>
+        </div>
+      ) : null}
+      <form className="wx-entry-form" onSubmit={submit} noValidate aria-busy={submitting}>
+        <Field>
+          <Label htmlFor="recovery-email">Email</Label>
+          <Input
+            id="recovery-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            value={email}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? ERROR_ID : undefined}
+            onChange={(event) => setEmail(event.target.value)}
+          />
+        </Field>
+        {error ? <AuthNotice id={ERROR_ID}>{error}</AuthNotice> : null}
+        <Button type="submit" size="lg" className="w-full" loading={submitting}>
+          {submitting ? 'Sending…' : 'Send reset link'}
+        </Button>
+      </form>
+      <ReturnToSignIn />
+    </div>
   );
 }
 
@@ -105,46 +125,45 @@ export function PasswordResetForm() {
   const [password, setPassword] = useState('');
   const [state, action, pending] = useActionState(resetPasswordAction, initialReset);
   return (
-    <form className="flex flex-col gap-6" action={action}>
-      <div className="space-y-1.5">
-        <h1 className={heading}>Choose a new password</h1>
-        <p className="text-[13px] text-text-muted">
-          After you reset it, you’ll be signed out everywhere and can sign in with your new
-          password.
-        </p>
-      </div>
-      <Field>
-        <Label htmlFor="reset-password">New password</Label>
-        <Input
-          id="reset-password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        <PasswordRequirements password={password} />
-      </Field>
-      <Field>
-        <Label htmlFor="reset-password-confirm">Confirm new password</Label>
-        <Input
-          id="reset-password-confirm"
-          name="confirm"
-          type="password"
-          autoComplete="new-password"
-          required
-        />
-      </Field>
-      {state.error ? <FieldError>{state.error}</FieldError> : null}
-      <Button
-        type="submit"
-        variant="cta"
-        className="h-11 w-full rounded-md text-[14px] font-semibold"
-        disabled={pending}
-      >
-        {pending ? 'Resetting…' : 'Reset password'}
-      </Button>
-    </form>
+    <div>
+      <EntryHeading title="Choose a new password" icon={<KeyRound className="size-5" />}>
+        After you reset it, you’ll be signed out everywhere and can sign in with your new password.
+      </EntryHeading>
+      <form className="wx-entry-form" action={action} aria-busy={pending}>
+        <Field>
+          <Label htmlFor="reset-password">New password</Label>
+          <Input
+            id="reset-password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            aria-invalid={Boolean(state.error)}
+            aria-describedby={['reset-password-requirements', state.error ? ERROR_ID : null]
+              .filter(Boolean)
+              .join(' ')}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+          <PasswordRequirements id="reset-password-requirements" password={password} />
+        </Field>
+        <Field>
+          <Label htmlFor="reset-password-confirm">Confirm new password</Label>
+          <Input
+            id="reset-password-confirm"
+            name="confirm"
+            type="password"
+            autoComplete="new-password"
+            required
+            aria-invalid={Boolean(state.error)}
+            aria-describedby={state.error ? ERROR_ID : undefined}
+          />
+        </Field>
+        {state.error ? <AuthNotice id={ERROR_ID}>{state.error}</AuthNotice> : null}
+        <Button type="submit" size="lg" className="w-full" loading={pending}>
+          {pending ? 'Resetting…' : 'Reset password'}
+        </Button>
+      </form>
+    </div>
   );
 }

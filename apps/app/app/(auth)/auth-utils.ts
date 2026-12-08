@@ -134,6 +134,20 @@ function validateInternalPath(value: string | null | undefined, allowOnboarding:
   }
 }
 
+// Customer-safe copy for the error codes the App itself appends to entry links.
+const entryErrors: Readonly<Record<string, string>> = {
+  missing_auth_code: 'That email link is incomplete. Sign in, or request a new link.',
+  auth_callback_failed:
+    'That email link is invalid or has expired. Sign in, or request a new link.',
+};
+
+/** Unknown, repeated or absent codes show nothing rather than echoing URL text. */
+export function entryNotice(params: ReturnSearchParams): string | null {
+  const [code, ...rest] = values(params, 'error');
+  if (code === undefined || rest.length || !Object.hasOwn(entryErrors, code)) return null;
+  return entryErrors[code] ?? null;
+}
+
 export function accountEntryHref(
   mode: 'sign-in' | 'sign-up',
   destination: string,
