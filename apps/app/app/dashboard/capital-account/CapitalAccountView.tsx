@@ -6,6 +6,7 @@ import { ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react';
 import { Button, Input, Label, Section, Stack } from '@neptlium/ui';
 import type {
   CanonicalBalance,
+  CanonicalBalancesResponse,
   FundingActivity,
   FundingCapability,
   TransferActivity,
@@ -20,7 +21,10 @@ import {
   ProductStateMessage,
   productStateFromCapability,
 } from '@/components/product/ProductState';
-import { WorkspaceHeader } from '@/components/product/WorkspaceHeader';
+import { CapitalHeadline, PositionFigure, positionNote } from '@/components/product/OperatingExperience';
+import { capitalBalanceView } from '@/components/product/capital-balance';
+import { WealthPageHeader, WealthStrip } from '@/components/product/WealthLayout';
+import type { Projection } from '@/lib/product/bootstrap-types';
 
 type Tab = 'Capital State' | 'Funding' | 'Movement' | 'Destinations' | 'Capital Context';
 const tabs: readonly Tab[] = [
@@ -147,6 +151,7 @@ export function CapitalAccountView({
   capabilityError,
   balances,
   balanceError,
+  balanceSummary,
   fundingActivity,
   fundingActivityError,
   transferCapabilities,
@@ -161,6 +166,7 @@ export function CapitalAccountView({
   readonly capabilityError: boolean;
   readonly balances: readonly CanonicalBalance[];
   readonly balanceError: boolean;
+  readonly balanceSummary: Projection<CanonicalBalancesResponse>;
   readonly fundingActivity: readonly FundingActivity[];
   readonly fundingActivityError: boolean;
   readonly transferCapabilities: readonly FundingCapability[];
@@ -250,8 +256,7 @@ export function CapitalAccountView({
   const latestFunding = fundingActivity[0];
   const latestTransfer = transferActivity[0];
 
-  const zeroPosition = !balanceError && balances.length === 0;
-  const singleBalance = balances.length === 1 ? balances[0] : undefined;
+  const balanceView = capitalBalanceView(balanceSummary);
 
   function selectTab(tab: Tab) {
     setActive(tab);
@@ -294,67 +299,39 @@ export function CapitalAccountView({
 
   return (
     <Stack>
-      <WorkspaceHeader
-        eyebrow="Capital"
-        title="Capital Account"
-        description="Understand capital availability, funding routes, movement capability, and account state."
-        action={
-          <button
-            type="button"
-            onClick={() => selectTab('Funding')}
-            className="inline-flex min-h-11 items-center rounded-md bg-accent-primary px-4 text-sm font-medium text-white hover:bg-accent-primary-hover"
-          >
-            Create funding instruction
-          </button>
+      <WealthPageHeader
+        title="Capital account"
+        description="Balances by asset, funding routes, movement requests and saved destinations."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => selectTab('Funding')}
+              className="op-button op-button-primary"
+            >
+              Create funding instruction
+            </button>
+            <button type="button" onClick={() => selectTab('Movement')} className="op-button">
+              Request movement
+            </button>
+          </>
         }
       />
 
-      <section className="grid gap-5 border-b border-border-hairline pb-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.08em] text-text-muted">
-            Capital position
-          </p>
-          <div className="mt-2 text-[2rem] font-medium leading-none tracking-[-0.025em] text-text-primary sm:text-[2.4rem]">
-            {balanceError ? (
-              'Not loaded'
-            ) : zeroPosition ? (
-              '0 positions'
-            ) : singleBalance ? (
-              <FinancialValue
-                valueAtomic={singleBalance.total_atomic}
-                asset={singleBalance.asset}
-              />
-            ) : (
-              `${balances.length} assets`
-            )}
-          </div>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-text-muted">
-            {balanceError
-              ? 'The Neptlium API did not return balances.'
-              : zeroPosition
-                ? 'No capital positions yet.'
-                : balances.length === 1
-                  ? 'Available, pending, reserved, and restricted amounts are shown below.'
-                  : 'Balances are shown separately by asset.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => selectTab('Movement')}
-            className="inline-flex min-h-11 items-center rounded-md border border-border-default px-4 text-sm font-medium text-text-primary hover:bg-surface-2"
-          >
-            Request movement
-          </button>
-          <button
-            type="button"
-            onClick={() => selectTab('Capital Context')}
-            className="inline-flex min-h-11 items-center rounded-md border border-border-default px-4 text-sm font-medium text-text-primary hover:bg-surface-2"
-          >
-            Capital context
-          </button>
-        </div>
-      </section>
+      <WealthStrip
+        labelledBy="capital-account-position"
+        primary={
+          <>
+            <span id="capital-account-position">Capital position</span>
+            <CapitalHeadline view={balanceView} multipleNote="Balances are shown separately by asset." />
+          </>
+        }
+        note={positionNote(balanceView)}
+      >
+        <PositionFigure label="Available" view={balanceView} field="available_atomic" />
+        <PositionFigure label="Pending" view={balanceView} field="pending_atomic" />
+        <PositionFigure label="Reserved" view={balanceView} field="reserved_atomic" />
+      </WealthStrip>
 
       <nav
         className="flex overflow-x-auto border-b border-border-hairline"

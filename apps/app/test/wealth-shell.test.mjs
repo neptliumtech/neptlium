@@ -12,6 +12,7 @@ const palette = read('../../packages/ui/src/shell/CommandPalette.tsx');
 const accountMenu = read('../../packages/ui/src/shell/AccountMenu.tsx');
 const layout = read('app/dashboard/layout.tsx');
 const experience = read('components/product/OperatingExperience.tsx');
+const wealthLayout = read('components/product/WealthLayout.tsx');
 const overview = experience.slice(
   experience.indexOf('export function OverviewExperience'),
   experience.indexOf('export function CapitalExperience'),
@@ -43,7 +44,8 @@ test('account menu closes on Escape and outside pointer and returns focus', () =
 });
 
 test('Overview keeps unknown figures distinct from zero', () => {
-  assert.match(experience, /aria-label=\{`\$\{label\} not available`\}/);
+  assert.match(wealthLayout, /aria-label=\{`\$\{label\} not available`\}/);
+  assert.match(experience, /<UnknownFigure label=\{label\} \/>/);
   assert.match(overview, /aria-label="Invested value not available"/);
   assert.match(experience, /view\.kind === 'ZERO' \?/);
   assert.doesNotMatch(overview, /\$0|0\.00/);
