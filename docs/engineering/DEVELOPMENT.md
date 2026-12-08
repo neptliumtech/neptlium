@@ -37,7 +37,7 @@ For a focused change, run the workspace's lint, typecheck, test and build script
 | [`apps/docs`](../../apps/docs/README.md)         | Developer/platform documentation application   |
 | [`apps/status`](../../apps/status/README.md)     | Platform status experience                     |
 
-Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem.
+Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem. Each application's build, verification, Vercel and release contract is in [application delivery contracts](APPLICATIONS.md).
 
 ## Financial safety
 
