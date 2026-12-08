@@ -30,3 +30,13 @@ test('every legacy redirect route redirects permanently', () => {
     assert.ok(configured || inPage, `${route} is a legacy redirect without a permanent redirect`);
   }
 });
+
+test('every configured redirect source is classified as a redirect', () => {
+  const redirects = config.slice(config.indexOf('redirects()'), config.indexOf('headers()'));
+  for (const [, source] of redirects.matchAll(/source:\s*'([^']+)'/g)) {
+    assert.ok(
+      ['legacy-redirect', 'external-product'].includes(ROUTE_POLICY[source]),
+      `${source} redirects but is classified ${ROUTE_POLICY[source] ?? 'unclassified'}`,
+    );
+  }
+});
