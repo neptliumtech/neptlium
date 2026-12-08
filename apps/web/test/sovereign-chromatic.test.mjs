@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('public Web opts into the shared Sovereign palette without changing authenticated surfaces', () => {
+test('public Web opts into the shared Sovereign palette alongside Wealth without changing editorial planes', () => {
   const tokens = read('../../packages/ui/src/styles/tokens.css');
   assert.match(read('app/layout.tsx'), /data-neptlium-surface="web"/);
   for (const [role, value] of [['obsidian','#101214'],['platinum','#bfc5cb'],['deep-teal','#005c57'],['paper','#ffffff']]) {
@@ -39,7 +39,10 @@ test('real locally served Geist variable font assets and license exist', () => {
     const file = new URL(`../public/fonts/${name}.woff2`, import.meta.url);
     assert.ok(statSync(file).size > 10000);
     assert.equal(readFileSync(file).subarray(0, 4).toString(), 'wOF2');
-    assert.ok(read('app/globals.css').includes(`/fonts/${name}.woff2`));
+    assert.ok(read('../../packages/ui/src/styles/fonts.css').includes(`/fonts/${name}.woff2`));
+    assert.deepEqual(readFileSync(file), readFileSync(new URL(`../../app/public/fonts/${name}.woff2`, import.meta.url)));
   }
   assert.match(read('public/fonts/OFL.txt'), /SIL OPEN FONT LICENSE Version 1.1/);
+  assert.equal(read('public/fonts/OFL.txt'), read('../app/public/fonts/OFL.txt'));
+  assert.match(read('app/globals.css'), /@neptlium\/ui\/styles\/fonts\.css/);
 });

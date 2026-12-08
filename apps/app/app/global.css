@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@neptlium/ui/styles/brand.css';
 @import '@neptlium/ui/styles/tokens.css';
+@import '@neptlium/ui/styles/fonts.css';
 @import '@neptlium/design-system/utilities.css';
 @source "../../../packages/design-system/src";
 @source "../../../packages/ui/src";

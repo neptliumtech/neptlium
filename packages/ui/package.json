@@ -19,6 +19,10 @@
     "./styles/nts.css": {
       "style": "./src/styles/nts.css",
       "default": "./src/styles/nts.css"
+    },
+    "./styles/fonts.css": {
+      "style": "./src/styles/fonts.css",
+      "default": "./src/styles/fonts.css"
     }
   },
   "files": [

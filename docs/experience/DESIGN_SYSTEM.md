@@ -26,7 +26,7 @@ Capital link and button feedback uses the shared fast motion duration and easing
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
-The existing operational NXS Sovereign foundation is (unchanged until authenticated-surface reconciliation):
+The legacy operational NXS foundation remains a compatibility baseline for applications not yet migrated:
 
 - Absolute `#000000` — cinematic/deep transitions only.
 - Sovereign Obsidian `#090C11` — primary dark canvas.
@@ -52,9 +52,9 @@ The existing operational NXS Sovereign foundation is (unchanged until authentica
 
 Use labels or symbols alongside color for critical states. Distinguish chart series with direct labels, line patterns or accessible data tables.
 
-### Approved public Sovereign Chromatic Architecture (2026-12-06)
+### Approved global Sovereign Chromatic Architecture (2026-12-06)
 
-The immutable corporate identity is Obsidian `#101214`, Pure White `#FFFFFF`, Brushed Platinum `#BFC5CB` and Deep Teal `#005C57`. The existing NXN outline and vector wordmark are unchanged. The canonical token file now defines Web-scoped tonal families and editorial roles; they are not independent product brands. Only the public Web root opts in with `data-neptlium-surface="web"`. Operational application colors, dimensions and financial states stay unchanged in this phase.
+The immutable corporate identity is Obsidian `#101214`, Pure White `#FFFFFF`, Brushed Platinum `#BFC5CB` and Deep Teal `#005C57`. The existing NXN outline and vector wordmark are unchanged. The canonical token file defines one shared tonal family for Web and the personal application, selected by `data-neptlium-surface="web"` and `data-neptlium-surface="wealth"`. Web retains its fixed editorial planes and editorial type scale; Wealth retains compact operational density and the same status, ledger and authorization semantics. Future application upgrades must adopt these roles rather than invent another palette. Other operational applications remain on compatibility tokens until their own rendered acceptance is verified.
 
 | Public surface | Fixed hero / editorial plane |
 | --- | --- |
@@ -68,10 +68,10 @@ Reading and secondary sections inherit resolved Light, Dark or System appearance
 
 ## 3. Themes
 
-Dark is the primary Neptlium experience. Light and System are first-class. System follows `prefers-color-scheme`; the explicit preference persists under `neptlium-theme`. Light uses a deliberately derived neutral Sovereign palette and is not an inversion.
+Dark is the primary Neptlium experience. Light and System are first-class. System follows `prefers-color-scheme`; the explicit preference persists under `neptlium-theme`. On the official HTTPS website and personal application only, an explicit appearance change also writes an allowlisted one-year `neptlium-appearance` first-party preference cookie scoped to `neptlium.com`. It takes precedence over origin-local preference and never carries session or account data. Preview and local hosts use local storage only. No change to authentication cookies or authorization is permitted. Light uses a deliberately derived neutral Sovereign palette and is not an inversion.
 All themes must preserve status meaning, focus visibility, financial legibility, tables, forms, overlays and charts.
 
-**CURRENT:** Web, App and Treasury use the shared [ThemeProvider and boot script](../../packages/ui/src/providers/ThemeProvider.tsx). On first paint the boot script resolves the browser preference or stored choice, sets `data-theme`, `data-theme-preference` and browser `color-scheme`. The provider reapplies preference during hydration and follows system changes in System mode. Storage is per browser origin. Admin explicitly renders Light. Pay, Docs and Status retain local styling. Browser theme-color metadata belongs to each application layout.
+**CURRENT:** Web, App and Treasury use the shared [ThemeProvider and boot script](../../packages/ui/src/providers/ThemeProvider.tsx). On first paint the boot script resolves the browser preference or stored choice, sets `data-theme`, `data-theme-preference` and browser `color-scheme`. The provider reapplies preference during hydration and follows system changes in System mode. Local storage is per browser origin; the explicit official Web/Wealth appearance cookie is the only cross-origin preference. Admin explicitly renders Light. Pay, Docs and Status retain local styling. Browser theme-color metadata belongs to each application layout.
 
 **TARGET:** Reuse the boot and provider contract on relevant interactive surfaces, preserving the resolved appearance through hydration. Verify blocked storage, fresh sessions, persisted selection, system changes, explicit overrides, browser chrome, logo and image treatment, charts and form states. Executive direction may set a Web editorial appearance using shared tokens.
 
@@ -83,11 +83,11 @@ Two roles govern typography:
 2. Product sans — navigation, controls, forms, labels, tables, operational content and numerical data.
    Use repository/project-available licensed families and safe fallbacks. Do not claim proprietary third-party fonts.
    Canonical roles: Display XL/L/M, H1/H2/H3, Body XL/L/Body/Small, Label/Eyebrow/Caption, Financial XL/L/M/S and Mono/Data. Financial/data values use tabular numerals where alignment matters. Authenticated surfaces must not inherit poster-scale marketing type.
-   Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack inherits the shared sans stack. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
+   Use `--font-sans`, `--font-display`, `--font-mono` and `--font-numeric` from the token source. The display stack inherits the shared sans stack. Web and Wealth use the same locally served, unmodified Geist variable font files and shared `fonts.css` declarations; no external font request. Both deployments carry byte-identical font files and the OFL notice; enforce that parity through the source contract. The sans and mono stacks accept Geist, Inter and IBM Plex Mono variables where configured and otherwise fall back to local/system families. A fallback declaration establishes no bundled font or license. Record the license and loading strategy when adding a font. Preserve readable fallback metrics, wrapping under zoom and localization, and stable column alignment with tabular figures. Use larger editorial display on Web, readable compact body sizes in operational surfaces and mono for code, identifiers and developer examples.
 
 ### Public Web type and space specification
 
-Use locally served, unmodified Geist Sans Variable and Geist Mono Variable (technical identifiers only); font files come from the pinned Next.js 16.2.10 distribution, with the Geist project OFL notice recorded in Web public fonts. The wordmark remains vector artwork. No external font calls are required. Body 16px/1.6 at 400; hero 600 at 1.05, inner page 600 at 1.1, section 500 at 1.15, subhead 500 at 1.25. Hero target sizes at 390/768/1440px: 44/60/80px, inner hero 38/48/64px, section 32/40/48px. Fluid rem-based interpolation respects browser text settings. Desktop header actions and navigation 15px, mobile navigation 18px and buttons 16px. Footer links 14px, legal metadata 13px, and captions 12px; preserve mobile 44px+ targets.
+Use locally served, unmodified Geist Sans Variable and Geist Mono Variable (technical identifiers only); font files come from the pinned Next.js 16.2.10 distribution, with the Geist project OFL notice recorded in Web and Wealth public fonts. The wordmark remains vector artwork. No external font calls are required. Body 16px/1.6 at 400; hero 600 at 1.05, inner page 600 at 1.1, section 500 at 1.15, subhead 500 at 1.25. Hero target sizes at 390/768/1440px: 44/60/80px, inner hero 38/48/64px, section 32/40/48px. Fluid rem-based interpolation respects browser text settings. Desktop header actions and navigation 15px, mobile navigation 18px and buttons 16px. Footer links 14px, legal metadata 13px, and captions 12px; preserve mobile 44px+ targets.
 
 Content width up to 1440px; 64/32/24px desktop/tablet/mobile gutters (20px on very narrow screens); sections 112/80/64px; header 80/72/64px; reading width 70ch. Footer top padding 80/64/48px. Shared type and layout tokens govern public Web while preserving operational density elsewhere.
 
@@ -335,3 +335,7 @@ Company, Leadership and Press are shared Sovereign editorial experiences. Execut
 ### Public experience completion
 
 Home and the Capital/Treasury journeys share a visual capability discovery composition with responsive conceptual editorial imagery for each of their seven capabilities. Use the same 3:2 image grammar, captions and semantic planes without presenting imagined people, workplaces or workflows as actual customers or product evidence. Journey pages progress from a financial objective to discovery, next steps, practical questions, availability and an audience-specific closing action. Contact separates financial inquiries, support, collaboration and press; topic links open email drafts rather than asserting delivery. Native disclosures and anchor navigation must remain keyboard usable and visible below the stable masthead. Learn is educational; dated Research/Insights and leadership profiles require genuine publication evidence.
+
+## Shared website-to-Wealth acceptance gate
+
+The brand foundation is shared, not the marketing layout: inspect the actual public homepage, sign-in, registration, onboarding, protected Overview, Portfolio, Capital and settings in the same browser at 320, 390, 768 and 1440 CSS px in Light, Dark and System. Compare computed font family, canvas, contrast, emblem geometry, browser theme and visible focus. Preserve compact financial headlines; unknown is never zero. Use genuine isolated Supabase Auth, dedicated test identity, and verify reload and sign-out. Static stories are component evidence only, not authenticated acceptance. No public release must depend on completing the Wealth reconstruction; no shared-design candidate may be merged without applicable checks and independent exact-SHA review.
