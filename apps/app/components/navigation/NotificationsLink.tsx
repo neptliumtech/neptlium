@@ -20,7 +20,7 @@ export function NotificationsLink() {
       aria-label={label}
       title={label}
       aria-current={pathname === '/dashboard/notifications' ? 'page' : undefined}
-      className="relative flex size-11 items-center justify-center rounded-md text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      className="relative flex size-11 items-center justify-center rounded-md text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus"
     >
       <Bell className="size-[18px]" aria-hidden="true" />
       {unread ? <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-accent-primary" aria-hidden="true" /> : null}

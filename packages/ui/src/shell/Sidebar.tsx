@@ -50,7 +50,7 @@ export function Sidebar({ items }: SidebarProps): ReactElement {
                   aria-current={isActive ? "page" : undefined}
                   title={item.label}
                   className={cn(
-                    "relative flex min-h-11 items-center justify-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring xl:justify-start",
+                    "relative flex min-h-11 items-center justify-center gap-3 rounded-md px-3 text-[14px] font-medium transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-border-focus xl:justify-start",
                     isActive
                       ? "bg-sidebar-surface-raised text-sidebar-text-primary"
                       : "text-sidebar-text-secondary hover:bg-sidebar-surface-secondary hover:text-sidebar-text-primary",

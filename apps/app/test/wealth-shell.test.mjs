@@ -22,7 +22,7 @@ test('compact shared shell keeps 44px navigation rows and a 56px header', () => 
   assert.match(shell, /h-\[56px\]/);
   assert.match(shell, /w-\[64px\][^"]*xl:w-\[220px\]/);
   assert.match(sidebar, /min-h-11/);
-  assert.match(sidebar, /focus-visible:ring-2/);
+  assert.match(sidebar, /focus-visible:outline-2 focus-visible:outline-border-focus/);
 });
 
 test('header search only navigates to existing routes and owns one shortcut', () => {

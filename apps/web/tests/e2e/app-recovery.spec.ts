@@ -13,7 +13,8 @@ for (const width of widths) {
   for (const [preference, system] of appearances) {
     test(`recovery stays consistent at ${width}px with ${preference} over ${system}`, async ({
       browser,
-    }) => {
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop-1440', 'The cases provide their own viewport matrix.');
       const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: system });
       const page = await context.newPage();
       const errors: string[] = [];
@@ -48,7 +49,13 @@ for (const width of widths) {
         }
 
         await page.getByRole('textbox', { name: 'Email' }).fill('invalid');
-        await page.getByRole('button', { name: 'Send reset link' }).click();
+        await page.getByRole('textbox', { name: 'Email' }).focus();
+        await page.keyboard.press('Tab');
+        const submit = page.getByRole('button', { name: 'Send reset link' });
+        await expect(submit).toBeFocused();
+        await expect(submit).toHaveCSS('outline-style', 'solid');
+        await expect(submit).toHaveCSS('outline-width', '2px');
+        await page.keyboard.press('Enter');
         await expect(page.getByText('Enter a valid email address.')).toBeVisible();
         expect(errors).toEqual([]);
       } finally {

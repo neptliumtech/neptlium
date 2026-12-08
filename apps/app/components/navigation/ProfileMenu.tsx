@@ -25,7 +25,7 @@ export function ProfileMenu({ name, email }: ProfileMenuProps) {
       triggerLabel="Account and settings"
       links={accountLinks}
       footer={
-        <AccountSignOut className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-[14px] text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-60" />
+        <AccountSignOut className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-[14px] text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus disabled:opacity-60" />
       }
     />
   );

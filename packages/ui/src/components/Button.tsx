@@ -10,7 +10,7 @@ import { MOTION_DURATION, MOTION_EASE } from '../theme/motion';
 
 // Font sizes use the length hint so tailwind-merge never mistakes them for the variant text color.
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-[length:var(--text-body)] font-medium transition duration-[120ms] ease-out focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-ring)] disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm text-[length:var(--text-body)] font-medium transition duration-[120ms] ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:pointer-events-none disabled:opacity-50',
   {
     variants: {
       variant: {

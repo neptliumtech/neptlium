@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../', import.meta.url).pathname;
@@ -25,6 +25,26 @@ test('authenticated product remains operationally quiet and numerically precise'
   assert.match(css, /font-variant-numeric:\s*tabular-nums/);
   assert.match(css, /background-image:\s*none\s*!important/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test('App and shared UI semantic surface, status and focus utilities reference declared tokens', () => {
+  const shared = join(root, '../../packages/ui/src');
+  const tokens = readFileSync(join(shared, 'styles/tokens.css'), 'utf8');
+  const declaredColors = new Set(
+    Array.from(tokens.matchAll(/--color-([a-z0-9-]+)\s*:/g), ([, role]) => role),
+  );
+  const scopes = [join(root, 'app'), join(root, 'components'), join(root, 'modules'), shared];
+  const undefinedRoles = [];
+  for (const scope of scopes) {
+    for (const file of readdirSync(scope, { recursive: true }).filter((name) => name.endsWith('.tsx'))) {
+      const source = readFileSync(join(scope, file), 'utf8');
+      const classes = /\b(?:bg|text|border|ring|outline)-(surface-\d+|status-[a-z-]+|(?:border-)?focus(?:-ring)?)\b/g;
+      for (const [utility, role] of source.matchAll(classes)) {
+        if (!declaredColors.has(role)) undefinedRoles.push(`${file}: ${utility}`);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(undefinedRoles)].sort(), []);
 });
 
 test('overview capital empty state stays truthful without repeated fabricated values', () => {

@@ -109,7 +109,7 @@ export function MobileNavigation({ primaryItems, secondaryItems = [], footer, pr
           aria-expanded={open}
           aria-controls={DRAWER_ID}
           onClick={() => setOpen(true)}
-          className="inline-flex size-10 items-center justify-center rounded-md text-text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-topnav"
+          className="inline-flex size-10 items-center justify-center rounded-md text-text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus focus-visible:outline-offset-2"
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
@@ -127,7 +127,7 @@ export function MobileNavigation({ primaryItems, secondaryItems = [], footer, pr
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring sm:px-1 sm:text-[11px]",
+                "relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus sm:px-1 sm:text-[11px]",
                 isActive
                   ? "text-text-primary after:absolute after:inset-x-4 after:top-0 after:h-px after:bg-accent-primary"
                   : "text-text-muted hover:text-text-secondary",
@@ -189,7 +189,7 @@ export function MobileNavigation({ primaryItems, secondaryItems = [], footer, pr
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close navigation menu"
-              className="inline-flex size-10 items-center justify-center rounded-md text-text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+              className="inline-flex size-10 items-center justify-center rounded-md text-text-secondary transition-colors duration-150 hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus focus-visible:outline-offset-2"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
@@ -206,7 +206,7 @@ export function MobileNavigation({ primaryItems, secondaryItems = [], footer, pr
                     onClick={() => setOpen(false)}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
-                      "flex min-h-12 items-center gap-3 px-2 py-2 text-body-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring",
+                      "flex min-h-12 items-center gap-3 px-2 py-2 text-body-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-border-focus",
                       isActive ? "text-text-primary" : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
                     )}
                   >

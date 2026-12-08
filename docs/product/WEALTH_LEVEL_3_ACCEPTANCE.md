@@ -26,11 +26,12 @@ The latest base added a [GitHub Pages deployment workflow](https://github.com/ne
 | Criterion | Result | Evidence |
 | --- | --- | --- |
 | App production build and lint | PASS | Next.js production build with TypeScript and a local-only Auth/API configuration. ESLint passed. |
-| App contract tests | PASS | 253 Node tests, including server-side onboarding closure and route coverage. |
+| App contract tests | PASS | 254 Node tests, including server-side onboarding closure, route coverage and semantic token validation. |
 | API contract regression | PASS | API TypeScript build and 320 Node test cases passed. Thirteen environment-dependent cases were skipped. |
 | Shared hierarchy and public Web regression | PASS | Product hierarchy validation, Web production build, 119 Web Node tests and 26 Vitest cases. |
-| Recovery rendering | PASS | 36 Playwright cases across nine widths and four appearance combinations. Each exercises client navigation to recovery, direct loading, repeated invalid links, form validation and hydration diagnostics. |
-| Isolated browser authentication | PASS | Genuine registration, email confirmation, password sign-in, password recovery, reused-link rejection, protected reload, account identity, separate local sessions and sign-out. Application records came from a local HTTP fixture. |
+| Recovery rendering | PASS | 36 Playwright cases across nine widths and four appearance combinations. Each exercises client navigation to recovery, direct loading, repeated invalid links, form validation, keyboard focus and hydration diagnostics. |
+| Isolated browser authentication | PASS | Genuine registration, email confirmation, password sign-in, password recovery, reused-link rejection, protected reload, account identity, separate local sessions session refresh after the fixture access token expired, and sign-out. Application records came from a local HTTP fixture. |
+| Email verification accessibility | PASS | Four actual local registration transitions into the verification screen. Button text contrast was at least 7.87:1 in the tested default, hover, active and focused states. Keyboard focus was visible and the targeted axe runs reported zero violations. Disabled and busy contrast were outside this sample. |
 | Browser security header baseline | PASS | The local production server returned CSP frame/object/base restrictions, frame denial, MIME protection, referrer policy and permissions policy. Full production security and hosted dependency compatibility still require acceptance. |
 | New customer enrollment | BLOCKED | Account agreements are under review. The App shows a paused state and does not request acceptance. Direct API routes require consistent release policy before enrollment can open. |
 | Hosted Dev App/API verification | BLOCKED | Vercel returned no App Preview bindings for this branch. Supabase Dev reported 50 migrations and latest version `20261021200000`. The approved API revision, schema compatibility and end-to-end isolation require verification inside the protected environment. |

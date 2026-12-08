@@ -75,7 +75,7 @@ export function AccountMenu({ name, email, context, links, footer, triggerLabel 
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        className="flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus"
       >
         <span className="flex size-8 items-center justify-center rounded-full border border-border-default bg-surface-2 text-xs font-semibold text-text-primary" aria-hidden="true">
           {initials}

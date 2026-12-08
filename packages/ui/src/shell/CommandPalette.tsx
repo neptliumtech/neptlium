@@ -94,7 +94,7 @@ export function CommandPalette({ items, placeholder = "Search pages and settings
         onClick={() => setOpen(true)}
         aria-label="Search and jump to a page"
         aria-keyshortcuts="Control+K Meta+K"
-        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring md:min-w-[15rem] md:justify-start md:border md:border-border-hairline md:bg-canvas md:px-3"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md text-text-secondary hover:bg-surface-2 hover:text-text-primary focus-visible:outline-2 focus-visible:outline-border-focus md:min-w-[15rem] md:justify-start md:border md:border-border-hairline md:bg-canvas md:px-3"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="hidden flex-1 text-left text-[13px] text-text-muted md:inline">Search</span>
