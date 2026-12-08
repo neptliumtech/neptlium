@@ -33,8 +33,8 @@ test('settings hub retains sign out, appearance and support', () => {
 
 test('verification is listed in settings navigation on every settings page and the index', () => {
   assert.match(shell, new RegExp(`\\['Verification', '${verificationRoute}'\\]`));
-  assert.match(shell, /settingsDestinations\.map/);
-  assert.match(read('app/dashboard/settings/page.tsx'), /settingsDestinations\.map/);
+  assert.match(shell, /settingsSections\.map[\s\S]*?section\.destinations\.map/);
+  assert.match(read('app/dashboard/settings/page.tsx'), /settingsSections\.map[\s\S]*?section\.destinations\.map/);
   assert.match(read('app/dashboard/settings/profile/page.tsx'), /<SettingsShell/);
 });
 
@@ -46,6 +46,7 @@ test('settings index keeps every destination removed from the compact hub', () =
     '/dashboard/settings/payment-methods',
     '/dashboard/settings/appearance',
     '/dashboard/settings/notifications',
+    '/dashboard/settings/privacy',
     '/dashboard/settings/support',
   ]) {
     assert.ok(shell.includes(`'${href}'`), `settings navigation is missing ${href}`);
