@@ -23,14 +23,14 @@ test('authenticated application enforces neutral operating authority', () => {
   assert.doesNotMatch(global, /gradient|radial|crystalline|glow/i);
 });
 
-test('desktop authenticated navigation reflects the personal Capital hierarchy', () => {
+test('desktop authenticated navigation reflects the personal Wealth hierarchy', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const expected = [
-    ['Overview', '/dashboard', 'Capital'],
-    ['Portfolio', '/dashboard/portfolio', 'Capital'],
-    ['Invest', '/dashboard/invest', 'Capital'],
-    ['Capital', '/dashboard/capital', 'Capital'],
-    ['Activity', '/dashboard/activity', 'Capital'],
+    ['Overview', '/dashboard', 'Wealth'],
+    ['Portfolio', '/dashboard/portfolio', 'Wealth'],
+    ['Invest', '/dashboard/invest', 'Wealth'],
+    ['Capital', '/dashboard/capital', 'Wealth'],
+    ['Activity', '/dashboard/activity', 'Wealth'],
   ];
   for (const [label, href, group] of expected) {
     assert.match(
@@ -77,7 +77,10 @@ test('destinations outside the mobile bar stay discoverable in context', () => {
   assert.match(section('PortfolioExperience'), /href="\/dashboard\/documents"/);
   assert.match(section('PortfolioExperience'), /href="\/dashboard\/allocation"/);
   assert.match(section('InvestExperience'), /href="\/dashboard\/companies"/);
-  assert.match(read('components/navigation/ProfileMenu.tsx'), /href="\/dashboard\/settings"/);
+  assert.match(read('components/navigation/ProfileMenu.tsx'), /href: '\/dashboard\/settings'/);
+  const commands = read('components/navigation/dashboardCommandItems.tsx');
+  for (const href of ['/dashboard/documents', '/dashboard/notifications', '/dashboard/allocation', '/dashboard/companies'])
+    assert.ok(commands.includes(`href: '${href}'`), `header search is missing ${href}`);
   assert.doesNotMatch(experience, /href=['"]\/dashboard\/treasury['"]/);
 });
 

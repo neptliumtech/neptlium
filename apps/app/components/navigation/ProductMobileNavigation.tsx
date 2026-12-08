@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { NeptliumMark, NeptliumWordmark, type NavItem } from '@neptlium/ui';
+import { NeptliumMark, type NavItem } from '@neptlium/ui';
+import { workspaceTitle } from './WorkspaceTitle';
 
 function active(pathname: string, href: string) {
   return pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`));
@@ -14,17 +15,16 @@ export function ProductMobileNavigation({
   profile,
 }: {
   readonly items: readonly NavItem[];
+  /** Header actions such as search and the account entry. */
   readonly profile?: ReactNode;
 }) {
   const pathname = usePathname();
-  const title = [...items]
-    .sort((a, b) => b.href.length - a.href.length)
-    .find((item) => active(pathname, item.href))?.label ?? 'Neptlium';
+  const title = workspaceTitle(pathname);
 
   return <>
     <div className="product-mobile-header">
-      <NeptliumMark size={21} tone="teal" />
-      <div><NeptliumWordmark width={79} className="text-text-muted" decorative /><strong>{title}</strong></div>
+      <NeptliumMark size={22} tone="teal" />
+      <div><span>Wealth</span><strong>{title}</strong></div>
       <div className="product-mobile-profile">{profile}</div>
     </div>
     <nav className="product-mobile-bottom" aria-label="Primary navigation">

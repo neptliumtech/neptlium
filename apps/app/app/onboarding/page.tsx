@@ -15,9 +15,9 @@ export default async function OnboardingPage() {
     if (!(error instanceof ApiClientError) || error.status < 500) throw error;
     return (
       <main className="mx-auto max-w-lg px-6 py-16">
-        <h1 className="np-h3 text-text-primary">Capital setup is unavailable</h1>
+        <h1 className="np-h3 text-text-primary">Wealth setup is unavailable</h1>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
-          We couldn’t check your Capital profile. Try again in a moment or return to your dashboard.
+          We couldn’t check your Wealth profile. Try again in a moment or return to your dashboard.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <a className="op-button op-button-primary" href={'/onboarding?next=' + encodeURIComponent(returnTo)}>Try again</a>

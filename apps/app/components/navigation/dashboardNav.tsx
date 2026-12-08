@@ -12,6 +12,7 @@ import type { NavItem } from '@neptlium/ui';
 
 export interface RoleAwareNavItem extends NavItem {
   readonly minRole: Role;
+  readonly keywords?: readonly string[];
 }
 
 export const dashboardNavItems: readonly RoleAwareNavItem[] = [
@@ -19,35 +20,35 @@ export const dashboardNavItems: readonly RoleAwareNavItem[] = [
     label: 'Overview',
     href: '/dashboard',
     minRole: 'user',
-    group: 'Capital',
+    group: 'Wealth',
     icon: <LayoutDashboard className="size-4" />,
   },
   {
     label: 'Portfolio',
     href: '/dashboard/portfolio',
     minRole: 'user',
-    group: 'Capital',
+    group: 'Wealth',
     icon: <Briefcase className="size-4" />,
   },
   {
     label: 'Invest',
     href: '/dashboard/invest',
     minRole: 'user',
-    group: 'Capital',
+    group: 'Wealth',
     icon: <Search className="size-4" />,
   },
   {
     label: 'Capital',
     href: '/dashboard/capital',
     minRole: 'user',
-    group: 'Capital',
+    group: 'Wealth',
     icon: <Gauge className="size-4" />,
   },
   {
     label: 'Activity',
     href: '/dashboard/activity',
     minRole: 'user',
-    group: 'Capital',
+    group: 'Wealth',
     icon: <List className="size-4" />,
   },
 ];
@@ -101,3 +102,4 @@ export const dashboardMobilePrimaryNavItems: readonly RoleAwareNavItem[] = [
     icon: <List className="size-4" />,
   },
 ];
+

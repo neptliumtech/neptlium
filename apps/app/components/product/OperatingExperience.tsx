@@ -215,8 +215,8 @@ function PrimaryActions() {
       <Link className="op-button" href="/dashboard/invest">
         <TrendingUp size={15} aria-hidden="true" /> Invest
       </Link>
-      <button className="op-button" disabled><MoveRight size={15} aria-hidden="true" /> Transfer · unavailable</button>
-      <button className="op-button" disabled><CircleDollarSign size={15} aria-hidden="true" /> Withdraw · unavailable</button>
+      <button className="op-button" aria-label="Transfer, not available yet" title="Transfer is not available yet" disabled><MoveRight size={15} aria-hidden="true" /> Transfer</button>
+      <button className="op-button" aria-label="Withdraw, not available yet" title="Withdraw is not available yet" disabled><CircleDollarSign size={15} aria-hidden="true" /> Withdraw</button>
     </>
   );
 }
@@ -275,6 +275,13 @@ function PerformanceHistory({ state }: { readonly state: ResourceState['state'] 
         detail="Verified investment valuations are still pending."
       />
     );
+  if (state === 'UNAVAILABLE')
+    return (
+      <EmptyCanvas
+        title="Performance not available yet"
+        detail="Performance appears once verified valuations are recorded for this account."
+      />
+    );
   if (state !== 'EMPTY')
     return (
       <EmptyCanvas
@@ -291,10 +298,50 @@ function PerformanceHistory({ state }: { readonly state: ResourceState['state'] 
   );
 }
 
+function PositionFigure({
+  label,
+  view,
+  field,
+}: {
+  readonly label: string;
+  readonly view: CapitalBalanceView;
+  readonly field: 'available_atomic' | 'reserved_atomic' | 'pending_atomic';
+}) {
+  return (
+    <div className="wx-figure">
+      <dt>{label}</dt>
+      <dd>
+        {view.kind === 'ZERO' ? (
+          <span className="op-value-compact tabular-nums">{view.display}</span>
+        ) : view.kind === 'SINGLE' ? (
+          <BalanceFigure balance={view.balance} field={field} compact />
+        ) : (
+          <span className="op-value-compact" aria-label={`${label} not available`}>—</span>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function positionNote(view: CapitalBalanceView) {
+  switch (view.kind) {
+    case 'MULTIPLE':
+      return 'Each asset is shown separately in Capital.';
+    case 'UNAVAILABLE':
+      return 'Balances could not be loaded. Try again shortly.';
+    default:
+      return null;
+  }
+}
+
+function greetingName(account: { readonly fullName?: string | null; readonly displayName?: string | null }) {
+  const name = account.displayName?.trim() || account.fullName?.trim().split(/\s+/)[0];
+  return name && !name.includes('@') ? name : null;
+}
+
 export function OverviewExperience() {
   const { snapshot } = useProductBootstrap();
   const balanceView = capitalBalanceView(snapshot.balanceSummary);
-  const balance = balanceView.kind === 'SINGLE' ? balanceView.balance : undefined;
   const portfolio = snapshot.portfolio.state === 'READY' ? snapshot.portfolio.data : undefined;
   const notifications = snapshot.notifications.state === 'READY' ? snapshot.notifications.data : [];
   const pendingTransfers =
@@ -307,92 +354,114 @@ export function OverviewExperience() {
         )
       : [];
   const unread = notifications.filter((item) => !item.readAt);
+  const name = greetingName(snapshot.account);
+  const note = positionNote(balanceView);
+  const holdings = portfolio?.positions.state;
 
   return (
-    <div className="op-stack op-overview">
-      <h1 className="sr-only">Overview</h1>
-      <section className="op-hero" aria-labelledby="overview-capital-label">
-        <div className="op-hero-primary">
-          <span id="overview-capital-label">Portfolio balance</span>
-          <strong aria-label="Portfolio balance unavailable">—</strong>
-          <p>Portfolio valuation unavailable</p>
-          <div className="op-recorded-capital"><span>Recorded capital</span>
+    <div className="wx-overview">
+      <header className="wx-overview-header">
+        <div>
+          <h1>{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
+          <p>Neptlium Wealth · Personal account</p>
+        </div>
+        <div className="wx-actions" aria-label="Financial actions" role="group"><PrimaryActions /></div>
+      </header>
+
+      <section className="wx-position" aria-labelledby="overview-capital-label">
+        <div className="wx-position-primary">
+          <span id="overview-capital-label">Recorded capital</span>
           <CapitalHeadline
             view={balanceView}
             multipleNote="Shown separately because no verified combined valuation is available."
           />
-          </div>
           {balanceView.kind === 'ZERO' || balanceView.kind === 'SINGLE' || balanceView.kind === 'MULTIPLE' ? (
             <small><time dateTime={snapshot.asOf}>{relativeFreshness(snapshot.asOf)}</time></small>
           ) : null}
         </div>
-        <div className="op-metric-grid">
-          <Metric
-            label="Available"
-            balance={balance}
-            field="available_atomic"
-            state="AVAILABLE"
-          />
-          <div className="op-metric"><span>Invested</span><strong>—</strong><ProductStateBadge state="UNAVAILABLE" /></div>
-          <Metric label="Reserved" balance={balance} field="reserved_atomic" state="RESERVED" />
-        </div>
-      </section>
-      <div className="op-signature-actions" aria-label="Financial actions"><PrimaryActions /></div>
-      <section className="op-panel op-chart-panel">
-        <SectionHeading
-          label="Portfolio"
-          title="Performance"
-          action={
-            <Link href="/dashboard/portfolio">
-              View portfolio <ArrowRight size={14} aria-hidden="true" />
-            </Link>
-          }
-        />
-        <PerformanceHistory state={portfolio?.performance.state} />
-      </section>
-      <section className="op-panel">
-        <SectionHeading label="Portfolio" title="Holdings" action={<Link href="/dashboard/portfolio">View holdings <ArrowRight size={14} aria-hidden="true" /></Link>} />
-        <div className="op-empty-row"><strong>{portfolio?.positions.state === "EMPTY" ? "No holdings yet" : portfolio?.positions.state === "VALUE" ? "View recorded holdings" : "Holdings unavailable"}</strong></div>
-      </section>
-      {pendingTransfers.length > 0 || unread.length > 0 ? (
-        <section className="op-panel">
-          <SectionHeading label="Next actions" title="Needs your attention" />
-          <div className="op-action-list">
-            {pendingTransfers.slice(0, 3).map((item) => (
-              <Link key={item.id} href="/dashboard/activity">
-                <Clock3 size={16} />
-                <span>
-                  <strong>Review {item.asset} transfer</strong>
-                  <small>{customerStateFromLifecycle(item.state).label}</small>
-                </span>
-                <ArrowRight size={15} />
-              </Link>
-            ))}
-            {unread.length ? (
-              <Link href="/dashboard/notifications">
-                <Bell size={16} />
-                <span>
-                  <strong>Review notifications</strong>
-                  <small>{unread.length} unread</small>
-                </span>
-                <ArrowRight size={15} />
-              </Link>
-            ) : null}
+        <dl className="wx-figures">
+          <PositionFigure label="Available" view={balanceView} field="available_atomic" />
+          <div className="wx-figure">
+            <dt>Invested</dt>
+            <dd><span className="op-value-compact" aria-label="Invested value not available">—</span></dd>
           </div>
-        </section>
-      ) : null}
-      <section className="op-panel">
-        <SectionHeading
-          label="Activity"
-          title="Recent activity"
-          action={
-            <Link href="/dashboard/activity">
-              View all <ArrowRight size={14} />
-            </Link>
-          }
-        />
-        <ActivityRows limit={6} />
+          <PositionFigure label="Reserved" view={balanceView} field="reserved_atomic" />
+        </dl>
+        <p className="wx-position-note">
+          {balanceView.kind === 'UNAVAILABLE' ? <ProductStateBadge state="UNAVAILABLE" /> : null}
+          <span>{note ? `${note} ` : ''}Invested value appears once a verified portfolio valuation exists.</span>
+        </p>
       </section>
+
+      <div className="wx-overview-grid">
+        <div className="wx-column">
+          <section className="op-panel wx-panel">
+            <SectionHeading
+              label="Portfolio"
+              title="Performance"
+              action={
+                <Link href="/dashboard/portfolio">
+                  Portfolio <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              }
+            />
+            <PerformanceHistory state={portfolio?.performance.state} />
+          </section>
+          <section className="op-panel wx-panel">
+            <SectionHeading label="Portfolio" title="Holdings" action={<Link href="/dashboard/portfolio">View holdings <ArrowRight size={14} aria-hidden="true" /></Link>} />
+            <div className="op-empty-row">
+              <strong>{holdings === 'EMPTY' ? 'No holdings yet' : holdings === 'VALUE' ? 'View recorded holdings' : holdings === 'UNAVAILABLE' ? 'Holdings not available yet' : 'Holdings unavailable'}</strong>
+              <span>{holdings === 'EMPTY' ? 'Investments you make will be listed here.' : holdings === 'VALUE' ? 'Your recorded positions are listed in Portfolio.' : holdings === 'UNAVAILABLE' ? 'Holdings appear once verified positions are recorded.' : 'We could not load your holdings right now.'}</span>
+            </div>
+          </section>
+        </div>
+        <div className="wx-column">
+          {pendingTransfers.length > 0 || unread.length > 0 ? (
+            <section className="op-panel wx-panel">
+              <SectionHeading label="Next actions" title="Needs your attention" />
+              <div className="op-action-list">
+                {pendingTransfers.slice(0, 3).map((item) => (
+                  <Link key={item.id} href="/dashboard/activity">
+                    <Clock3 size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Review {item.asset} transfer</strong>
+                      <small>{customerStateFromLifecycle(item.state).label}</small>
+                    </span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                ))}
+                {unread.length ? (
+                  <Link href="/dashboard/notifications">
+                    <Bell size={16} aria-hidden="true" />
+                    <span>
+                      <strong>Review notifications</strong>
+                      <small>{unread.length} unread</small>
+                    </span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </Link>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+          <section className="op-panel wx-panel">
+            <SectionHeading
+              label="Activity"
+              title="Recent activity"
+              action={
+                <Link href="/dashboard/activity">
+                  View all <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              }
+            />
+            <ActivityRows limit={5} />
+          </section>
+          <nav className="op-panel wx-panel wx-shortcuts" aria-label="Account shortcuts">
+            <Link href="/dashboard/documents"><FileText size={16} aria-hidden="true" /><span>Documents</span><ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href="/dashboard/notifications"><Bell size={16} aria-hidden="true" /><span>Notifications</span><ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href="/dashboard/settings/security"><ShieldCheck size={16} aria-hidden="true" /><span>Security</span><ArrowRight size={14} aria-hidden="true" /></Link>
+          </nav>
+        </div>
+      </div>
     </div>
   );
 }

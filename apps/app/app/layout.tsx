@@ -13,7 +13,7 @@ import './authenticated-mobile.css';
 assertProductionRuntimeConfig();
 
 export const metadata: Metadata = {
-  title: 'Neptlium Capital',
+  title: 'Neptlium Wealth',
   description:
     'Personal investing, portfolio and wealth context in one governed financial environment.',
   icons: { icon: '/icon.svg', apple: '/icon.svg' },
