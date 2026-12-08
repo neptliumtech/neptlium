@@ -378,8 +378,8 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
   '/icon.svg': 'generated-metadata-asset',
   '/capital-account': 'legacy-redirect',
   '/portfolio-intelligence': 'legacy-redirect',
-  '/performance': 'dead-obsolete',
-  '/capital-universe': 'dead-obsolete',
+  '/performance': 'legacy-redirect',
+  '/capital-universe': 'legacy-redirect',
   '/capital-activity': 'legacy-redirect',
   '/neptlium-link': 'legacy-redirect',
 } as const;
