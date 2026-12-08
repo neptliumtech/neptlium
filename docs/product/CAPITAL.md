@@ -97,6 +97,10 @@ Presents the governed lifecycle as distinct MODEL → REVIEW → APPROVE → RES
 
 Represents authenticated investment entities and customer exposure only when authoritative account context exists. Public company research remains separate so research coverage cannot be mistaken for a portfolio relationship.
 
+Company Intelligence accepts an SEC ticker, issuer name or CIK. A ticker detail preserves the selected listing class and the corresponding reported exchange. Unavailable SEC records, unmatched issuers and partial comparison results are distinct. An unavailable comparison never converts missing financial facts into a zero or hides another successful comparison. These records remain public research, separate from the customer's portfolio.
+
+The partial comparison state was verified with real local authentication and synthetic SEC responses. [Mobile evidence](evidence/capital-research/company-partial-390.png) · [Desktop evidence](evidence/capital-research/company-partial-1440.png)
+
 ### Invest
 
 Provides the individual discovery entry point. It exposes only opportunities, terms, documents, risks and eligibility supported by current product data. Planned categories are never presented as current inventory.
