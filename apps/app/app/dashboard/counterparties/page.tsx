@@ -3,5 +3,5 @@ import { requireProvisionedUser } from '@/lib/auth';
 
 export default async function CounterpartiesPage() {
   await requireProvisionedUser();
-  redirect('/dashboard/treasury');
+  redirect('/dashboard/capital-account#destinations');
 }
