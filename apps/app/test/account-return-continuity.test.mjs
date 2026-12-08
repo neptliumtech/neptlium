@@ -506,6 +506,37 @@ test('onboarding completes to validated destination only after successful provis
   }
 });
 
+test('new account setup remains closed in both the page and the mutation actions', async () => {
+  let identityChecks = 0;
+  const requireUser = async () => {
+    identityChecks += 1;
+    return { email: 'isolated@example.test' };
+  };
+  const page = load('app/onboarding/page.tsx', {
+    '@/lib/auth': { requireUser },
+    '@/lib/auth/session': { getCurrentProfile: async () => ({ provisionedAt: null }) },
+    '@/lib/auth/return-context': { getOnboardingReturnPath: async () => target },
+    '@/lib/api/client': { ApiClientError: class extends Error {} },
+    './OnboardingWizard': { OnboardingWizard: 'fixture-wizard' },
+    './components/OnboardingShell': { OnboardingShell: shell },
+    '@neptlium/ui': uiFixture,
+    'next/navigation': mocksForPages['next/navigation'],
+  }).default;
+  const html = renderToStaticMarkup(await page());
+  assert.match(html, /Wealth setup is paused/);
+  assert.doesNotMatch(html, /fixture-wizard|accept the terms/i);
+
+  const forbidden = () => assert.fail('Closed setup must stop before validation or writes');
+  const actions = load('app/onboarding/actions.ts', {
+    '@/lib/auth': { requireUser },
+    '@neptlium/lib/validation': { onboardingPayloadSchema: { safeParse: forbidden, partial: forbidden } },
+    '@/lib/api/client': { saveOnboardingDraftApi: forbidden, completeAccountOnboarding: forbidden },
+  });
+  assert.equal((await actions.saveOnboardingDraft({ data: {}, stepIndex: 0 })).ok, false);
+  assert.equal((await actions.submitProvisioning({})).ok, false);
+  assert.equal(identityChecks, 3);
+});
+
 test('password recovery reports incomplete session revocation without claiming success', async () => {
   const { RECOVERY_COOKIE } = load('app/(auth)/recovery.ts');
   const calls = [];

@@ -1,3 +1,4 @@
+import capitalEnrollment from '@neptlium/config/capital-enrollment';
 import { redirect } from 'next/navigation';
 import { Button } from '@neptlium/ui';
 import { requireUser } from '@/lib/auth';
@@ -37,6 +38,17 @@ export default async function OnboardingPage() {
     );
   }
   if (profile?.provisionedAt) redirect(returnTo);
+
+  if (!capitalEnrollment.open) {
+    return (
+      <OnboardingShell>
+        <EntryHeading title="Wealth setup is paused">{capitalEnrollment.message}</EntryHeading>
+        <Button href="https://neptlium.com/contact" variant="outline" size="lg">
+          Contact Neptlium
+        </Button>
+      </OnboardingShell>
+    );
+  }
 
   return <OnboardingWizard email={user.email ?? 'Verified account'} returnTo={returnTo} />;
 }

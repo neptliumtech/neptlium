@@ -102,4 +102,3 @@ export const dashboardMobilePrimaryNavItems: readonly RoleAwareNavItem[] = [
     icon: <List className="size-4" />,
   },
 ];
-
