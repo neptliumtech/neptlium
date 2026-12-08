@@ -3,7 +3,7 @@
 **Application:** `apps/app`
 **Domain:** `app.neptlium.com`
 
-[Capital coverage and evidence](CAPITAL_COVERAGE.md) records route ownership, acceptance status, and dependencies.
+[Capital coverage and evidence](CAPITAL_COVERAGE.md) records route ownership, acceptance status, and dependencies. See [Wealth Level 3 acceptance](WEALTH_LEVEL_3_ACCEPTANCE.md) for the integrated candidate and its release gates.
 
 ## Purpose
 
