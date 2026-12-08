@@ -13,7 +13,7 @@
 
 ## Legacy browser write authority
 
-**Review date:** 2026-12-02. Production and Dev grants and policies were inspected read-only and matched; the affected legacy tables held no rows, and no browser code reads or writes them. Containment is **TRANSITION**: forward migration `20261202090000_contain_legacy_browser_write_authority.sql` is authored with a disposable PostgreSQL 17 proof (`supabase/test/legacy-browser-authority/`, CI job `validate-legacy-browser-authority`). Only that CI job's result counts as evidence that the proof passed. The migration has not been applied to any environment.
+**Review date:** 2026-12-02. Production and Dev grants and policies were inspected read-only and matched; the affected legacy tables held no rows, and no browser code reads or writes them. Containment is **TRANSITION**: forward migration `20261202090000_contain_legacy_browser_write_authority.sql` is authored with a disposable PostgreSQL 17 proof (`supabase/test/legacy-browser-authority/`, CI job `validate-legacy-browser-authority`). Only that CI job's result counts as evidence that the proof passed. Applied state on 2026-12-08, read from the Supabase migration history: production has `20261202090000` applied, Dev does not. Production therefore enforces the containment and the `aal2` treasury requirement below; Dev still carries the legacy grants.
 
 | Finding | Status | Evidence / next action |
 | --- | --- | --- |
@@ -23,6 +23,14 @@
 | Browser-writable organizations and dead/anonymous insert policies | **TRANSITION** | `organizations_update_own`, the `payment_intents` insert policy (grant was already SELECT-only) and `leads_insert_public` are dropped; organizations become owner read-only. |
 | Table-wide browser grants and inherited default privileges | **TRANSITION** | Baseline grants gave anon/authenticated INSERT/UPDATE/DELETE on 36 public tables, and default privileges extended that to new tables. The migration leaves authenticated with RLS-filtered reads, write access to its own onboarding draft, and `notifications.read_at`. Anon can read only `assets`, `market_signals`, `protocols` and `whale_signals`. New public tables get no browser privileges by default and need explicit reviewed grants. |
 | Treasury commands accepted single-factor sessions | **TRANSITION** | `assert_treasury_super_admin` now requires the `aal2` JWT claim and fails closed. Admin currently has no MFA step-up flow, so once the migration is applied, treasury destination commands fail until operators can present an `aal2` session. Sequence the MFA work with the apply. |
+
+## Admin server action origins
+
+**Review date:** 2026-12-08.
+
+| Finding | Status | Evidence / next action |
+| --- | --- | --- |
+| Admin server actions trusted the customer application origin | **TRANSITION** | `apps/admin/next.config.mjs` listed `app.neptlium.com` in `serverActions.allowedOrigins`, which exempts that origin from Next.js same-origin checks on admin server actions (role changes, deposit completion, withdrawal and allocation decisions). `app` and `admin` are same-site, so admin session cookies accompany such requests. Script running on `app.neptlium.com` could therefore invoke admin actions with an operator's session. The origin is removed and `apps/admin/test/single-admin-security.test.mjs` pins the list. Takes effect on the next Admin production deployment. API authorization, `super_admin` and MFA checks were unchanged and still apply. |
 
 ## Authority
 

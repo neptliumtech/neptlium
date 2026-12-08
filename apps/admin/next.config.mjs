@@ -16,7 +16,7 @@ const nextConfig = {
   ],
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3002", "app.neptlium.com", "*.app.github.dev"]
+      allowedOrigins: ["localhost:3002", "*.app.github.dev"]
     }
   }
 };
