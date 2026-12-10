@@ -9,7 +9,7 @@ interface AdminTopbarProps {
 }
 
 export function AdminTopbar({ user, role, displayName }: AdminTopbarProps) {
-  const name = displayName ?? user.email ?? "Admin";
+  const name = displayName?.trim() || user.email?.trim() || "Admin";
 
   return (
     <div className="flex w-full items-center justify-between">
