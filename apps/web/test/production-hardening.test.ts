@@ -80,7 +80,7 @@ test('homepage header keeps acquisition visually primary with direct account act
   assert.match(header, /href="\/contact">Contact us/);
   assert.match(header, /command-primary-action/);
   assert.match(mobile, /SITE\.personalSignInUrl/);
-  assert.match(header, /className="command-primary-action" href=\{SITE\.personalSignUpUrl\}>Get started/);
+  assert.match(header, /className=\{`command-primary-action \$\{nav\.primaryAction\}`\} href=\{SITE\.personalSignUpUrl\}>Get started/);
   assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Get started/);
 });
 
