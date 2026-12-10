@@ -243,6 +243,8 @@ export type NavigationSection = {
   readonly label: string;
   readonly href: string;
   readonly description: string;
+  /** Described menus pair each link with a sentence; compact menus are label-only directories. */
+  readonly density: 'described' | 'compact';
   readonly groups: readonly NavigationGroup[];
 };
 
@@ -303,10 +305,10 @@ export const COMPANY_GROUPS = [
 
 // Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION: readonly NavigationSection[] = [
-  { label: 'Products', href: '/products', description: 'Capital for individuals, Treasury for organizations and the infrastructure beneath them.', groups: PRODUCT_GROUPS },
-  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits your objectives.', groups: SOLUTION_GROUPS },
-  { label: 'Resources', href: '/learn', description: 'Education, research and support for the decisions ahead.', groups: RESOURCE_GROUPS },
-  { label: 'Company', href: '/company', description: 'Discover Neptlium, our approach and how we earn trust.', groups: COMPANY_GROUPS },
+  { label: 'Products', href: '/products', description: 'Capital for individuals, Treasury for organizations and the infrastructure beneath them.', density: 'described', groups: PRODUCT_GROUPS },
+  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits your objectives.', density: 'described', groups: SOLUTION_GROUPS },
+  { label: 'Resources', href: '/learn', description: 'Education, research and support for the decisions ahead.', density: 'compact', groups: RESOURCE_GROUPS },
+  { label: 'Company', href: '/company', description: 'Discover Neptlium, our approach and how we earn trust.', density: 'compact', groups: COMPANY_GROUPS },
 ];
 
 export const FOOTER_NAVIGATION = [

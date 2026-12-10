@@ -8,6 +8,7 @@ import { PlatformIndex } from '@/components/platform-index';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
 import { createPageMetadata } from '@/lib/seo';
 import styles from './home-elite.module.css';
+import corp from './corporate.module.css';
 
 export const metadata = createPageMetadata({
   title: 'Capital, intelligently managed',
@@ -34,18 +35,17 @@ const paymentStages = [
 export default function HomePage() {
   return (
     <div className={styles.page}>
-      <section className={`${styles.hero} ${styles.sovereignHero}`} data-sovereign-plane="obsidian" aria-labelledby="home-title">
+      <section className={`${styles.hero} ${styles.sovereignHero} ${corp.hero}`} data-sovereign-plane="obsidian" aria-labelledby="home-title">
         <SovereignBackdrop />
-        <div className={`${styles.shell} ${styles.heroGrid} ${styles.sovereignHeroGrid} ${styles.homeHeroGrid}`}>
-          <div className={styles.homeHeroCopy}>
-            <p className={styles.eyebrow}>Neptlium · Financial technology</p>
+        <div className={`${styles.shell} ${styles.heroGrid} ${styles.sovereignHeroGrid} ${corp.heroGrid}`}>
+          <div className={corp.heroCopy}>
             <h1 id="home-title" data-npt-nts="hero">Capital, intelligently managed.</h1>
-            <p className={styles.lead}>One platform for individuals and organizations to understand, plan and coordinate capital, from personal investing and portfolios to treasury and payments.</p>
-            <div className={styles.actions}>
+            <p className={`${styles.lead} ${corp.heroLead}`}>One platform for individuals and organizations to understand, plan and coordinate capital, from personal investing and portfolios to treasury and payments.</p>
+            <div className={`${styles.actions} ${corp.heroActions}`}>
               <MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink>
               <MarketingLink variant="secondary" href="/products">Explore products</MarketingLink>
             </div>
-            <p className={styles.heroAside}>For organizations: <a href={SITE.businessAppUrl}>Treasury access</a></p>
+            <p className={corp.heroAside}>For organizations: <a href={SITE.businessAppUrl}>Treasury access</a></p>
           </div>
           <HomeProductConsole />
         </div>
@@ -104,7 +104,7 @@ export default function HomePage() {
               <MarketingLink variant="textLink" href={SITE.docsUrl}>Developer documentation <MarketingIcon name="diagonal" /></MarketingLink>
             </div>
           </div>
-          <figure className={styles.stageList}>
+          <figure className={corp.stageList}>
             <ol>
               {paymentStages.map(([stage, meaning], index) => (
                 <li key={stage}><span>{String(index + 1).padStart(2, '0')}</span><strong>{stage}</strong><p>{meaning}</p></li>
@@ -139,21 +139,21 @@ export default function HomePage() {
             <div><p className={styles.eyebrow}>Next steps</p><h2 id="next-title">Find the right direction for your finances.</h2></div>
             <p className={styles.sectionLead}>Personal accounts, organization access and institutional conversations each have their own entry point.</p>
           </div>
-          <div className={styles.entryPaths}>
+          <div className={corp.entryPaths}>
             <article>
-              <p className={styles.eyebrow}>Individuals</p>
+              <p className={corp.entryLabel}>Individuals</p>
               <h3>Open a Neptlium Capital account.</h3>
               <p>Create an account to explore Capital, or sign in to continue where you left off.</p>
               <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.personalSignInUrl}>Sign in</MarketingLink></div>
             </article>
             <article>
-              <p className={styles.eyebrow}>Organizations</p>
+              <p className={corp.entryLabel}>Organizations</p>
               <h3>Return to Treasury or discuss your requirements.</h3>
               <p>Treasury access is provided for organizations that have been set up.</p>
               <div className={styles.actions}><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink><MarketingLink variant="secondary" href="/contact#treasury">Discuss Treasury</MarketingLink></div>
             </article>
             <article>
-              <p className={styles.eyebrow}>Institutional · Planned</p>
+              <p className={corp.entryLabel}>Institutional · Planned</p>
               <h3>Share your professional requirements.</h3>
               <p>Neptlium Institutional is a developing direction. Conversations do not imply availability.</p>
               <div className={styles.actions}><MarketingLink variant="secondary" href="/contact">Contact us</MarketingLink></div>

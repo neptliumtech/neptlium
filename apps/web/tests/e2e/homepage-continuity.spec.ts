@@ -31,6 +31,12 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     const console = hero.getByRole('figure');
     await expect(console).toContainText('Illustrative interface');
     await expect(console).toContainText('Not customer data.');
+    const views = console.getByRole('tablist', { name: 'Illustrative Capital views' });
+    await views.getByRole('tab', { name: 'Allocations' }).click();
+    await expect(console.getByRole('tabpanel', { name: 'Allocations' })).toContainText('Needs your attention');
+    await views.getByRole('tab', { name: 'Allocations' }).press('ArrowLeft');
+    await expect(views.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await expect(views.getByRole('tab', { name: 'Overview' })).toBeFocused();
     const productsSection = page.getByRole('region', { name: 'Different needs. One financial perspective.' });
     await expect(productsSection.getByRole('link', { name: 'Explore Neptlium Capital' })).toHaveAttribute('href', '/capital');
     await expect(productsSection.getByRole('link', { name: 'Explore Neptlium Treasury' })).toHaveAttribute('href', '/treasury');

@@ -19,7 +19,10 @@ test('homepage uses clearly illustrative product compositions without fabricated
   const consoleSource = readFileSync(new URL('../components/home-product-console.tsx', import.meta.url), 'utf8');
   assert.match(consoleSource, /Illustrative interface/);
   assert.match(consoleSource, /Not customer data/);
-  assert.match(consoleSource, /aria-hidden="true"/);
+  // The composition is an interactive, labelled tab set rather than a hidden decorative image.
+  assert.match(consoleSource, /role="tablist"/);
+  assert.match(consoleSource, /aria-selected=\{/);
+  assert.match(consoleSource, /Unknown is never shown as zero/);
   assert.doesNotMatch(consoleSource, /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|balance:\s*[0-9]/i);
   if (/ProductStage|InvestCollections/.test(page)) {
     assert.match(page, /Conceptual industry imagery\.[\s\S]*No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./i);

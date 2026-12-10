@@ -4,6 +4,8 @@ import { SocialIcon } from './social-icon';
 import { AppearanceControl } from './appearance-control';
 import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE, FOOTER_SOCIAL_LINKS } from '@/lib/content/site';
+import { MarketingIcon } from './marketing-icon';
+import foot from './site-footer.module.css';
 
 const legalLinks = [
   ['Legal', '/legal'],
@@ -21,15 +23,15 @@ export function SiteFooter() {
   return (
     <footer className="neptlium-minimal-footer" data-sovereign-plane="obsidian" aria-label="Neptlium footer">
       <div className="neptlium-minimal-footer__shell">
-        <div className="neptlium-footer-directory">
+        <div className={`neptlium-footer-directory ${foot.directory}`}>
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
             <span>A capital operating platform for individuals and organizations, with a developing institutional direction.</span>
-            <a className="footer-identity-contact" href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>
+            <a className={foot.contact} href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>
           </div>
           {FOOTER_NAVIGATION.map((group) => (
-            <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
+            <nav className={`footer-desktop-group ${foot.desktopGroup}`} key={group.label} aria-label={group.label}>
               <strong>{group.label}</strong>
               {group.links.map(({ label, href }) => (
                 <Link key={href} href={href}>
@@ -38,7 +40,22 @@ export function SiteFooter() {
               ))}
             </nav>
           ))}
-          <nav className="footer-account-group" aria-label="Account access">
+          {/* Phones collapse the four domains into native disclosures; access stays expanded below. */}
+          <div className={`footer-mobile-directory ${foot.mobileDirectory}`}>
+            {FOOTER_NAVIGATION.map((group) => (
+              <details key={group.label}>
+                <summary>{group.label}<MarketingIcon name="expand" /></summary>
+                <nav aria-label={group.label}>
+                  {group.links.map(({ label, href }) => (
+                    <Link key={href} href={href}>
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              </details>
+            ))}
+          </div>
+          <nav className={`footer-account-group ${foot.accountGroup}`} aria-label="Account access">
             <strong>Access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
             <a href={SITE.personalSignUpUrl}>Open a Capital account</a>

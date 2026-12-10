@@ -98,9 +98,9 @@ by Stripe, Linear and Circle. The mobile sheet and footer use the same four
 domains. Institutional keeps its Planned qualifier wherever it is named.
 
 The homepage hero states "Capital, intelligently managed." with Get started and
-Explore products, beside `HomeProductConsole`: an `aria-hidden` composition of
-the Capital overview whose values read Unknown, a lifecycle that stops at Proposed and
-a visible "Illustrative interface … Not customer data." caption. `PlatformIndex`
+Explore products, beside `HomeProductConsole`: a labelled illustrative
+composition of the Capital overview and allocation lifecycle (refined in 002)
+with a visible "Illustrative interface … Not customer data." caption. `PlatformIndex`
 presents Capital, Treasury, Infrastructure and Institutional on the homepage and
 `/products`; its availability wording is read from `PUBLIC_OFFERINGS`.
 
@@ -120,6 +120,37 @@ Open owner decisions: the proposed Forest/Charcoal/Chalk palette is not in
 `packages/ui/src/styles/tokens.css` and was not introduced; individual product
 naming (Capital or Wealth, PR #239) and Neptlium One remain unresolved; pricing
 and membership copy belong to the release candidate in PR #262.
+
+## Corporate refinement: NXN-WEB-EXCELLENCE-002, 2026-12-10
+
+An evolutionary pass on the same architecture, not a redesign:
+
+- Hero: the category eyebrow is removed; the headline is 36px on phones and
+  60px at 1440, weight 600, balanced over two lines on desktop. Phone CTAs are
+  full width.
+- `HomeProductConsole` is a two-tab illustrative composition (Overview: Capital
+  by state; Allocations: lifecycle stopped at Proposed). It shows states and
+  meanings, never amounts, and keeps its caption.
+- Masthead: 72px desktop, 64px phone. Products and Solutions menus describe
+  each link; Resources and Company are label-only directories.
+- Mobile sheet: brand and Close only in its head, four 56px rows, label-only
+  secondary views with Back, and account access at the end.
+- Footer: desktop directory unchanged; phones collapse the four domains into
+  native disclosures.
+- Tokens: `--text-display-xl`, `--text-display-m` and `--web-section-space`
+  are smaller; `--header-marketing` is 4.5rem on desktop.
+
+Rendered reference measurements (2026-12-10; Plasma, UBS, Mercury, Stripe,
+BlackRock) informed the values: mobile headers measure 58 to 79px and desktop
+72 to 106px; mobile menu rows are 36 to 73px with no descriptions; Plasma and
+Mercury end the sheet with account actions; phone hero headlines are 28 to
+45px; Stripe describes menu links while UBS lists labels. None of the five uses
+footer accordions on phones; the disclosures follow owner direction.
+
+Adopted: compact rows, account actions at the end of the sheet, full-width
+phone CTAs. Adapted: described menus only where a sentence helps choose.
+Avoided: blurred translucent headers, oversized display type and decorative
+motion.
 
 ## Validation
 

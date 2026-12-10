@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { MarketingIcon } from './marketing-icon';
 import { CAPITAL_CAPABILITIES, PUBLIC_OFFERINGS, TREASURY_CAPABILITIES } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
-import styles from '@/app/home-elite.module.css';
+import styles from '@/app/corporate.module.css';
 
 // Public availability wording is derived from the PUBLIC_OFFERINGS register, never asserted here.
 const AVAILABILITY: Record<string, string> = {

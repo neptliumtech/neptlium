@@ -175,7 +175,14 @@ test.describe('Neptlium unified marketing release', () => {
     const footer = page.getByRole('contentinfo', { name: 'Neptlium footer' });
     await expect(footer.getByRole('link', { name: 'Risk disclosures' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Accessibility' })).toBeVisible();
-    // Every viewport shows the full directory; phones no longer hide it behind collapsed accordions.
+    // Phones collapse the four domains into native disclosures; open them before reading the directory.
+    if ((page.viewportSize()?.width ?? 1440) <= 760) {
+      for (const group of ['Products', 'Solutions', 'Resources', 'Company']) {
+        const summary = footer.locator('summary').filter({ hasText: group });
+        await summary.click();
+        await expect(summary.locator('..')).toHaveAttribute('open', '');
+      }
+    }
     for (const [group, link] of [['Products', 'Capital'], ['Products', 'Portfolio'], ['Products', 'Payments'], ['Solutions', 'Individuals'], ['Company', 'Press'], ['Resources', 'Learn']]) {
       await expect(footer.getByRole('navigation', { name: group, exact: true }).getByRole('link', { name: link, exact: true })).toBeVisible();
     }

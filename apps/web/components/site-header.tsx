@@ -9,6 +9,7 @@ import { Brand } from './brand';
 import { MobileNavigation } from './mobile-navigation';
 import { NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
+import nav from './navigation.module.css';
 
 export function SiteHeader() {
   const path = usePathname();
@@ -46,6 +47,7 @@ export function SiteHeader() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      hoverOpened.current = null;
       navRef.current
         ?.querySelector<HTMLButtonElement>(`[data-menu-trigger="${openMenu}"]`)
         ?.focus();
@@ -62,7 +64,7 @@ export function SiteHeader() {
   return (
     <>
       <header
-        className="site-header capital-command-bar"
+        className={`site-header capital-command-bar ${nav.header}`}
         data-home={path === '/' ? 'true' : 'false'}
         data-scrolled={scrolled ? 'true' : 'false'}
         data-surface="carbon"
@@ -102,7 +104,10 @@ export function SiteHeader() {
                   }}
                   onBlurCapture={(event) => {
                     const nextTarget = event.relatedTarget as Node | null;
-                    if (!nextTarget || !event.currentTarget.contains(nextTarget)) setOpenMenu(null);
+                    if (!nextTarget || !event.currentTarget.contains(nextTarget)) {
+                      hoverOpened.current = null;
+                      setOpenMenu(null);
+                    }
                   }}
                 >
                   <Link
@@ -122,7 +127,7 @@ export function SiteHeader() {
                       aria-controls={menuId}
                       data-menu-trigger={item.label}
                       onClick={(event) => {
-                        if (event.detail > 0 && lastPointerType.current === 'mouse' && hoverOpened.current === item.label && openMenu === item.label) {
+                        if (event.detail > 0 && lastPointerType.current === 'mouse' && hoverOpened.current === item.label) {
                           hoverOpened.current = null;
                           return;
                         }
@@ -134,9 +139,9 @@ export function SiteHeader() {
                     </button>
                   ) : null}
                   {hasMenu ? (
-                    <div id={menuId} className="command-nav-menu nx-mega" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
-                      <div className="nx-mega__inner">
-                        <div className="nx-mega__intro">
+                    <div id={menuId} className={`command-nav-menu nx-mega ${nav.mega}`} data-density={item.density} data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
+                      <div className={`nx-mega__inner ${nav.megaInner}`}>
+                        <div className={`nx-mega__intro ${nav.megaIntro}`}>
                           <p>{item.label}</p>
                           <span>{item.description}</span>
                           <Link href={item.href} aria-current={path === item.href ? 'page' : undefined}>
@@ -144,12 +149,12 @@ export function SiteHeader() {
                           </Link>
                         </div>
                         {item.groups.map((group) => (
-                          <div className="command-nav-column" key={group.label}>
+                          <div className={`command-nav-column ${nav.megaColumn}`} key={group.label}>
                             <p>{group.label}</p>
                             {group.links.map((link) => (
                               <Link href={link.href} key={link.href} aria-current={path === link.href ? 'page' : undefined}>
                                 <span>{link.label}</span>
-                                <small>{link.description}</small>
+                                {item.density === 'described' ? <small>{link.description}</small> : null}
                               </Link>
                             ))}
                           </div>
@@ -163,14 +168,14 @@ export function SiteHeader() {
           </nav>
           <div className="command-actions">
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <Link className="command-contact-action" href="/contact">Contact us</Link>
-            <a className="command-primary-action" href={SITE.personalSignUpUrl}>Get started</a>
+            <Link className={`command-contact-action ${nav.contactAction}`} href="/contact">Contact us</Link>
+            <a className={`command-primary-action ${nav.primaryAction}`} href={SITE.personalSignUpUrl}>Get started</a>
           </div>
           <div className="elite-header-actions">
-            <a className="elite-header-entry" href={SITE.personalSignUpUrl}>Get started</a>
+            <a className={`elite-header-entry ${nav.headerEntry}`} href={SITE.personalSignUpUrl}>Get started</a>
             <button
               ref={trigger}
-              className="elite-menu-trigger"
+              className={`elite-menu-trigger ${nav.menuTrigger}`}
               type="button"
               aria-expanded={mobileOpen}
               aria-controls="mobile-command-sheet"
