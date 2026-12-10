@@ -7,10 +7,10 @@
   "files": [
     "tsconfig.base.json",
     "tsconfig.json",
+    "membership-catalog.ts",
     "eslint.config.mjs",
     "prettier.config.mjs",
     "tailwind.config.ts",
-    "membership-catalog.ts",
     "README.md"
   ],
   "exports": {
