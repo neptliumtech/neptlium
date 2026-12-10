@@ -13,6 +13,7 @@
     "test:unit": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
+    "@neptlium/config": "workspace:*",
     "@neptlium/ui": "workspace:*",
     "clsx": "2.1.1",
     "lucide-react": "1.24.0",

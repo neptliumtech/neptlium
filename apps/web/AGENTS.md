@@ -87,7 +87,7 @@ pnpm --filter @neptlium/web build
 
 Retain the Node architecture/source contracts in `test/`. Vitest owns executable unit behavior in `unit/` through `vitest.config.ts`; it must not collect the Node or Playwright suites. The `test` script remains an alias for the Node suite. Both test commands are required in CI and Product Family Validation.
 
-Use GitHub-hosted Ubuntu for Playwright. Source inspection is never a browser, accessibility, performance or production PASS.
+Use the Blacksmith Ubuntu **Local production browser QA** job for release evidence. Run `pnpm --dir apps/web exec playwright test` against the standalone Web production server. The default config covers public release routes, link destinations, visual baselines and appearance without requiring an App server. The sibling App job runs `pnpm --dir apps/web exec playwright test --config playwright.wealth.config.ts` against the App production server for account-entry smoke. Record checks and screenshot artifacts against the exact candidate SHA. Source inspection is never a browser, accessibility, performance or production PASS.
 
 Keep the public masthead opaque Obsidian across every appearance and route. Preserve the canonical NXN lockup and one visible Get started CTA at narrow mobile widths. Research imagery must be distinct by sector and explicitly conceptual; do not present synthetic photography as documentary evidence.
 
