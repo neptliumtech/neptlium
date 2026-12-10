@@ -241,7 +241,7 @@ class AssuranceContract(unittest.TestCase):
 
     def test_sensitive_secret_screening(self):
         for payload in (
-            "-----BEGIN PRIVATE KEY-----\nEXAMPLE\n",
+            "-----BEGIN " + "PRIVATE KEY-----\nEXAMPLE\n",  # split so NEA can review this file
             "ghp_" + "a" * 35,
             "sk-proj-" + "a" * 30,
             "AKIA" + "A" * 16,
@@ -972,6 +972,7 @@ class FailureDiagnostics(unittest.TestCase):
 
     def test_rolling_aliases_and_unreviewed_undated_ids_are_rejected(self):
         for bad in ("gpt-6", "gpt-6.2", "gpt-6.2-astra", "gpt-6.2-chat-latest", "gpt-latest",
+                    "gpt-6-latest-2026-11-20", "gpt-" + "x" * 60 + "-2026-11-20",
                     "chatgpt-4o-latest", "o3", "GPT-6.2-SOL", "gpt-6.2-sol;x", "gpt-"):
             with self.subTest(model=bad), patch.dict(
                     os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + "," + bad}):
@@ -1071,14 +1072,26 @@ class FailureDiagnostics(unittest.TestCase):
 
     def test_diagnostic_details_are_typed_per_field(self):
         opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
-        exc = nea.Blocked("authentication", "api_key_rejected", http_status=401, error_code="ok_code",
-                          error_param="input[0].content", request_id="req_abc123",
-                          error_type="Has Spaces", input_tokens="12", observed_model=opaque,
-                          message="free text", secret=SYNTHETIC_KEY, flag=True, missing=None,
-                          reported_outcome="PASS")
-        self.assertEqual(exc.detail, {"error_code": "ok_code", "error_param": "input[0].content",
+        exc = nea.Blocked("authentication", "api_key_rejected", http_status=401,
+                          error_code="invalid_api_key", error_param="tool_choice",
+                          request_id="req_abc123", error_type=opaque, input_tokens="12",
+                          observed_model=opaque, message="free text", secret=SYNTHETIC_KEY,
+                          flag=True, missing=None, reported_outcome="PASS")
+        self.assertEqual(exc.detail, {"error_code": "invalid_api_key", "error_param": "tool_choice",
                                       "http_status": 401, "reported_outcome": "PASS",
                                       "request_id": "req_abc123"})
+
+    def test_unknown_provider_identifiers_are_unlisted(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        opener = MagicMock()
+        opener.open.side_effect = http_error(400, {"error": {"code": opaque, "type": opaque,
+                                                             "param": "text.format.schema"}})
+        exc = self.blocked(nea.invoke, opener, object())
+        self.assertEqual((exc.detail["error_code"], exc.detail["error_type"], exc.detail["error_param"]),
+                         ("unlisted", "unlisted", "text"))
+        opener.open.side_effect = http_error(400, {"error": {"param": opaque + ".x"}})
+        self.assertEqual(self.blocked(nea.invoke, opener, object()).detail["error_param"], "unlisted")
+        self.assertNotIn(opaque, json.dumps(exc.record()))
         self.assertEqual(nea.Blocked("unknown", "Bad Category").record()["category"], "unclassified")
 
     def test_review_request_parameters_for_sol(self):

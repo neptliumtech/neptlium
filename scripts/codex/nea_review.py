@@ -65,8 +65,35 @@ class NotProvisioned(Exception):
 STAGES = ("configuration", "evidence", "transport", "authentication",
           "model_invocation", "response_validation")
 CATEGORY_RE = re.compile(r"[a-z][a-z_]{1,47}")
-SNAKE_RE = re.compile(r"[a-z][a-z0-9_]{0,47}")
-PARAM_RE = re.compile(r"[a-z][a-z0-9_.\[\]]{0,63}")
+# Provider-supplied identifiers are reported only when they are known values;
+# anything else is reported as "unlisted" so no opaque string is ever copied.
+KNOWN_ERROR_CODES = frozenset({
+    "invalid_api_key", "invalid_organization", "invalid_project", "model_not_found",
+    "model_not_permitted", "unsupported_model",
+    "insufficient_quota", "rate_limit_exceeded", "unsupported_parameter", "unsupported_value",
+    "invalid_value", "invalid_type", "missing_required_parameter", "context_length_exceeded",
+    "invalid_json_schema", "invalid_request_error", "server_error", "server_overloaded"})
+KNOWN_ERROR_TYPES = frozenset({
+    "invalid_request_error", "authentication_error", "permission_error", "not_found_error",
+    "rate_limit_error", "insufficient_quota", "server_error", "api_error"})
+# Top-level request parameters NEA sends; error.param is reported by its first segment.
+REQUEST_PARAMS = frozenset({"model", "reasoning", "store", "tools", "tool_choice",
+                            "max_output_tokens", "instructions", "input", "text"})
+INCOMPLETE_REASONS = frozenset({"max_output_tokens", "content_filter"})
+RESPONSE_STATUSES = frozenset({"completed", "failed", "incomplete", "cancelled", "queued",
+                               "in_progress", "missing"})
+OUTPUT_ITEM_TYPES = frozenset({"reasoning", "message", "function_call", "custom_tool_call",
+                               "web_search_call", "file_search_call", "computer_call",
+                               "code_interpreter_call", "image_generation_call", "mcp_call",
+                               "non_object"})
+
+def listed(value, known):
+    return value if type(value) is str and value in known else "unlisted"
+
+def request_param(value):
+    if type(value) is not str:
+        return None
+    return listed(re.split(r"[.\[]", value, maxsplit=1)[0], REQUEST_PARAMS)
 REQUEST_ID_RE = re.compile(r"req_[A-Za-z0-9]{1,64}")
 MAX_RESPONSE_READ = 4 * MAX_CONTEXT
 
@@ -83,10 +110,13 @@ def _matches(pattern):
 DETAIL_FIELDS = {
     "http_status": _integer, "input_tokens": _integer, "output_tokens": _integer,
     "reasoning_tokens": _integer, "messages": _integer, "rejected_entries": _integer,
-    "request_id": _matches(REQUEST_ID_RE), "error_code": _matches(SNAKE_RE),
-    "error_type": _matches(SNAKE_RE), "error_param": _matches(PARAM_RE),
-    "incomplete_reason": _matches(SNAKE_RE), "response_status": _matches(SNAKE_RE),
-    "item_type": _matches(SNAKE_RE),
+    "request_id": _matches(REQUEST_ID_RE),
+    "error_code": lambda v: v in KNOWN_ERROR_CODES or v == "unlisted",
+    "error_type": lambda v: v in KNOWN_ERROR_TYPES or v == "unlisted",
+    "error_param": lambda v: v in REQUEST_PARAMS or v == "unlisted",
+    "incomplete_reason": lambda v: v in INCOMPLETE_REASONS or v == "unlisted",
+    "response_status": lambda v: v in RESPONSE_STATUSES or v == "unlisted",
+    "item_type": lambda v: v in OUTPUT_ITEM_TYPES or v == "unlisted",
     "observed_effort": lambda v: v in ("none", "minimal", "low", "medium", "high", "xhigh", "missing"),
     "reported_outcome": lambda v: v in ("PASS", "CHANGES_REQUIRED", "BLOCKED"),
     "requested_model": lambda v: model_id(v),
@@ -285,8 +315,9 @@ def collect():
     require(not run("git", "status", "--porcelain").strip())
 
 def model_id(value):
-    return type(value) is str and (MODEL_RE.fullmatch(value) is not None
-                                   or value in UNDATED_MODEL_IDS)
+    if type(value) is not str or len(value) > 64 or "latest" in value.split("-"):
+        return False
+    return MODEL_RE.fullmatch(value) is not None or value in UNDATED_MODEL_IDS
 
 def approved_model():
     model = os.environ.get("NEA_MODEL", "")
@@ -421,9 +452,10 @@ def parse_response(result, model, paths, context=None):
         incomplete = result.get("incomplete_details")
         error = result.get("error")
         raise Blocked("model_invocation", "response_not_completed",
-                      response_status=status if type(status) is str else "missing",
-                      incomplete_reason=incomplete.get("reason") if type(incomplete) is dict else None,
-                      error_code=error.get("code") if type(error) is dict else None,
+                      response_status=listed(status, RESPONSE_STATUSES) if status is not None else "missing",
+                      incomplete_reason=listed(incomplete.get("reason"), INCOMPLETE_REASONS)
+                      if type(incomplete) is dict else None,
+                      error_code=listed(error.get("code"), KNOWN_ERROR_CODES) if type(error) is dict else None,
                       **usage_detail(result))
     observed = result.get("model")
     check(observed == model, stage, "response_model_mismatch", requested_model=model,
@@ -441,7 +473,7 @@ def parse_response(result, model, paths, context=None):
     unexpected = [i.get("type") if type(i) is dict else "non_object" for i in output
                   if type(i) is not dict or i.get("type") not in ("reasoning", "message")]
     check(not unexpected, stage, "response_output_item_unexpected",
-          item_type=unexpected[0] if unexpected and type(unexpected[0]) is str else None)
+          item_type=listed(unexpected[0], OUTPUT_ITEM_TYPES) if unexpected else None)
     messages = [i for i in output if i["type"] == "message"]
     check(len(messages) == 1, stage, "response_message_count", messages=len(messages))
     item = messages[0]
@@ -483,8 +515,9 @@ def http_failure(exc):
         body = None
     error = body.get("error") if type(body) is dict else None
     if type(error) is dict:
-        for key in ("code", "type", "param"):
-            detail["error_" + key] = error.get(key)
+        detail["error_code"] = listed(error.get("code"), KNOWN_ERROR_CODES)
+        detail["error_type"] = listed(error.get("type"), KNOWN_ERROR_TYPES)
+        detail["error_param"] = request_param(error.get("param"))
     if status == 401:
         return Blocked("authentication", "api_key_rejected", **detail)
     if status == 403:
