@@ -117,3 +117,7 @@ supabase/.cache/
 
 # Local production-provider credential workspace
 .circle-walletset/
+
+# Python bytecode
+__pycache__/
+*.pyc
