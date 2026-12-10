@@ -960,31 +960,39 @@ class FailureDiagnostics(unittest.TestCase):
     def test_undated_published_model_id_is_approved(self):
         # The run configured NEA_REVIEW_MODEL and NEA_APPROVED_MODELS to
         # gpt-6.2-sol, which OpenAI publishes without a dated snapshot. The
-        # former pattern required a date and rejected it before any request.
+        # dated-only pattern rejected it before any request.
         with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL}):
             self.assertEqual(nea.approved_model()[0], SOL)
-        with patch.dict(os.environ, {"NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL}):
-            self.assertEqual(nea.approved_model()[0], MODEL)
 
-    def test_rolling_and_malformed_model_ids_are_rejected(self):
-        for bad in ("gpt-6.2-chat-latest", "gpt-latest", "chatgpt-4o-latest", "o3",
-                    "GPT-6.2-SOL", "gpt-6.2-sol;x", "gpt-6.2-sol/../x", "gpt-"):
+    def test_dated_snapshots_remain_approved(self):
+        for dated in (MODEL, "gpt-4o-2024-08-06", "gpt-6.2-sol-2027-01-15"):
+            with self.subTest(model=dated), patch.dict(
+                    os.environ, {"NEA_MODEL": dated, "NEA_APPROVED_MODELS": dated + "," + SOL}):
+                self.assertEqual(nea.approved_model()[0], dated)
+
+    def test_rolling_aliases_and_unreviewed_undated_ids_are_rejected(self):
+        for bad in ("gpt-6", "gpt-6.2", "gpt-6.2-astra", "gpt-6.2-chat-latest", "gpt-latest",
+                    "chatgpt-4o-latest", "o3", "GPT-6.2-SOL", "gpt-6.2-sol;x", "gpt-"):
             with self.subTest(model=bad), patch.dict(
-                    os.environ, {"NEA_MODEL": bad, "NEA_APPROVED_MODELS": bad}):
+                    os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + "," + bad}):
                 exc = self.blocked(nea.approved_model)
                 self.assertEqual((exc.stage, exc.category),
                                  ("configuration", "approved_model_id_rejected"))
+                self.assertEqual(exc.detail, {"rejected_entries": 1})
 
-    def test_unapproved_review_model_is_named_without_values(self):
-        with patch.dict(os.environ, {"NEA_MODEL": "gpt-6.2-astra", "NEA_APPROVED_MODELS": SOL}):
+    def test_configuration_values_are_never_reported(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        with patch.dict(os.environ, {"NEA_MODEL": opaque, "NEA_APPROVED_MODELS": SOL}):
             exc = self.blocked(nea.approved_model)
-        self.assertEqual(exc.category, "review_model_not_approved")
-        self.assertEqual(exc.detail, {"review_model": "gpt-6.2-astra"})
+        self.assertEqual((exc.category, exc.detail), ("review_model_not_approved", {}))
+        with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + "," + opaque}):
+            exc = self.blocked(nea.approved_model)
+        self.assertNotIn(opaque, exc.line() + json.dumps(exc.record()))
 
     def test_exact_model_identity_is_preserved(self):
         # A response naming any other model, including a resolved snapshot of
         # the requested ID, is not the approved model and fails closed.
-        for observed in ("gpt-6.2-sol-2026-11-17", "gpt-6.2-astra", None):
+        for observed in ("gpt-6.2-sol-2026-11-17", "gpt-6.2-astra", "gpt-6.2", None):
             with self.subTest(observed=observed):
                 exc = self.blocked(nea.parse_response, api_response(model=observed), SOL, ["a.py"])
                 self.assertEqual((exc.stage, exc.category),
@@ -1061,11 +1069,16 @@ class FailureDiagnostics(unittest.TestCase):
                 self.assertEqual((exc.stage, exc.category), ("response_validation", category))
                 self.assertNotIn(SYNTHETIC_KEY, exc.line())
 
-    def test_diagnostic_details_admit_only_identifier_tokens(self):
+    def test_diagnostic_details_are_typed_per_field(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
         exc = nea.Blocked("authentication", "api_key_rejected", http_status=401, error_code="ok_code",
-                          message="has spaces", secret=SYNTHETIC_KEY, long="a" * 65,
-                          nested={"k": "v"}, flag=True, missing=None)
-        self.assertEqual(exc.detail, {"error_code": "ok_code", "http_status": 401})
+                          error_param="input[0].content", request_id="req_abc123",
+                          error_type="Has Spaces", input_tokens="12", observed_model=opaque,
+                          message="free text", secret=SYNTHETIC_KEY, flag=True, missing=None,
+                          reported_outcome="PASS")
+        self.assertEqual(exc.detail, {"error_code": "ok_code", "error_param": "input[0].content",
+                                      "http_status": 401, "reported_outcome": "PASS",
+                                      "request_id": "req_abc123"})
         self.assertEqual(nea.Blocked("unknown", "Bad Category").record()["category"], "unclassified")
 
     def test_review_request_parameters_for_sol(self):
@@ -1123,17 +1136,15 @@ class FailureDiagnostics(unittest.TestCase):
     def test_cli_prints_stage_and_category(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            env = {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": "gpt-6.2-sol-latest",
+            env = {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + ",gpt-6.2-sol-latest",
                    "NEA_OPENAI_API_KEY": SYNTHETIC_KEY, "GITHUB_STEP_SUMMARY": str(root / "s.md")}
             with patch.dict(os.environ, env), patch.object(nea, "ROOT", root), \
                     patch.object(nea, "files", return_value=(BINDING, ["a.py"], {"files": []}, "")), \
                     self.assertRaises(SystemExit) as exited:
                 nea.main([])
             message = str(exited.exception.code)
-            self.assertTrue(message.startswith(
-                "::error::NEA BLOCKED [configuration/approved_model_id_rejected]"))
-            self.assertIn("first_rejected=gpt-6.2-sol-latest", message)
-            self.assertNotIn(SYNTHETIC_KEY, message)
+            self.assertEqual(message, "::error::NEA BLOCKED [configuration/approved_model_id_rejected] "
+                                      "rejected_entries=1. No review was certified.")
             self.assertEqual(json.loads((root / "failure.json").read_text())["stage"], "configuration")
 
 if __name__ == "__main__":

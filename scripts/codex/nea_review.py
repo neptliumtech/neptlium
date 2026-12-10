@@ -22,11 +22,15 @@ MAX_PATHS = 40
 MAX_OUTPUT_TOKENS = 32000
 PATH_RE = re.compile(r"[A-Za-z0-9_.@/+-]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
-# Exact OpenAI model IDs: a dated snapshot (gpt-6.2-2026-11-20) or a model whose
-# published documentation lists no dated snapshot (gpt-6.2-sol). Rolling
-# "latest" aliases are refused, and parse_response requires the response to name
-# exactly the requested ID, so a silently substituted model fails closed.
-MODEL_RE = re.compile(r"gpt-[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)*")
+# Approved review models are immutable dated snapshots, or an undated ID that
+# OpenAI publishes as the model's only identifier and that has been reviewed
+# into UNDATED_MODEL_IDS. Family aliases such as gpt-6.2 or gpt-6 are neither.
+# parse_response also requires the response to name exactly the requested ID.
+MODEL_RE = re.compile(r"gpt-[A-Za-z0-9.-]+-20[0-9]{2}-[0-9]{2}-[0-9]{2}")
+# developers.openai.com/api/docs/models/gpt-6.2-sol lists `gpt-6.2-sol` as its
+# only model ID (no dated snapshot), verified 2026-12-10. Adding an ID here is
+# a reviewed change to this trusted file.
+UNDATED_MODEL_IDS = frozenset({"gpt-6.2-sol"})
 RESPONSE_RE = re.compile(r"resp_[A-Za-z0-9_-]+")
 SENSITIVE = (
     re.compile(r"-----BEGIN (?:[A-Z ]*PRIVATE KEY|OPENSSH PRIVATE KEY)-----"),
@@ -61,17 +65,38 @@ class NotProvisioned(Exception):
 STAGES = ("configuration", "evidence", "transport", "authentication",
           "model_invocation", "response_validation")
 CATEGORY_RE = re.compile(r"[a-z][a-z_]{1,47}")
-DETAIL_KEY_RE = re.compile(r"[a-z][a-z_]{1,31}")
-DETAIL_TOKEN_RE = re.compile(r"[A-Za-z0-9_.:\[\]-]{1,64}")
+SNAKE_RE = re.compile(r"[a-z][a-z0-9_]{0,47}")
+PARAM_RE = re.compile(r"[a-z][a-z0-9_.\[\]]{0,63}")
 REQUEST_ID_RE = re.compile(r"req_[A-Za-z0-9]{1,64}")
 MAX_RESPONSE_READ = 4 * MAX_CONTEXT
 
-def safe_detail(value):
-    """Integers and short identifier tokens only; never prose, payloads or secrets."""
-    if type(value) is int:
-        return True
-    return (type(value) is str and DETAIL_TOKEN_RE.fullmatch(value) is not None
-            and not any(pattern.search(value) for pattern in SENSITIVE))
+def _integer(value):
+    return type(value) is int and value >= 0
+
+def _matches(pattern):
+    return lambda value: type(value) is str and pattern.fullmatch(value) is not None
+
+# Every reportable detail has a fixed type. Values come from the HTTP status,
+# OpenAI's error identifiers, response metadata or counts, never from
+# configuration, error messages, model output or candidate content. Unknown
+# keys and values of the wrong shape are dropped.
+DETAIL_FIELDS = {
+    "http_status": _integer, "input_tokens": _integer, "output_tokens": _integer,
+    "reasoning_tokens": _integer, "messages": _integer, "rejected_entries": _integer,
+    "request_id": _matches(REQUEST_ID_RE), "error_code": _matches(SNAKE_RE),
+    "error_type": _matches(SNAKE_RE), "error_param": _matches(PARAM_RE),
+    "incomplete_reason": _matches(SNAKE_RE), "response_status": _matches(SNAKE_RE),
+    "item_type": _matches(SNAKE_RE),
+    "observed_effort": lambda v: v in ("none", "minimal", "low", "medium", "high", "xhigh", "missing"),
+    "reported_outcome": lambda v: v in ("PASS", "CHANGES_REQUIRED", "BLOCKED"),
+    "requested_model": lambda v: model_id(v),
+    "observed_model": lambda v: model_id(v) or v == "missing",
+}
+
+def safe_detail(key, value):
+    valid = DETAIL_FIELDS.get(key)
+    return (valid is not None and valid(value)
+            and not (type(value) is str and any(p.search(value) for p in SENSITIVE)))
 
 class Blocked(ValueError):
     """Fail-closed rejection carrying a fixed, credential-free diagnostic.
@@ -83,8 +108,7 @@ class Blocked(ValueError):
         super().__init__("NEA assurance contract rejected")
         self.stage = stage if stage in STAGES else "response_validation"
         self.category = category if CATEGORY_RE.fullmatch(category) else "unclassified"
-        self.detail = {k: v for k, v in sorted(detail.items())
-                       if DETAIL_KEY_RE.fullmatch(k) and safe_detail(v)}
+        self.detail = {k: v for k, v in sorted(detail.items()) if safe_detail(k, v)}
 
     def line(self):
         parts = ["NEA BLOCKED [" + self.stage + "/" + self.category + "]"]
@@ -261,8 +285,8 @@ def collect():
     require(not run("git", "status", "--porcelain").strip())
 
 def model_id(value):
-    return (type(value) is str and MODEL_RE.fullmatch(value) is not None
-            and "latest" not in value.split("-"))
+    return type(value) is str and (MODEL_RE.fullmatch(value) is not None
+                                   or value in UNDATED_MODEL_IDS)
 
 def approved_model():
     model = os.environ.get("NEA_MODEL", "")
@@ -270,8 +294,8 @@ def approved_model():
     check(bool(allow), "configuration", "approved_models_empty")
     invalid = [v for v in allow if not model_id(v)]
     check(not invalid, "configuration", "approved_model_id_rejected",
-          rejected_entries=len(invalid), first_rejected=invalid[0] if invalid else "")
-    check(model in allow, "configuration", "review_model_not_approved", review_model=model)
+          rejected_entries=len(invalid))
+    check(model in allow, "configuration", "review_model_not_approved")
     return model, digest(encoded(sorted(set(allow))))
 
 def files():
