@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   ACTION_NOT_FOUND_HEADER,
   ORIGIN_REJECTED_LOG,
+  OUTBOUND_BLOCKED_LOG,
   buildActionId,
   formActionPost,
   send,
@@ -34,6 +35,21 @@ before(async () => {
 after(async () => {
   await admin?.stop();
 });
+
+// A redirect to Admin's /login: relative, or absolute on the Admin host or on
+// this server's own loopback origin. Any other origin fails.
+function assertLoginRedirect(response, label) {
+  assert.equal(response.status, 307, label);
+  const location = response.headers.location;
+  assert.ok(location, `${label}: no Location header`);
+  const loopback = `http://127.0.0.1:${admin.port}`;
+  const target = new URL(location, loopback);
+  assert.ok(
+    [loopback, `https://${ADMIN_HOST}`].includes(target.origin),
+    `${label}: redirect left Admin for ${target.origin}`,
+  );
+  assert.equal(target.pathname, "/login", label);
+}
 
 async function assertOriginAccepted(request) {
   const offset = admin.output().length;
@@ -73,8 +89,7 @@ test("form (multipart) action posts from the same origins are rejected", async (
 test("signed-out requests to protected Admin routes redirect to /login", async () => {
   for (const path of ["/dashboard", "/dashboard/users", "/dashboard/withdrawals", "/dashboard/deposits", "/mfa/enroll"]) {
     const response = await send(admin.port, { path, headers: { "x-forwarded-host": ADMIN_HOST } });
-    assert.equal(response.status, 307, path);
-    assert.equal(new URL(response.headers.location, `https://${ADMIN_HOST}`).pathname, "/login", path);
+    assertLoginRedirect(response, path);
   }
 });
 
@@ -88,10 +103,12 @@ test("a signed-out same-origin post of the compiled updateUserRole action redire
     forwardedHost: ADMIN_HOST,
     actionId,
   });
-  assert.equal(response.status, 307);
-  assert.equal(new URL(response.headers.location, `https://${ADMIN_HOST}`).pathname, "/login");
+  assertLoginRedirect(response, "updateUserRole");
 });
 
-test("no request in this suite reached the API", () => {
+// The recorder sees requests to the configured API origin; the outbound guard
+// refuses and logs any other non-loopback connection from the server process.
+test("the server made no API request and attempted no non-loopback connection", () => {
   assert.deepEqual(admin.apiRequests, []);
+  assert.equal(admin.output().includes(OUTBOUND_BLOCKED_LOG), false, admin.output());
 });

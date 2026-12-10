@@ -5,7 +5,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createServer as createHttpServer, request } from "node:http";
-import { createServer } from "node:net";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +14,13 @@ const nextBin = createRequire(resolve(adminRoot, "package.json")).resolve("next/
 
 // Not a real action: requests carrying it pass or fail the Origin check before
 // Next.js looks the action up, and an accepted one ends as "action not found".
+// Valid against `next start` only: under `next dev` a page without actions
+// answers 404 before the Origin check, whatever the Origin.
 export const UNKNOWN_ACTION_ID = "7f".repeat(21);
 export const ACTION_NOT_FOUND_HEADER = "x-nextjs-action-not-found";
 export const ORIGIN_REJECTED_LOG = "does not match `origin` header";
+export const OUTBOUND_BLOCKED_LOG = "outbound-guard: blocked connection";
+const outboundGuard = resolve(dirname(fileURLToPath(import.meta.url)), "outbound-guard.cjs");
 
 // Hosted Supabase projects. Browser output that names either, or server output
 // that names production, is not a test build. Server output may name Dev:
@@ -25,30 +28,39 @@ export const ORIGIN_REJECTED_LOG = "does not match `origin` header";
 const PRODUCTION_SUPABASE_REF = "udghxwlhztwxvkjaefjh";
 const DEV_SUPABASE_REF = "ntbaoylcrwkowqqvzkno";
 
-function freePort() {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const { port } = server.address();
-      server.close(() => resolvePort(port));
-    });
-  });
-}
-
 const delay = (ms) => new Promise((done) => setTimeout(done, ms));
 
-export function send(port, { method = "GET", path = "/", headers = {}, body } = {}) {
+// One request with an absolute deadline. Settles once: on the response's end,
+// or with an error if the request or response fails, the response closes
+// before it ends, or the deadline passes.
+export function send(port, { method = "GET", path = "/", headers = {}, body, timeoutMs = 60_000 } = {}) {
   return new Promise((resolveResponse, reject) => {
+    let settled = false;
+    let deadline;
+    const settle = (finish, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(deadline);
+      finish(value);
+    };
     const req = request({ host: "127.0.0.1", port, method, path, headers }, (res) => {
       const chunks = [];
       res.on("data", (chunk) => chunks.push(chunk));
       res.on("end", () =>
-        resolveResponse({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks).toString("utf8") }),
+        settle(resolveResponse, {
+          status: res.statusCode,
+          headers: res.headers,
+          body: Buffer.concat(chunks).toString("utf8"),
+        }),
       );
+      res.on("error", (error) => settle(reject, error));
+      res.on("close", () => settle(reject, new Error(`${method} ${path}: response closed before it ended`)));
     });
-    req.setTimeout(60_000, () => req.destroy(new Error(`${method} ${path} timed out`)));
-    req.on("error", reject);
+    deadline = setTimeout(
+      () => req.destroy(new Error(`${method} ${path} did not complete within ${timeoutMs} ms`)),
+      timeoutMs,
+    );
+    req.on("error", (error) => settle(reject, error));
     if (body !== undefined) req.write(body);
     req.end();
   });
@@ -90,7 +102,8 @@ export function formActionPost(port, { path = "/login", origin, forwardedHost, a
 }
 
 // Stands in for the Neptlium API: records every request and answers 503, so a
-// test can assert that no Admin code path reached the privileged API.
+// test can assert that no Admin code path reached the configured API. Other
+// destinations are refused by the outbound guard preloaded into the server.
 async function startApiRecorder() {
   const requests = [];
   const server = createHttpServer((req, res) => {
@@ -146,19 +159,22 @@ export async function startAdmin() {
 }
 
 async function startServer(api) {
-  const port = await freePort();
   // A fixed environment, not the parent's: server-only values are read at
   // request time, so these decide where the running server could connect.
+  // The outbound guard refuses any non-loopback connection the server attempts.
   const env = {
     PATH: process.env.PATH,
     HOME: process.env.HOME,
+    NODE_OPTIONS: `--require ${outboundGuard}`,
     NEXT_TELEMETRY_DISABLED: "1",
     NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "ci-public-placeholder",
     NEXT_PUBLIC_SITE_URL: "https://admin.neptlium.com",
     NEPTLIUM_API_URL: api.origin,
   };
-  const child = spawn(process.execPath, [nextBin, "start", "-p", String(port), "-H", "127.0.0.1"], {
+  // Port 0: the child binds a free port itself and logs it, so readiness
+  // probes reach this child and no other listener.
+  const child = spawn(process.execPath, [nextBin, "start", "-p", "0", "-H", "127.0.0.1"], {
     cwd: adminRoot,
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -197,12 +213,14 @@ async function startServer(api) {
   };
 
   const deadline = Date.now() + 120_000;
+  let port = null;
   for (;;) {
     if (failure || exited) {
       await stopChild();
       throw new Error(`next start failed to start: ${failure?.message ?? "exited"}\n${output}`);
     }
-    const response = await send(port, { path: "/login" }).catch(() => null);
+    port ??= Number(/Local:\s+http:\/\/127\.0\.0\.1:(\d+)/.exec(output)?.[1]) || null;
+    const response = port ? await send(port, { path: "/login", timeoutMs: 5_000 }).catch(() => null) : null;
     if (response?.status === 200) break;
     if (Date.now() > deadline) {
       await stopChild();
