@@ -62,11 +62,33 @@ test("database migration rejects a second super_admin", () => {
   assert.match(migration, /WHERE role = 'super_admin'/);
 });
 
-test("admin server actions accept only same-origin and local development callers", () => {
+async function serverActionOrigins(nodeEnv) {
+  const previous = { NODE_ENV: process.env.NODE_ENV, VERCEL_ENV: process.env.VERCEL_ENV };
+  process.env.NODE_ENV = nodeEnv;
+  delete process.env.VERCEL_ENV;
+  try {
+    const url = new URL(`../next.config.mjs?node_env=${nodeEnv}`, import.meta.url);
+    const { default: config } = await import(url.href);
+    return config.experimental.serverActions.allowedOrigins;
+  } finally {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
+test("production admin builds accept server actions from the same origin only", async () => {
+  assert.deepEqual(await serverActionOrigins("production"), []);
+  assert.deepEqual(await serverActionOrigins("test"), []);
+});
+
+test("development proxies are trusted only by next dev", async () => {
+  assert.deepEqual(await serverActionOrigins("development"), ["localhost:3002", "*.app.github.dev"]);
+});
+
+test("no Neptlium origin is trusted for admin server actions in any environment", () => {
   const config = read("next.config.mjs");
-  const origins = config.match(/allowedOrigins:\s*\[([^\]]*)\]/);
-  assert.ok(origins, "admin must declare server action origins explicitly");
-  const listed = [...origins[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(listed, ["localhost:3002", "*.app.github.dev"]);
-  assert.ok(listed.every((origin) => !origin.endsWith("neptlium.com")));
+  assert.doesNotMatch(config, /neptlium\.com/);
+  assert.match(config, /allowedOrigins: developmentServerActionOrigins/);
 });
