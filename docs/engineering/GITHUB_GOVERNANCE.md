@@ -45,27 +45,27 @@ All changes reach `main` through a pull request. Nobody, including admins and au
 
 GitHub required status checks are not path-conditional. A required check that a workflow path filter skips never reports, so every pull request that does not touch those paths would wait forever. Only checks that run on **every** pull request to `main` are eligible. Verified from workflow source at `dbf2c78f`:
 
-| Check context (job name)                                                                   | Workflow                                                           | Trigger                                                     | Eligible                      |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------- |
-| `retired-auth-contract`                                                                    | Authentication Cutover Guard Contract (`auth-reference-audit.yml`) | `pull_request`, no branch or path filter                    | Yes                           |
-| `validate-stripe-ingress`                                                                  | CI (`ci.yml`)                                                      | `pull_request` to `main`, no path filter                    | Yes                           |
-| `validate-app`                                                                             | CI                                                                 | same                                                        | Yes                           |
-| `validate-canonical-balances`                                                              | CI                                                                 | same                                                        | Yes                           |
-| `validate-admin`                                                                           | CI                                                                 | same                                                        | Yes                           |
-| `validate-web`                                                                             | CI                                                                 | same                                                        | Yes                           |
-| `validate-profile-authority`                                                               | CI                                                                 | same                                                        | Yes                           |
-| `validate-legacy-browser-authority`                                                        | CI                                                                 | same                                                        | Yes                           |
-| `validate`                                                                                 | Neptlium Product Family Validation (`product-family-validate.yml`) | `pull_request`, no branch or path filter                    | Yes, see name collision below |
-| `Vercel project integration contracts`, `Shared UI typecheck`                              | Vercel CI (`vercel-ci.yml`)                                        | path filter `apps/**`, `packages/**` and build files        | No                            |
-| `Local production browser QA` (and `App account entry browser smoke`, proposed by PR #258) | Web Production Browser QA (`web-preview-browser-qa.yml`)           | path filter `apps/web/**`, `packages/ui/**` and build files | No                            |
-| `validate`                                                                                 | Platform Core Validation (`platform-core-validate.yml`)            | path filter `apps/api/**`, `supabase/migrations/**`         | No                            |
-| `security-tests`                                                                           | CEI security tests                                                 | path filter                                                 | No                            |
-| `disposable-rls`                                                                           | Isolated PostgreSQL RLS security proof                             | path filter                                                 | No                            |
-| `semantic-surfaces`                                                                        | Web Semantic Surface QA                                            | path filter                                                 | No                            |
+| Check context (job name)                                                                   | Workflow                                                           | Trigger                                                     | Eligible |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ----------------------------------------------------------- | -------- |
+| `retired-auth-contract`                                                                    | Authentication Cutover Guard Contract (`auth-reference-audit.yml`) | `pull_request`, no branch or path filter                    | Yes      |
+| `validate-stripe-ingress`                                                                  | CI (`ci.yml`)                                                      | `pull_request` to `main`, no path filter                    | Yes      |
+| `validate-app`                                                                             | CI                                                                 | same                                                        | Yes      |
+| `validate-canonical-balances`                                                              | CI                                                                 | same                                                        | Yes      |
+| `validate-admin`                                                                           | CI                                                                 | same                                                        | Yes      |
+| `validate-web`                                                                             | CI                                                                 | same                                                        | Yes      |
+| `validate-profile-authority`                                                               | CI                                                                 | same                                                        | Yes      |
+| `validate-legacy-browser-authority`                                                        | CI                                                                 | same                                                        | Yes      |
+| `validate-product-family`                                                                  | Neptlium Product Family Validation (`product-family-validate.yml`) | `pull_request`, no branch or path filter                    | Yes      |
+| `Vercel project integration contracts`, `Shared UI typecheck`                              | Vercel CI (`vercel-ci.yml`)                                        | path filter `apps/**`, `packages/**` and build files        | No       |
+| `Local production browser QA` (and `App account entry browser smoke`, proposed by PR #258) | Web Production Browser QA (`web-preview-browser-qa.yml`)           | path filter `apps/web/**`, `packages/ui/**` and build files | No       |
+| `validate`                                                                                 | Platform Core Validation (`platform-core-validate.yml`)            | path filter `apps/api/**`, `supabase/migrations/**`         | No       |
+| `security-tests`                                                                           | CEI security tests                                                 | path filter                                                 | No       |
+| `disposable-rls`                                                                           | Isolated PostgreSQL RLS security proof                             | path filter                                                 | No       |
+| `semantic-surfaces`                                                                        | Web Semantic Surface QA                                            | path filter                                                 | No       |
 
 None of the eligible jobs has a job-level `if:` condition. Path-filtered checks remain mandatory review evidence when they run; reviewers must inspect them, but they are not configured as required.
 
-**Name collision (TRANSITION).** Product Family Validation and Platform Core Validation both publish a check named `validate` from GitHub Actions. On pull requests touching `apps/api/**` or `supabase/migrations/**` both appear on the same head. Until the Product Family job is given a unique `name:` in a separately reviewed workflow change (and the ruleset context updated to match), the reviewer must confirm that **both** `validate` runs succeeded before merging.
+**Unique check name.** Platform Core Validation (path-filtered) and the Codex runner (dispatch-only) also define jobs named `validate`. This change sets `name: validate-product-family` on the Product Family job so the required context is unambiguous. Apply the ruleset only after this change is on `main`; open pull requests report `validate-product-family` after they are updated with `main`, which the strict status-check policy requires anyway.
 
 **NEA status (TRANSITION, not in the initial ruleset).** `nea-01/independent-review` is a commit status posted by the `neptlium-nea` GitHub App (see Engineering identities). It must be added to required checks **only after** NEA has produced a verified trusted-main run whose report and execution provenance were inspected. Adding it earlier blocks every merge, because no run can currently post it. When added, pin it to the NEA App ID (`integration_id`).
 
@@ -125,7 +125,7 @@ Save as `ruleset.json`. `integration_id` `15368` is the GitHub Actions app; veri
           { "context": "validate-web", "integration_id": 15368 },
           { "context": "validate-profile-authority", "integration_id": 15368 },
           { "context": "validate-legacy-browser-authority", "integration_id": 15368 },
-          { "context": "validate", "integration_id": 15368 }
+          { "context": "validate-product-family", "integration_id": 15368 }
         ]
       }
     }
