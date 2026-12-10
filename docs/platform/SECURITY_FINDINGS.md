@@ -40,10 +40,11 @@ Evidence and limits for the Admin fix:
 - Phase, not `NODE_ENV`: `next build` keeps a `NODE_ENV` inherited from its environment, so `NODE_ENV` cannot tell a development server from a build. The phase is set by the Next.js command.
 - Allowlist values: `apps/admin/test/single-admin-security.test.mjs` loads the config in a fresh Node process per `NODE_ENV` (`production`, `development`, `test`, unset) and asserts the list for every phase. It does not exercise requests.
 - Requests: `apps/admin/test/requests/production-server-action-origin.test.mjs` starts the built server with a controlled environment whose API origin is a local recorder. Fetch-style action posts with the Admin origin pass the Origin check. Fetch-style and form (multipart) action posts from `app.neptlium.com`, the development proxies, other Neptlium hosts, lookalike and `null` origins are rejected. Signed-out requests to protected routes, and a signed-out post of the compiled `updateUserRole` action to its own page, redirect to `/login`, and the recorder receives no API request. That is a routing check, not proof of role-change authorization.
-- Both tests run in CI `validate-admin`. Only that job's result on the exact head counts as evidence that they passed. `next dev` acceptance of the development proxies is covered by the allowlist-value test and by Proof, not by CI.
+- Both tests run in CI `validate-admin`. Only that job's result on the exact head counts as evidence that they passed.
+- `next dev` acceptance of the development proxies is not request-tested in CI; the allowlist-value test checks the configured list only. A Proof run on PR #253 head `4d9a159f` observed `next dev` accepting `localhost:3002` and `*.app.github.dev` origins and rejecting `app.neptlium.com`. That observation is not CI evidence and does not carry to later revisions.
 - The Origin check is a CSRF control for browser requests. It is not authentication or authorization. Next.js lets requests without an Origin header through; browsers send Origin on these POSTs.
 - Not tested: behaviour behind the Vercel edge at `admin.neptlium.com`, including forwarded-host handling, and an authenticated operator session.
-- The fix takes effect only on an Admin deployment built from a revision that contains it. The deployed Admin revision and its effective policy are unverified.
+- The fix takes effect only on an Admin deployment built from a revision that contains it. The deployed Admin revision and its effective policy are unverified. Every Admin build made before this fix lists `app.neptlium.com`, including `59291e39`, the last Admin production deployment GitHub records as successful (2026-09-13). Rolling back to any such build restores the customer-origin exception.
 
 ## Authority
 

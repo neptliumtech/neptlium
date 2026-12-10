@@ -19,8 +19,11 @@ export const UNKNOWN_ACTION_ID = "7f".repeat(21);
 export const ACTION_NOT_FOUND_HEADER = "x-nextjs-action-not-found";
 export const ORIGIN_REJECTED_LOG = "does not match `origin` header";
 
-// Hosted Supabase projects. A build that inlines either is not a test build.
-const LIVE_SUPABASE_REFS = ["udghxwlhztwxvkjaefjh", "ntbaoylcrwkowqqvzkno"];
+// Hosted Supabase projects. Browser output that names either, or server output
+// that names production, is not a test build. Server output may name Dev:
+// `lib/api/client.ts` compares the configured URL with the Dev origin.
+const PRODUCTION_SUPABASE_REF = "udghxwlhztwxvkjaefjh";
+const DEV_SUPABASE_REF = "ntbaoylcrwkowqqvzkno";
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -102,25 +105,30 @@ async function startApiRecorder() {
   };
 }
 
-// The browser bundles carry the inlined NEXT_PUBLIC_SUPABASE_URL. Refuse a
-// build made against a hosted project instead of the CI placeholder.
+function* buildScripts(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) yield* buildScripts(path);
+    else if (entry.name.endsWith(".js")) yield [path, readFileSync(path, "utf8")];
+  }
+}
+
+// The build inlines NEXT_PUBLIC_SUPABASE_URL into browser and server output.
+// Refuse a build made against a hosted project instead of the CI placeholder.
 function assertTestBuild() {
   if (!existsSync(resolve(adminRoot, ".next/BUILD_ID"))) {
     throw new Error("No Admin production build: run `pnpm --filter @neptlium/admin build` first.");
   }
+  const scans = [
+    [".next/static", [PRODUCTION_SUPABASE_REF, DEV_SUPABASE_REF]],
+    [".next/server", [PRODUCTION_SUPABASE_REF]],
+  ];
   let placeholderFound = false;
-  const pending = [resolve(adminRoot, ".next/static")];
-  while (pending.length) {
-    const dir = pending.pop();
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) pending.push(path);
-      else if (entry.name.endsWith(".js")) {
-        const text = readFileSync(path, "utf8");
-        const ref = LIVE_SUPABASE_REFS.find((candidate) => text.includes(candidate));
-        if (ref) throw new Error(`The Admin browser bundle inlines hosted Supabase project ${ref}.`);
-        placeholderFound ||= text.includes("example.supabase.co");
-      }
+  for (const [dir, refs] of scans) {
+    for (const [path, text] of buildScripts(resolve(adminRoot, dir))) {
+      const ref = refs.find((candidate) => text.includes(candidate));
+      if (ref) throw new Error(`The Admin build output ${path} names hosted Supabase project ${ref}.`);
+      if (dir === ".next/static") placeholderFound ||= text.includes("example.supabase.co");
     }
   }
   if (!placeholderFound) throw new Error("The Admin build was not made with the placeholder Supabase URL.");
@@ -129,6 +137,15 @@ function assertTestBuild() {
 export async function startAdmin() {
   assertTestBuild();
   const api = await startApiRecorder();
+  try {
+    return await startServer(api);
+  } catch (error) {
+    await api.close();
+    throw error;
+  }
+}
+
+async function startServer(api) {
   const port = await freePort();
   // A fixed environment, not the parent's: server-only values are read at
   // request time, so these decide where the running server could connect.
@@ -148,33 +165,47 @@ export async function startAdmin() {
   });
   let output = "";
   let failure = null;
+  let exited = false;
   child.stdout.on("data", (chunk) => (output += chunk));
   child.stderr.on("data", (chunk) => (output += chunk));
-  child.once("error", (error) => (failure = error));
-  let exited = false;
+  // A child that failed to spawn may never emit "exit": count it as exited.
+  child.once("error", (error) => {
+    failure = error;
+    exited = true;
+  });
   child.once("exit", () => (exited = true));
 
+  // Ends the child, waiting at most 10 seconds even if it never reports exit.
+  const stopChild = async () => {
+    if (exited) return;
+    await new Promise((done) => {
+      const finish = () => {
+        clearTimeout(kill);
+        clearTimeout(giveUp);
+        done();
+      };
+      child.once("exit", finish);
+      child.once("error", finish);
+      const kill = setTimeout(() => child.kill("SIGKILL"), 5_000);
+      const giveUp = setTimeout(finish, 10_000);
+      child.kill("SIGTERM");
+    });
+  };
   const stop = async () => {
-    if (!exited) {
-      await new Promise((done) => {
-        child.once("exit", done);
-        child.kill("SIGTERM");
-        setTimeout(() => child.kill("SIGKILL"), 5_000).unref();
-      });
-    }
+    await stopChild();
     await api.close();
   };
 
   const deadline = Date.now() + 120_000;
   for (;;) {
     if (failure || exited) {
-      await stop();
+      await stopChild();
       throw new Error(`next start failed to start: ${failure?.message ?? "exited"}\n${output}`);
     }
     const response = await send(port, { path: "/login" }).catch(() => null);
     if (response?.status === 200) break;
     if (Date.now() > deadline) {
-      await stop();
+      await stopChild();
       throw new Error(`next start did not serve /login (last status ${response?.status ?? "none"}):\n${output}`);
     }
     await delay(250);
