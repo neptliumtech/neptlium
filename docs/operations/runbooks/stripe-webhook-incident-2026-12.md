@@ -4,6 +4,23 @@ Endpoint: `we_1UDIwnGGERAhU93mz9TxukUq` -> `https://api.neptlium.com/v1/webhooks
 Stripe reported 654 failed delivery attempts and will disable the endpoint on **2026-12-09 22:45:30 UTC**.
 Related: [provider webhook fencing runbook](provider-webhook-fencing.md), PR #225.
 
+## CURRENT: status on 2026-12-10 (read-only evidence)
+
+| Evidence | Result |
+| --- | --- |
+| `GET https://api.neptlium.com/v1/version` | `build_id 4ff9b49c9bb735b52dcc44af194f6190d0fe2d45`, unchanged |
+| Production and Dev `supabase_migrations.schema_migrations` | 52 versions each, latest `20261206120000_fenced_provider_webhooks_and_nxn_membership` |
+| SHA-256 of the statement recorded for `20261206120000` (Production and Dev) | `d79a76860a84e91489296f0adffdb276783492d20a689bbd5d8e33af63c790f9`, equal to this PR's file at every commit since `710d1778` |
+| Production fenced functions | `claim`, `finish`, `fail`, `renew_provider_webhook_v2`, `due_provider_webhooks_v2` and `due_scoped_provider_webhooks_v2` exist; `service_role` may execute them, `anon` and `authenticated` may not; argument lists match the calls in `4ff9b49c` |
+| Production `provider_webhook_inbox`, `subscriptions`, `stripe_subscription_bindings`, `provider_observation_evidence_v2` | 0 rows each; `pg_stat_user_tables.n_tup_ins` 0 for each (`stats_reset` is null) |
+| Disable date | Passed. Endpoint state is unknown without Stripe Dashboard access |
+
+**Defect 2 is cleared in both environments.** The migration was applied outside the repository merge path between 2026-12-08 00:52 UTC (when this PR still listed the apply as pending) and 2026-12-10. The actor and the authorization are not recorded: `schema_migrations` has no actor or timestamp column, and no engineering session or PR records the apply. Each environment recorded it as one statement holding the whole file, unlike the CLI-split statements of earlier versions, which points to a Management API, SQL editor or MCP apply rather than the Git integration. Owner action: record who applied it and under which authorization.
+
+**Defect 1 persists, or Stripe has stopped delivering.** With the fenced functions present, any delivery that passed signature and environment checks would have inserted an inbox row. None has. Either every delivery since the apply still fails at `401` (secret) or `503 provider_environment_mismatch`, or Stripe disabled `we_1UDIwn...` on 2026-12-09 and has sent nothing since.
+
+Repository reconciliation: merging this PR adds the identical file. The Git-linked production project already records version `20261206120000`, so the integration must skip it; confirm in the Supabase branch log after the merge that no statement ran. `supabase/migration-checksums.sha256` and `supabase/test/migration-checksums.test.mjs` pin the file to the hosted checksum so it cannot change before or after the merge. Any correction is a new forward migration.
+
 ## CURRENT: diagnosis (evidence collected 2026-12-06)
 
 Two independent defects sit in series. Both must be cleared before any delivery succeeds.
@@ -64,9 +81,8 @@ stored payload unchanged), cross-owner Checkout (no entitlement, row kept as fai
 regressing state. A 2xx is returned only when the event is durably stored and either processed or
 already terminal.
 
-Not covered here: Vercel's runtime in front of the handler, real Stripe signatures, the thin route
-end to end (unit tests only), and Dev (hibernated; reachable again after a wake request, still at 50
-migrations, not migrated).
+Not covered here: Vercel's runtime in front of the handler, real Stripe signatures, and the thin route
+end to end (unit tests only). Dev was at 50 migrations on 2026-12-06 and records all 52 on 2026-12-10.
 
 ## Earliest safe recovery
 
@@ -75,7 +91,7 @@ not depend on an API release:
 
 1. **Diagnose (human, Stripe Dashboard, read-only):** read one failed attempt's response body. Record
    `401 signature` or `503 provider_environment_mismatch`.
-2. **Migrate production (authorization required):** apply `20261206120000`. Production is Git-linked,
+2. **Migrate production: DONE out-of-band before 2026-12-10 (see status above); do not re-run.** Original plan: apply `20261206120000`. Production is Git-linked,
    so merging #225 applies it; that also requires the API release below in the same window. Applying
    the reviewed file through the Supabase migration path without merging keeps `4ff9b49c` serving and
    records the same version, so the later merge skips it.
@@ -91,7 +107,7 @@ provider_webhook_inbox where provider='stripe' order by received_at desc limit 2
 Order: migration before configuration. Reversed, events are stored and then fail with Defect 2 until
 the migration lands; they remain recoverable but keep failing in Stripe's log.
 
-If Stripe disables the endpoint first, re-enable it in the Dashboard after steps 2-3. Events stay
+Stripe's disable date has passed. If the endpoint is disabled, re-enable it in the Dashboard only after step 3 and an owner-approved verification window. Events stay
 retrievable and resendable for 30 days (window start 2026-11-30, so before 2026-12-30).
 
 Known limitation of `4ff9b49c`: Checkout `metadata.plan` must be `pro` or `elite`; NXN plans return
@@ -143,3 +159,14 @@ destination and does not count against `we_1UDIwn...`). Cutover: set `STRIPE_THI
 (that destination's secret) and `STRIPE_EVENTS_READ_KEY` (read Events v2), deploy, then repoint the
 destination to `/v1/webhooks/stripe/thin`. Thin events are evidence only and never change
 subscription state.
+
+## Provider observation and reconciliation runtime
+
+| Module | Runtime entry | State |
+| --- | --- | --- |
+| Stripe snapshot ingress (`stripe-serverless.ts`) | `/v1/webhooks/stripe` | Wired; evidence and fenced subscription state only |
+| Stripe thin ingress (`stripe-thin-ingress.ts`) | `/v1/webhooks/stripe/thin` | Wired by this PR; evidence only |
+| Alchemy inbox consumer (`alchemy-inbox-consumer.ts`) | `/internal/jobs/alchemy-recovery` cron | Wired by this PR; runs only with `CRON_SECRET`, `ENABLE_ALCHEMY_OBSERVATION_RECOVERY=true` and `VERCEL_ENV=production` |
+| `reconciliation.ts`, `workers.ts`, `webhook-completion.ts`, `withdrawal-lifecycle.ts`, `allocation-execution.ts`, `treasury.ts`, `provider-capability-assessment.ts`, `execution/*`, `payments/*` | None (tests only) | Not wired. Wiring any of them is a separate reviewed change; execution modules stay unwired while financial execution is disabled |
+
+Stripe recovery needs none of the unwired modules. `scripts/stripe-missed-event-reconciliation.mjs` is the only reconciliation path for missed Stripe events.
