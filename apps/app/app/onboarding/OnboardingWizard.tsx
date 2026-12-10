@@ -171,7 +171,7 @@ export function OnboardingWizard({
     return (
       <OnboardingShell step={1} totalSteps={2}>
         <p className="text-sm text-text-muted" role="status">
-          Preparing Neptlium Capital…
+          Preparing Neptlium Wealth…
         </p>
       </OnboardingShell>
     );
@@ -181,13 +181,13 @@ export function OnboardingWizard({
     <OnboardingShell step={stepIndex + 1} totalSteps={2}>
       <OnboardingPanel>
         <div aria-live="polite" className="sr-only">
-          {error ?? (provisioning ? 'Finishing Capital setup.' : '')}
+          {error ?? (provisioning ? 'Finishing Wealth setup.' : '')}
         </div>
 
         {stepIndex === 0 && (
           <form onSubmit={advance} className="space-y-5">
             <Heading
-              title="Set up Neptlium Capital"
+              title="Set up Neptlium Wealth"
               copy="Enter your legal name and country of residence. Organization details are not required for your personal account."
             />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -231,7 +231,7 @@ export function OnboardingWizard({
         {stepIndex === 1 && (
           <form onSubmit={finish} className="space-y-6">
             <Heading
-              title="Review your Capital account"
+              title="Review your Wealth account"
               copy="Review your details and accept the Terms of Service and Privacy Policy to finish setup."
             />
             <dl className="divide-y divide-border-hairline border-y border-border-default">
@@ -240,7 +240,7 @@ export function OnboardingWizard({
                 value={`${data.firstName ?? ''} ${data.lastName ?? ''}`.trim()}
               />
               <ReviewRow label="Residence" value={data.country ?? ''} />
-              <ReviewRow label="Account context" value="Neptlium Capital · Individual" />
+              <ReviewRow label="Account context" value="Neptlium Wealth · Individual" />
             </dl>
             <p className="text-sm leading-6 text-text-secondary">
               Your personal financial context remains separate from any organization you may later
@@ -276,7 +276,7 @@ export function OnboardingWizard({
                 loading={provisioning}
                 className="w-full sm:w-auto sm:min-w-48"
               >
-                Enter Neptlium Capital
+                Enter Neptlium Wealth
               </Button>
             </div>
           </form>
