@@ -16,7 +16,7 @@ const contentShell = `${page}\n${layout}\n${header}\n${mobile}\n${footer}`;
 
 test('production public Web keeps a single canonical hero and truthful product-family architecture', () => {
   assert.match(page, /Capital, intelligently managed\./);
-  assert.match(page, /<SolutionStories/);
+  assert.match(page, /<PlatformIndex/);
   assert.match(page, /DISCLOSURES\.business/);
   assert.doesNotMatch(page, /CapitalRails|SignatureHeroObject/);
   if (/ProductStage|InvestCollections/.test(page)) {
@@ -24,7 +24,7 @@ test('production public Web keeps a single canonical hero and truthful product-f
     assert.match(page, /No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./);
   }
   assert.equal((page.match(/<h1/g) ?? []).length, 1);
-  assert.match(page, /<SolutionStories/);
+  assert.match(page, /<PlatformIndex/);
   assert.doesNotMatch(page, /COMMERCIAL_SOLUTIONS\.map/);
   assert.doesNotMatch(page, /\$[0-9]|[0-9]+(?:\.[0-9]+)?%|fake balance|projected return/i);
 });

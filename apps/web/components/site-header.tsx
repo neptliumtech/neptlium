@@ -78,7 +78,8 @@ export function SiteHeader() {
             onKeyDownCapture={() => { lastPointerType.current = null; }}
           >
             {NAVIGATION.map((item) => {
-              const hasMenu = item.links.length > 1;
+              const hasMenu = item.groups.length > 0;
+              const sectionLinks = item.groups.flatMap((group) => group.links);
               const menuId = `command-nav-menu-${item.label.toLowerCase()}`;
               return (
                 <div
@@ -107,7 +108,7 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={
-                      path === item.href ? 'page' : item.links.some((link) => path === link.href || path.startsWith(`${link.href}/`)) ? 'true' : undefined
+                      path === item.href ? 'page' : sectionLinks.some((link) => link.href.startsWith('/') && (path === link.href || path.startsWith(`${link.href}/`))) ? 'true' : undefined
                     }
                   >
                     {item.label}
@@ -133,25 +134,20 @@ export function SiteHeader() {
                     </button>
                   ) : null}
                   {hasMenu ? (
-                    <div id={menuId} className="command-nav-menu" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
-                      <div>
-                        <div className="command-nav-column">
-                          <Link href={item.href}>
-                            <span>Overview</span>
-                            <small>{item.description}</small>
+                    <div id={menuId} className="command-nav-menu nx-mega" data-open={openMenu === item.label ? 'true' : 'false'} hidden={openMenu !== item.label}>
+                      <div className="nx-mega__inner">
+                        <div className="nx-mega__intro">
+                          <p>{item.label}</p>
+                          <span>{item.description}</span>
+                          <Link href={item.href} aria-current={path === item.href ? 'page' : undefined}>
+                            {item.label} overview <MarketingIcon name="forward" />
                           </Link>
-                          {item.links.filter((link) => link.href !== item.href).map((link) => (
-                            <Link href={link.href} key={link.href}>
-                              <span>{link.label}</span>
-                              <small>{link.description}</small>
-                            </Link>
-                          ))}
                         </div>
                         {item.groups.map((group) => (
                           <div className="command-nav-column" key={group.label}>
                             <p>{group.label}</p>
                             {group.links.map((link) => (
-                              <Link href={link.href} key={link.href}>
+                              <Link href={link.href} key={link.href} aria-current={path === link.href ? 'page' : undefined}>
                                 <span>{link.label}</span>
                                 <small>{link.description}</small>
                               </Link>

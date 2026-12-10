@@ -635,3 +635,117 @@
 .contactTopic:target h3 { color: var(--color-brand-emphasis); }
 /* Informational anchor destinations remain visible below the opaque masthead. */
 .page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+
+/* Corporate homepage (NXN-WEB-EXCELLENCE-001): hero with an illustrative product composition. */
+.homeHeroGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: clamp(2.5rem, 5vw, 5rem); min-height: 560px; }
+.homeHeroCopy { max-width: 36rem; }
+.sovereignHero .homeHeroCopy h1 { max-width: 11ch; }
+.page .heroAside { margin: var(--space-6) 0 0; font-size: var(--text-body-sm); color: var(--color-text-secondary); }
+.heroAside a { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-text-primary); text-decoration: underline; text-underline-offset: .25em; }
+
+.console { margin: 0; min-width: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text-primary) 16%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--color-surface-1) 94%, var(--color-canvas)); box-shadow: 0 2rem 4.5rem rgb(0 0 0 / 38%); color: var(--color-text-primary); }
+.consoleFrame { font-size: var(--text-body-sm); }
+.consoleBar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-5); border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent); font-weight: 600; letter-spacing: -.01em; }
+.consoleTag { padding: .2rem .6rem; border: 1px solid color-mix(in srgb, var(--color-text-primary) 22%, transparent); border-radius: var(--radius-pill); color: var(--color-text-secondary); font-size: var(--text-caption); font-weight: 500; letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+.consoleBody { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); }
+.consoleNav { margin: 0; padding: var(--space-4) var(--space-3); list-style: none; border-right: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent); color: var(--color-text-secondary); }
+.consoleNav li { padding: .55rem .7rem; border-radius: var(--radius-sm); }
+.consoleNav li[data-active] { background: color-mix(in srgb, var(--color-text-primary) 8%, transparent); color: var(--color-text-primary); font-weight: 550; }
+.consoleMain { display: grid; gap: var(--space-5); min-width: 0; padding: var(--space-5); }
+.consoleHead small, .consoleLifecycle small, .consoleAttention small { display: block; color: var(--color-text-secondary); font-size: var(--text-caption); letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+.consoleHead strong { display: block; margin-top: .3rem; font-size: var(--text-h3); font-weight: 550; letter-spacing: -.02em; }
+.consoleStates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent); border-radius: var(--radius-md); background: color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
+.consoleStates > div { min-width: 0; padding: var(--space-4); background: color-mix(in srgb, var(--color-surface-1) 94%, var(--color-canvas)); }
+.consoleStates dt { color: var(--color-text-secondary); font-size: var(--text-caption); }
+.consoleStates dd { margin: .35rem 0 0; }
+.consoleStates dd strong { display: block; font-size: var(--text-body-lg); font-weight: 500; font-variant-numeric: tabular-nums; }
+.consoleStates dd span { display: block; margin-top: .3rem; color: var(--color-text-secondary); font-size: var(--text-caption); line-height: 1.4; }
+.page .consoleHint { margin: calc(var(--space-2) * -1) 0 0; font-size: var(--text-caption); }
+.consoleLifecycle ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: var(--space-3) 0 0; padding: 0; list-style: none; }
+.consoleLifecycle li { position: relative; display: grid; gap: .5rem; min-width: 0; color: var(--color-text-secondary); font-size: var(--text-caption); }
+.consoleLifecycle li::before { content: ''; position: absolute; top: .3rem; left: .7rem; right: 0; height: 1px; background: color-mix(in srgb, var(--color-text-primary) 18%, transparent); }
+.consoleLifecycle li:last-child::before { display: none; }
+.consoleLifecycle i { position: relative; width: .65rem; height: .65rem; border: 1px solid color-mix(in srgb, var(--color-text-primary) 45%, transparent); border-radius: 50%; background: var(--color-canvas); }
+.consoleLifecycle li[data-state='done'] i { border-color: var(--color-brand-emphasis); background: var(--color-brand-emphasis); }
+.consoleLifecycle li[data-state='current'] { color: var(--color-text-primary); font-weight: 600; }
+.consoleLifecycle li[data-state='current'] i { border-color: var(--color-brand-emphasis); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-emphasis) 28%, transparent); }
+.consoleLifecycle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.consoleAttention { padding: var(--space-4); border-inline-start: 2px solid var(--color-status-pending); background: color-mix(in srgb, var(--color-text-primary) 5%, transparent); }
+.consoleAttention strong { display: block; margin-top: .35rem; font-weight: 500; }
+.page .console figcaption { position: static; padding: var(--space-3) var(--space-5); border-top: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent); background: transparent; color: var(--color-text-secondary); font-size: var(--text-caption); line-height: 1.5; letter-spacing: normal; text-transform: none; }
+
+/* Product family index: structured rows, not one card per concept. */
+.platformIndex { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--color-border-strong); }
+.platformFamily { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--space-6) var(--space-6) var(--space-6) 0; }
+.platformFamily + .platformFamily { padding-left: var(--space-6); border-left: 1px solid var(--color-border-default); }
+.page .platformFamily h3, .page .platformFamily h2 { max-width: none; margin: var(--space-5) 0 var(--space-3); font-size: var(--text-h3); font-weight: 550; line-height: 1.25; letter-spacing: -.02em; }
+.page .platformFamily > p:not(.platformMeta) { margin: 0; font-size: var(--text-body-sm); }
+.page .platformMeta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0; color: var(--color-text-secondary); font-size: var(--text-caption); letter-spacing: var(--web-type-label-track); text-transform: uppercase; }
+.platformStatus { padding: .15rem .55rem; border: 1px solid var(--color-border-default); border-radius: var(--radius-pill); color: var(--color-text-primary); letter-spacing: normal; text-transform: none; }
+.platformStatus[data-availability='planned'] { border-style: dashed; color: var(--color-text-secondary); }
+.platformFamily ul { display: grid; flex: 1; align-content: start; margin: var(--space-5) 0 0; padding: 0; list-style: none; }
+.platformFamily li a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--color-border-hairline); color: var(--color-text-primary); font-size: var(--text-body-sm); }
+.platformLink { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin-top: var(--space-4); color: var(--color-text-primary); font-weight: 550; }
+.foundation { display: grid; grid-template-columns: minmax(12rem, .32fr) minmax(0, 1fr); align-items: center; gap: var(--space-6); margin-top: var(--space-7); padding-top: var(--space-6); border-top: 1px solid var(--color-border-default); }
+.page .foundation p { margin: 0; color: var(--color-text-primary); font-weight: 550; }
+.foundation ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.foundation li { display: grid; gap: .25rem; min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-default); border-radius: var(--radius-sm); font-size: var(--text-body-sm); }
+.foundation li span { color: var(--color-brand-emphasis); font-size: var(--text-caption); font-variant-numeric: tabular-nums; }
+
+/* Payment lifecycle presented as an editorial sequence. */
+.stageList { margin: 0; min-width: 0; }
+.stageList ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-6); margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.stageList li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); column-gap: var(--space-3); padding-block: var(--space-4); border-top: 1px solid var(--color-border-default); }
+.stageList li span { grid-row: span 2; color: var(--color-brand-emphasis); font-size: var(--text-caption); font-variant-numeric: tabular-nums; padding-top: .2rem; }
+.stageList li strong { font-weight: 550; }
+.page .stageList li p { margin: .25rem 0 0; font-size: var(--text-body-sm); }
+.page .stageList figcaption { position: static; margin-top: var(--space-4); padding: 0; background: transparent; color: var(--color-text-secondary); font-size: var(--text-caption); letter-spacing: normal; text-transform: none; }
+
+/* Closing entry points: three audiences, each with its own owning destination. */
+.entryPaths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--web-grid-gap); }
+.entryPaths article { display: flex; flex-direction: column; min-width: 0; padding-top: var(--space-5); border-top: 1px solid var(--color-border-strong); }
+.page .entryPaths .eyebrow { margin-bottom: var(--space-3); }
+.page .entryPaths h3 { max-width: 22ch; }
+.entryPaths article > p:not(.eyebrow) { flex: 1; margin: 0; }
+.entryPaths .actions { margin-top: var(--space-5); }
+
+@media (max-width: 1180px) {
+  .platformIndex { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .platformFamily:nth-child(3) { padding-left: 0; border-left: 0; }
+  .platformFamily:nth-child(n + 3) { border-top: 1px solid var(--color-border-default); }
+  .foundation { grid-template-columns: 1fr; }
+  .foundation ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1080px) {
+  .homeHeroGrid { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .homeHeroCopy { max-width: 40rem; }
+  .entryPaths { grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
+}
+@media (max-width: 760px) {
+  .homeHeroGrid { padding-bottom: 0; }
+  .sovereignHero .homeHeroCopy h1 { font-size: var(--text-display-l); }
+  .consoleBody { grid-template-columns: minmax(0, 1fr); }
+  .consoleNav { display: flex; gap: .25rem; overflow: hidden; padding: var(--space-2) var(--space-3); border-right: 0; border-bottom: 1px solid color-mix(in srgb, var(--color-text-primary) 10%, transparent); }
+  .consoleNav li { padding: .4rem .55rem; white-space: nowrap; }
+  .consoleNav li:nth-child(n + 5) { display: none; }
+  .consoleBar { flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
+  .consoleBar > span { white-space: nowrap; }
+  .consoleMain { padding: var(--space-4); gap: var(--space-4); }
+  .consoleStates { grid-template-columns: minmax(0, 1fr); }
+  .consoleStates > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+  .consoleStates dd { margin: 0; text-align: right; }
+  .consoleStates dd strong { font-size: var(--text-body-lg); }
+  .consoleLifecycle ol { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-3); }
+  .consoleLifecycle li:nth-child(3)::before { display: none; }
+  .platformIndex { grid-template-columns: minmax(0, 1fr); }
+  .platformFamily, .platformFamily + .platformFamily { padding: var(--space-6) 0; border-left: 0; }
+  .platformFamily + .platformFamily { border-top: 1px solid var(--color-border-default); }
+  .foundation ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stageList ol { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 390px) {
+  .consoleStates dd span { display: none; }
+}
+@media (max-width: 360px) {
+  .consoleNav li:nth-child(n + 4) { display: none; }
+}

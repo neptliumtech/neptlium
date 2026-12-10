@@ -25,7 +25,8 @@ export function SiteFooter() {
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
-            <span>Financial technology for individuals and businesses, with a developing institutional direction.</span>
+            <span>A capital operating platform for individuals and organizations, with a developing institutional direction.</span>
+            <a className="footer-identity-contact" href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>
           </div>
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
@@ -38,10 +39,12 @@ export function SiteFooter() {
             </nav>
           ))}
           <nav className="footer-account-group" aria-label="Account access">
-            <strong>Account access</strong>
+            <strong>Access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <a href={SITE.personalSignUpUrl}>Open Capital</a>
+            <a href={SITE.personalSignUpUrl}>Open a Capital account</a>
             <a href={SITE.businessAppUrl}>Treasury access</a>
+            <Link href="/institutional">Institutional interest</Link>
+            <Link href="/pricing">Access and pricing</Link>
           </nav>
         </div>
         <nav className="neptlium-minimal-footer__social" aria-label="Social media">

@@ -92,14 +92,17 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-    for (const label of ['Solutions', 'Company']) {
+    for (const label of ['Products', 'Solutions', 'Resources', 'Company']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
-    for (const label of ['Products', 'Platform', 'Insights']) {
+    for (const label of ['Platform', 'Insights']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveCount(0);
     }
+    await nav.getByRole('link', { name: 'Products', exact: true }).focus();
+    await expect(nav.getByRole('link', { name: 'Products overview' })).toHaveAttribute('href', '/products');
+    await page.keyboard.press('Escape');
     await nav.getByRole('link', { name: 'Solutions', exact: true }).focus();
-    for (const label of ['Capital', 'Treasury', 'Institutional']) {
+    for (const label of ['Individuals', 'Organizations', 'Institutional · Planned']) {
       await expect(nav.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await nav.getByRole('link', { name: /^Institutional/ }).click();
@@ -120,14 +123,17 @@ test.describe('Neptlium unified marketing release', () => {
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Explore Company' })).toBeVisible();
+    for (const label of ['Products', 'Resources', 'Company']) {
+      await expect(dialog.getByRole('button', { name: `Explore ${label}` })).toBeVisible();
+    }
     const solutions = dialog.getByRole('button', { name: 'Explore Solutions' });
     await solutions.click();
     await expect(dialog.getByRole('heading', { name: 'Solutions' })).toBeVisible();
     const back = dialog.getByRole('button', { name: /Back/ });
     await expect(back).toBeFocused();
     const solutionLinks = dialog.locator('.mobile-nav-detail-links');
-    for (const label of ['Capital', 'Treasury', 'Institutional']) {
+    await expect(solutionLinks.getByRole('link', { name: 'Solutions overview' })).toHaveAttribute('href', '/solutions');
+    for (const label of ['Individuals', 'Organizations', 'Institutional · Planned']) {
       await expect(solutionLinks.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     }
     await back.click();
@@ -170,7 +176,7 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(footer.getByRole('link', { name: 'Risk disclosures' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Accessibility' })).toBeVisible();
     // Every viewport shows the full directory; phones no longer hide it behind collapsed accordions.
-    for (const [group, link] of [['Solutions', 'Capital'], ['Capital', 'Portfolio'], ['Treasury', 'Payments'], ['Company', 'Press'], ['Resources', 'Learn']]) {
+    for (const [group, link] of [['Products', 'Capital'], ['Products', 'Portfolio'], ['Products', 'Payments'], ['Solutions', 'Individuals'], ['Company', 'Press'], ['Resources', 'Learn']]) {
       await expect(footer.getByRole('navigation', { name: group, exact: true }).getByRole('link', { name: link, exact: true })).toBeVisible();
     }
     await expectNoHorizontalOverflow(page);
@@ -179,15 +185,15 @@ test.describe('Neptlium unified marketing release', () => {
   test('homepage brand and journey CTAs remain canonical', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const main = page.locator('main');
-    await expect(main.getByRole('heading', { level: 1 })).toHaveText('A clearer way forward in finance.');
+    await expect(main.getByRole('heading', { level: 1 })).toHaveText('Capital, intelligently managed.');
     await expect(main.getByRole('link', { name: 'Contact us', exact: true })).toHaveAttribute('href', '/contact');
-    await expect(main.getByRole('link', { name: 'Explore solutions', exact: true })).toHaveAttribute('href', '/solutions');
-    const solutions = main.getByRole('region', { name: 'Different needs. One financial perspective.' });
-    await expect(solutions.getByRole('heading', { level: 3 })).toHaveCount(3);
-    for (const [label, href] of [['Explore Capital','/capital'],['Explore Treasury','/treasury'],['Explore the direction','/institutional']]) {
-      await expect(solutions.getByRole('link', { name: label })).toHaveAttribute('href', href);
+    await expect(main.getByRole('link', { name: 'Explore products', exact: true })).toHaveAttribute('href', '/products');
+    const platform = main.getByRole('region', { name: 'Different needs. One financial perspective.' });
+    await expect(platform.getByRole('heading', { level: 3 })).toHaveCount(4);
+    for (const [label, href] of [['Explore Neptlium Capital','/capital'],['Explore Neptlium Treasury','/treasury'],['Explore Neptlium Infrastructure','/infrastructure'],['Explore Neptlium Institutional','/institutional']]) {
+      await expect(platform.getByRole('link', { name: label })).toHaveAttribute('href', href);
     }
-    await expect(solutions).toContainText('Institutional · Planned');
+    await expect(platform.locator('[data-availability="planned"]')).toHaveText('Planned');
     await expectNoHorizontalOverflow(page);
   });
 

@@ -16,9 +16,6 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
   const activeNavigation = activeSection
     ? NAVIGATION.find((section) => section.label === activeSection)
     : undefined;
-  const activeLinks = activeNavigation
-    ? activeNavigation.links.filter((link) => link.href !== activeNavigation.href)
-    : [];
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -77,18 +74,14 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           <div className="mobile-nav-detail">
             <button ref={backRef} className="mobile-nav-back" type="button" aria-label="Back to main navigation" onClick={() => setActiveSection(null)}><MarketingIcon name="back" /> Back</button>
             <h2>{activeSection}</h2>
+            <p className="mobile-nav-detail-lead">{activeNavigation?.description}</p>
             <div className="mobile-nav-detail-links">
               {activeNavigation ? (
-                <Link className="mobile-nav-overview" href={activeNavigation.href} onClick={onClose}>
-                  <span>Overview<small>{activeNavigation.description}</small></span>
-                  <MarketingIcon name="diagonal" />
+                <Link className="mobile-nav-overview" href={activeNavigation.href} onClick={onClose} aria-current={path === activeNavigation.href ? 'page' : undefined}>
+                  <span>{activeNavigation.label} overview</span>
+                  <MarketingIcon name="forward" />
                 </Link>
               ) : null}
-              {activeLinks.map((link) => (
-                <Link href={link.href} key={link.href} onClick={onClose} aria-current={path === link.href || path.startsWith(`${link.href}/`) ? 'page' : undefined}>
-                  <span>{link.label}<small>{link.description}</small></span><MarketingIcon name="diagonal" />
-                </Link>
-              ))}
             </div>
             {activeNavigation?.groups.map((group) => (
               <div className="mobile-nav-detail-group" key={group.label}>
@@ -103,22 +96,12 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           </div>
         ) : (
           <div className="mobile-nav-grid">
-            {NAVIGATION.map((section) => <section key={section.label}>
-              <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
-                <span>{section.label}</span><MarketingIcon name="next" />
+            {NAVIGATION.map((section) => (
+              <button key={section.label} className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
+                <span className="mobile-section-copy"><span>{section.label}</span><small>{section.description}</small></span><MarketingIcon name="next" />
               </button>
-              <div className="mobile-section-links">
-                {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
-              </div>
-            </section>)}
-            <div className="mobile-nav-index" aria-label="More from Neptlium">
-              {NAVIGATION.flatMap((section) => section.groups).map((group) => (
-                <div key={group.label}>
-                  <p>{group.label}</p>
-                  {group.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
-                </div>
-              ))}
-            </div>
+            ))}
+            <p className="mobile-nav-note">Personal accounts sign in at Neptlium Capital. Organizations return to Neptlium Treasury.</p>
           </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">

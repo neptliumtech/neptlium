@@ -25,23 +25,26 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', preference === 'dark' ? 'dark' : 'light');
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('A clearer way forward in finance.');
-    await expect(hero.getByRole('link', { name: 'About Neptlium' })).toHaveAttribute('href', '/company');
-    await expect(hero.getByRole('link', { name: 'Explore solutions' })).toHaveAttribute('href', '/solutions');
+    await expect(hero.getByRole('heading', { level: 1 })).toHaveText('Capital, intelligently managed.');
+    await expect(hero.getByRole('link', { name: /^Get started/ })).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
+    await expect(hero.getByRole('link', { name: 'Explore products' })).toHaveAttribute('href', '/products');
+    const console = hero.getByRole('figure');
+    await expect(console).toContainText('Illustrative interface');
+    await expect(console).toContainText('Not customer data.');
     const productsSection = page.getByRole('region', { name: 'Different needs. One financial perspective.' });
-    await expect(productsSection.getByRole('link', { name: 'Explore Capital' })).toHaveAttribute('href', '/capital');
-    await expect(productsSection.getByRole('link', { name: 'Explore Treasury' })).toHaveAttribute('href', '/treasury');
-    await expect(productsSection.getByRole('link', { name: 'Explore the direction' })).toHaveAttribute('href', '/institutional');
-    await expect(productsSection).toContainText('Institutional · Planned');
-    await expect(page.locator('section[aria-labelledby="solutions-title"] h3')).toHaveCount(3);
+    await expect(productsSection.getByRole('link', { name: 'Explore Neptlium Capital' })).toHaveAttribute('href', '/capital');
+    await expect(productsSection.getByRole('link', { name: 'Explore Neptlium Treasury' })).toHaveAttribute('href', '/treasury');
+    await expect(productsSection.getByRole('link', { name: 'Explore Neptlium Institutional' })).toHaveAttribute('href', '/institutional');
+    await expect(productsSection.locator('[data-availability="planned"]')).toHaveText('Planned');
+    await expect(page.locator('section[aria-labelledby="platform-title"] h3')).toHaveCount(4);
     expect(await contrast(page, '#home-title', '[data-sovereign-plane="obsidian"]')).toBeGreaterThan(7);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     expect(await contrast(page, '[class*="hero"] [class*="lead"]', 'section[data-sovereign-plane="obsidian"]')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] [class*="storyCopy"] p', '#main-content > div')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="platform-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
+    expect(await contrast(page, 'section[aria-labelledby="platform-title"] [class*="platformFamily"] > p:not([class*="platformMeta"])', '#main-content > div')).toBeGreaterThan(4.5);
 
-    const primary = hero.getByRole('link', { name: 'Explore solutions' });
-    const secondary = hero.getByRole('link', { name: 'About Neptlium' });
+    const primary = hero.getByRole('link', { name: /^Get started/ });
+    const secondary = hero.getByRole('link', { name: 'Explore products' });
     for (const action of [primary, secondary]) {
       expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await action.focus();
@@ -50,15 +53,15 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     }
     if (testInfo.project.use.viewport!.width >= 980) {
       const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-      const company = nav.getByRole('link', { name: 'Company', exact: true });
-      const solutions = nav.getByRole('link', { name: 'Solutions', exact: true });
-      const a = (await company.boundingBox())!;
-      const b = (await solutions.boundingBox())!;
-      expect(a.x - b.x - b.width).toBeGreaterThanOrEqual(12);
+      const labels = ['Products', 'Solutions', 'Resources', 'Company'];
+      const boxes = await Promise.all(labels.map(label => nav.getByRole('link', { name: label, exact: true }).boundingBox()));
+      for (let index = 1; index < boxes.length; index += 1) {
+        expect(boxes[index]!.x - boxes[index - 1]!.x - boxes[index - 1]!.width).toBeGreaterThanOrEqual(12);
+      }
       expect(await contrast(page, '.command-nav-group > a', '.site-header')).toBeGreaterThan(4.5);
-      await solutions.focus();
-      await expect(nav.getByRole('link', { name: /^Capital/ })).toBeVisible();
-      await expect(nav.getByRole('link', { name: /^Treasury/ })).toBeVisible();
+      await nav.getByRole('link', { name: 'Products', exact: true }).focus();
+      await expect(nav.getByRole('link', { name: /^Capital/ }).first()).toBeVisible();
+      await expect(nav.getByRole('link', { name: /^Treasury/ }).first()).toBeVisible();
     } else {
       const trigger = page.getByRole('button', { name: 'Open navigation' });
       await trigger.click();

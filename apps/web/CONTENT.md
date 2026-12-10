@@ -89,6 +89,38 @@ resolution. Committed Chromium snapshots cover desktop/mobile Light and Dark.
 Source checks, rendered candidate evidence and post-release verification remain
 separate evidence categories.
 
+## Corporate experience: NXN-WEB-EXCELLENCE-001, 2026-12-10
+
+The header moves from Solutions and Company to four corporate domains:
+Products, Solutions, Resources and Company. Each opens a full-width menu with a
+one-line description, an overview link and described groups, a pattern shared
+by Stripe, Linear and Circle. The mobile sheet and footer use the same four
+domains. Institutional keeps its Planned qualifier wherever it is named.
+
+The homepage hero states "Capital, intelligently managed." with Get started and
+Explore products, beside `HomeProductConsole`: an `aria-hidden` composition of
+the Capital overview whose values read Unknown, a lifecycle that stops at Proposed and
+a visible "Illustrative interface … Not customer data." caption. `PlatformIndex`
+presents Capital, Treasury, Infrastructure and Institutional on the homepage and
+`/products`; its availability wording is read from `PUBLIC_OFFERINGS`.
+
+Reference review (Stripe, Mercury, Apple, Linear, Wealthfront, BlackRock,
+Circle, Privé, Adyen):
+
+- Adopted: job-grouped menus with descriptions, availability labels on product
+  entries, product screens built in the page, plain trust links (security,
+  risk, status) instead of badges.
+- Adapted: product screens are labelled illustrative and carry no figures;
+  audience routing is Individuals, Organizations and Institutional (planned).
+- Avoided: scale statistics, logo walls, yield or return headlines, bank-like
+  superlatives, unverifiable credentials, live counters and copied visual
+  devices.
+
+Open owner decisions: the proposed Forest/Charcoal/Chalk palette is not in
+`packages/ui/src/styles/tokens.css` and was not introduced; individual product
+naming (Capital or Wealth, PR #239) and Neptlium One remain unresolved; pricing
+and membership copy belong to the release candidate in PR #262.
+
 ## Validation
 
 Use the commands in `AGENTS.md`. Unit coverage checks the editorial route

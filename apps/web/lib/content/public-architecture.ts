@@ -238,39 +238,101 @@ export const LEARNING_RESOURCES = [
 
 export type NavigationGroup = { readonly label: string; readonly links: readonly NavigationLink[] };
 
-// Insights has no published original articles; it is not a primary destination.
-export const NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS, groups: [
-    { label: 'For individuals', links: CAPITAL_CAPABILITIES },
-    { label: 'For businesses', links: TREASURY_CAPABILITIES },
-  ] as readonly NavigationGroup[] },
-  { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
+/** A primary navigation domain: a real overview route plus progressively disclosed groups. */
+export type NavigationSection = {
+  readonly label: string;
+  readonly href: string;
+  readonly description: string;
+  readonly groups: readonly NavigationGroup[];
+};
+
+// Products are the two account journeys and their capabilities, plus technical infrastructure.
+// Availability qualifiers stay in PUBLIC_OFFERINGS; menus describe, they do not certify.
+export const PRODUCT_GROUPS = [
+  { label: 'For individuals', links: CAPITAL_LINKS },
+  { label: 'For organizations', links: [
+    TREASURY_LINKS[0],
+    { label: 'Payments', href: '/payments', description: 'Recipients, payment requests, approvals and progress in one record.' },
+  ] },
+  { label: 'Infrastructure', links: [
+    { label: 'Infrastructure', href: '/infrastructure', description: 'Pay, API and developer infrastructure for building with Neptlium.' },
+    { label: 'Developer documentation', href: SITE.docsUrl, description: 'Integration guidance and capability contracts.' },
+    { label: 'System status', href: SITE.statusUrl, description: 'Public service-status information.' },
+  ] },
+] as const satisfies readonly NavigationGroup[];
+
+export const SOLUTION_GROUPS = [
+  { label: 'By audience', links: [
+    { label: 'Individuals', href: '/capital', description: 'Investing, portfolios and personal capital objectives.' },
+    { label: 'Organizations', href: '/treasury', description: 'Business finances, liquidity, payments and approvals.' },
+    { label: 'Institutional · Planned', href: '/institutional', description: 'A developing direction for funds, family offices and asset managers.' },
+  ] },
+  { label: 'By objective', links: [
+    { label: 'Capital visibility', href: '/solutions/capital-visibility', description: 'Understand where finances stand and which information is still missing.' },
+    { label: 'Treasury coordination', href: '/solutions/treasury-coordination', description: 'Consider cash needs, obligations and responsibilities together.' },
+    { label: 'Governed allocation', href: '/allocation', description: 'Keep modeled, proposed, approved and completed decisions distinct.' },
+  ] },
+] as const satisfies readonly NavigationGroup[];
+
+export const RESOURCE_GROUPS = [
+  { label: 'Learn', links: [
+    LEARNING_RESOURCES[0],
+    { label: 'Investment research', href: '/investments', description: 'Editorial collections on the themes shaping markets.' },
+    LEARNING_RESOURCES[1],
+  ] },
+  { label: 'Support', links: [
+    { label: 'Help and contact', href: '/contact', description: 'Choose the right conversation, or return to your account.' },
+    { label: 'Developer documentation', href: SITE.docsUrl, description: 'Integration guidance and capability contracts.' },
+    { label: 'System status', href: SITE.statusUrl, description: 'Public service-status information.' },
+  ] },
+] as const satisfies readonly NavigationGroup[];
+
+export const COMPANY_GROUPS = [
+  { label: 'Neptlium', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
     { label: 'Our approach', href: '/company#our-approach', description: 'Clarity, responsibility and thoughtful technology.' },
     { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Responsibilities, governance and collaboration.' },
-    { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
+    LEARNING_RESOURCES[3],
     { label: 'Contact', href: '/contact', description: 'Speak with Neptlium.' },
-  ], groups: [
-    { label: 'Resources', links: LEARNING_RESOURCES },
-  ] as readonly NavigationGroup[] },
-] as const;
+  ] },
+  { label: 'Trust', links: [
+    { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
+    LEARNING_RESOURCES[2],
+  ] },
+] as const satisfies readonly NavigationGroup[];
+
+// Insights has no published original articles; it is not a primary destination.
+export const NAVIGATION: readonly NavigationSection[] = [
+  { label: 'Products', href: '/products', description: 'Capital for individuals, Treasury for organizations and the infrastructure beneath them.', groups: PRODUCT_GROUPS },
+  { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits your objectives.', groups: SOLUTION_GROUPS },
+  { label: 'Resources', href: '/learn', description: 'Education, research and support for the decisions ahead.', groups: RESOURCE_GROUPS },
+  { label: 'Company', href: '/company', description: 'Discover Neptlium, our approach and how we earn trust.', groups: COMPANY_GROUPS },
+];
 
 export const FOOTER_NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, ...PRIMARY_SOLUTIONS] },
-  { label: 'Capital', href: '/capital', links: CAPITAL_CAPABILITIES },
-  { label: 'Treasury', href: '/treasury', links: TREASURY_CAPABILITIES },
-  { label: 'Company', href: '/company', links: [
-    ...NAVIGATION[1].links,
-    { label: 'Brand assets', href: '/company/brand' },
-    { label: 'Press', href: '/press' },
+  { label: 'Products', href: '/products', links: [
+    { label: 'Capital', href: '/capital' },
+    ...CAPITAL_CAPABILITIES,
+    { label: 'Treasury', href: '/treasury' },
+    { label: 'Payments', href: '/payments' },
+  ] },
+  { label: 'Solutions', href: '/solutions', links: [
+    { label: 'All solutions', href: '/solutions' },
+    ...SOLUTION_GROUPS[0].links,
+    ...SOLUTION_GROUPS[1].links.slice(0, 2),
   ] },
   { label: 'Resources', href: '/learn', links: [
     { label: 'Learn', href: '/learn' },
     { label: 'Investment research', href: '/investments' },
     { label: 'Research', href: '/research' },
     { label: 'Insights', href: '/insights' },
-    { label: 'Security', href: '/security' },
     { label: 'Support', href: '/contact' },
+  ] },
+  { label: 'Company', href: '/company', links: [
+    ...COMPANY_GROUPS[0].links,
+    { label: 'Trust and responsibility', href: '/trust' },
+    { label: 'Security', href: '/security' },
+    { label: 'Press', href: '/press' },
   ] },
 ] as const;
 
