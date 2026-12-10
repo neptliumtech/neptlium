@@ -103,14 +103,11 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
           NEXT_PUBLIC_SITE_URL: https://admin.neptlium.com
-          NEPTLIUM_API_URL: https://api.neptlium.com
+          # Closed loopback port: CI builds never call the live API.
+          NEPTLIUM_API_URL: http://127.0.0.1:9
+      # Starts the build with its own fixed environment and a local API recorder.
       - name: Admin request-level checks against the production build
         run: pnpm --filter @neptlium/admin test:requests
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
-          NEXT_PUBLIC_SITE_URL: https://admin.neptlium.com
-          NEPTLIUM_API_URL: https://api.neptlium.com
 
   validate-web:
     runs-on: blacksmith-4vcpu-ubuntu-2604

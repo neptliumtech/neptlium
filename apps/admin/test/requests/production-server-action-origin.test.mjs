@@ -1,20 +1,30 @@
 // Request-level checks against the Admin production build (`next start`).
 // Vercel Preview and Production deployments are built by the same `next build`
 // phase, so their Origin policy is the one exercised here; Vercel edge routing
-// in front of the deployment is not.
+// and forwarded-host handling in front of a deployment are not.
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import {
   ACTION_NOT_FOUND_HEADER,
   ORIGIN_REJECTED_LOG,
-  buildActionIds,
+  buildActionId,
+  formActionPost,
   send,
   serverActionPost,
   startAdmin,
-  UNKNOWN_ACTION_ID,
 } from "./admin-server.mjs";
 
 const ADMIN_HOST = "admin.neptlium.com";
+const REJECTED_ORIGINS = [
+  "https://app.neptlium.com",
+  "https://proof-3002.app.github.dev",
+  "http://localhost:3002",
+  "https://neptlium.com",
+  "https://api.neptlium.com",
+  "https://admin.neptlium.com.attacker.example",
+  "https://attacker.example",
+  "null",
+];
 let admin;
 
 before(async () => {
@@ -34,60 +44,30 @@ async function assertOriginAccepted(request) {
   assert.equal(await admin.logged(ORIGIN_REJECTED_LOG, offset, 250), false);
 }
 
-async function assertOriginRejected(request) {
+async function assertOriginRejected(post, request) {
   const offset = admin.output().length;
-  const response = await serverActionPost(admin.port, request);
+  const response = await post(admin.port, request);
   assert.equal(response.status, 500, `expected the Origin check to reject ${request.origin}`);
   assert.equal(response.headers[ACTION_NOT_FOUND_HEADER], undefined);
-  assert.equal(await admin.logged(ORIGIN_REJECTED_LOG, offset), true);
+  assert.equal(await admin.logged(ORIGIN_REJECTED_LOG, offset), true, `no Origin rejection logged for ${request.origin}`);
 }
 
-test("same-origin server action requests pass the Origin check (forwarded host and Host)", async () => {
+test("fetch action posts with the Admin origin pass the Origin check (forwarded host and Host)", async () => {
   await assertOriginAccepted({ origin: `https://${ADMIN_HOST}`, forwardedHost: ADMIN_HOST });
   await assertOriginAccepted({ origin: `https://${ADMIN_HOST}`, host: ADMIN_HOST });
 });
 
-test("the customer app origin is rejected for admin server actions", async () => {
-  await assertOriginRejected({ origin: "https://app.neptlium.com", forwardedHost: ADMIN_HOST });
-  await assertOriginRejected({ origin: "https://app.neptlium.com", host: ADMIN_HOST });
-});
-
-test("development proxy origins are rejected by the production server", async () => {
-  await assertOriginRejected({ origin: "https://proof-3002.app.github.dev", forwardedHost: ADMIN_HOST });
-  await assertOriginRejected({ origin: "http://localhost:3002", forwardedHost: ADMIN_HOST });
-});
-
-test("other Neptlium, lookalike and opaque origins are rejected", async () => {
-  for (const origin of [
-    "https://neptlium.com",
-    "https://api.neptlium.com",
-    "https://admin.neptlium.com.attacker.example",
-    "https://attacker.example",
-    "null",
-  ]) {
-    await assertOriginRejected({ origin, forwardedHost: ADMIN_HOST });
+test("fetch action posts from the customer app, development proxies, other Neptlium hosts, lookalike and null origins are rejected", async () => {
+  for (const origin of REJECTED_ORIGINS) {
+    await assertOriginRejected(serverActionPost, { origin, forwardedHost: ADMIN_HOST });
   }
+  await assertOriginRejected(serverActionPost, { origin: "https://app.neptlium.com", host: ADMIN_HOST });
 });
 
-test("a cross-origin form (multipart) server action post is rejected", async () => {
-  const boundary = "neptliumAdminOriginCheck";
-  const body =
-    `--${boundary}\r\nContent-Disposition: form-data; name="$ACTION_ID_${UNKNOWN_ACTION_ID}"\r\n\r\n\r\n` +
-    `--${boundary}--\r\n`;
-  const offset = admin.output().length;
-  const response = await send(admin.port, {
-    method: "POST",
-    path: "/login",
-    headers: {
-      origin: "https://app.neptlium.com",
-      "x-forwarded-host": ADMIN_HOST,
-      "x-forwarded-proto": "https",
-      "content-type": `multipart/form-data; boundary=${boundary}`,
-    },
-    body,
-  });
-  assert.equal(response.status, 500);
-  assert.equal(await admin.logged(ORIGIN_REJECTED_LOG, offset), true);
+test("form (multipart) action posts from the same origins are rejected", async () => {
+  for (const origin of REJECTED_ORIGINS) {
+    await assertOriginRejected(formActionPost, { origin, forwardedHost: ADMIN_HOST });
+  }
 });
 
 test("signed-out requests to protected Admin routes redirect to /login", async () => {
@@ -98,17 +78,20 @@ test("signed-out requests to protected Admin routes redirect to /login", async (
   }
 });
 
-test("a signed-out same-origin call to a real role-change action is redirected before it runs", async () => {
-  const roleActions = buildActionIds(/dashboard\/users\/\[id\]\/page$/);
-  assert.ok(roleActions.length > 0, "the user detail page compiles server actions");
-  for (const actionId of roleActions) {
-    const response = await serverActionPost(admin.port, {
-      path: "/dashboard/users/00000000-0000-4000-8000-000000000000",
-      origin: `https://${ADMIN_HOST}`,
-      forwardedHost: ADMIN_HOST,
-      actionId,
-    });
-    assert.equal(response.status, 307, actionId);
-    assert.equal(new URL(response.headers.location, `https://${ADMIN_HOST}`).pathname, "/login", actionId);
-  }
+// A routing check: it shows the signed-out post is redirected and never reaches
+// the API. It does not test how the API authorizes a role change.
+test("a signed-out same-origin post of the compiled updateUserRole action redirects to /login without an API call", async () => {
+  const actionId = buildActionId("updateUserRole", "dashboard/users/[id]/actions.ts");
+  const response = await serverActionPost(admin.port, {
+    path: "/dashboard/users/00000000-0000-4000-8000-000000000000",
+    origin: `https://${ADMIN_HOST}`,
+    forwardedHost: ADMIN_HOST,
+    actionId,
+  });
+  assert.equal(response.status, 307);
+  assert.equal(new URL(response.headers.location, `https://${ADMIN_HOST}`).pathname, "/login");
+});
+
+test("no request in this suite reached the API", () => {
+  assert.deepEqual(admin.apiRequests, []);
 });

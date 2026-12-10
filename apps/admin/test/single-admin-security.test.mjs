@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 import {
   PHASE_DEVELOPMENT_SERVER,
@@ -70,58 +71,60 @@ test("database migration rejects a second super_admin", () => {
   assert.match(migration, /WHERE role = 'super_admin'/);
 });
 
-// Allowlist values only: these call the exported config for each Next.js phase.
-// Request-level enforcement against the built server is in
+// Allowlist values only: each NODE_ENV gets a fresh Node process that sets it
+// before next.config.mjs is loaded, then calls the exported config for every
+// Next.js phase. Request-level enforcement against the built server is in
 // test/requests/production-server-action-origin.test.mjs (CI validate-admin).
-async function loadAdminNextConfig() {
-  const previous = process.env.VERCEL_ENV;
-  delete process.env.VERCEL_ENV;
-  try {
-    return await import(new URL("../next.config.mjs", import.meta.url).href);
-  } finally {
-    if (previous === undefined) delete process.env.VERCEL_ENV;
-    else process.env.VERCEL_ENV = previous;
-  }
+const PHASES = [
+  PHASE_DEVELOPMENT_SERVER,
+  PHASE_PRODUCTION_BUILD,
+  PHASE_PRODUCTION_SERVER,
+  PHASE_EXPORT,
+  PHASE_TEST,
+  PHASE_INFO,
+];
+const NODE_ENVS = ["production", "development", "test", undefined];
+
+function allowedOriginsByPhase(nodeEnv) {
+  const env = { ...process.env };
+  delete env.VERCEL_ENV;
+  if (nodeEnv === undefined) delete env.NODE_ENV;
+  else env.NODE_ENV = nodeEnv;
+  const config = pathToFileURL(resolve(adminRoot, "next.config.mjs")).href;
+  const script =
+    `const { default: adminNextConfig } = await import(${JSON.stringify(config)});` +
+    `const phases = ${JSON.stringify(PHASES)};` +
+    "console.log(JSON.stringify(Object.fromEntries(phases.map((p) => " +
+    "[p, adminNextConfig(p).experimental.serverActions.allowedOrigins]))));";
+  const output = execFileSync(process.execPath, ["--input-type=module", "-e", script], { cwd: adminRoot, env });
+  return JSON.parse(output.toString());
 }
 
-function allowedOriginsUnder(adminNextConfig, phase, nodeEnv) {
-  const previous = process.env.NODE_ENV;
-  process.env.NODE_ENV = nodeEnv;
-  try {
-    return adminNextConfig(phase).experimental.serverActions.allowedOrigins;
-  } finally {
-    if (previous === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = previous;
-  }
-}
+const byNodeEnv = new Map(NODE_ENVS.map((nodeEnv) => [nodeEnv, allowedOriginsByPhase(nodeEnv)]));
 
-const NODE_ENVS = ["production", "development", "test"];
-
-test("allowlist value: build, start, export and test phases list no extra server action origin under any NODE_ENV", async () => {
-  const { default: adminNextConfig } = await loadAdminNextConfig();
-  for (const phase of [PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER, PHASE_EXPORT, PHASE_TEST, PHASE_INFO]) {
-    for (const nodeEnv of NODE_ENVS) {
-      assert.deepEqual(allowedOriginsUnder(adminNextConfig, phase, nodeEnv), [], `${phase} with NODE_ENV=${nodeEnv}`);
+test("allowlist value: build, start, export, test and info phases list no extra server action origin under any NODE_ENV", () => {
+  for (const [nodeEnv, byPhase] of byNodeEnv) {
+    for (const phase of PHASES.filter((p) => p !== PHASE_DEVELOPMENT_SERVER)) {
+      assert.deepEqual(byPhase[phase], [], `${phase} with NODE_ENV=${nodeEnv ?? "unset"}`);
     }
   }
 });
 
-test("allowlist value: only the next dev phase lists the local and Codespaces proxies", async () => {
-  const { default: adminNextConfig } = await loadAdminNextConfig();
-  for (const nodeEnv of NODE_ENVS) {
-    assert.deepEqual(allowedOriginsUnder(adminNextConfig, PHASE_DEVELOPMENT_SERVER, nodeEnv), [
-      "localhost:3002",
-      "*.app.github.dev",
-    ]);
+test("allowlist value: only the next dev phase lists the local and Codespaces proxies, under any NODE_ENV", () => {
+  for (const [nodeEnv, byPhase] of byNodeEnv) {
+    assert.deepEqual(
+      byPhase[PHASE_DEVELOPMENT_SERVER],
+      ["localhost:3002", "*.app.github.dev"],
+      `NODE_ENV=${nodeEnv ?? "unset"}`,
+    );
   }
 });
 
-test("allowlist value: no Neptlium origin is listed in any phase", async () => {
-  const { default: adminNextConfig } = await loadAdminNextConfig();
+test("allowlist value: no Neptlium origin is listed in any phase", () => {
   assert.doesNotMatch(read("next.config.mjs"), /neptlium\.com/);
-  for (const phase of [PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER]) {
-    for (const origin of adminNextConfig(phase).experimental.serverActions.allowedOrigins) {
-      assert.doesNotMatch(origin, /neptlium/, `${phase} lists ${origin}`);
+  for (const byPhase of byNodeEnv.values()) {
+    for (const [phase, origins] of Object.entries(byPhase)) {
+      for (const origin of origins) assert.doesNotMatch(origin, /neptlium/, `${phase} lists ${origin}`);
     }
   }
 });
