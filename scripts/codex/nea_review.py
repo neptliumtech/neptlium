@@ -124,6 +124,7 @@ DETAIL_FIELDS = {
     "item_index": _integer, "scope_entries": _integer, "changed_paths": _integer,
     "coverage_entries": _integer, "evidence_entries": _integer, "evidenced_paths": _integer,
     "unevidenced_references": _integer, "findings": _integer, "residual_risks": _integer,
+    "uncitable_paths": _integer,
     "requested_model": lambda v: model_id(v),
     "observed_model": lambda v: model_id(v) or v == "missing",
 }
@@ -219,7 +220,8 @@ INSTRUCTIONS = (
     "scope equals the top-level paths array, same entries and order. coverage has exactly one "
     "entry for each dimension in the schema enum. Every reference is <path>:<line> where <path> "
     "is an entry of paths, cited from context.files (trusted_policy is never a citation source), "
-    "and <line> is one 1-based line number, without range, column or prefix, of a non-blank line "
+    "and <line> is one 1-based line number in decimal digits with no leading zero, without "
+    "range, column or prefix, of a non-blank line "
     "in that file's head or base text; diff hunk headers give these numbers. evidence has at "
     "least one entry for every path, and each evidence or finding reference uses that entry's "
     "own path. Finding corrections and limitation and risk details are non-blank. limitations "
@@ -651,6 +653,13 @@ def review():
         raise
     except (ValueError, KeyError, TypeError, OSError):
         raise Blocked("evidence", "bound_evidence_rejected") from None
+    # Every outcome must cite each changed path. A path with no non-blank line in
+    # either revision (for example an added empty file) cannot be cited, so no
+    # report could satisfy the contract: refuse before any request.
+    uncitable = [f["path"] for f in context["files"]
+                 if not any(line.strip() for text in (f["base"], f["head"])
+                            for line in (text or "").splitlines())]
+    check(not uncitable, "evidence", "changed_path_uncitable", uncitable_paths=len(uncitable))
     model, policy = approved_model()
     request = request_for(model, b, paths, context, diff)
     payload = encoded(request)

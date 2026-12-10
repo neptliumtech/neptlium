@@ -1146,6 +1146,22 @@ class FailureDiagnostics(unittest.TestCase):
         self.assertEqual((exc.stage, exc.category), ("evidence", "bound_evidence_rejected"))
         opener.open.assert_not_called()
 
+    def test_uncitable_changed_path_stops_before_any_request(self):
+        context = {"files": [{"path": "a.py", "base": None, "head": "x = 1\n"},
+                             {"path": "empty.py", "base": None, "head": ""},
+                             {"path": "blank.md", "base": "\n  \n", "head": None}]}
+        opener = MagicMock()
+        with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL,
+                                     "NEA_OPENAI_API_KEY": SYNTHETIC_KEY}), \
+                patch.object(nea, "files", return_value=(BINDING, ["a.py", "empty.py", "blank.md"],
+                                                         context, "")), \
+                patch.object(nea.urllib.request, "build_opener", return_value=opener):
+            exc = self.blocked(nea.review)
+        self.assertEqual((exc.stage, exc.category, exc.detail),
+                         ("evidence", "changed_path_uncitable", {"uncitable_paths": 2}))
+        self.assertNotIn("empty.py", exc.line() + json.dumps(exc.record()))
+        opener.open.assert_not_called()
+
     def test_cli_prints_stage_and_category(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -1234,6 +1250,8 @@ class ContractDiagnostics(unittest.TestCase):
              "coverage_dimension_invalid", {"item_index": 0}),
             (lambda r: r["evidence"][0].update(reference="svc/app.py:" + "9" * 5000),
              "evidence_reference_line_absent", {"item_index": 0}),
+            (lambda r: r["coverage"][0].update(reference="svc/app.py:01"),
+             "coverage_reference_line_format", {"item_index": 0, "dimension": "security"}),
             (lambda r: r["limitations"].append({"blocking": True, "detail": " "}),
              "limitation_shape", {"item_index": 1}),
         )
@@ -1312,6 +1330,7 @@ class ContractDiagnostics(unittest.TestCase):
     def test_instructions_state_the_enforced_contract(self):
         for clause in ("same entries and order", "exactly one entry for each dimension",
                        "<path>:<line>", "is an entry of paths, cited from context.files",
+                       "decimal digits with no leading zero",
                        "trusted_policy is never a citation source", "without range, column",
                        "non-blank line", "details are non-blank", "limitations is never empty",
                        "BLOCKED needs at least one INSUFFICIENT dimension or blocking limitation",
