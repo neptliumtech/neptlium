@@ -1,6 +1,6 @@
 # Development
 
-Neptlium is a pnpm/Turborepo monorepo. The repository declares pnpm 11.9.0; CI currently uses Node.js 22 and 24 depending on the workflow.
+Neptlium is a pnpm/Turborepo monorepo. The repository declares pnpm 11.9.0; CI uses Node.js 22 and 24 depending on the workflow; the unintended GitHub Pages starter `.github/workflows/nextjs.yml` uses Node.js 20 and is not part of the Neptlium toolchain.
 
 ## Setup
 
@@ -37,7 +37,7 @@ For a focused change, run the workspace's lint, typecheck, test and build script
 | [`apps/docs`](../../apps/docs/README.md)         | Developer/platform documentation application   |
 | [`apps/status`](../../apps/status/README.md)     | Platform status experience                     |
 
-Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem.
+Read root `AGENTS.md` and the nearest nested `AGENTS.md` before changing a subsystem. Each application's and shared package's ownership boundary, environment variable names, test and CI coverage, deployment target and release gates are in [application delivery contracts](APPLICATIONS.md).
 
 ## Financial safety
 
