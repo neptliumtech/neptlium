@@ -1160,5 +1160,165 @@ class FailureDiagnostics(unittest.TestCase):
                                       "rejected_entries=1. No review was certified.")
             self.assertEqual(json.loads((root / "failure.json").read_text())["stage"], "configuration")
 
+class ContractDiagnostics(unittest.TestCase):
+    """NEA-RECOVERY-003: run 48575399587 ended report_contract_rejected with no rule."""
+
+    PATHS = ["svc/app.py", "docs/notes.md"]
+    CONTEXT = {
+        "files": [{"path": "svc/app.py", "base": "a = 1\n",
+                   "head": "\n".join(["import os", "", "def run():", "    return 1"] * 3)},
+                  {"path": "docs/notes.md", "base": None, "head": "# Notes\n\nText\n"}],
+        "trusted_policy": {"AGENTS.md": "policy\n" * 50, "docs/engineering/CI.md": "ci\n" * 50}}
+
+    def blocked_report(self):
+        lines = [1, 3, 4, 5, 7, 8, 9, 11]
+        return {"scope": list(self.PATHS),
+                "coverage": [{"dimension": d,
+                              "status": "INSUFFICIENT" if d == "financial_authority" else "VERIFIED",
+                              "reference": "svc/app.py:" + str(lines[i])}
+                             for i, d in enumerate(nea.DIMENSIONS)],
+                "evidence": [{"path": "svc/app.py", "reference": "svc/app.py:3"},
+                             {"path": "docs/notes.md", "reference": "docs/notes.md:3"}],
+                "findings": [],
+                "limitations": [{"blocking": False, "detail": nea.STATIC_SCOPE_LIMITATION}],
+                "residual_risks": [], "outcome": "BLOCKED"}
+
+    def rejection(self, report):
+        with self.assertRaises(nea.Blocked) as caught:
+            nea.parse_response(api_response(report, model=SOL), SOL, self.PATHS, self.CONTEXT)
+        exc = caught.exception
+        self.assertEqual((exc.stage, exc.category), ("response_validation", "report_contract_rejected"))
+        return exc
+
+    def test_well_formed_blocked_report_is_accepted(self):
+        report = self.blocked_report()
+        self.assertEqual(nea.parse_response(api_response(report, model=SOL), SOL, self.PATHS,
+                                            self.CONTEXT), report)
+
+    def test_each_rejection_names_its_contract_rule(self):
+        def edit(change):
+            r = self.blocked_report()
+            change(r)
+            return r
+        def risk_only(r):
+            r["coverage"][3]["status"] = "VERIFIED"
+            r["residual_risks"] = [{"severity": "MEDIUM", "blocking": True, "detail": "x"}]
+        cases = (
+            (lambda r: r.update(scope=list(reversed(self.PATHS))), "scope_mismatch",
+             {"scope_entries": 2, "changed_paths": 2}),
+            (lambda r: r["coverage"].pop(), "coverage_count", {"coverage_entries": 7}),
+            (lambda r: r["coverage"][1].update(dimension="security"),
+             "coverage_dimension_duplicate", {"item_index": 1, "dimension": "security"}),
+            (lambda r: r["coverage"][4].update(reference="AGENTS.md:12"),
+             "coverage_reference_policy_file", {"item_index": 4, "dimension": "correctness"}),
+            (lambda r: r["coverage"][0].update(reference="svc/app.py:3-4"),
+             "coverage_reference_line_format", {"item_index": 0, "dimension": "security"}),
+            (lambda r: r["coverage"][0].update(reference="svc/app.py:L3"),
+             "coverage_reference_line_format", {"item_index": 0, "dimension": "security"}),
+            (lambda r: r["coverage"][2].update(reference="svc/other.py:1"),
+             "coverage_reference_path_unknown", {"item_index": 2, "dimension": "tenant_isolation"}),
+            (lambda r: r["evidence"][1].update(reference="docs/notes.md:2"),
+             "evidence_reference_line_absent", {"item_index": 1}),
+            (lambda r: r["evidence"][1].update(reference="docs/engineering/CI.md:3"),
+             "evidence_reference_policy_file", {"item_index": 1}),
+            (lambda r: r["evidence"][1].update(reference="svc/app.py:3"),
+             "evidence_reference_path_mismatch", {"item_index": 1}),
+            (lambda r: r["evidence"].pop(), "evidence_count",
+             {"evidence_entries": 1, "changed_paths": 2}),
+            (lambda r: r["findings"].append({"severity": "HIGH", "path": "svc/app.py",
+                                              "reference": "svc/app.py:2", "correction": "Fix"}),
+             "finding_reference_line_absent", {"item_index": 0}),
+            (lambda r: r.update(limitations=[]), "limitations_empty", {}),
+            (risk_only, "blocked_basis_missing", {}),
+            (lambda r: r["coverage"][0].update(dimension=["security"]),
+             "coverage_dimension_invalid", {"item_index": 0}),
+            (lambda r: r["evidence"][0].update(reference="svc/app.py:" + "9" * 5000),
+             "evidence_reference_line_absent", {"item_index": 0}),
+            (lambda r: r["limitations"].append({"blocking": True, "detail": " "}),
+             "limitation_shape", {"item_index": 1}),
+        )
+        for change, rule, locator in cases:
+            with self.subTest(rule=rule):
+                exc = self.rejection(edit(change))
+                self.assertEqual(exc.detail, dict(locator, contract_rule=rule,
+                                                  reported_outcome="BLOCKED"))
+
+    def test_changed_policy_file_is_cited_as_a_changed_path(self):
+        paths = self.PATHS + ["AGENTS.md"]
+        context = copy.deepcopy(self.CONTEXT)
+        context["files"].append({"path": "AGENTS.md", "base": "old\n", "head": "rule\nnew\n"})
+        report = self.blocked_report()
+        report["scope"] = paths
+        report["evidence"].append({"path": "AGENTS.md", "reference": "AGENTS.md:2"})
+        report["coverage"][5]["reference"] = "AGENTS.md:1"
+        nea.validate(report, paths, context)
+        report["coverage"][5]["reference"] = "docs/engineering/CI.md:1"
+        with self.assertRaises(nea.ContractViolation) as caught:
+            nea.validate(report, paths, context)
+        self.assertEqual(caught.exception.rule, "coverage_reference_policy_file")
+
+    def test_pass_rules_are_named(self):
+        def passing(change):
+            r = self.blocked_report()
+            r["outcome"] = "PASS"
+            r["coverage"][3]["status"] = "VERIFIED"
+            r["evidence"] += [{"path": "svc/app.py", "reference": c["reference"]}
+                              for c in r["coverage"]]
+            change(r)
+            return r
+        self.assertEqual(nea.validate(passing(lambda r: None), self.PATHS, self.CONTEXT), None)
+        for change, rule in (
+                (lambda r: r["limitations"][0].update(detail="Static review; no runtime tests"),
+                 "pass_limitation_not_static_scope"),
+                (lambda r: r["coverage"][1].update(reference=r["coverage"][0]["reference"]),
+                 "coverage_reference_reused"),
+                (lambda r: r["coverage"][0].update(status="INSUFFICIENT"),
+                 "pass_dimension_insufficient"),
+                (lambda r: r.update(evidence=r["evidence"][:2]), "coverage_reference_unevidenced")):
+            with self.subTest(rule=rule):
+                self.assertEqual(self.rejection(passing(change)).detail["contract_rule"], rule)
+
+    def test_report_text_is_never_reported(self):
+        r = self.blocked_report()
+        r["limitations"].append({"blocking": True, "detail": SYNTHETIC_KEY + " candidate prose"})
+        r["coverage"][0]["reference"] = "svc/app.py:" + SYNTHETIC_KEY
+        exc = self.rejection(r)
+        rendered = exc.line() + json.dumps(exc.record())
+        for leaked in (SYNTHETIC_KEY, "candidate prose", "svc/app.py"):
+            self.assertNotIn(leaked, rendered)
+        self.assertEqual(exc.detail["contract_rule"], "coverage_reference_line_format")
+
+    def test_rejection_reports_usage(self):
+        response = api_response({"outcome": "BLOCKED"}, model=SOL)
+        response["usage"] = {"input_tokens": 20000, "output_tokens": 9000,
+                             "output_tokens_details": {"reasoning_tokens": 7000}}
+        with self.assertRaises(nea.Blocked) as caught:
+            nea.parse_response(response, SOL, self.PATHS, self.CONTEXT)
+        self.assertEqual(caught.exception.detail,
+                         {"contract_rule": "report_shape", "reported_outcome": "BLOCKED",
+                          "input_tokens": 20000, "output_tokens": 9000, "reasoning_tokens": 7000})
+
+    def test_every_enforced_rule_is_reportable(self):
+        import ast
+        tree = ast.parse(SCRIPT.read_text())
+        names = {node.args[1].value for node in ast.walk(tree)
+                 if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "rule"
+                 and len(node.args) > 1 and isinstance(node.args[1], ast.Constant)}
+        self.assertGreater(len(names), 20)
+        self.assertLessEqual(names, nea.CONTRACT_RULES)
+        self.assertTrue(all(nea.CATEGORY_RE.fullmatch(name) for name in nea.CONTRACT_RULES))
+        self.assertIsNone(nea.ContractViolation("free text").rule)
+
+    def test_instructions_state_the_enforced_contract(self):
+        for clause in ("same entries and order", "exactly one entry for each dimension",
+                       "<path>:<line>", "is an entry of paths, cited from context.files",
+                       "trusted_policy is never a citation source", "without range, column",
+                       "non-blank line", "details are non-blank", "limitations is never empty",
+                       "BLOCKED needs at least one INSUFFICIENT dimension or blocking limitation",
+                       '"' + nea.STATIC_SCOPE_LIMITATION + '"'):
+            with self.subTest(clause=clause):
+                self.assertIn(clause, nea.INSTRUCTIONS)
+
+
 if __name__ == "__main__":
     unittest.main()
