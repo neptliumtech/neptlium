@@ -241,7 +241,7 @@ class AssuranceContract(unittest.TestCase):
 
     def test_sensitive_secret_screening(self):
         for payload in (
-            "-----BEGIN PRIVATE KEY-----\nEXAMPLE\n",
+            "-----BEGIN " + "PRIVATE KEY-----\nEXAMPLE\n",  # split so NEA can review this file
             "ghp_" + "a" * 35,
             "sk-proj-" + "a" * 30,
             "AKIA" + "A" * 16,
@@ -936,6 +936,229 @@ class WorkflowIdentity(unittest.TestCase):
 
     def test_status_context_used_by_script(self):
         self.assertIn('STATUS_CONTEXT = "nea-01/independent-review"', SCRIPT.read_text())
+
+SOL = "gpt-6.2-sol"
+SYNTHETIC_KEY = "sk-proj-" + "q" * 40
+
+def http_error(status, body, request_id="req_synthetic123"):
+    import email.message
+    import io
+    import urllib.error
+    headers = email.message.Message()
+    headers["x-request-id"] = request_id
+    return urllib.error.HTTPError("https://api.openai.com/v1/responses", status, "synthetic",
+                                  headers, io.BytesIO(json.dumps(body).encode()))
+
+class FailureDiagnostics(unittest.TestCase):
+    """NEA-RECOVERY-001: run 48549347775 failed before any API request."""
+
+    def blocked(self, call, *args, **kwargs):
+        with self.assertRaises(nea.Blocked) as caught:
+            call(*args, **kwargs)
+        return caught.exception
+
+    def test_undated_published_model_id_is_approved(self):
+        # The run configured NEA_REVIEW_MODEL and NEA_APPROVED_MODELS to
+        # gpt-6.2-sol, which OpenAI publishes without a dated snapshot. The
+        # dated-only pattern rejected it before any request.
+        with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL}):
+            self.assertEqual(nea.approved_model()[0], SOL)
+
+    def test_dated_snapshots_remain_approved(self):
+        for dated in (MODEL, "gpt-4o-2024-08-06", "gpt-6.2-sol-2027-01-15"):
+            with self.subTest(model=dated), patch.dict(
+                    os.environ, {"NEA_MODEL": dated, "NEA_APPROVED_MODELS": dated + "," + SOL}):
+                self.assertEqual(nea.approved_model()[0], dated)
+
+    def test_rolling_aliases_and_unreviewed_undated_ids_are_rejected(self):
+        for bad in ("gpt-6", "gpt-6.2", "gpt-6.2-astra", "gpt-6.2-chat-latest", "gpt-latest",
+                    "gpt-6-latest-2026-11-20", "gpt-" + "x" * 60 + "-2026-11-20",
+                    "chatgpt-4o-latest", "o3", "GPT-6.2-SOL", "gpt-6.2-sol;x", "gpt-"):
+            with self.subTest(model=bad), patch.dict(
+                    os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + "," + bad}):
+                exc = self.blocked(nea.approved_model)
+                self.assertEqual((exc.stage, exc.category),
+                                 ("configuration", "approved_model_id_rejected"))
+                self.assertEqual(exc.detail, {"rejected_entries": 1})
+
+    def test_configuration_values_are_never_reported(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        with patch.dict(os.environ, {"NEA_MODEL": opaque, "NEA_APPROVED_MODELS": SOL}):
+            exc = self.blocked(nea.approved_model)
+        self.assertEqual((exc.category, exc.detail), ("review_model_not_approved", {}))
+        with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + "," + opaque}):
+            exc = self.blocked(nea.approved_model)
+        self.assertNotIn(opaque, exc.line() + json.dumps(exc.record()))
+
+    def test_exact_model_identity_is_preserved(self):
+        # A response naming any other model, including a resolved snapshot of
+        # the requested ID, is not the approved model and fails closed.
+        for observed in ("gpt-6.2-sol-2026-11-17", "gpt-6.2-astra", "gpt-6.2", None):
+            with self.subTest(observed=observed):
+                exc = self.blocked(nea.parse_response, api_response(model=observed), SOL, ["a.py"])
+                self.assertEqual((exc.stage, exc.category),
+                                 ("response_validation", "response_model_mismatch"))
+        self.assertEqual(nea.parse_response(api_response(model=SOL), SOL, ["a.py"])["outcome"], "PASS")
+
+    def test_http_failures_are_classified_without_bodies(self):
+        cases = ((401, "authentication", "api_key_rejected", "invalid_api_key"),
+                 (403, "authentication", "access_denied", "model_not_permitted"),
+                 (404, "model_invocation", "model_or_endpoint_not_found", "model_not_found"),
+                 (429, "model_invocation", "rate_limited_or_quota_exhausted", "insufficient_quota"),
+                 (400, "model_invocation", "request_rejected", "unsupported_parameter"),
+                 (503, "model_invocation", "provider_unavailable", "server_error"))
+        for status, stage, category, code in cases:
+            body = {"error": {"code": code, "type": "invalid_request_error", "param": "tool_choice",
+                              "message": "Incorrect API key " + SYNTHETIC_KEY + " echoed untrusted diff"}}
+            opener = MagicMock()
+            opener.open.side_effect = http_error(status, body)
+            with self.subTest(status=status):
+                exc = self.blocked(nea.invoke, opener, object())
+                self.assertEqual((exc.stage, exc.category), (stage, category))
+                self.assertEqual(exc.detail["http_status"], status)
+                self.assertEqual(exc.detail["error_code"], code)
+                self.assertEqual(exc.detail["error_param"], "tool_choice")
+                self.assertEqual(exc.detail["request_id"], "req_synthetic123")
+                rendered = exc.line() + json.dumps(exc.record())
+                for leaked in (SYNTHETIC_KEY, "Incorrect", "untrusted"):
+                    self.assertNotIn(leaked, rendered)
+
+    def test_transport_failures_are_classified(self):
+        import urllib.error
+        for raised, category in ((urllib.error.URLError(TimeoutError()), "timeout"),
+                                 (urllib.error.URLError("name resolution"), "network_unreachable"),
+                                 (TimeoutError(), "timeout"),
+                                 (ConnectionResetError(), "connection_failed")):
+            opener = MagicMock()
+            opener.open.side_effect = raised
+            with self.subTest(category=category):
+                exc = self.blocked(nea.invoke, opener, object())
+                self.assertEqual((exc.stage, exc.category), ("transport", category))
+
+    def test_redirect_is_refused(self):
+        exc = self.blocked(nea.NoRedirect().redirect_request)
+        self.assertEqual((exc.stage, exc.category), ("transport", "redirect_refused"))
+
+    def test_incomplete_response_reports_reason_and_usage(self):
+        r = api_response(model=SOL)
+        r.update(status="incomplete", incomplete_details={"reason": "max_output_tokens"},
+                 usage={"input_tokens": 18000, "output_tokens": 32000,
+                        "output_tokens_details": {"reasoning_tokens": 31000}})
+        exc = self.blocked(nea.parse_response, r, SOL, ["a.py"])
+        self.assertEqual((exc.stage, exc.category), ("model_invocation", "response_not_completed"))
+        self.assertEqual(exc.detail, {"incomplete_reason": "max_output_tokens", "input_tokens": 18000,
+                                      "output_tokens": 32000, "reasoning_tokens": 31000,
+                                      "response_status": "incomplete"})
+
+    def test_response_validation_categories(self):
+        refusal = api_response(model=SOL)
+        refusal["output"][0]["content"] = [{"type": "refusal", "refusal": "no"}]
+        prose = api_response(model=SOL)
+        prose["output"][0]["content"][0]["text"] = "not json " + SYNTHETIC_KEY
+        contract = good_report()
+        contract["limitations"].append({"blocking": True, "detail": "unknown auth"})
+        tool = api_response(model=SOL)
+        tool["output"].append({"type": "function_call", "name": "shell"})
+        effort = api_response(model=SOL)
+        effort["reasoning"]["effort"] = "medium"
+        for response, category in ((refusal, "model_refusal"), (prose, "report_not_json"),
+                                   (api_response(contract, model=SOL), "report_contract_rejected"),
+                                   (tool, "response_output_item_unexpected"),
+                                   (effort, "reasoning_effort_mismatch")):
+            with self.subTest(category=category):
+                exc = self.blocked(nea.parse_response, response, SOL, ["a.py"])
+                self.assertEqual((exc.stage, exc.category), ("response_validation", category))
+                self.assertNotIn(SYNTHETIC_KEY, exc.line())
+
+    def test_diagnostic_details_are_typed_per_field(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        exc = nea.Blocked("authentication", "api_key_rejected", http_status=401,
+                          error_code="invalid_api_key", error_param="tool_choice",
+                          request_id="req_abc123", error_type=opaque, input_tokens="12",
+                          observed_model=opaque, message="free text", secret=SYNTHETIC_KEY,
+                          flag=True, missing=None, reported_outcome="PASS")
+        self.assertEqual(exc.detail, {"error_code": "invalid_api_key", "error_param": "tool_choice",
+                                      "http_status": 401, "reported_outcome": "PASS",
+                                      "request_id": "req_abc123"})
+
+    def test_unknown_provider_identifiers_are_unlisted(self):
+        opaque = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+        opener = MagicMock()
+        opener.open.side_effect = http_error(400, {"error": {"code": opaque, "type": opaque,
+                                                             "param": "text.format.schema"}})
+        exc = self.blocked(nea.invoke, opener, object())
+        self.assertEqual((exc.detail["error_code"], exc.detail["error_type"], exc.detail["error_param"]),
+                         ("unlisted", "unlisted", "text"))
+        opener.open.side_effect = http_error(400, {"error": {"param": opaque + ".x"}})
+        self.assertEqual(self.blocked(nea.invoke, opener, object()).detail["error_param"], "unlisted")
+        self.assertNotIn(opaque, json.dumps(exc.record()))
+        self.assertEqual(nea.Blocked("unknown", "Bad Category").record()["category"], "unclassified")
+
+    def test_review_request_parameters_for_sol(self):
+        request = nea.request_for(SOL, BINDING, ["a.py"], {"files": []}, "")
+        self.assertEqual(request["model"], SOL)
+        self.assertEqual(request["reasoning"], {"effort": "high"})
+        self.assertEqual(request["max_output_tokens"], 32000)
+        for unsupported in ("temperature", "top_p", "top_logprobs", "service_tier"):
+            self.assertNotIn(unsupported, request)
+        schema = request["text"]["format"]
+        self.assertTrue(schema["strict"])
+        def strict(node):
+            if node.get("type") == "object":
+                self.assertIs(node["additionalProperties"], False)
+                self.assertEqual(sorted(node["required"]), sorted(node["properties"]))
+                for child in node["properties"].values():
+                    strict(child)
+            if node.get("type") == "array":
+                strict(node["items"])
+        strict(schema["schema"])
+
+    def test_review_reports_api_key_rejection_and_writes_sanitized_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            opener = MagicMock()
+            opener.open.side_effect = http_error(401, {"error": {"code": "invalid_api_key",
+                                                                 "message": SYNTHETIC_KEY}})
+            env = {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL, "NEA_OPENAI_API_KEY": SYNTHETIC_KEY,
+                   "GITHUB_STEP_SUMMARY": str(root / "summary.md")}
+            with patch.dict(os.environ, env), patch.object(nea, "ROOT", root), \
+                    patch.object(nea, "files", return_value=(BINDING, ["a.py"], {"files": []}, "")), \
+                    patch.object(nea.urllib.request, "build_opener", return_value=opener):
+                exc = self.blocked(nea.review)
+                nea.report_blocked(exc)
+            self.assertEqual((exc.stage, exc.category), ("authentication", "api_key_rejected"))
+            self.assertEqual(opener.open.call_count, 1)
+            failure = json.loads((root / "failure.json").read_text())
+            self.assertEqual(failure["category"], "api_key_rejected")
+            self.assertIs(failure["certified"], False)
+            for written in ((root / "failure.json").read_text(), (root / "summary.md").read_text()):
+                self.assertNotIn(SYNTHETIC_KEY, written)
+            self.assertFalse((root / "report.json").exists())
+            self.assertFalse((root / "attestation.json").exists())
+
+    def test_bound_evidence_failure_stops_before_any_request(self):
+        opener = MagicMock()
+        with patch.dict(os.environ, {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL,
+                                     "NEA_OPENAI_API_KEY": SYNTHETIC_KEY}), \
+                patch.object(nea, "files", side_effect=ValueError("tampered")), \
+                patch.object(nea.urllib.request, "build_opener", return_value=opener):
+            exc = self.blocked(nea.review)
+        self.assertEqual((exc.stage, exc.category), ("evidence", "bound_evidence_rejected"))
+        opener.open.assert_not_called()
+
+    def test_cli_prints_stage_and_category(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            env = {"NEA_MODEL": SOL, "NEA_APPROVED_MODELS": SOL + ",gpt-6.2-sol-latest",
+                   "NEA_OPENAI_API_KEY": SYNTHETIC_KEY, "GITHUB_STEP_SUMMARY": str(root / "s.md")}
+            with patch.dict(os.environ, env), patch.object(nea, "ROOT", root), \
+                    patch.object(nea, "files", return_value=(BINDING, ["a.py"], {"files": []}, "")), \
+                    self.assertRaises(SystemExit) as exited:
+                nea.main([])
+            message = str(exited.exception.code)
+            self.assertEqual(message, "::error::NEA BLOCKED [configuration/approved_model_id_rejected] "
+                                      "rejected_entries=1. No review was certified.")
+            self.assertEqual(json.loads((root / "failure.json").read_text())["stage"], "configuration")
 
 if __name__ == "__main__":
     unittest.main()

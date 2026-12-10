@@ -6,6 +6,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path("/tmp/nea")
@@ -16,9 +17,20 @@ DIMENSIONS = ("security", "authorization", "tenant_isolation", "financial_author
 MAX_DIFF = 200000
 MAX_CONTEXT = 480000
 MAX_PATHS = 40
+# Reasoning tokens count against max_output_tokens. High effort over a bounded
+# context of up to MAX_CONTEXT bytes needs headroom above the final report.
+MAX_OUTPUT_TOKENS = 32000
 PATH_RE = re.compile(r"[A-Za-z0-9_.@/+-]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+# Approved review models are immutable dated snapshots, or an undated ID that
+# OpenAI publishes as the model's only identifier and that has been reviewed
+# into UNDATED_MODEL_IDS. Family aliases such as gpt-6.2 or gpt-6 are neither.
+# parse_response also requires the response to name exactly the requested ID.
 MODEL_RE = re.compile(r"gpt-[A-Za-z0-9.-]+-20[0-9]{2}-[0-9]{2}-[0-9]{2}")
+# developers.openai.com/api/docs/models/gpt-6.2-sol lists `gpt-6.2-sol` as its
+# only model ID (no dated snapshot), verified 2026-12-10. Adding an ID here is
+# a reviewed change to this trusted file.
+UNDATED_MODEL_IDS = frozenset({"gpt-6.2-sol"})
 RESPONSE_RE = re.compile(r"resp_[A-Za-z0-9_-]+")
 SENSITIVE = (
     re.compile(r"-----BEGIN (?:[A-Z ]*PRIVATE KEY|OPENSSH PRIVATE KEY)-----"),
@@ -46,9 +58,104 @@ PREFLIGHT = {
 class NotProvisioned(Exception):
     """Required NEA identity material is absent; message names only, never values."""
 
+# Where a review stopped: before any API request (configuration, evidence),
+# while reaching the API (transport), on API key or project access
+# (authentication), while the model ran (model_invocation), or on the
+# returned evidence (response_validation).
+STAGES = ("configuration", "evidence", "transport", "authentication",
+          "model_invocation", "response_validation")
+CATEGORY_RE = re.compile(r"[a-z][a-z_]{1,47}")
+# Provider-supplied identifiers are reported only when they are known values;
+# anything else is reported as "unlisted" so no opaque string is ever copied.
+KNOWN_ERROR_CODES = frozenset({
+    "invalid_api_key", "invalid_organization", "invalid_project", "model_not_found",
+    "model_not_permitted", "unsupported_model",
+    "insufficient_quota", "rate_limit_exceeded", "unsupported_parameter", "unsupported_value",
+    "invalid_value", "invalid_type", "missing_required_parameter", "context_length_exceeded",
+    "invalid_json_schema", "invalid_request_error", "server_error", "server_overloaded"})
+KNOWN_ERROR_TYPES = frozenset({
+    "invalid_request_error", "authentication_error", "permission_error", "not_found_error",
+    "rate_limit_error", "insufficient_quota", "server_error", "api_error"})
+# Top-level request parameters NEA sends; error.param is reported by its first segment.
+REQUEST_PARAMS = frozenset({"model", "reasoning", "store", "tools", "tool_choice",
+                            "max_output_tokens", "instructions", "input", "text"})
+INCOMPLETE_REASONS = frozenset({"max_output_tokens", "content_filter"})
+RESPONSE_STATUSES = frozenset({"completed", "failed", "incomplete", "cancelled", "queued",
+                               "in_progress", "missing"})
+OUTPUT_ITEM_TYPES = frozenset({"reasoning", "message", "function_call", "custom_tool_call",
+                               "web_search_call", "file_search_call", "computer_call",
+                               "code_interpreter_call", "image_generation_call", "mcp_call",
+                               "non_object"})
+
+def listed(value, known):
+    return value if type(value) is str and value in known else "unlisted"
+
+def request_param(value):
+    if type(value) is not str:
+        return None
+    return listed(re.split(r"[.\[]", value, maxsplit=1)[0], REQUEST_PARAMS)
+REQUEST_ID_RE = re.compile(r"req_[A-Za-z0-9]{1,64}")
+MAX_RESPONSE_READ = 4 * MAX_CONTEXT
+
+def _integer(value):
+    return type(value) is int and value >= 0
+
+def _matches(pattern):
+    return lambda value: type(value) is str and pattern.fullmatch(value) is not None
+
+# Every reportable detail has a fixed type. Values come from the HTTP status,
+# OpenAI's error identifiers, response metadata or counts, never from
+# configuration, error messages, model output or candidate content. Unknown
+# keys and values of the wrong shape are dropped.
+DETAIL_FIELDS = {
+    "http_status": _integer, "input_tokens": _integer, "output_tokens": _integer,
+    "reasoning_tokens": _integer, "messages": _integer, "rejected_entries": _integer,
+    "request_id": _matches(REQUEST_ID_RE),
+    "error_code": lambda v: v in KNOWN_ERROR_CODES or v == "unlisted",
+    "error_type": lambda v: v in KNOWN_ERROR_TYPES or v == "unlisted",
+    "error_param": lambda v: v in REQUEST_PARAMS or v == "unlisted",
+    "incomplete_reason": lambda v: v in INCOMPLETE_REASONS or v == "unlisted",
+    "response_status": lambda v: v in RESPONSE_STATUSES or v == "unlisted",
+    "item_type": lambda v: v in OUTPUT_ITEM_TYPES or v == "unlisted",
+    "observed_effort": lambda v: v in ("none", "minimal", "low", "medium", "high", "xhigh", "missing"),
+    "reported_outcome": lambda v: v in ("PASS", "CHANGES_REQUIRED", "BLOCKED"),
+    "requested_model": lambda v: model_id(v),
+    "observed_model": lambda v: model_id(v) or v == "missing",
+}
+
+def safe_detail(key, value):
+    valid = DETAIL_FIELDS.get(key)
+    return (valid is not None and valid(value)
+            and not (type(value) is str and any(p.search(value) for p in SENSITIVE)))
+
+class Blocked(ValueError):
+    """Fail-closed rejection carrying a fixed, credential-free diagnostic.
+
+    Details that are not integers or short identifier tokens are dropped, so
+    API error messages, model output and candidate text can never be reported.
+    """
+    def __init__(self, stage, category, **detail):
+        super().__init__("NEA assurance contract rejected")
+        self.stage = stage if stage in STAGES else "response_validation"
+        self.category = category if CATEGORY_RE.fullmatch(category) else "unclassified"
+        self.detail = {k: v for k, v in sorted(detail.items()) if safe_detail(k, v)}
+
+    def line(self):
+        parts = ["NEA BLOCKED [" + self.stage + "/" + self.category + "]"]
+        parts += [k + "=" + str(v) for k, v in self.detail.items()]
+        return " ".join(parts) + ". No review was certified."
+
+    def record(self):
+        return {"stage": self.stage, "category": self.category, "detail": self.detail,
+                "certified": False}
+
 def require(condition):
     if not condition:
         raise ValueError("NEA assurance contract rejected")
+
+def check(condition, stage, category, **detail):
+    if not condition:
+        raise Blocked(stage, category, **detail)
 
 def preflight(role, env=None):
     env = os.environ if env is None else env
@@ -207,11 +314,19 @@ def collect():
     require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     require(not run("git", "status", "--porcelain").strip())
 
+def model_id(value):
+    if type(value) is not str or len(value) > 64 or "latest" in value.split("-"):
+        return False
+    return MODEL_RE.fullmatch(value) is not None or value in UNDATED_MODEL_IDS
+
 def approved_model():
     model = os.environ.get("NEA_MODEL", "")
     allow = [v.strip() for v in os.environ.get("NEA_APPROVED_MODELS", "").split(",") if v.strip()]
-    require(bool(allow) and all(MODEL_RE.fullmatch(v) for v in allow))
-    require(model in allow)
+    check(bool(allow), "configuration", "approved_models_empty")
+    invalid = [v for v in allow if not model_id(v)]
+    check(not invalid, "configuration", "approved_model_id_rejected",
+          rejected_entries=len(invalid))
+    check(model in allow, "configuration", "review_model_not_approved")
     return model, digest(encoded(sorted(set(allow))))
 
 def files():
@@ -313,58 +428,160 @@ def validate(report, paths, context=None):
 
 def request_for(model, b, paths, context, diff):
     return {"model": model, "reasoning": {"effort": "high"}, "store": False,
-            "tools": [], "tool_choice": "none", "max_output_tokens": 12000,
+            "tools": [], "tool_choice": "none", "max_output_tokens": MAX_OUTPUT_TOKENS,
             "instructions": INSTRUCTIONS,
             "input": encoded({"binding": b, "paths": paths, "context": context,
                               "untrusted_diff": diff}).decode(),
             "text": {"format": {"type": "json_schema", "name": "nea_review",
                                 "strict": True, "schema": SCHEMA}}}
 
+def usage_detail(result):
+    usage = result.get("usage") if type(result) is dict else None
+    if type(usage) is not dict:
+        return {}
+    details = usage.get("output_tokens_details")
+    return {"input_tokens": usage.get("input_tokens"),
+            "output_tokens": usage.get("output_tokens"),
+            "reasoning_tokens": details.get("reasoning_tokens") if type(details) is dict else None}
+
 def parse_response(result, model, paths, context=None):
-    require(type(result) is dict and result.get("status") == "completed")
-    require(result.get("model") == model)
-    require(type(result.get("reasoning")) is dict and result["reasoning"].get("effort") == "high")
-    require(type(result.get("id")) is str and RESPONSE_RE.fullmatch(result["id"]))
+    stage = "response_validation"
+    check(type(result) is dict, stage, "response_not_object")
+    status = result.get("status")
+    if status != "completed":
+        incomplete = result.get("incomplete_details")
+        error = result.get("error")
+        raise Blocked("model_invocation", "response_not_completed",
+                      response_status=listed(status, RESPONSE_STATUSES) if status is not None else "missing",
+                      incomplete_reason=listed(incomplete.get("reason"), INCOMPLETE_REASONS)
+                      if type(incomplete) is dict else None,
+                      error_code=listed(error.get("code"), KNOWN_ERROR_CODES) if type(error) is dict else None,
+                      **usage_detail(result))
+    observed = result.get("model")
+    check(observed == model, stage, "response_model_mismatch", requested_model=model,
+          observed_model=observed if type(observed) is str else "missing")
+    reasoning = result.get("reasoning")
+    effort = reasoning.get("effort") if type(reasoning) is dict else None
+    check(effort == "high", stage, "reasoning_effort_mismatch",
+          observed_effort=effort if type(effort) is str else "missing")
+    check(type(result.get("id")) is str and RESPONSE_RE.fullmatch(result["id"]),
+          stage, "response_id_invalid")
     # Reasoning-model responses may include reasoning items before the final message.
     # Only reasoning and exactly one completed assistant message are allowed.
-    require(type(result.get("output")) is list and len(result["output"]) > 0)
-    require(all(type(i) is dict and i.get("type") in ("reasoning", "message")
-                for i in result["output"]))
-    messages = [i for i in result["output"] if i["type"] == "message"]
-    require(len(messages) == 1)
+    output = result.get("output")
+    check(type(output) is list and len(output) > 0, stage, "response_output_empty")
+    unexpected = [i.get("type") if type(i) is dict else "non_object" for i in output
+                  if type(i) is not dict or i.get("type") not in ("reasoning", "message")]
+    check(not unexpected, stage, "response_output_item_unexpected",
+          item_type=listed(unexpected[0], OUTPUT_ITEM_TYPES) if unexpected else None)
+    messages = [i for i in output if i["type"] == "message"]
+    check(len(messages) == 1, stage, "response_message_count", messages=len(messages))
     item = messages[0]
-    require(item.get("role") == "assistant" and item.get("status") == "completed")
-    require(type(item.get("content")) is list and len(item["content"]) == 1)
-    part = item["content"][0]
-    require(part.get("type") == "output_text" and type(part.get("text")) is str)
-    report = json.loads(part["text"])
-    validate(report, paths, context)
+    check(item.get("role") == "assistant" and item.get("status") == "completed",
+          stage, "response_message_incomplete")
+    content = item.get("content")
+    check(type(content) is list and len(content) == 1 and type(content[0]) is dict,
+          stage, "response_content_shape")
+    part = content[0]
+    check(part.get("type") != "refusal", stage, "model_refusal")
+    check(part.get("type") == "output_text" and type(part.get("text")) is str,
+          stage, "response_content_shape")
+    try:
+        report = json.loads(part["text"])
+    except ValueError:
+        raise Blocked(stage, "report_not_json", **usage_detail(result)) from None
+    try:
+        validate(report, paths, context)
+    except ValueError:
+        outcome = report.get("outcome") if type(report) is dict else None
+        raise Blocked(stage, "report_contract_rejected",
+                      reported_outcome=outcome.replace(" ", "_") if outcome in OUTCOMES else None) from None
     return report
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        raise Blocked("transport", "redirect_refused")
+
+def http_failure(exc):
+    """Classify an HTTP error from its status and OpenAI error identifiers only."""
+    status = exc.code if type(exc.code) is int else 0
+    headers = exc.headers or {}
+    request_id = headers.get("x-request-id", "") or ""
+    detail = {"http_status": status,
+              "request_id": request_id if REQUEST_ID_RE.fullmatch(request_id) else None}
+    try:
+        body = json.loads(exc.read(65536))
+    except (ValueError, OSError, TypeError):
+        body = None
+    error = body.get("error") if type(body) is dict else None
+    if type(error) is dict:
+        detail["error_code"] = listed(error.get("code"), KNOWN_ERROR_CODES)
+        detail["error_type"] = listed(error.get("type"), KNOWN_ERROR_TYPES)
+        detail["error_param"] = request_param(error.get("param"))
+    if status == 401:
+        return Blocked("authentication", "api_key_rejected", **detail)
+    if status == 403:
+        return Blocked("authentication", "access_denied", **detail)
+    if status == 404:
+        return Blocked("model_invocation", "model_or_endpoint_not_found", **detail)
+    if status == 429:
+        return Blocked("model_invocation", "rate_limited_or_quota_exhausted", **detail)
+    if 400 <= status < 500:
+        return Blocked("model_invocation", "request_rejected", **detail)
+    return Blocked("model_invocation", "provider_unavailable", **detail)
+
+def invoke(opener, request):
+    try:
+        with opener.open(request, timeout=600) as response:
+            raw = response.read(MAX_RESPONSE_READ + 1)
+            request_id = response.headers.get("x-request-id", "") or ""
+    except Blocked:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise http_failure(exc) from None
+    except urllib.error.URLError as exc:
+        timeout = isinstance(exc.reason, TimeoutError)
+        raise Blocked("transport", "timeout" if timeout else "network_unreachable") from None
+    except TimeoutError:
+        raise Blocked("transport", "timeout") from None
+    except OSError:
+        raise Blocked("transport", "connection_failed") from None
+    request_id = request_id if REQUEST_ID_RE.fullmatch(request_id) else None
+    check(len(raw) <= MAX_RESPONSE_READ, "response_validation", "response_oversized",
+          request_id=request_id)
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise Blocked("response_validation", "response_not_json", request_id=request_id) from None
+
 def review():
-    b, paths, context, diff = files()
+    try:
+        b, paths, context, diff = files()
+    except Blocked:
+        raise
+    except (ValueError, KeyError, TypeError, OSError):
+        raise Blocked("evidence", "bound_evidence_rejected") from None
     model, policy = approved_model()
     request = request_for(model, b, paths, context, diff)
     payload = encoded(request)
     # No proxy, redirect, candidate-supplied URL, code or tool execution.
-    class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args, **kwargs):
-            raise ValueError("NEA redirect blocked")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     # Dedicated NEA key (nea-review environment secret); never the CEI key.
     key = os.environ.get("NEA_OPENAI_API_KEY", "")
-    require(bool(key))
+    check(bool(key), "configuration", "api_key_absent")
     req = urllib.request.Request(
         "https://api.openai.com/v1/responses", data=payload,
         headers={"Authorization": "Bearer " + key,
                  "Content-Type": "application/json"}, method="POST")
-    with opener.open(req, timeout=600) as response:
-        result = json.load(response)
+    result = invoke(opener, req)
     report = parse_response(result, model, paths, context)
     # Retain actual screened API evidence for digest reconstruction at verify.
     response_bytes = encoded(result)
-    require(0 < len(response_bytes) <= MAX_CONTEXT)
-    screen(response_bytes)
+    check(0 < len(response_bytes) <= MAX_CONTEXT, "response_validation", "response_oversized")
+    try:
+        screen(response_bytes)
+    except ValueError:
+        raise Blocked("response_validation", "response_evidence_screen_rejected") from None
     (ROOT / "response.json").write_bytes(response_bytes)
     (ROOT / "response.json").chmod(0o400)
     raw = encoded(report)
@@ -574,6 +791,16 @@ def report_failure():
     summary(["NEA NOT CERTIFIED: commit status " + STATUS_CONTEXT + ": " + payload["state"] +
              " on " + head])
 
+def report_blocked(exc):
+    """Leave the sanitized diagnostic beside the bound evidence and in the summary."""
+    try:
+        if ROOT.is_dir():
+            (ROOT / "failure.json").write_bytes(encoded(exc.record()))
+        summary(["NEA NOT CERTIFIED", "Stage: " + exc.stage, "Category: " + exc.category]
+                + [k + ": " + str(v) for k, v in exc.detail.items()])
+    except OSError:
+        pass
+
 def self_test():
     refs = ["a.py:" + str(i + 1) for i in range(len(DIMENSIONS))]
     good = {"scope": ["a.py"], "coverage": [
@@ -591,9 +818,8 @@ def self_test():
         return
     raise AssertionError("Contradictory PASS accepted")
 
-if __name__ == "__main__":
+def main(args):
     try:
-        args = sys.argv[1:]
         if args == ["--collect"]:
             collect()
         elif args == ["--self-test"]:
@@ -617,6 +843,13 @@ if __name__ == "__main__":
     except NotProvisioned as exc:
         # Names of missing identity material only; never values.
         sys.exit("::error::" + str(exc))
+    except Blocked as exc:
+        # Fixed stage/category and sanitized identifiers only (see Blocked).
+        report_blocked(exc)
+        sys.exit("::error::" + exc.line())
     except Exception:
         # Never print exception bodies, credentials, candidate text or API responses.
         sys.exit("NEA BLOCKED: trusted evidence or execution validation failed")
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
