@@ -11,11 +11,14 @@ Required runtime principles:
 - Browser applications use `NEXT_PUBLIC_SUPABASE_URL` and the publishable client key only.
 - Server components use reviewed Supabase SSR/server-session helpers.
 - API verifies Supabase access tokens and resolves the immutable authenticated subject to a stable Neptlium principal.
-- The standard runtime uses Supabase Auth. See [Identity](../platform/IDENTITY.md) for the isolated Clerk Preview boundary and release requirements.
+- The runtime uses Supabase Auth only, including Preview. There is no supported alternative identity boundary in any deployment environment. Earlier Preview experiment artifacts from a retired provider are historical transition evidence whose removal AUTH-00 owns; see [Identity](../platform/IDENTITY.md).
 - Supabase service-role values remain server-only persistence/infrastructure authority and are never browser credentials.
 - Historical identity-provider rows may remain as migration evidence but are inert for runtime authentication.
 
-Identity cutover migrations are forward database migrations and must be applied through the normal separately reviewed migration process. Application deployment must not silently apply database migrations.
+Identity cutover migrations are forward database migrations and must be applied through the normal separately reviewed migration process.
+
+- **CURRENT (observed 2026-12-10):** Supabase production project `udghxwlhztwxvkjaefjh` has GitHub branching linked to git branch `main`. Whether that integration applies migrations to production on merge is unverified. Production and Dev record 52 migrations against 51 files on `main`; `20261206120000` from open PR #225 was applied out-of-band.
+- **TARGET:** neither application deployment nor merging to `main` silently applies database migrations. Production migrations run only through the reviewed, authorized path in [Controlled production promotion](DEPLOYMENT.md#controlled-production-promotion).
 
 ## Existing-account continuity
 

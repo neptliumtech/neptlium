@@ -19,3 +19,33 @@ See [Vercel](VERCEL.md) for the environment-specific project observations.
 5. If verification fails, route the incident to the release owner. Confirm the last known good deployment can run against the current schema before an authorized rollback. Use database recovery only through the separately reviewed procedure.
 
 See [incident response](OPERATIONS.md), [database recovery](../../supabase/README.md) and [CI](../engineering/CI.md).
+
+## Controlled production promotion
+
+### CURRENT (observed 2026-12-10)
+
+- The eight surfaces deploy through Vercel Git integration from `main` in projects `neptlium-web`, `neptlium-app`, `neptlium-treasury`, `neptlium-pay`, `neptlium-admin`, `neptlium-api`, `neptlium-docs` and `neptlium-status`. GitHub Pages is not part of the topology; the stray Pages workflow is removed (see [GitHub governance](../engineering/GITHUB_GOVERNANCE.md#workflow-removed-by-this-change)).
+- `https://api.neptlium.com/v1/version` reports `build_id` `4ff9b49c`, the PR #189 merge of 2026-11-28, which is 172 commits behind `main` `dbf2c78f`. Production therefore does not follow every `main` commit, and the mechanism that decides what reaches production (auto-assignment, ignored builds, canceled builds or manual promotion) is **unverified**.
+- `https://admin.neptlium.com/login` returns 200 and `/dashboard` returns 404.
+- GitHub deployment records are stale: the latest `Production – neptlium-api` record is `c2bd256e` (2026-11-16). They are not deployment provenance.
+- Vercel project settings (production branch, domain auto-assignment, ignored build step) could not be inspected: no Vercel access was available.
+- Supabase production project `udghxwlhztwxvkjaefjh` has GitHub branching linked to git branch `main`; Dev is `ntbaoylcrwkowqqvzkno`. Both record 52 migrations while `main` has 51 migration files. The 52nd, `20261206120000`, belongs to open PR #225 and was applied to production out-of-band, before review and merge.
+
+### TARGET
+
+1. **No automatic production promotion.** In every Vercel project, production builds from `main` may run, but custom production domains are not auto-assigned. A human promotes a specific deployment.
+2. **Independent surfaces.** Each surface is promoted on its own, only when its gates pass. A green surface never carries another surface with it.
+3. **Gates per surface, in order:** CI passed on the exact candidate SHA (the always-running checks in [GitHub governance](../engineering/GITHUB_GOVERNANCE.md#required-status-checks) plus any path-filtered checks that ran); NEA-01 PASS bound to that PR, head and base with independent adjudication; hosted Dev or Preview acceptance of that SHA; migration state confirmed compatible (applied set equals reviewed, merged files); rollback target recorded as the currently served production deployment ID.
+4. **Migrations.** Supabase production migrations are applied only through a reviewed, explicitly authorized path from merged `main`, never out-of-band. The `20261206120000` application ahead of PR #225 is the incident this rule prevents: production schema diverged from `main` and from review. Migrations are forward-only; corrections are new reviewed migrations. Whether the Supabase GitHub integration deploys to production on merge must be verified and set by the owner, because it would apply migrations as a side effect of merging.
+5. **Rollback.** Vercel Instant Rollback to the recorded previous deployment ID, then verify the served alias resolves to it. Database changes are not rolled back by rewriting migrations; the previous deployment must be compatible with the current schema (forward-compatible migrations).
+6. **Record.** For each promotion record surface, project, deployment ID, Git SHA, gates evidence, promoter, time and rollback target in the PR or release record.
+
+### Owner steps (Vercel dashboard, not verified by agents)
+
+No Vercel access was available, so these are UI steps for the owner. Report each as PASS, FAIL, BLOCKED or NOT RUN from dashboard evidence.
+
+1. For each of the eight projects: Project > Settings > Git: confirm the connected repository is `neptliumtech/neptlium` and the production branch is `main`. Record the current served production deployment ID per domain.
+2. For each project: Project > Settings > Environments > Production: turn off auto-assignment of custom production domains so a production build does not move the domain. Confirm the next `main` build appears as an unassigned production deployment.
+3. To promote: Project > Deployments > select the deployment built from the gated SHA > Promote. Then resolve the domain to its deployment ID and SHA and repeat the affected probes (for API, `/v1/version` `build_id`).
+4. To roll back: Project > Deployments > select the recorded previous deployment > Instant Rollback. Verify the alias and SHA.
+5. Supabase dashboard (production project) > Project Settings > Integrations > GitHub: record whether production deploys on push or merge to `main`, and set it to match the authorized migration path above. Reconcile `20261206120000` with PR #225 through review before any further production migration.

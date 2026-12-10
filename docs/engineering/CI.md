@@ -4,9 +4,9 @@ GitHub Actions is the repository validation authority for pull requests and inte
 
 Current specialized workflows:
 
-- **CI** — API, App, Web, shared UI validation and builds.
-- **Supabase Auth Source Contract** — enforces Supabase Auth-only source policy.
-- **Platform Core Validation** — API and platform-core migration authority checks.
+- **CI**: API, App, Admin and Web validation and builds, shared UI and lib checks, and PostgreSQL authorization contracts.
+- **Authentication Cutover Guard Contract** (`retired-auth-contract`): enforces Supabase Auth-only source policy.
+- **Platform Core Validation**: API and platform-core migration authority checks.
 - **Neptlium Product Family Validation** — Treasury, Pay, Docs, Status, Web and shared product hierarchy validation.
 - **Web Production Browser QA** — production-build browser QA for Web when relevant paths change.
 
@@ -14,9 +14,61 @@ Web validation in **CI** and **Neptlium Product Family Validation** runs two sep
 
 A green check proves only the scope that workflow actually executed. Skipped or path-filtered workflows must not be represented as validation of unrelated code.
 
-Main-branch protection should require stable applicable checks only after their exact GitHub check names and skip behavior have been verified. Do not configure required checks in a way that deadlocks documentation-only or path-filtered pull requests.
+Main-branch protection should require stable applicable checks only after their exact GitHub check names and skip behavior have been verified. Do not configure required checks in a way that deadlocks documentation-only or path-filtered pull requests. The verified always-running check list, its exclusions and the target ruleset are in [GitHub governance](GITHUB_GOVERNANCE.md#required-status-checks).
 
-## Codex engineering runner — CEI-01C candidate
+## Runner policy
+
+**CURRENT (verified 2026-12-10 against `main` `dbf2c78f`):** 24 jobs across 10 workflows run on Blacksmith runners (`blacksmith-4vcpu-ubuntu-2604`, or `blacksmith-4vcpu-ubuntu-2404` for `codex-engineering.yml`, `cei-security-tests.yml` and `isolated-rls-proof.yml`). They were migrated in commit `1dbb63b8` (2026-12-03). The only remaining GitHub-hosted job is `rea` in `rea-connectivity.yml` (`ubuntu-24.04`, `workflow_dispatch` only). The GitHub Pages starter `nextjs.yml` (`ubuntu-latest`) is removed by the governance change that adds this section; see [GitHub governance](GITHUB_GOVERNANCE.md#workflow-removed-by-this-change).
+
+Open pull requests: PR #245 moves `rea-connectivity.yml` to `blacksmith-4vcpu-ubuntu-2404` (one line). Draft PR #223 reverts all 24 jobs to GitHub-hosted runners and conflicts with `main` on `codex-engineering.yml` and with PRs #185 and #250.
+
+**TARGET (recommended, owner decision):** every job runs on Blacksmith. Accept PR #245 and close draft PR #223. New workflows use a Blacksmith runner label and `useblacksmith/checkout`. The runner label is not a security boundary: secret scoping, environment restrictions and permissions apply unchanged.
+
+## Dependency-aware validation matrix
+
+Verified from workflow source at `dbf2c78f`. "Always" means the job runs on every pull request to `main`; "path" means a path filter can skip it. Jobs are named as GitHub check contexts.
+
+### Applications
+
+| Application          | Always-running job(s)                                       | typecheck  | lint       | test                               | build                                  | Path-filtered extras                                                                                                      |
+| -------------------- | ----------------------------------------------------------- | ---------- | ---------- | ---------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `@neptlium/web`      | CI `validate-web`; Product Family `validate-product-family` | Yes (both) | Yes (both) | `test:node` and `test:unit` (both) | Yes (both)                             | Web Production Browser QA `Local production browser QA`; Web Semantic Surface QA `semantic-surfaces`; Vercel CI contracts |
+| `@neptlium/app`      | CI `validate-app`                                           | Yes        | Yes        | Yes                                | Yes                                    | Web Production Browser QA builds and serves App; Vercel CI contracts                                                      |
+| `@neptlium/treasury` | Product Family `validate-product-family`                    | Yes        | Yes        | Yes                                | Yes                                    | Vercel CI contracts                                                                                                       |
+| `@neptlium/pay`      | Product Family `validate-product-family`                    | Yes        | Yes        | Yes                                | Yes                                    | Vercel CI contracts                                                                                                       |
+| `@neptlium/admin`    | CI `validate-admin`                                         | Yes        | Yes        | Yes                                | Yes (placeholder public configuration) | Vercel CI contracts                                                                                                       |
+| `@neptlium/api`      | CI `validate-stripe-ingress`                                | Yes        | Yes        | Yes (`test` runs `build` first)    | `vercel-build`                         | Platform Core Validation `validate`; Vercel CI contracts                                                                  |
+| `@neptlium/docs`     | Product Family `validate-product-family`                    | Yes        | Yes        | Yes                                | Yes                                    | Vercel CI contracts                                                                                                       |
+| `@neptlium/status`   | Product Family `validate-product-family`                    | Yes        | Yes        | Yes                                | Yes                                    | Vercel CI contracts                                                                                                       |
+
+Every application has an always-running job covering typecheck, lint, test and build. Database authorization contracts run separately in CI `validate-canonical-balances`, `validate-profile-authority` and `validate-legacy-browser-authority`.
+
+### Shared packages
+
+Consumers are taken from each application's `package.json` and actual `@neptlium/*` imports (`@neptlium/config` through `tsconfig.json` `extends`).
+
+| Package                   | Direct checks today                                                                       | Consumers                                                               | Jobs that must run when it changes                                                                                                                    | CURRENT coverage                          |
+| ------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `@neptlium/ui`            | typecheck and lint in `validate-web`; typecheck in Vercel CI `Shared UI typecheck` (path) | admin, app, docs, pay, status, treasury, web, `@neptlium/design-system` | `validate-admin`, `validate-app`, `validate-web`, Product Family `validate-product-family`; Web Production Browser QA (triggered by `packages/ui/**`) | Met: all always-running consumer jobs run |
+| `@neptlium/types`         | typecheck and lint in Product Family `validate-product-family`                            | admin, app, docs, pay, status, treasury, `@neptlium/ui`                 | `validate-admin`, `validate-app`, `validate-web` (through ui), Product Family `validate-product-family`                                               | Met                                       |
+| `@neptlium/lib`           | typecheck in `validate-app`; **lint not run**                                             | admin, app, treasury                                                    | `validate-admin`, `validate-app`, Product Family `validate-product-family`                                                                            | Consumers met; package lint gap           |
+| `@neptlium/design-system` | **none** (its typecheck and lint scripts are not run)                                     | admin, app                                                              | `validate-admin`, `validate-app`                                                                                                                      | Consumers met; package checks gap         |
+| `@neptlium/config`        | **none** (its lint script is not run)                                                     | admin, api, app (`tsconfig.json`)                                       | `validate-admin`, `validate-app`, `validate-stripe-ingress`                                                                                           | Consumers met; package lint gap           |
+
+Dependency completeness is CURRENT only because every consumer job is always-running: each pull request, including documentation-only ones, runs all of them.
+
+### TARGET gaps (not implemented)
+
+1. Run `@neptlium/design-system` typecheck, `@neptlium/lib` lint and `@neptlium/config` lint in an always-running job.
+2. Shared package `build` scripts (`ui`, `types`, `lib`) are not run directly; consumers compile their sources. Decide whether package builds are a contract and gate them if so.
+3. Root `format:check` (Prettier) is not run by any workflow.
+4. Web is built and tested twice per pull request (CI `validate-web` and Product Family `validate-product-family`). Remove the duplicate only together with a required-check update.
+5. Product Family `validate-product-family` validates five applications serially in one job, so the first failure hides the rest. Split per application with unique check names, then update the ruleset.
+6. Resolved: the Product Family job publishes `validate-product-family`, so it no longer shares the `validate` context with Platform Core Validation and the Codex runner.
+7. Affected-graph selection (for example a Turborepo filter against the merge base) may replace run-everything only if every required check still reports a result on every pull request, so skipped work never leaves a required check missing.
+8. Stale push triggers remain on `product/neptlium-treasury-hierarchy` (Product Family), `feat/platform-core-v0.2-rebased` (Platform Core), `feat/cei-01c-governed-runner` (CEI security tests) and `release/final-platform-reconciliation` (Authentication Cutover Guard Contract).
+
+## Codex engineering runner: CEI-01C candidate
 
 The existing read-only runner passed CEI-01B (run 46500758374). The CEI-01C implementation and validation jobs are TRANSITION until independently reviewed and executed.
 
