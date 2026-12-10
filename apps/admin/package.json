@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint app components lib --ext .ts,.tsx",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:requests": "node --test test/requests/*.test.mjs"
   },
   "dependencies": {
     "@neptlium/types": "workspace:*",

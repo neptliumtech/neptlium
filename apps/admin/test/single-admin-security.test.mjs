@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import {
+  PHASE_DEVELOPMENT_SERVER,
+  PHASE_EXPORT,
+  PHASE_INFO,
+  PHASE_PRODUCTION_BUILD,
+  PHASE_PRODUCTION_SERVER,
+  PHASE_TEST,
+} from "next/constants.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const adminRoot = resolve(here, "..");
@@ -62,33 +70,58 @@ test("database migration rejects a second super_admin", () => {
   assert.match(migration, /WHERE role = 'super_admin'/);
 });
 
-async function serverActionOrigins(nodeEnv) {
-  const previous = { NODE_ENV: process.env.NODE_ENV, VERCEL_ENV: process.env.VERCEL_ENV };
-  process.env.NODE_ENV = nodeEnv;
+// Allowlist values only: these call the exported config for each Next.js phase.
+// Request-level enforcement against the built server is in
+// test/requests/production-server-action-origin.test.mjs (CI validate-admin).
+async function loadAdminNextConfig() {
+  const previous = process.env.VERCEL_ENV;
   delete process.env.VERCEL_ENV;
   try {
-    const url = new URL(`../next.config.mjs?node_env=${nodeEnv}`, import.meta.url);
-    const { default: config } = await import(url.href);
-    return config.experimental.serverActions.allowedOrigins;
+    return await import(new URL("../next.config.mjs", import.meta.url).href);
   } finally {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
-    }
+    if (previous === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = previous;
   }
 }
 
-test("production admin builds accept server actions from the same origin only", async () => {
-  assert.deepEqual(await serverActionOrigins("production"), []);
-  assert.deepEqual(await serverActionOrigins("test"), []);
+function allowedOriginsUnder(adminNextConfig, phase, nodeEnv) {
+  const previous = process.env.NODE_ENV;
+  process.env.NODE_ENV = nodeEnv;
+  try {
+    return adminNextConfig(phase).experimental.serverActions.allowedOrigins;
+  } finally {
+    if (previous === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previous;
+  }
+}
+
+const NODE_ENVS = ["production", "development", "test"];
+
+test("allowlist value: build, start, export and test phases list no extra server action origin under any NODE_ENV", async () => {
+  const { default: adminNextConfig } = await loadAdminNextConfig();
+  for (const phase of [PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER, PHASE_EXPORT, PHASE_TEST, PHASE_INFO]) {
+    for (const nodeEnv of NODE_ENVS) {
+      assert.deepEqual(allowedOriginsUnder(adminNextConfig, phase, nodeEnv), [], `${phase} with NODE_ENV=${nodeEnv}`);
+    }
+  }
 });
 
-test("development proxies are trusted only by next dev", async () => {
-  assert.deepEqual(await serverActionOrigins("development"), ["localhost:3002", "*.app.github.dev"]);
+test("allowlist value: only the next dev phase lists the local and Codespaces proxies", async () => {
+  const { default: adminNextConfig } = await loadAdminNextConfig();
+  for (const nodeEnv of NODE_ENVS) {
+    assert.deepEqual(allowedOriginsUnder(adminNextConfig, PHASE_DEVELOPMENT_SERVER, nodeEnv), [
+      "localhost:3002",
+      "*.app.github.dev",
+    ]);
+  }
 });
 
-test("no Neptlium origin is trusted for admin server actions in any environment", () => {
-  const config = read("next.config.mjs");
-  assert.doesNotMatch(config, /neptlium\.com/);
-  assert.match(config, /allowedOrigins: developmentServerActionOrigins/);
+test("allowlist value: no Neptlium origin is listed in any phase", async () => {
+  const { default: adminNextConfig } = await loadAdminNextConfig();
+  assert.doesNotMatch(read("next.config.mjs"), /neptlium\.com/);
+  for (const phase of [PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD, PHASE_PRODUCTION_SERVER]) {
+    for (const origin of adminNextConfig(phase).experimental.serverActions.allowedOrigins) {
+      assert.doesNotMatch(origin, /neptlium/, `${phase} lists ${origin}`);
+    }
+  }
 });
