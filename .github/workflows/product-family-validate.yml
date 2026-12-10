@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   validate:
+    # Unique check name: Platform Core Validation and the Codex runner also define a `validate` job.
+    name: validate-product-family
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 30
     steps:
