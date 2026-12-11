@@ -1,1013 +1,254 @@
-
-<div align="center">
-
-# NEPTLIUM
-
-### Solutions-led Financial Technology
+# Neptlium
 
 **Capital, intelligently managed.**
 
-Financial intelligence · Capital infrastructure · Governed execution
+Neptlium is a solutions-led financial technology company building intelligent financial infrastructure for individuals and organizations. Our mission is to help people understand what they own, decide how to allocate capital and carry out authorized decisions with a record they can verify.
 
-[Neptlium](https://neptlium.com) · [Capital](https://app.neptlium.com) · [Engineering Assurance](https://github.com/Neptliumlabs)
+> Every movement has authority. Every position has evidence.
 
-<br />
+Our vision is one financial operating environment that can grow from a personal portfolio to an institution with multiple decision makers. The measure of that growth is whether a customer, an operator and an independent reviewer can each explain a position, the decisions behind it and any uncertainty that remains.
 
-**Every movement has authority. Every position has evidence.**
+[Neptlium](https://neptlium.com) · [Product boundaries](#product-boundaries) · [Architecture](#platform-architecture) · [Engineering charter](#engineering-charter) · [Documentation](#documentation-authority)
 
-</div>
+## Institutional mandate
 
----
+Neptlium’s strategy connects research, portfolio analysis and liquidity management with execution where authorized. Our priorities are to make financial information useful at any scale, preserve ownership across providers, build durable commercial relationships and expand only where we can support customers through failure, dispute and recovery. We reuse proven services where they fit and retain control over policy, financial records and reconciliation.
 
-## Institutional Overview
+This charter records enduring direction and release requirements. The [documentation index](docs/README.md) identifies the authoritative sources for detailed decisions. **Current** describes evidenced behavior within a stated scope. **Transition** distinguishes approved direction from existing contracts. **Target** describes conditional capability. A source path alone cannot establish live service or eligibility. For availability, consult the [capability registry](docs/platform/CAPABILITIES.md) together with authorized evidence for the specific environment, customer, activity and jurisdiction.
 
-Neptlium is a financial technology ecosystem designed to connect capital intelligence, financial infrastructure, portfolio visibility, treasury operations and controlled execution within a coherent operating environment.
+## Product boundaries
 
-The platform establishes a governed operating layer through which individuals, businesses and institutions can understand, organize and coordinate capital across financial systems.
+### One identity, distinct owners
 
-Neptlium's architecture is founded on the separation of information, intelligence, authorization, infrastructure and execution.
+**Neptlium Wealth** is the intended customer-facing name for the authenticated individual experience in `apps/app`. Its scope for individuals and professionals managing their own assets includes account setup, portfolio and company research, allocation scenarios, activity, statements, security, membership and support. Family wealth features would require explicit access rights and separate approval.
 
-Financial decisions must be informed.
+**Neptlium Capital** is the personal financial domain beneath Wealth. Capital Account is the workspace for funding, movement and balances. The [product hierarchy](docs/product/HIERARCHY.md) and [product types](packages/types/src/product-family.ts) govern technical naming. During the naming transition, references to Capital in the individual application identify the same product. Preserve the `capital` key, routes, models, API contracts, database identifiers, ownership and ledger history. Wealth requires no second application or account.
 
-Financial positions must be verifiable.
+**[Neptlium Treasury](docs/product/TREASURY.md)** is the organizational experience for businesses, finance teams and other organizations. Its remit covers liquidity, reserves, commitments, counterparties, receivables, payment policy, approvals and reporting. An operator acts for an organization under a specific mandate. A person who also uses Wealth must switch context explicitly. Personal funds, organization assets and permissions remain separate under the [account boundaries](docs/product/ACCOUNT_BOUNDARIES.md).
 
-Financial operations must be authorized.
+**[Neptlium Pay](docs/product/PAY.md)** owns the experience for paying, requesting payment, sharing links and inspecting records. A link is a way to present a request. Collection, refunds and settlement require their own server decisions and evidence. A payer viewing a link gains no access to the recipient’s account.
 
-Financial records must be accountable.
+**Neptlium One** brings operational intelligence into [Admin](docs/operations/ADMIN.md). The executive overview supports investigation of service health, approvals, exceptions and audit evidence. Extending One into wider internal operations requires separate approval. Opening a panel or changing an internal status cannot execute a payment.
 
----
+### Participants and expansion
 
-## The Neptlium Operating Model
+The [implemented surfaces](docs/product/SURFACES.md) cover individual account journeys, organization views, payment presentation, operator review and public information for visitors and developers. Show organization data only when verified membership and authoritative records support it. Keep payment collection unavailable until the full payment path has been verified and authorized.
 
-Neptlium organizes financial operations around a continuous lifecycle of observation, intelligence, decision-making, authorization, execution and reconciliation.
+**Neptlium Institutional** is a planned direction for funds, family offices, asset managers and other institutional operators. Enterprise and institutional access depends on contracted account structures, delegated mandates, reporting, audit, service commitments and integration controls. Financial partners must be approved for each activity and market. Technology partners require scoped interfaces, data-use terms and operational support. Neither relationship grants general access to customer assets.
 
-```mermaid
-flowchart LR
-    A["Observe"] --> B["Understand"]
-    B --> C["Model"]
-    C --> D["Review"]
-    D --> E["Authorize"]
-    E --> F["Execute"]
-    F --> G["Reconcile"]
-    G --> H["Monitor"]
-    H --> A
-```
+**Neptlium Infrastructure** groups Pay, the API, developer documentation and service status. Portfolio intelligence, wallets, membership and authorization are shared capabilities with explicit owners. Developers should be able to establish which operations a contract permits, how it fails and how to reconcile a request before integrating it.
 
-The operating model establishes explicit boundaries between:
+## Membership and commercial policy
 
-| Operating layer | Responsibility |
-|---|---|
-| **Observation** | Establish verified visibility into financial positions and activity |
-| **Intelligence** | Interpret information, identify exposure and model potential outcomes |
-| **Decision** | Establish explicit financial or operational intent |
-| **Authorization** | Evaluate identity, eligibility, permissions and applicable policy |
-| **Execution** | Coordinate approved operations through authorized infrastructure |
-| **Reconciliation** | Validate external evidence against governed financial records |
-| **Monitoring** | Maintain operational visibility, accountability and continuous oversight |
+The approved annual membership design comprises **Essential**, **Premium**, **Private**, **Signature** and **Institutional**. Essential is the free tier. Institutional terms are negotiated by contract. Product and commercial owners must approve and version prices, currencies, benefits, limits, eligibility and activation decisions in a commercial specification before use. Listing a tier here creates no offer, subscription, feature grant or investment right.
 
-Intelligence does not independently acquire financial execution authority.
+1. **Before consent**, disclose the seller, service, total cost, taxes, renewal, cancellation, refund terms and material restrictions. Record the accepted terms and effective version. Keep unapproved benefits out of purchase journeys.
+2. **At billing**, keep subscriptions, invoices, collections, credits and disputes separate from customer capital. Authenticate provider events, match them to the correct customer and contract, and reconcile charges and refunds to commercial records.
+3. **Before granting access**, the API must verify an effective grant for the owner, feature, period and policy. A paid invoice, legacy plan value or missing record cannot establish a grant, including Essential. Record changes, suspension, expiry and revocation. Recheck access after changes.
+4. **On cancellation**, preserve lawful access to records, security, support and eligible customer funds. Never require payment to unlock verification or a payout.
 
----
+Technology services, enterprise contracts and metered API access require approved terms, usage evidence and billing controls. Revenue from financial services or provider arrangements requires separate authority for the activity, transparent fees, conflict disclosures and auditable allocation. Membership revenue must never be treated as investment capital. An [investment proposal](docs/financial/INVESTMENT_ORDER_ENROLLMENT.md) requires its own eligibility, offering and execution review.
 
-## Financial Solutions
+## Platform architecture
 
-Neptlium's product architecture encompasses complementary financial domains.
-
-| Domain | Strategic responsibility |
-|---|---|
-| **Neptlium Wealth** | Portfolio intelligence, wealth visibility, financial positioning and allocation analysis |
-| **Neptlium Capital** | Individual capital organization, financial positions and governed capital operations |
-| **Neptlium Treasury** | Organizational liquidity, reserves, treasury positioning and controlled financial workflows |
-| **Neptlium Pay** | Payment infrastructure, approved payment journeys and commercial financial coordination |
-| **Neptlium Institutional** | Institutional financial requirements, advanced governance and organizational infrastructure |
-| **Neptlium One** | Internal operational intelligence, administration, governance and infrastructure oversight |
-
-These domains define the product architecture and strategic operating boundaries.
-
-Their inclusion does not establish that every associated financial service, regulated activity or provider capability is currently available.
-
----
-
-## Platform Surfaces
-
-The Neptlium ecosystem separates public experiences, authenticated financial applications, internal operations and infrastructure services.
-
-| Surface | Responsibility |
-|---|---|
-| **Web** | Institutional presence, product discovery and public information |
-| **Capital — `apps/app`** | Authenticated individual capital operating environment |
-| **Treasury** | Organizational financial and treasury operations |
-| **Admin** | Restricted internal administration, governance and operational controls |
-| **API — `apps/api`** | Identity-aware platform services and financial-domain authorities |
-| **Pay** | Approved payment presentation and transaction journeys |
-| **Docs** | Technical, developer and integration documentation |
-| **Status** | Service availability and operational communications |
-
-The authoritative surface inventory is maintained in [docs/product/SURFACES.md](docs/product/SURFACES.md).
-
-A repository surface, route, interface or deployment does not independently certify that an associated financial capability is operationally enabled.
-
----
-
-## System Architecture
-
-Neptlium is organized around modular product surfaces, governed domain services, authoritative financial records and controlled infrastructure integrations.
-
-```mermaid
-flowchart TB
-    subgraph Experience["Experience Layer"]
-        WEB["Public Web"]
-        CAPITAL["Capital"]
-        TREASURY["Treasury"]
-        PAY["Pay"]
-        ADMIN["Internal Operations"]
-    end
-
-    subgraph Authority["Platform Authority"]
-        ID["Identity & Principal Resolution"]
-        AUTH["Authorization & Tenant Isolation"]
-        POLICY["Policy & Capability Gates"]
-        DOMAIN["Financial Domain Services"]
-    end
-
-    subgraph Intelligence["Intelligence Layer"]
-        OBS["Observation"]
-        MODEL["Modeling"]
-        ANALYSIS["Financial Analysis"]
-    end
-
-    subgraph Financial["Financial Authority"]
-        LEDGER["Canonical Ledger"]
-        RECON["Reconciliation"]
-        AUDIT["Audit & Evidence"]
-        DATA[("Governed PostgreSQL")]
-    end
-
-    subgraph Infrastructure["Provider Infrastructure"]
-        PAYMENTS["Payment Infrastructure"]
-        CHAIN["Blockchain Infrastructure"]
-        CUSTODY["Authorized Custody"]
-        EXTERNAL["Approved External Services"]
-    end
-
-    WEB --> ID
-    CAPITAL --> ID
-    TREASURY --> ID
-    PAY --> ID
-    ADMIN --> ID
-
-    ID --> AUTH
-    AUTH --> POLICY
-    POLICY --> DOMAIN
-
-    DOMAIN --> LEDGER
-    DOMAIN --> RECON
-    DOMAIN --> AUDIT
-
-    LEDGER --> DATA
-    RECON --> DATA
-    AUDIT --> DATA
-
-    DOMAIN --> PAYMENTS
-    DOMAIN --> CHAIN
-    DOMAIN -. Capability gated .-> CUSTODY
-    DOMAIN -. Capability gated .-> EXTERNAL
-
-    PAYMENTS --> RECON
-    CHAIN --> RECON
-    CUSTODY --> RECON
-    EXTERNAL --> RECON
-
-    DATA --> OBS
-    OBS --> MODEL
-    MODEL --> ANALYSIS
-    ANALYSIS -. Reviewed decision support .-> DOMAIN
-```
-
-This diagram describes the logical target architecture. The repository's implementation contracts, capability registry and environment-specific evidence determine actual availability.
-
----
-
-## Sovereign Financial Authority
-
-Neptlium maintains explicit ownership of its financial domain model, authorization policies and canonical financial records.
-
-External providers supply infrastructure, operational capabilities and verifiable evidence.
-
-They do not automatically acquire authority over Neptlium's financial state.
-
-| Authority | Responsibility |
-|---|---|
-| **Identity authority** | Verified identity, sessions and stable principal resolution |
-| **Authorization authority** | Roles, tenant membership, permissions and policy enforcement |
-| **Financial authority** | Governed financial records and canonical ledger state |
-| **Entitlement authority** | Server-owned membership and capability access |
-| **Provider authority** | External infrastructure operations within approved boundaries |
-| **Evidence authority** | Validated observations, confirmations and operational records |
-| **Release authority** | Explicit authorization of production changes |
-
-```mermaid
-flowchart LR
-    A["External Provider"] --> B["Authenticated Evidence"]
-    B --> C["Durable Ingestion"]
-    C --> D["Validation"]
-    D --> E["Policy & Ownership"]
-    E --> F["Reconciliation"]
-    F --> G["Governed Posting"]
-    G --> H["Canonical Financial State"]
-    H --> I["Customer Projection"]
-```
-
-An external balance, payment confirmation, blockchain observation or provider event is not automatically available capital.
-
----
-
-## Financial Infrastructure
-
-Neptlium's infrastructure strategy prioritizes specialized provider capabilities operating under Neptlium-owned financial governance.
-
-### Stripe
-
-Stripe is a primary infrastructure direction for approved commercial payment operations and associated financial technology capabilities.
-
-Potential integration domains include:
-
-- Payment processing
-- Commercial billing
-- Subscription infrastructure
-- Invoicing
-- Connected-account infrastructure
-- Payment risk controls
-- Identity verification
-- Financial reporting
-- Approved embedded financial services
-
-Availability is subject to account eligibility, provider agreements, jurisdiction, implementation maturity and applicable regulatory requirements.
-
-Stripe payment processing must not be misrepresented as authorization to accept investment deposits, operate custody services or conduct regulated financial activities.
-
-### Alchemy
-
-Alchemy is a primary infrastructure direction for blockchain connectivity, transaction observation and digital-asset intelligence.
-
-Potential integration domains include:
-
-- Blockchain network connectivity
-- Address activity monitoring
-- Transaction verification
-- Confirmation tracking
-- Digital-asset observations
-- Network and asset intelligence
-- Blockchain event ingestion
-- Evidence reconciliation
-
-Blockchain observations do not independently establish ownership, settlement finality, custody authority or spendable balances.
-
-### Provider Governance
-
-Every provider integration must define:
-
-- Supported capabilities
-- Environment boundaries
-- Authentication requirements
-- Credential ownership
-- Authorization scope
-- Data contracts
-- Financial authority boundaries
-- Event authenticity
-- Failure handling
-- Reconciliation requirements
-- Operational dependencies
-- Activation and suspension controls
-
-See the [provider registry](docs/platform/PROVIDERS.md).
-
----
-
-## Financial Event Processing
-
-Financial infrastructure must process external events through authenticated, durable and deterministic workflows.
-
-```mermaid
-flowchart TB
-    A["Provider Event"] --> B{"Authentic?"}
-
-    B -->|No| X["Reject"]
-    B -->|Yes| C{"Environment Valid?"}
-
-    C -->|No| X
-    C -->|Yes| D["Durable Event Inbox"]
-
-    D --> E["Idempotency & Ownership"]
-    E --> F["Governed Processing"]
-    F --> G{"Authorized Disposition"}
-
-    G -->|Evidence Only| H["Evidence Record"]
-    G -->|Permitted Mutation| I["Transactional Domain Update"]
-    G -->|Failure| J["Bounded Retry"]
-
-    J --> F
-    J --> K["Dead-Letter Review"]
-
-    H --> L["Audit & Reconciliation"]
-    I --> L
-    K --> L
-```
-
-Required controls include:
-
-- Signature verification
-- Environment binding
-- Durable ingestion
-- Replay protection
-- Idempotent processing
-- Concurrency safety
-- Transactional consistency
-- Bounded retry behavior
-- Dead-letter handling
-- Evidence preservation
-- Reconciliation
-- Operational observability
-
-Provider events must only produce financial or entitlement mutations when explicitly permitted by the relevant server-owned domain contract.
-
----
-
-## Identity & Access Architecture
-
-Supabase Auth owns authentication and session infrastructure.
-
-Neptlium's platform services establish stable internal principals and apply server-owned authorization before granting access to protected resources or financial operations.
-
-```mermaid
-flowchart TB
-    A["Authenticated Identity"] --> B["Verified Access Token"]
-    B --> C["Stable Neptlium Principal"]
-    C --> D["Tenant Membership"]
-    D --> E["Role & Permissions"]
-    E --> F["Policy Evaluation"]
-    F --> G["Capability Authorization"]
-    G --> H["Protected Domain Operation"]
-```
-
-Identity verification is not equivalent to financial authorization.
-
-The identity architecture must preserve:
-
-- Stable account ownership
-- Tenant isolation
-- Session integrity
-- Server-side authorization
-- Least-privilege access
-- Account recoverability
-- Administrative accountability
-- Explicit privileged-operation controls
-
-Supabase PostgreSQL provides governed persistence and row-level security.
-
-See the [identity contract](docs/platform/IDENTITY.md).
-
----
-
-## Membership & Entitlement Governance
-
-Membership architecture separates commercial billing from platform authorization.
-
-```mermaid
-flowchart LR
-    A["Membership Catalog"] --> B["Approved Commercial Journey"]
-    B --> C["Verified Provider Evidence"]
-    C --> D["Server-Owned Subscription Binding"]
-    D --> E["Entitlement Authority"]
-    E --> F["Capability Evaluation"]
-    F --> G["Authorized Access"]
-```
-
-A payment provider may establish commercial subscription evidence.
-
-Neptlium remains responsible for determining the resulting platform entitlements.
-
-Membership controls must preserve:
-
-- Server-owned entitlement definitions
-- Explicit plan and capability mappings
-- Verified subscription ownership
-- Idempotent entitlement transitions
-- Auditable membership changes
-- Cancellation and expiry handling
-- Separation of commercial access and regulated eligibility
-- Environment-specific purchase activation
-
-Membership purchase flows and associated financial capabilities remain subject to separate readiness and activation approval.
-
----
-
-## Digital-Asset Infrastructure
-
-Digital-asset operations must remain within explicitly authorized network, asset, custody and transaction boundaries.
-
-The architectural direction for customer capital funding is crypto-native, subject to approved infrastructure and applicable requirements.
-
-```mermaid
-flowchart LR
-    A["Supported Digital Asset"] --> B["Approved Network"]
-    B --> C["Authorized Funding Route"]
-    C --> D["Blockchain Observation"]
-    D --> E["Confirmation & Validation"]
-    E --> F["Reconciliation"]
-    F --> G["Governed Financial Record"]
-```
-
-Required safeguards include:
-
-- Supported network and asset validation
-- Authorized address provisioning
-- Transaction ownership verification
-- Confirmation policies
-- Duplicate-event protection
-- Reconciliation
-- Explicit withdrawal authorization
-- Custody and signing isolation
-- Operational recovery procedures
-
-Fiat reporting denominations must not be misrepresented as supported customer funding methods.
-
-Blockchain connectivity does not independently establish custody authorization.
-
-No private keys, wallet signing material or privileged provider credentials may enter customer browsers.
-
----
-
-## Financial Intelligence
-
-Neptlium separates financial observation, analytical modeling and authorized execution.
-
-Intelligence services may support:
-
-- Portfolio visibility
-- Capital positioning
-- Allocation analysis
-- Liquidity assessment
-- Exposure analysis
-- Concentration assessment
-- Scenario modeling
-- Operational intelligence
-- Financial reporting
-- Infrastructure monitoring
-
-```mermaid
-flowchart LR
-    A["Verified Financial Data"] --> B["Observation"]
-    B --> C["Analysis"]
-    C --> D["Scenario Modeling"]
-    D --> E["Decision Support"]
-    E --> F["Authorized Review"]
-    F -. Separate execution authority .-> G["Controlled Operation"]
-```
-
-Intelligence must not fabricate financial records, guarantee modeled outcomes or independently execute consequential financial decisions.
-
-Artificial intelligence and automated agents remain subject to explicit permissions, bounded capabilities, evaluation requirements and human authorization where required.
-
----
-
-## Repository Architecture
-
-Neptlium is maintained as a pnpm and Turborepo monorepo.
-
-The repository establishes a canonical engineering environment for independently deployable applications, shared domain packages, database infrastructure, documentation and operational tooling.
+The [logical architecture](docs/architecture/ARCHITECTURE.md) assigns responsibility independently of deployment topology.
 
 ```text
-neptlium/
-│
-├── apps/
-│   └── Deployable applications and API services
-│
-├── packages/
-│   └── Shared domain, UI and infrastructure libraries
-│
-├── supabase/
-│   └── Database schema, migrations and verification
-│
-├── docs/
-│   └── Product, architecture and engineering contracts
-│
-├── scripts/
-│   └── Engineering and operational automation
-│
-├── AGENTS.md
-│   └── Coding-agent operating contract
-│
-├── SECURITY.md
-│   └── Security policy
-│
-└── README.md
-    └── Canonical repository orientation
+ Individual        Organization        Payer          Operator
+ Wealth            Treasury            Pay            One / Admin
+     |                 |                |                  |
+     +-----------------+----------------+------------------+
+                             |
+                  Neptlium API and policy <--- Supabase Auth
+                             |
+           +-----------------+--------------------+
+           |                 |                    |
+    Capital and       Billing and          Research and
+    treasury domains  entitlements         analytics
+           |                 |                    |
+           +-------- scoped data contracts -------+
+                             |
+              Domain services and repositories
+                 |                        |
+      PostgreSQL records,         Domain adapters
+      ledger, inbox, audit          and evidence
+                                          |
+                                   External systems
 ```
 
-This is a logical repository map rather than an exhaustive filesystem inventory.
+Commands pass through the owning domain before reaching an adapter. Incoming evidence returns through validation and matching. Each domain controls its own writes. An analytics reader cannot post to the ledger.
 
-The canonical integration branch is `main`.
+### Repository and deployment boundaries
 
-The canonical product engineering repository is:
+The pnpm and Turborepo workspace contains TypeScript applications, Next.js and React interfaces, and a Node.js API. The [surface inventory](docs/product/SURFACES.md) identifies entry points. The [deployment architecture](docs/operations/DEPLOYMENT_ARCHITECTURE.md) and [Vercel contract](docs/operations/VERCEL.md) own deployment topology.
 
-[neptliumtech/neptlium](https://github.com/neptliumtech/neptlium)
+| Application     | Responsibility                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `apps/web`      | Public institutional presence, solution discovery, editorial content and disclosures       |
+| `apps/app`      | Authenticated individual experience over Capital                                           |
+| `apps/treasury` | Organization context, liquidity and policy views                                           |
+| `apps/pay`      | Payment intent and collection presentation                                                 |
+| `apps/admin`    | Restricted operations, Neptlium One and audit review                                       |
+| `apps/api`      | Verified principals, commands, policy, durable state, provider adapters and reconciliation |
+| `apps/docs`     | Developer guidance and published contract explanations                                     |
+| `apps/status`   | Public service and incident communication backed by verified observations                  |
 
----
+In `packages/`, `ui` owns shared components and runtime tokens, `design-system` supplies compatibility styles, `types` carries shared contracts, `lib` provides reusable utilities and `config` provides shared configuration. Keep domain-specific behavior with its owner. [Supabase](supabase/README.md) houses PostgreSQL migration history and database verification assets.
 
-## Technology Foundation
+The [API](docs/architecture/API.md) must expose versioned contracts with explicit ownership, precision, error semantics and compatibility rules. Publish change and deprecation rules. Use scoped service identities, bounded requests, pagination and backpressure. Scale readers and workers without weakening transaction boundaries. Isolate provider failures, trace requests across asynchronous work and preserve the ability to replace an adapter without changing customer identity or financial history.
 
-| Layer | Technology |
-|---|---|
-| Application framework | Next.js |
-| Interface architecture | React |
-| Application language | TypeScript |
-| Monorepo orchestration | Turborepo |
-| Package management | pnpm |
-| Identity infrastructure | Supabase Auth |
-| Database infrastructure | PostgreSQL |
-| Data access controls | Row-Level Security |
-| Application deployment | Vercel |
-| Source control | GitHub |
-| Engineering automation | GitHub Actions and approved CI infrastructure |
-| Provider integrations | Modular, capability-governed adapters |
-| Experience architecture | Shared design and interface systems |
+## Financial integrity
 
-Technology selection must serve architectural correctness, security, operational reliability and product requirements.
+The [Capital Account](docs/financial/CAPITAL_ACCOUNT.md) gives customers a view of balances and activity. Shared wallet infrastructure should bind each instruction, address and destination to an owner, asset, network, purpose and environment. Custody, address issuance and signing each require an approved boundary. Possession of an address, a browser session or a deployment credential establishes none of those rights.
 
-The repository manifests, lockfiles and deployment configuration define the authoritative implementation and version requirements.
+### From intent to reconciliation
 
----
+The following rules govern each [funding](docs/financial/FUNDING.md), [transfer](docs/financial/TRANSFERS.md), [payment](docs/financial/PAYMENTS.md) and [execution](docs/financial/EXECUTION.md) path. Each requires separate approval.
 
-## Experience Architecture
+1. **Identify the instruction.** Record the principal, owner, account, amount, unit, destination and business reference. Bind an idempotency key to the owner, operation and request digest. Return the recorded result on a valid retry and reject conflicting reuse.
+2. **Authorize and reserve.** Validate eligibility, limits, risk, available funds, beneficiaries and required approvals. Separate initiation from approval where policy requires. Protect holds and changes of state with database constraints and concurrency controls. Reject a stale decision.
+3. **Submit once per authorized attempt.** Persist intent before external work. Keep approval, submission and acknowledgement distinct. After an ambiguous timeout, query and reconcile the original attempt before permitting another. Never infer failure from silence.
+4. **Verify evidence.** Authenticate webhook signatures against the original bytes. Check freshness, account, environment and event identity. Record a durable inbox entry, detect replay and quarantine conflicting payloads. Handle late, duplicate and out-of-order delivery. Prevent concurrent or expired workers from applying a second effect.
+5. **Post under the [ledger contract](docs/financial/LEDGER_AND_RECONCILIATION.md).** Use exact integer minor or atomic units with explicit precision. Balance double-entry postings by asset and network. Commit linked internal transitions atomically, preserve append-only history and correct errors with attributable reversals or compensating entries.
+6. **Establish settlement and reconcile.** Match external records to the instruction, fees, postings and finality rules. Separate settled from reconciled amounts. Investigate unmatched items, failed withdrawals, partial fills, refunds, disputes and chain reorganizations. Restrict uncertain availability until discrepancies are resolved. Retain evidence for safe recovery and audit.
 
-Neptlium's experience architecture establishes consistency across public, authenticated, financial and administrative surfaces.
+For example, generating deposit instructions does not establish receipt. If an observation arrives twice, both deliveries must lead to at most one economic effect. If ownership cannot be established, hold the exception for investigation. A matching amount alone cannot justify a credit.
 
-The design system must support:
+### Positions and reporting
 
-- Institutional visual identity
-- Consistent typography
-- Shared interface primitives
-- Accessible interactions
-- Responsive layouts
-- Mobile-first financial experiences
-- Accurate financial representations
-- Explicit operational states
-- Consistent navigation
-- Clear permission and capability boundaries
+Only authorized Neptlium records establish [canonical balances](docs/financial/CANONICAL_BALANCES.md). Clients must distinguish unavailable or uninitialized data from verified zero and show available, reserved, committed, restricted and pending amounts separately. A provider balance, browser cache or success page cannot establish spendable funds.
 
-Every consequential interface must appropriately represent:
+Portfolio views must distinguish recorded positions from valuations, research and [proposed allocations](docs/financial/ALLOCATION.md). An investment workflow needs separate authority for proposal, order, reservation, execution, fills, settlement and position updates. Reports must identify the owner, period, valuation sources, currency, cut-off and unresolved exceptions. Reproduce totals from underlying entries and retain the reason for each correction.
 
-| State | Requirement |
-|---|---|
-| Loading | Communicate ongoing retrieval or processing |
-| Empty | Distinguish absence of records from failure |
-| Unavailable | Explain unavailable infrastructure or capabilities |
-| Restricted | Communicate authorization or eligibility boundaries |
-| Pending | Represent operations awaiting completion |
-| Error | Provide accurate failure information and safe recovery |
-| Success | Confirm only verified successful outcomes |
-| Populated | Present authoritative and correctly formatted data |
+## Provider and regulatory boundaries
 
-See the [design system](docs/experience/DESIGN_SYSTEM.md) and [brand assets](docs/experience/ASSETS.md).
+The [provider contract](docs/platform/PROVIDERS.md) keeps domain semantics under Neptlium control. A provider can attest to an external event. Neptlium must validate that evidence and determine its internal consequence. Normalize errors and evidence inside the owning adapter. Disclose provider identity where material to customer rights, obligations or recovery.
 
----
+- **Stripe** is the primary direction for commercial payments. The [webhook handler](apps/api/src/stripe-webhook.ts) distinguishes subscription events from other evidence. Billing integration grants no customer funding authority. Stripe Treasury, Issuing, embedded financial accounts, Global Payouts, stablecoin services and investment deposits each require separate review and activation.
+- **Alchemy** is the primary direction for blockchain connectivity and [observation](apps/api/src/alchemy-observation.ts). Validate the network, asset contract, receipt, log identity, confirmations and reorganization risk. RPC access and event delivery confer no signing, custody, execution or posting rights.
+- **Supabase** provides the identity and database foundations. **Vercel** supports application deployment. **GitHub**, **Blacksmith** and the **OpenAI API** support governed engineering workflows. None can grant a customer financial permission.
 
-## Neptlium Engineering Principles
+For each provider capability, establish provider availability, eligibility of the exact account, approval of the integration, implementation evidence, verified operational readiness, legal and contractual authorization, then explicit production activation. Record each determination separately. Expired, missing or contradictory evidence closes the affected path.
 
-### 01 — Canonical Authority
+### Market entry and customer protection
 
-Neptlium retains ownership of its financial domain model, policy decisions, entitlement authority and governed financial records.
+Before offering a service, establish the responsible entity, customer class, jurisdictions, flow of funds and regulated roles. Qualified legal and compliance owners must assess banking, custody, payments, money transmission, investment services, securities, advice, consumer protection, privacy, cross-border restrictions and provider terms. Keep regulated activity unavailable until its permissions, controls and disclosures are documented and approved.
 
-### 02 — Truthful Representation
+Apply required customer and business verification (KYC and KYB), beneficial ownership checks, sanctions screening, financial crime and anti-money laundering controls, transaction monitoring and escalation. Review advertising, risk disclosures, fees, complaints, redress and recordkeeping for each market. Reassess when the product, partner, customer population or law changes.
 
-Financial interfaces must never fabricate balances, transactions, performance, investment positions, funding addresses or operational availability.
+This charter asserts no status as a licensed bank, broker-dealer, investment adviser, custodian, money transmitter or other regulated institution. It offers no investment, legal, tax or financial advice and implies no deposit insurance, investment protection, guaranteed return or universal availability.
 
-### 03 — Explicit Authorization
+## Identity, security and data
 
-Every consequential operation must establish identity, ownership, permissions, policy and capability authorization.
+[Supabase Auth](docs/platform/IDENTITY.md) is the sole authentication and session authority. The API verifies the session and resolves its subject to a stable Neptlium principal. Preserve financial ownership and audit attribution through identity changes. Govern session refresh, expiry, revocation, recovery and multi-factor authentication. Require stronger assurance for sensitive actions and verified second-factor assurance for Admin.
 
-### 04 — Fail-Closed Governance
+For every protected operation, resolve the active owner and tenant, membership, role, resource permissions, policy and applicable entitlement on the server. Deny ambiguous mappings and stale grants. Ignore user-editable metadata and client role assertions for authorization. Review privileged access regularly, time-limit exceptional access and log its use. Scope service credentials by task and environment.
 
-Missing authorization, invalid configuration, unavailable evidence or unresolved eligibility must prevent restricted operations.
+### Security and data stewardship
 
-### 05 — Provider Isolation
+- Enforce least privilege in grants and row-level security on exposed tables. Test cross-tenant denial and privileged functions. Keep service-role credentials, signing material and provider secrets server-side in approved secret stores. Rotate and revoke them under controlled procedures.
+- Encrypt sensitive data in transit and at rest. Validate inputs, restrict origins, limit request rates and monitor abuse. Preserve tamper-resistant audit records of the actor, authority, decision, correlation and outcome. Exclude secrets and unnecessary personal data from logs.
+- Assign each dataset an owner, classification, purpose, provenance, access policy, residency and retention schedule. Minimize collection. Govern export, portability, correction and deletion subject to legal holds and financial record obligations. Validate analytical lineage, freshness and accuracy.
+- Review forward migrations, backfills, grants and compatibility on isolated data. Preserve applied history. Verify backup restoration, rollback or forward recovery and reconciliation before release.
 
-External infrastructure operates through explicit contracts and controlled capabilities.
+Follow the [security architecture](docs/platform/SECURITY.md) and [security policy](SECURITY.md). Report suspected vulnerabilities privately through the repository owner’s security channel. Keep exploit details, credentials and customer information out of public issues. Triage by impact, contain exposure, preserve evidence, remediate and retest.
 
-### 06 — Deterministic Financial Processing
+## Financial intelligence and AI
 
-Financial mutations must be idempotent, transactional, auditable and reconcilable.
+Research should help a customer trace a conclusion back to company information, holdings, market inputs and assumptions. Portfolio analytics should explain concentration, allocation, risk and scenario sensitivity. Operational intelligence should help reviewers prioritize exceptions and understand missing evidence. Label observed facts, calculations, model estimates and proposals distinctly. Show source dates, uncertainty and gaps.
 
-### 07 — Intelligence Separation
+For AI-assisted experiences and automation, define the permitted task, data boundary, accountable owner, model version and evaluation criteria. Minimize and redact inputs. Treat retrieved content, documents and tool output as untrusted data. Isolate instructions, constrain tools and outputs, validate results independently and test prompt injection, leakage, misleading financial answers and failure handling. Monitor drift and retain a disable path.
 
-Intelligence may inform decisions but cannot independently acquire financial authority.
+AI may assist interpretation and drafting. It cannot independently authorize a transaction, execute an investment, override policy, exercise a privilege or change production. Deterministic controls and required human approvals remain outside the model. Personalized advice requires separate legal and product authorization.
 
-### 08 — Security by Design
+## Experience and trust
 
-Secrets, signing material and privileged credentials remain within authorized server-side environments.
+The Sovereign NXN emblem and wordmark follow the [asset authority](docs/experience/ASSETS.md). The [Neptlium Experience System](docs/experience/DESIGN_SYSTEM.md) and [shared tokens](packages/ui/src/styles/tokens.css) govern the Obsidian, Pure White, Brushed Platinum and Deep Teal palette, Geist typography, spacing, motion and financial semantics. Preserve Light, Dark and System preferences. Apply Capital Precision through restraint, legibility and clear hierarchy.
 
-### 09 — Operational Recoverability
+Public Web explains solutions in the company’s editorial voice. Customer navigation should make the active owner, available action and next consequence unmistakable. Operators need denser evidence and a visible approval trail. Support small screens, keyboard and screen-reader navigation, visible focus, zoom, sufficient contrast and reduced motion. Align tabular figures. Give charts units, dates, sources and accessible alternatives. Never encode risk or outcome by color alone.
 
-Consequential infrastructure changes require recovery planning, verification and appropriate rollback or remediation procedures.
+A complete journey handles loading, empty, partial, unavailable, restricted, pending, error and confirmed states. Explain safe recovery without exposing infrastructure details. Confirm only the outcome the server can substantiate.
 
-### 10 — Independent Assurance
+## Engineering charter
 
-Implementation claims must be independently verifiable before consequential production release.
+### Accountability
 
----
+Neptlium sets strategy and product scope. Neptlium Tech owns architecture and implementation. Neptlium Labs provides the independent assurance and security research function. The [GitHub governance contract](docs/engineering/GITHUB_GOVERNANCE.md) defines implementation, review and human decision rights. These are required controls. Verify their enforcement for each change.
 
-## Engineering Governance
+| Function       | Decision boundary                                                                                                                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Direction      | Accountable people approve requirements, architecture and scope. ChatGPT can help research, reconcile evidence and draft proposals.                                                                                                                                                                                                                                 |
+| Implementation | Codex Engineering Implementation (CEI) prepares bounded changes and tests under an approved engineering identity. The implementation report is evidence for review.                                                                                                                                                                                                 |
+| Automation     | GitHub records source, pull requests and checks. GitHub Actions and Blacksmith run validation in scoped environments. The OpenAI API supports approved, isolated engineering tasks. Runner success alone cannot attest independence.                                                                                                                                |
+| Assurance      | Neptlium Engineering Assurance (NEA) requires a separate read-only review from trusted `main`, with a distinct identity and no production authority. Bind the report to repository, pull request, base, head, diff digest, run and attempt. Inspect actual model provenance, findings, corrections and residual risk. A changed base or head requires fresh review. |
+| Acceptance     | An independent human adjudicates the report. Security owners decide security acceptance. Authorized humans decide merge and, separately, release. No author, agent or automation may approve its own work or infer production permission.                                                                                                                           |
 
-Neptlium separates engineering implementation, independent assurance and production authorization.
+### Development and environments
 
-```mermaid
-flowchart TB
-    N["NEPTLIUM<br/>Institutional Governance"]
+Start with [Contributing](CONTRIBUTING.md), the [engineering constitution](AGENTS.md), the nearest applicable agent instructions and the [development guide](docs/engineering/DEVELOPMENT.md). Use declared toolchains, frozen dependencies, untracked local configuration and a disposable database initialized from reviewed migrations. Use synthetic fixtures and approved test identities. Keep commands and versions in the owning manifests and guides.
 
-    N --> T["NEPTLIUM TECH<br/>Engineering Implementation"]
-    N --> L["NEPTLIUM LABS<br/>Independent Assurance"]
+Follow the [environment contract](docs/engineering/ENVIRONMENT.md). Separate credentials, databases, callback destinations, provider accounts, logs and monitoring by environment.
 
-    T --> A["Architecture & Development"]
-    A --> B["Build & Verification"]
-    B --> L
+- **Local and test** environments must be reproducible and safe to reset. Exercise negative cases without real economic effects.
+- **Shared development and preview** require isolated data, protected access, explicit origins and test bindings. Prevent access to production financial infrastructure.
+- **Staging**, when provisioned, must rehearse migrations, integration failure, promotion and recovery with controlled data.
+- **Production** requires restricted access, reviewed changes, attributable approvals and monitored recovery. Verify deployment target and provider financial mode independently. A production build cannot enable a live rail.
 
-    L --> C{"Technical Acceptance"}
+### From requirement to release
 
-    C -->|PASS| D["Release Authorization"]
-    C -->|FAIL| E["Corrective Engineering"]
-    C -->|BLOCKED| F["Resolve Dependencies"]
+1. **Discover and scope.** Verify the canonical `main` revision, existing decisions, source, migrations, tests, open changes and runtime evidence where relevant. Identify the owner, intended outcome, exclusions, risks, dependencies, acceptance criteria and recovery plan.
+2. **Reuse and implement.** Prefer focused, compatible changes with explicit interfaces. Review dependency provenance, licenses, lockfile changes and maintenance risk. Protect correctness, accessibility, performance and interoperability. Record deferred debt with an owner, impact and condition for resolution.
+3. **Validate and remediate.** Run applicable [CI checks](docs/engineering/CI.md) on the candidate. Investigate failures, correct causes and rerun affected checks. Keep candidate execution isolated from review credentials. Protect integration branches and require applicable checks and independent review before merge.
+4. **Review and integrate.** Publish the scoped diff, evidence and limitations. Resolve findings and obtain independent acceptance and explicit human merge authorization. Verify the integrated `main` revision and combined checks before dependent work.
+5. **Release and verify.** Obtain separate authorization for each affected surface and operation. Follow the [deployment procedure](docs/operations/DEPLOYMENT.md), verify the exact artifact, run safe smoke checks, observe customer outcomes and reconcile affected records. Stop or roll back on breached thresholds. Record deployment, validation and recovery evidence.
 
-    E --> T
-    F --> L
+### Verification and definition of done
 
-    D --> G["Controlled Deployment"]
-    G --> H["Operational Verification"]
-    H --> L
-```
+Select tests by consequence and document exclusions. A successful build establishes only that the selected target built.
 
-| Function | Responsibility |
-|---|---|
-| **Neptlium** | Institutional direction and operational governance |
-| **Neptlium Tech** | Canonical architecture, engineering implementation and product development |
-| **Neptlium Labs** | Independent engineering assurance, security research and technical acceptance |
-| **Authorized Release Authority** | Explicit production authorization and operational accountability |
+| Scope                   | Required evidence                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Software and experience | Unit, integration, API contract and end-to-end tests, reproducible builds, rendered responsive and accessibility checks, performance under expected load                    |
+| Identity and data       | Authentication failure, privilege escalation denial, resource ownership, tenant isolation, RLS, database constraints, migrations, backup and restore                        |
+| Money and providers     | Precision, balancing, holds, concurrent requests, duplicate and reordered webhooks, provider sandbox contracts, uncertain outcomes, settlement, reconciliation and recovery |
+| Security and delivery   | Security regressions, dependency and secret scans, artifact provenance, protected promotion, rollback rehearsal and authorized production smoke tests                       |
 
-The Neptlium Engineering Assurance framework establishes the target operating standard for independent review.
+A change is ready to integrate when the intended behavior, documentation and tests agree, applicable checks and independent assurance are complete, reviewers have resolved findings or documented an authorized risk decision, and merge is authorized. Record checks as **PASS**, **FAIL**, **BLOCKED** or **NOT RUN**, with scope, revision and limitations. Missing mandatory evidence blocks progression.
 
-See [Neptlium Labs](https://github.com/Neptliumlabs).
+Production readiness additionally requires named owners to verify security controls, financial integrity, commercial terms, regulatory clearance, provider eligibility, capacity, support, monitoring and recovery for the proposed scope. Retain the approved release decision, configuration context, integrated revision, artifact identity and post-release results. Reassess readiness when any dependency changes.
 
----
+### Operations and continuity
 
-## Engineering Lifecycle
+Set service objectives for availability, latency and data freshness. Define recovery time and recovery point objectives for each critical workflow. Monitor errors, database saturation, provider health, event lag, duplicate rates, reconciliation breaks, unresolved exceptions and cost. Route alerts to owners with tested runbooks. Status communications must distinguish observed impact from unknown health. Silence cannot establish availability.
 
-All consequential engineering changes must follow an identifiable and governed lifecycle.
+Under [incident and recovery procedures](docs/operations/OPERATIONS.md), contain the affected capability, preserve evidence, identify affected customers and records, communicate through approved channels and restore from verified checkpoints. Reconcile before reopening. Exercise disaster recovery, provider outage and business continuity plans. Track corrective actions through verification.
 
-```mermaid
-flowchart LR
-    A["Requirements"] --> B["Architecture"]
-    B --> C["Implementation"]
-    C --> D["Automated Verification"]
-    D --> E["Independent Assurance"]
-    E --> F["Release Authorization"]
-    F --> G["Deployment"]
-    G --> H["Operational Verification"]
-    H --> I["Continuous Improvement"]
-```
+## Capability gates
 
-Engineering work must establish:
+The [engineering programme](docs/engineering/PLATFORM_INTEGRATION.md) advances by evidence. Every product depends on the shared platform. Any movement of money also depends on the financial infrastructure gate. Apply the remaining gates to each proposed capability and market before activation.
 
-- Approved requirements
-- Canonical architectural references
-- Explicit implementation scope
-- Relevant security requirements
-- Identifiable source revisions
-- Reproducible verification
-- Documented findings
-- Acceptance criteria
-- Operational dependencies
-- Release authorization requirements
+| Capability                          | Evidence needed to progress                                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Institutional foundation            | Approved product ownership, design authority, security policy, engineering governance and independent decision rights                                              |
+| Shared platform                     | Reproducible delivery, isolated environments, stable contracts, verified identity, tenant authorization, audit and recovery                                        |
+| Financial infrastructure            | Proven ledger invariants, wallet and provider boundaries, limits, evidence processing, reconciliation and exception handling                                       |
+| Wealth and Capital                  | Accurate personal records, intelligible research, tested account journeys and separate approval for each consequential action                                      |
+| Pay, Treasury and One               | Verified payer intents, organization mandates, approvals, operator separation and end-to-end exception recovery for each workflow                                  |
+| Memberships and intelligence        | Approved commercial rights and reconciled billing for paid access, validated data and model oversight for analytical features                                      |
+| Enterprise and Institutional        | Contracted service levels, delegated administration, partner due diligence, reporting, integration support and tested continuity                                   |
+| International and advanced services | Activity-specific authorization in each market, local disclosures, data transfer controls, qualified providers and independent readiness evidence before expansion |
 
-Unresolved implementation claims must not be represented as verified operational capabilities.
+## Documentation authority
 
----
+[neptliumtech/neptlium](https://github.com/neptliumtech/neptlium) is the canonical repository. Amend this charter when institutional direction, product boundaries or enduring governance materially change. Keep implementation progress, prices, operational settings and release evidence with their owners.
 
-## Independent Technical Acceptance
+- [Product constitution](docs/product/PRODUCT.md), [hierarchy](docs/product/HIERARCHY.md) and [surfaces](docs/product/SURFACES.md) govern strategy, naming and product ownership. Approved commercial decisions govern sale and entitlement terms.
+- [Architecture](docs/architecture/ARCHITECTURE.md) defines system boundaries. [Decision records](docs/architecture/ADR/README.md) preserve context, consequences and supersession. Check decision status before adoption.
+- [Documentation index](docs/README.md) routes financial, provider, design, security, engineering and operational contracts. Use the owning runbook and release record for environment-specific procedures and evidence.
+- [AGENTS.md](AGENTS.md) governs engineering execution, [CONTRIBUTING.md](CONTRIBUTING.md) governs contributions and [SECURITY.md](SECURITY.md) governs disclosure. Update the owning subject document when a contract changes.
 
-Consequential changes require independent evaluation against the approved engineering scope.
+Source, configuration, tests and migrations establish implementation at a revision. Authorized runtime checks establish behavior in a particular environment. Investigate inconsistencies before relying on a claim. Archives, proposals and pull requests preserve context without independently changing policy or enabling a service.
 
-| Verdict | Definition |
-|---|---|
-| **PASS** | Mandatory technical acceptance requirements are independently verified |
-| **FAIL** | Evidence establishes an unmet mandatory requirement |
-| **BLOCKED** | Missing evidence, access or dependencies prevent a defensible verdict |
+**Intellectual property.** © Neptlium. All rights reserved. Respect applicable licenses, notices, brand rights and asset provenance. Public visibility alone grants no permission to use the Neptlium identity.
 
-Formal acceptance evidence should identify:
-
-- Repository and pull request
-- Base and exact reviewed head commit
-- Scope and implementation boundaries
-- Build and test results
-- Security findings
-- Migration verification
-- Environment-specific evidence
-- Unresolved risks
-- Reviewer identity
-- Acceptance verdict
-- Remaining authorization requirements
-
-Technical acceptance is not production authorization.
-
-A successful CI workflow is not, by itself, independent technical acceptance.
-
-Material changes to a reviewed revision require renewed verification of affected acceptance requirements.
-
----
-
-## Environment & Deployment Governance
-
-Neptlium applications may deploy independently while remaining subject to shared architectural and operational contracts.
-
-```mermaid
-flowchart LR
-    A["Local Engineering"] --> B["Isolated Verification"]
-    B --> C["Development Environment"]
-    C --> D["Independent Acceptance"]
-    D --> E["Authorized Release"]
-    E --> F["Production"]
-    F --> G["Post-Release Verification"]
-```
-
-Environment boundaries must preserve:
-
-- Credential isolation
-- Database isolation
-- Provider environment binding
-- Deployment provenance
-- Configuration consistency
-- Financial data protection
-- Operational recoverability
-- Explicit capability activation
-
-Production database migrations, privileged infrastructure changes and financial capability activation require explicit authorization and appropriate recovery evidence.
-
-A successful deployment does not independently establish financial service readiness.
-
-See [Deployment operations](docs/operations/DEPLOYMENT.md).
-
----
-
-## Operational Reliability
-
-Neptlium's operational architecture must support continuous visibility into platform health and consequential financial workflows.
-
-Operational assurance encompasses:
-
-- Application availability
-- API health
-- Database integrity
-- Provider connectivity
-- Webhook delivery
-- Event processing
-- Reconciliation
-- Authentication health
-- Infrastructure configuration
-- Deployment verification
-- Incident response
-- Recovery procedures
-
-Operational controls must distinguish between:
-
-- Healthy
-- Degraded
-- Unavailable
-- Restricted
-- Pending verification
-- Recovery in progress
-
-Operational incidents must be investigated through verifiable evidence rather than assumptions derived from interface availability.
-
----
-
-## Security Architecture
-
-Neptlium applies defense-in-depth principles across application, infrastructure and financial-domain boundaries.
-
-Security requirements include:
-
-- Verified authentication
-- Server-owned authorization
-- Tenant-scoped access
-- Row-level database security
-- Least-privilege permissions
-- Protected administrative operations
-- Secure session handling
-- Authenticated provider communication
-- Secret management
-- Dependency security
-- Auditable privileged actions
-- Environment isolation
-- Responsible vulnerability disclosure
-
-Never commit:
-
-- Production credentials
-- Supabase service-role keys
-- Provider secret keys
-- Webhook signing secrets
-- Wallet private keys
-- Signing material
-- Production session tokens
-- Customer financial information
-
-Report vulnerabilities through the process defined in [SECURITY.md](SECURITY.md).
-
----
-
-## Developer Onboarding
-
-Start with:
-
-1. [Developer onboarding](docs/engineering/DEVELOPMENT.md)
-2. [Documentation index](docs/README.md)
-3. [Platform surface inventory](docs/product/SURFACES.md)
-4. [Identity architecture](docs/platform/IDENTITY.md)
-5. [Provider registry](docs/platform/PROVIDERS.md)
-6. [Agent operating contract](AGENTS.md)
-
-Use the Node.js version configured for the relevant CI job and the repository-pinned pnpm version.
-
-Install dependencies from the monorepo root:
-
-```bash
-pnpm install --frozen-lockfile
-```
-
-Start the applicable development environment:
-
-```bash
-pnpm dev
-```
-
-Before submitting changes, execute the applicable verification commands:
-
-```bash
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-Additional domain-specific checks, database verification, security tests and deployment contracts may be required.
-
-These commands describe the expected engineering workflow. They do not constitute a claim that every repository check currently passes.
-
----
-
-## Coding-Agent Governance
-
-Automated engineering agents operate within the same architectural, security and authorization boundaries as human contributors.
-
-All agents must begin with the canonical repository context and applicable engineering contracts.
-
-Agents must:
-
-- Inspect existing implementation before proposing replacements
-- Preserve established architectural decisions
-- Identify canonical sources of truth
-- Respect approved implementation scope
-- Avoid unauthorized infrastructure changes
-- Preserve existing working capabilities
-- Produce reproducible verification evidence
-- Disclose incomplete work and unresolved blockers
-- Avoid unsupported operational claims
-- Maintain documentation consistency
-- Respect independent acceptance requirements
-
-Agents must not silently expand financial authority, activate restricted capabilities, expose credentials or authorize their own consequential production changes.
-
-See [AGENTS.md](AGENTS.md).
-
----
-
-## Documentation Authority
-
-Repository documentation defines the operating contracts through which product, engineering, infrastructure and security decisions are coordinated.
-
-| Reference | Responsibility |
-|---|---|
-| [Documentation index](docs/README.md) | Canonical documentation navigation |
-| [Developer onboarding](docs/engineering/DEVELOPMENT.md) | Engineering environment and contributor workflow |
-| [Surface inventory](docs/product/SURFACES.md) | Product and deployment boundaries |
-| [Identity contract](docs/platform/IDENTITY.md) | Authentication and principal architecture |
-| [Provider registry](docs/platform/PROVIDERS.md) | External infrastructure contracts |
-| [Deployment operations](docs/operations/DEPLOYMENT.md) | Deployment and operational governance |
-| [Design system](docs/experience/DESIGN_SYSTEM.md) | Shared experience architecture |
-| [Brand assets](docs/experience/ASSETS.md) | Institutional visual assets |
-| [Agent contract](AGENTS.md) | Automated engineering governance |
-| [Security policy](SECURITY.md) | Security and responsible disclosure |
-
-Detailed implementation contracts take precedence over high-level architectural descriptions.
-
-Contradictions between documentation, source code and operational configuration must be explicitly investigated and resolved.
-
----
-
-## Platform Boundaries
-
-Neptlium is not designed as:
-
-- A speculative cryptocurrency exchange
-- A high-frequency trading terminal
-- An unrestricted consumer banking system
-- An autonomous capital execution bot
-- A guaranteed-return investment platform
-- An ungoverned financial aggregation service
-
-Neptlium's operating architecture establishes controlled relationships between capital information, financial intelligence, infrastructure capabilities and authorized execution.
-
-Financial service availability must remain subject to jurisdiction, eligibility, provider support, operational readiness and applicable legal and regulatory requirements.
-
----
-
-## Institutional Engineering References
-
-Neptlium's engineering standards draw upon established software, security and infrastructure practices.
-
-| Reference | Area of application |
-|---|---|
-| [Google Engineering Practices](https://google.github.io/eng-practices/) | Engineering quality and code review |
-| [Google SRE](https://sre.google/) | Reliability and operational excellence |
-| [NIST SSDF](https://csrc.nist.gov/projects/ssdf) | Secure development governance |
-| [OWASP](https://owasp.org/) | Application security |
-| [OpenSSF](https://openssf.org/) | Software supply-chain security |
-| [SLSA](https://slsa.dev/) | Build provenance and integrity |
-| [OpenTelemetry](https://opentelemetry.io/) | Observability |
-| [Stripe Documentation](https://docs.stripe.com/) | Payment infrastructure contracts |
-| [Alchemy Documentation](https://www.alchemy.com/docs) | Blockchain infrastructure contracts |
-| [Supabase Documentation](https://supabase.com/docs) | Identity and database infrastructure |
-| [Vercel Documentation](https://vercel.com/docs) | Application deployment infrastructure |
-
-These references inform engineering requirements and architectural decisions.
-
-Their inclusion does not imply affiliation, endorsement, certification or regulatory authorization.
-
----
-
-## Institutional Resources
-
-| Resource | Responsibility |
-|---|---|
-| [neptlium.com](https://neptlium.com) | Institutional presence and financial solutions |
-| [app.neptlium.com](https://app.neptlium.com) | Authenticated capital environment |
-| [Neptlium Tech](https://github.com/neptliumtech) | Product and infrastructure engineering |
-| [Canonical Repository](https://github.com/neptliumtech/neptlium) | Authoritative product implementation |
-| [Neptlium Labs](https://github.com/Neptliumlabs) | Independent engineering assurance and research |
-
----
-
-## Institutional Commitment
-
-Neptlium is founded on the principle that financial technology must combine intelligent information with accountable infrastructure.
-
-Capital visibility requires evidence.
-
-Financial intelligence requires integrity.
-
-Execution requires authority.
-
-Infrastructure requires continuous assurance.
-
-Our objective is to establish a coherent financial operating environment through which capital can be understood, organized and coordinated with greater discipline.
-
----
-
-<div align="center">
-
-# NEPTLIUM
-
-### Capital, intelligently managed.
-
-**Intelligence. Infrastructure. Integrity.**
-
-<br />
-
-[Neptlium](https://neptlium.com) · [Capital](https://app.neptlium.com) · [Engineering](https://github.com/neptliumtech) · [Assurance](https://github.com/Neptliumlabs)
-
-<br /><br />
-
-<sub>
-This repository documents Neptlium's product architecture, engineering standards and institutional operating model. Individual financial capabilities remain subject to implementation, independent verification, operational authorization, provider eligibility and applicable regulation.
-</sub>
-
-<br /><br />
-
-<sub>
-Nothing in this repository constitutes investment, legal, tax or financial advice, a guarantee of financial performance, or a representation of regulatory authorization.
-</sub>
-
-<br /><br />
-
-© 2026 Neptlium. All rights reserved.
-
-</div>
+Our long-term commitment is to keep each customer’s financial history explainable and recoverable as products, providers and markets change.
