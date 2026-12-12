@@ -20,6 +20,10 @@ This is the knowledge router. **Current authority is subject-based.** Files unde
 - **Verification:** [Gate 00 coverage](engineering/GATE-00.md)
 - **Classification evidence:** [Documentation classification](DOCUMENT_CLASSIFICATION.md)
 
+## Independent assurance
+
+- **Artemis assurance plane:** [Foundation architecture, separation of duties, certification policy and rollout](engineering/ARTEMIS_ASSURANCE.md); [source coverage inventory](engineering/artemis/coverage.json). This source inventory is not itself a certification of financial, security or runtime behavior.
+
 ## Historical / archived
 
 `archive/**` preserves historical prompts, audits, phase records, remediation evidence, and superseded material. Archived documents must not be used to infer current product availability, financial authority, provider activation, production configuration, or repository policy.
