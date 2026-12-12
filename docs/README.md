@@ -18,6 +18,7 @@ This is the knowledge router. **Current authority is subject-based.** Files unde
 - **Engineering:** [Development](engineering/DEVELOPMENT.md), [CI](engineering/CI.md), [Environment](engineering/ENVIRONMENT.md), [GitHub governance](engineering/GITHUB_GOVERNANCE.md), [Branch hygiene](engineering/BRANCH_HYGIENE.md), [Platform integration and executive mission registry](engineering/PLATFORM_INTEGRATION.md)
 - **Operations:** [Incident and recovery](operations/OPERATIONS.md), [Database](../supabase/README.md), [Deployment](operations/DEPLOYMENT.md), [Deployment architecture](operations/DEPLOYMENT_ARCHITECTURE.md), [Vercel](operations/VERCEL.md), [Admin operations](operations/ADMIN.md)
 - **Verification:** [Gate 00 coverage](engineering/GATE-00.md)
+- **Open-source intelligence:** [NEP-OSS-001/002 architecture and upstream assessment](engineering/oss/README.md), [technology register](engineering/oss/technology-register.json). Evaluations are provisional and do not authorize installations.
 - **Classification evidence:** [Documentation classification](DOCUMENT_CLASSIFICATION.md)
 
 ## Historical / archived
