@@ -96,7 +96,8 @@ def run() -> None:
         assert sorted(int(status == 0) for status, _ in responses) == [0, 1], responses
         rejected = [message for status, message in responses if status != 0]
         assert len(rejected) == 1 and "duplicate key value violates unique constraint" in rejected[0], (
-            "the losing concurrent writer must be rejected by the economic identity uniqueness guard")
+            "the losing concurrent writer must be rejected by the economic identity uniqueness guard; "
+            + repr(rejected))
         assert count("ledger_journals") == 1, "replay created more than one journal"
         assert count("ledger_postings") == 2, "replay created extra postings"
         print("PASS: concurrent identical event accepted once, no duplicate postings")
