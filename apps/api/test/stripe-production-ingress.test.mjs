@@ -20,7 +20,7 @@ const base = {
       payment_status: 'paid',
       customer: 'cus_test',
       subscription: 'sub_test',
-      metadata: { user_id: '11111111-1111-4111-8111-111111111111', plan: 'pro' },
+      metadata: { user_id: '11111111-1111-4111-8111-111111111111', plan: 'premium' },
     },
   },
 };
@@ -237,4 +237,22 @@ test('both ingress paths use the fenced execution boundary', () => {
   assert.match(route, /executeStripeWebhook\(/);
   assert.match(source, /processStoredWebhook\(/);
   assert.doesNotMatch(source, /subscriptions\.apply|claimWebhook\(|completeWebhook\(/);
+});
+
+test('NXN-COM-001: new Checkout activation accepts only approved paid plans', async () => {
+  for (const plan of ['premium', 'private', 'signature', 'institutional']) {
+    const { response } = await run({
+      ...base,
+      data: { object: { ...base.data.object, metadata: { ...base.data.object.metadata, plan } } },
+    });
+    assert.equal(response.statusCode, 202, plan);
+  }
+  for (const plan of ['pro', 'elite', 'free', 'essential', undefined]) {
+    const { response, calls } = await run({
+      ...base,
+      data: { object: { ...base.data.object, metadata: { ...base.data.object.metadata, plan } } },
+    });
+    assert.equal(response.statusCode, 422, String(plan));
+    assert.equal(finish(calls), undefined, 'no subscription mutation for an unapproved plan');
+  }
 });

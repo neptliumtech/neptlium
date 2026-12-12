@@ -33,6 +33,7 @@ jobs:
       - run: pnpm --filter @neptlium/api lint
       - run: pnpm --filter @neptlium/api test
       - run: pnpm --filter @neptlium/api vercel-build
+      - run: node --test supabase/test/migration-checksums.test.mjs
       - run: node --test supabase/test/stripe-webhook-retirement.test.mjs
       - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs
       - run: node --test supabase/test/profile-authority-containment.test.mjs
@@ -173,3 +174,32 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/legacy-browser-authority/run.sql
+
+  validate-provider-webhook-fencing:
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - name: Fenced provider webhook processing and NXN membership plans
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/provider-webhook-fencing/run.sql
+      - name: Two-worker fenced webhook claim
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: postgres
+          PGPASSWORD: postgres
+        run: python3 supabase/test/provider-webhook-fencing/concurrent_claim.py

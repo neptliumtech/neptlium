@@ -1,4 +1,10 @@
-export type StripeSubscriptionPlan = 'free' | 'pro' | 'elite';
+/**
+ * NXN-COM-001 paid memberships. Essential is stored as the existing `free` value and is never billed. Legacy `pro`/`elite`
+ * remain in the database enum for historical rows but are not accepted from new Stripe events.
+ */
+export const MEMBERSHIP_PAID_PLANS = ['premium', 'private', 'signature', 'institutional'] as const;
+export type MembershipPaidPlan = (typeof MEMBERSHIP_PAID_PLANS)[number];
+export type StripeSubscriptionPlan = 'free' | MembershipPaidPlan;
 export type StripeSubscriptionStatus =
   | 'active'
   | 'canceled'
@@ -13,7 +19,7 @@ export type StripeSubscriptionMutation =
   | {
       kind: 'activate_checkout';
       userId: string;
-      plan: Exclude<StripeSubscriptionPlan, 'free'>;
+      plan: MembershipPaidPlan;
       customerId: string;
       subscriptionId: string;
     }
@@ -22,7 +28,7 @@ export type StripeSubscriptionMutation =
       customerId: string;
       subscriptionId: string;
       userId?: string;
-      plan?: Exclude<StripeSubscriptionPlan, 'free'>;
+      plan?: MembershipPaidPlan;
       status: StripeSubscriptionStatus;
     };
 
