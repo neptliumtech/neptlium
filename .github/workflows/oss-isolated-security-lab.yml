@@ -1,0 +1,48 @@
+name: OSS Isolated Security Laboratory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-isolated-security-lab.yml"
+      - "scripts/oss/lab/**"
+      - "docs/engineering/oss/lab/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oss-isolated-lab-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-security-lab:
+    name: oss-synthetic-security-lab
+    # GitHub-hosted ephemeral runner; no production secrets or privileged self-hosted runners.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout candidate without persisted token
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Exercise fail-closed evidence contract
+        run: python3 -m unittest discover -s scripts/oss/lab -p 'test_*.py' -v
+
+      - name: Run synthetic scanner laboratory
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 scripts/oss/lab/run_lab.py
+
+      - name: Publish synthetic-only evidence for review
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: oss-synthetic-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/neptlium-oss-evidence/
+          if-no-files-found: error
+          retention-days: 3
