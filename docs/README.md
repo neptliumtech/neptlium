@@ -11,6 +11,7 @@ This is the knowledge router. **Current authority is subject-based.** Files unde
 ## Current authority
 
 - **Product:** [Surface inventory](product/SURFACES.md), [Product constitution](product/PRODUCT.md), [Hierarchy](product/HIERARCHY.md), [Capital](product/CAPITAL.md), [Treasury](product/TREASURY.md), [Pay](product/PAY.md), [Capital/Treasury account boundaries](product/ACCOUNT_BOUNDARIES.md)
+- **Commercial membership:** [NXN-COM-001 catalogue and entitlement specification](product/MEMBERSHIP.md). This draft distinguishes the approved catalogue from proposed benefit grants.
 - **Architecture:** [Platform architecture](architecture/ARCHITECTURE.md), [API](architecture/API.md), [ADRs](architecture/ADR/README.md)
 - **Financial:** [Capital Account](financial/CAPITAL_ACCOUNT.md), [Funding](financial/FUNDING.md), [Transfers](financial/TRANSFERS.md), [Ledger and reconciliation](financial/LEDGER_AND_RECONCILIATION.md), [Canonical balances](financial/CANONICAL_BALANCES.md), [Allocation](financial/ALLOCATION.md), [Execution](financial/EXECUTION.md), [Payments](financial/PAYMENTS.md), [Investment Order Enrollment](financial/INVESTMENT_ORDER_ENROLLMENT.md)
 - **Platform:** [Capability registry](platform/CAPABILITIES.md), [Identity](platform/IDENTITY.md), [Providers](platform/PROVIDERS.md), [Security](platform/SECURITY.md), [Security findings](platform/SECURITY_FINDINGS.md), [Authentication emails](platform/AUTH_EMAILS.md)
