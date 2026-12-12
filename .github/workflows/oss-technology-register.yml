@@ -1,0 +1,33 @@
+name: OSS Technology Register Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-technology-register.yml"
+      - "docs/engineering/oss/**"
+      - "scripts/oss/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-technology-register.yml"
+      - "docs/engineering/oss/**"
+      - "scripts/oss/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  oss-register:
+    name: oss-register-contract
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: false
+      - name: Check exact observed-source inventory
+        run: python3 scripts/oss/validate_register.py
+      - name: Assert negative evidence rejection
+        run: python3 -m unittest discover -s scripts/oss -p "test_*.py" -v
