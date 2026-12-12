@@ -10,9 +10,10 @@ const menu = read('components/navigation/ProfileMenu.tsx');
 const shell = read('components/settings/SettingsShell.tsx');
 const verificationRoute = '/dashboard/settings/verification';
 
-test('compact profile entry routes to the settings hub', () => {
-  assert.match(menu, /href="\/dashboard\/settings"/);
-  assert.match(menu, /aria-label="Account and settings"/);
+test('account menu routes to the settings hub and signs out through Supabase', () => {
+  assert.match(menu, /href: '\/dashboard\/settings'/);
+  assert.match(menu, /triggerLabel="Account and settings"/);
+  assert.match(menu, /<AccountSignOut /);
 });
 
 test('identity verification remains discoverable through settings without implying an outcome', () => {
@@ -32,8 +33,8 @@ test('settings hub retains sign out, appearance and support', () => {
 
 test('verification is listed in settings navigation on every settings page and the index', () => {
   assert.match(shell, new RegExp(`\\['Verification', '${verificationRoute}'\\]`));
-  assert.match(shell, /settingsDestinations\.map/);
-  assert.match(read('app/dashboard/settings/page.tsx'), /settingsDestinations\.map/);
+  assert.match(shell, /settingsSections\.map[\s\S]*?section\.destinations\.map/);
+  assert.match(read('app/dashboard/settings/page.tsx'), /settingsSections\.map[\s\S]*?section\.destinations\.map/);
   assert.match(read('app/dashboard/settings/profile/page.tsx'), /<SettingsShell/);
 });
 
@@ -45,6 +46,7 @@ test('settings index keeps every destination removed from the compact hub', () =
     '/dashboard/settings/payment-methods',
     '/dashboard/settings/appearance',
     '/dashboard/settings/notifications',
+    '/dashboard/settings/privacy',
     '/dashboard/settings/support',
   ]) {
     assert.ok(shell.includes(`'${href}'`), `settings navigation is missing ${href}`);

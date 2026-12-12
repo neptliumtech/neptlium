@@ -1,20 +1,28 @@
-"use server";
+'use server';
 
-import { revalidatePath } from "next/cache";
-import { requireUser } from "@/lib/auth";
-import {
-  markAllNotificationsRead,
-  markNotificationRead,
-} from "@/lib/api/client";
+import { refresh } from 'next/cache';
+import { requireUser } from '@/lib/auth';
+import { markAllNotificationsRead, markNotificationRead } from '@/lib/api/client';
 
-export async function markNotificationReadAction(notificationId: string): Promise<void> {
+export type NotificationReadResult = { readonly ok: true } | { readonly ok: false };
+
+async function updateReadState(update: () => Promise<unknown>): Promise<NotificationReadResult> {
   await requireUser();
-  await markNotificationRead(notificationId);
-  revalidatePath("/dashboard/notifications");
+  try {
+    await update();
+  } catch {
+    return { ok: false };
+  }
+  refresh();
+  return { ok: true };
 }
 
-export async function markAllNotificationsReadAction(): Promise<void> {
-  await requireUser();
-  await markAllNotificationsRead();
-  revalidatePath("/dashboard/notifications");
+export async function markNotificationReadAction(
+  notificationId: string,
+): Promise<NotificationReadResult> {
+  return updateReadState(() => markNotificationRead(notificationId));
+}
+
+export async function markAllNotificationsReadAction(): Promise<NotificationReadResult> {
+  return updateReadState(markAllNotificationsRead);
 }

@@ -244,12 +244,14 @@ test('settings server actions require a session and never read authority from th
 });
 
 test('password recovery: request, dedicated code exchange and recovery-only reset', () => {
-  const forgot = read('app/(auth)/forgot-password/page.tsx');
+  const forgot = read('app/forgot-password/page.tsx');
   const forms = read('app/(auth)/components/PasswordRecoveryForms.tsx');
   const recovery = read('app/auth/recovery/route.ts');
   const reset = read('app/(auth)/reset-password/page.tsx');
   const resetAction = read('app/(auth)/reset-password/actions.ts');
   assert.match(forgot, /PasswordRecoveryRequestForm/);
+  assert.match(forgot, /await searchParams/);
+  assert.ok(!existsSync(resolve(root, 'app/(auth)/forgot-password/page.tsx')));
   assert.doesNotMatch(forgot, /redirect\(/);
   assert.match(forms, /resetPasswordForEmail\(/);
   assert.match(forms, /RECOVERY_REDIRECT_PATH/);
@@ -275,8 +277,10 @@ test('security settings: password change re-verifies the current password; sessi
   const update = change.indexOf('updateUser');
   assert.ok(verify > 0 && update > verify, 'current password is verified before update');
   assert.match(change, /meetsPasswordRequirements\(next\)/);
+  assert.match(sessions, /auth\.signOut\(\{ scope \}\)/);
   for (const scope of ['local', 'others', 'global'])
-    assert.match(sessions, new RegExp(`signOut\\('${scope}'\\)`));
+    assert.match(sessions, new RegExp(`\\['${scope}', 'Sign out`));
+  assert.match(sessions, /onClick=\{\(\) => signOut\(scope\)\}/);
   assert.match(read('app/dashboard/settings/security/page.tsx'), /<ChangePasswordForm \/>/);
 });
 
@@ -284,12 +288,13 @@ test('settings pages are truthful about unsupported preferences and link privacy
   const notifications = read('app/dashboard/settings/notifications/page.tsx');
   assert.match(notifications, /aren’t configurable yet/);
   assert.doesNotMatch(notifications, /<input|type="checkbox"|Switch/);
-  const account = read('app/dashboard/settings/account/page.tsx');
+  const privacy = read('app/dashboard/settings/privacy/page.tsx');
   for (const href of [
     'https://neptlium.com/privacy',
     'https://neptlium.com/terms',
     'https://neptlium.com/cookie-policy',
   ])
-    assert.match(account, new RegExp(href.replaceAll('/', '\\/').replaceAll('.', '\\.')));
-  assert.match(account, /href="\/dashboard\/support"/);
+    assert.match(privacy, new RegExp(href.replaceAll('/', '\\/').replaceAll('.', '\\.')));
+  assert.match(privacy, /href="\/dashboard\/settings\/support"/);
+  assert.match(read('app/dashboard/settings/account/page.tsx'), /href="\/dashboard\/settings\/privacy"/);
 });

@@ -8,10 +8,13 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 const ordinaryCustomerSurfaces = [
   'app/(auth)/components/AuthShell.tsx',
+  'app/(auth)/components/EntryFrame.tsx',
   'app/(auth)/components/SupabaseAuthForm.tsx',
+  'app/(auth)/components/PasswordRecoveryForms.tsx',
   'app/auth/sign-in/page.tsx',
   'app/auth/sign-up/page.tsx',
   'app/onboarding/OnboardingWizard.tsx',
+  'app/onboarding/components/OnboardingShell.tsx',
   'app/dashboard/layout.tsx',
   'app/dashboard/page.tsx',
   'app/dashboard/documents/page.tsx',
@@ -39,8 +42,9 @@ test('sign up is personal-first and carries the canonical Neptlium identity', ()
   const signUp = read('app/auth/sign-up/page.tsx');
   const authForm = read('app/(auth)/components/SupabaseAuthForm.tsx');
   const authShell = read('app/(auth)/components/AuthShell.tsx');
+  const entryFrame = read('app/(auth)/components/EntryFrame.tsx');
 
-  assert.match(signUp, /<SupabaseAuthForm mode="sign-up"/);
+  assert.match(signUp, /<SupabaseAuthForm\s+mode="sign-up"/);
   assert.match(authForm, /Create your Neptlium account with email and password/);
   assert.match(authForm, /supabase\.auth\.signUp/);
   assert.doesNotMatch(
@@ -48,10 +52,11 @@ test('sign up is personal-first and carries the canonical Neptlium identity', ()
     /organization name|company website|company role|upload.*logo/i,
   );
   assert.doesNotMatch(signUp + authForm, /capital operating environment|Create access/);
-  assert.match(authShell, /tone="teal"/);
+  assert.match(entryFrame, /tone="teal"/);
+  assert.match(entryFrame, /Wealth/);
   assert.doesNotMatch(
-    authShell,
-    /Operating environment|Secure operating access|governed environment/,
+    authShell + entryFrame,
+    /Operating environment|Secure operating access|governed environment|capital intelligence/i,
   );
 });
 
