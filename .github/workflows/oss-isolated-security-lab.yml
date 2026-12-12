@@ -2,7 +2,7 @@ name: OSS Isolated Security Laboratory
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, research/nep-oss-001-technology-intelligence]
     paths:
       - ".github/workflows/oss-isolated-security-lab.yml"
       - "scripts/oss/lab/**"
