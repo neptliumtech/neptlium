@@ -76,11 +76,23 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(h1).toHaveText(/Give your capital a clearer purpose\./);
   });
 
-  test('Docs and Status Web routes hand off to their canonical products', async ({ page }) => {
-    await page.goto('/docs');
-    await expect(page).toHaveURL(/^https:\/\/docs\.neptlium\.com\/?$/);
-    await page.goto('/status');
-    await expect(page).toHaveURL(/^https:\/\/status\.neptlium\.com\/?$/);
+  test('pricing uses its own apex social URL and stays out of the sitemap', async ({ page, request }) => {
+    await page.goto('/pricing');
+    const canonical = 'https://neptlium.com/pricing';
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.ok()).toBe(true);
+    expect(await sitemap.text()).not.toContain(`<loc>${canonical}</loc>`);
+  });
+
+  test('Docs and Status Web routes hand off to their canonical products', async ({ request }) => {
+    for (const service of ['docs', 'status']) {
+      const response = await request.get(`/${service}`, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(response.headers().location).toBe(`https://${service}.neptlium.com/`);
+    }
   });
 
   test('desktop primary navigation exposes the unified product family', async ({

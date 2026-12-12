@@ -29,6 +29,21 @@ for (const route of publicAccountRoutes) {
   });
 }
 
+test('draft legal documents expose their status and local navigation within main', async ({ page }) => {
+  const response = await page.goto('/privacy');
+  expect(response?.status()).toBe(200);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('note', { name: 'Draft notice' })).toBeVisible();
+  await expect(main.getByRole('complementary')).toHaveCount(0);
+  const contents = main.getByRole('navigation', { name: 'On this page' });
+  await contents.locator('summary').press('Enter');
+  const link = contents.getByRole('link').first();
+  await expect(link).toBeVisible();
+  const target = await link.getAttribute('href');
+  await link.press('Enter');
+  expect(new URL(page.url()).hash).toBe(target);
+});
+
 for (const preference of ['light', 'dark', 'system'] as const) {
   for (const route of INDEXABLE_ROUTES) {
     test(`${route} respects ${preference} appearance without overflow`, async ({ page }, testInfo) => {

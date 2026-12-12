@@ -130,7 +130,7 @@ export default function MfaEnrollmentPage() {
             </button>
           </div>
         )}
-        {error ? <p className="mt-4 text-sm text-danger-text" role="alert">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm text-danger" role="alert">{error}</p> : null}
       </section>
     </main>
   );

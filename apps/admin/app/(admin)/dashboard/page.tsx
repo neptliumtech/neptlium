@@ -103,7 +103,7 @@ function Panel<T>({
 }) {
   const state = PANEL_STATE[panel.state];
   return (
-    <section className={`rounded-lg border border-border-default bg-surface-card ${className ?? ""}`}>
+    <section className={`rounded-lg border border-border-default bg-card ${className ?? ""}`}>
       <div className="flex items-start justify-between gap-3 border-b border-border-hairline px-5 py-4">
         <div className="flex min-w-0 items-start gap-3">
           <span className="mt-0.5 text-text-muted" aria-hidden="true">{icon}</span>

@@ -76,6 +76,10 @@ function lifecycleState(
     : ('UNAVAILABLE' as const);
 }
 
+function percentInput(bps: number | undefined) {
+  return bps === undefined ? '' : String(bps / 100);
+}
+
 function percent(bps: number) {
   return (bps / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
@@ -105,12 +109,12 @@ export function AllocationWorkspace({ workspace }: { readonly workspace: Workspa
     name: policy?.name ?? '',
     objective: policy?.objective ?? '',
     reviewFrequency: policy?.reviewFrequency ?? 'MANUAL',
-    reserveRequirement: percent(policy?.reserveRequirementBps ?? 0),
-    driftTolerance: percent(policy?.driftToleranceBps ?? 0),
+    reserveRequirement: percentInput(policy?.reserveRequirementBps),
+    driftTolerance: percentInput(policy?.driftToleranceBps),
     targets: Object.fromEntries(
       editableClassifications.map((classification) => [
         classification,
-        percent(classificationTargets.get(classification) ?? 0),
+        percentInput(classificationTargets.get(classification)),
       ]),
     ) as Record<(typeof editableClassifications)[number], string>,
   });
@@ -175,7 +179,13 @@ export function AllocationWorkspace({ workspace }: { readonly workspace: Workspa
   }
 
   function savePolicy() {
-    const toBps = (value: string) => Math.round(Number(value || 0) * 100);
+    const values = [draft.reserveRequirement, draft.driftTolerance, ...Object.values(draft.targets)];
+    if (values.some((value) => !/^\d{1,3}(?:\.\d{1,2})?$/.test(value.trim()) || Number(value) > 100)) {
+      setResult(null);
+      setError('Enter each policy percentage explicitly, using a value from 0 to 100.');
+      return;
+    }
+    const toBps = (value: string) => Math.round(Number(value) * 100);
     const input: AllocationPolicyInput = {
       name: draft.name,
       objective: draft.objective,
@@ -551,12 +561,12 @@ export function AllocationWorkspace({ workspace }: { readonly workspace: Workspa
       </AllocationContext>
 
       {result ? (
-        <p className="pb-24 text-sm text-status-success sm:pb-0" role="status">
+        <p className="pb-24 text-sm text-success sm:pb-0" role="status">
           {result}
         </p>
       ) : null}
       {error ? (
-        <p className="pb-24 text-sm text-status-danger sm:pb-0" role="alert">
+        <p className="pb-24 text-sm text-danger sm:pb-0" role="alert">
           {error}
         </p>
       ) : null}
