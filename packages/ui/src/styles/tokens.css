@@ -434,9 +434,9 @@ html:is([data-neptlium-surface='web'], [data-neptlium-surface='wealth'])[data-th
 }
 /* Marketing density is deliberately not inherited by financial workspaces. */
 html[data-neptlium-surface='web'] {
-  --text-display-xl: clamp(3.75rem, calc(2.3214rem + 2.9762vw), 5rem);
+  --text-display-xl: clamp(3rem, calc(2rem + 2.4vw), 3.75rem);
   --text-display-l: clamp(3rem, calc(1.8571rem + 2.381vw), 4rem);
-  --text-display-m: clamp(2.5rem, calc(1.9286rem + 1.1905vw), 3rem);
+  --text-display-m: clamp(2rem, calc(1.4rem + 1.25vw), 2.625rem);
   --text-h1: var(--text-display-m);
   --text-h2: clamp(1.5rem, calc(1.2rem + 1vw), 2rem);
   --text-h3: clamp(1.25rem, calc(1.05rem + .7vw), 1.5rem);
@@ -460,8 +460,8 @@ html[data-neptlium-surface='web'] {
   --container-wide: 90rem;
   --container-reading: 70ch;
   --page-gutter: 4rem;
-  --header-marketing: 5rem;
-  --web-section-space: 7rem;
+  --header-marketing: 4.5rem;
+  --web-section-space: 6rem;
   --web-grid-gap: 2rem;
   --web-heading-gap: 1.5rem;
   --web-action-gap: 2rem;
@@ -516,11 +516,11 @@ html[data-neptlium-surface='wealth'][data-theme='light'] {
 }
 @media (max-width: 760px) {
   html[data-neptlium-surface='web'] {
-    --text-display-xl: clamp(2.75rem, calc(1.7183rem + 4.2328vw), 3.75rem);
+    --text-display-xl: clamp(2.125rem, calc(1.35rem + 3.2vw), 2.5rem);
     --text-display-l: clamp(2.375rem, calc(1.7302rem + 2.6455vw), 3rem);
-    --text-display-m: clamp(2rem, calc(1.4841rem + 2.1164vw), 2.5rem);
+    --text-display-m: clamp(1.625rem, calc(1.3rem + 1.4vw), 1.875rem);
     --page-gutter: 1.5rem; --header-marketing: 4rem;
-    --web-section-space: 4rem; --web-grid-gap: 1rem;
+    --web-section-space: 3.5rem; --web-grid-gap: 1rem;
     --web-heading-gap: 1rem; --web-footer-space: 3rem;
     --web-type-button: 1rem; --web-type-navigation: 1.125rem;
   }

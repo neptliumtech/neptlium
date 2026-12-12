@@ -89,6 +89,69 @@ resolution. Committed Chromium snapshots cover desktop/mobile Light and Dark.
 Source checks, rendered candidate evidence and post-release verification remain
 separate evidence categories.
 
+## Corporate experience: NXN-WEB-EXCELLENCE-001, 2026-12-10
+
+The header moves from Solutions and Company to four corporate domains:
+Products, Solutions, Resources and Company. Each opens a full-width menu with a
+one-line description, an overview link and described groups, a pattern shared
+by Stripe, Linear and Circle. The mobile sheet and footer use the same four
+domains. Institutional keeps its Planned qualifier wherever it is named.
+
+The homepage hero states "Capital, intelligently managed." with Get started and
+Explore products, beside `HomeProductConsole`: a labelled illustrative
+composition of the Capital overview and allocation lifecycle (refined in 002)
+with a visible "Illustrative interface … Not customer data." caption. `PlatformIndex`
+presents Capital, Treasury, Infrastructure and Institutional on the homepage and
+`/products`; its availability wording is read from `PUBLIC_OFFERINGS`.
+
+Reference review (Stripe, Mercury, Apple, Linear, Wealthfront, BlackRock,
+Circle, Privé, Adyen):
+
+- Adopted: job-grouped menus with descriptions, availability labels on product
+  entries, product screens built in the page, plain trust links (security,
+  risk, status) instead of badges.
+- Adapted: product screens are labelled illustrative and carry no figures;
+  audience routing is Individuals, Organizations and Institutional (planned).
+- Avoided: scale statistics, logo walls, yield or return headlines, bank-like
+  superlatives, unverifiable credentials, live counters and copied visual
+  devices.
+
+Open owner decisions: the proposed Forest/Charcoal/Chalk palette is not in
+`packages/ui/src/styles/tokens.css` and was not introduced; individual product
+naming (Capital or Wealth, PR #239) and Neptlium One remain unresolved; pricing
+and membership copy belong to the release candidate in PR #262.
+
+## Corporate refinement: NXN-WEB-EXCELLENCE-002, 2026-12-10
+
+An evolutionary pass on the same architecture, not a redesign:
+
+- Hero: the category eyebrow is removed; the headline is 36px on phones and
+  60px at 1440, weight 600, balanced over two lines on desktop. Phone CTAs are
+  full width.
+- `HomeProductConsole` is a two-tab illustrative composition (Overview: Capital
+  by state; Allocations: lifecycle stopped at Proposed). It shows states and
+  meanings, never amounts, and keeps its caption.
+- Masthead: 72px desktop, 64px phone. Products and Solutions menus describe
+  each link; Resources and Company are label-only directories.
+- Mobile sheet: brand and Close only in its head, four 56px rows, label-only
+  secondary views with Back, and account access at the end.
+- Footer: desktop directory unchanged; phones collapse the four domains into
+  native disclosures.
+- Tokens: `--text-display-xl`, `--text-display-m` and `--web-section-space`
+  are smaller; `--header-marketing` is 4.5rem on desktop.
+
+Rendered reference measurements (2026-12-10; Plasma, UBS, Mercury, Stripe,
+BlackRock) informed the values: mobile headers measure 58 to 79px and desktop
+72 to 106px; mobile menu rows are 36 to 73px with no descriptions; Plasma and
+Mercury end the sheet with account actions; phone hero headlines are 28 to
+45px; Stripe describes menu links while UBS lists labels. None of the five uses
+footer accordions on phones; the disclosures follow owner direction.
+
+Adopted: compact rows, account actions at the end of the sheet, full-width
+phone CTAs. Adapted: described menus only where a sentence helps choose.
+Avoided: blurred translucent headers, oversized display type and decorative
+motion.
+
 ## Validation
 
 Use the commands in `AGENTS.md`. Unit coverage checks the editorial route

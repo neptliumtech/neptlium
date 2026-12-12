@@ -37,7 +37,7 @@ test('distribution assets verify against the canonical generator', () => {
 
 test('official assets are reachable via company and footer without adding a top-level product', () => {
   assert.equal(ROUTE_POLICY['/company/brand'], 'public-supporting-noindex');
-  assert.ok(NAVIGATION[1].groups.some(group => group.links.some(link => link.href === '/company/brand')));
+  assert.ok(NAVIGATION.find(section => section.label === 'Company').groups.some(group => group.links.some(link => link.href === '/company/brand')));
   assert.ok(FOOTER_NAVIGATION.find(group => group.label === 'Company').links.some(link => link.href === '/company/brand'));
   assert.match(read('app/press/page.tsx').toString(), /\/company\/brand/);
   assert.match(read('app/company/page.tsx').toString(), /\/company\/brand/);

@@ -22,7 +22,7 @@ test('Capital Rails use canonical semantic tokens and reduced motion', () => {
 
 test('institutional homepage uses commercial discovery rather than Capital Rails', () => {
   assert.match(home, /<SovereignBackdrop \/>/);
-  assert.match(home, /<SolutionStories/);
+  assert.match(home, /<PlatformIndex/);
   assert.doesNotMatch(home, /COMMERCIAL_SOLUTIONS\.map/);
   assert.doesNotMatch(home, /CapitalRails|SignatureHeroObject/);
 });

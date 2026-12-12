@@ -9,6 +9,7 @@ const mobile = readFileSync(
 );
 const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+const navigation = readFileSync(new URL('../components/navigation.module.css', import.meta.url), 'utf8');
 
 test('mobile navigation is portaled outside the header stacking context', () => {
   assert.match(header, /import \{ createPortal \} from 'react-dom'/);
@@ -30,9 +31,10 @@ test('mobile navigation owns an opaque editorial viewport', () => {
 
 test('mobile menu exposes canonical product discovery and direct account actions', () => {
   assert.match(mobile, /NAVIGATION\.map/);
-  assert.match(mobile, /className="mobile-nav-grid"/);
+  assert.match(mobile, /className=\{`mobile-nav-grid /);
   assert.match(mobile, /href=\{SITE\.personalSignInUrl\}>Sign in/);
-  // Account creation is the primary conversion in the sheet; contact stays a direct action.
+  // Account creation is the primary conversion at the end of the sheet; the head stays brand and close only.
+  assert.doesNotMatch(mobile, /mobile-masthead-entry/);
   assert.match(mobile, /href=\{SITE\.personalSignUpUrl\}>Get started/);
   assert.match(mobile, /mobile-nav-back/);
   assert.match(mobile, /href="\/contact"[^>]*>Contact us/);
@@ -44,8 +46,12 @@ test('mobile menu exposes canonical product discovery and direct account actions
 });
 
 test('mobile navigation preserves visible acquisition and accessible targets', () => {
-  assert.match(css, /--header-marketing:4\.75rem/);
-  assert.match(css, /\.elite-header-entry\{min-height:3\.25rem/);
-  assert.match(css, /\.elite-menu-trigger\{width:3\.25rem;height:3\.25rem/);
+  // The masthead follows the --header-marketing token; header actions keep 44px targets.
+  assert.match(navigation, /\.header\.header \{ height: var\(--header-marketing\); \}/);
+  assert.match(navigation, /\.headerEntry \{\s*min-height: 2\.75rem !important;/);
+  assert.match(navigation, /\.menuTrigger \{ width: 2\.75rem; height: 2\.75rem; \}/);
+  assert.match(navigation, /\.rootList > button \{[^}]*min-height: 3\.5rem;/);
+  assert.match(navigation, /prefers-reduced-motion: reduce/);
+  assert.match(header, /elite-header-entry \$\{nav\.headerEntry\}`\} href=\{SITE\.personalSignUpUrl\}>Get started/);
   assert.match(css, /var\(--color-accent-primary\)/);
 });
