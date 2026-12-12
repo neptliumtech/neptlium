@@ -38,8 +38,8 @@ function validate(body) {
     assert.match(span.traceId, /^[0-9a-f]{32}$/);
     assert.match(span.spanId, /^[0-9a-f]{16}$/);
     assert(validOps.has(span.name));
-    assert(/^\\d{1,20}$/.test(span.startTimeUnixNano));
-    assert(/^\\d{1,20}$/.test(span.endTimeUnixNano));
+    assert(/^\d{1,20}$/.test(span.startTimeUnixNano));
+    assert(/^\d{1,20}$/.test(span.endTimeUnixNano));
     assert(BigInt(span.endTimeUnixNano) >= BigInt(span.startTimeUnixNano));
     const attributes = attr(span.attributes);
     assert.equal(attributes['neptlium.operation'], span.name);
