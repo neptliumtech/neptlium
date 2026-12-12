@@ -92,6 +92,16 @@ def main() -> None:
         (pkg / "package.json").write_text(json.dumps(
             {"name": "neptlium-synthetic-oss-fixture", "version": "0.0.1",
              "description": "Synthetic test package only", "license": "MIT"}))
+        dependency = pkg / "node_modules" / "neptlium-synthetic-dependency"
+        dependency.mkdir(parents=True)
+        (dependency / "package.json").write_text(json.dumps(
+            {"name": "neptlium-synthetic-dependency", "version": "1.0.0", "license": "MIT"}))
+        (pkg / "package-lock.json").write_text(json.dumps({
+            "name": "neptlium-synthetic-oss-fixture", "version": "0.0.1",
+            "lockfileVersion": 3, "requires": True,
+            "packages": {"": {"name": "neptlium-synthetic-oss-fixture", "version": "0.0.1"},
+                         "node_modules/neptlium-synthetic-dependency":
+                         {"version": "1.0.0", "license": "MIT"}}}))
         run([str(bin_paths["syft"]), "dir:" + str(pkg),
              "-o", "cyclonedx-json=" + str(output / "syft.cdx.json")])
         run([str(bin_paths["trivy"]), "fs", "--scanners", "secret",
