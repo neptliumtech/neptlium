@@ -95,7 +95,7 @@ def run() -> None:
             responses.append((proc.returncode, err[-400:]))
         assert sorted(int(status == 0) for status, _ in responses) == [0, 1], responses
         rejected = [message for status, message in responses if status != 0]
-        assert len(rejected) == 1 and "duplicate key value violates unique constraint" in rejected[0], (
+        assert len(rejected) == 1 and "already exists" in rejected[0] and "oss_postgres_concurrency" in rejected[0], (
             "the losing concurrent writer must be rejected by the economic identity uniqueness guard; "
             + repr(rejected))
         assert count("ledger_journals") == 1, "replay created more than one journal"
