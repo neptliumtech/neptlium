@@ -1,0 +1,47 @@
+name: NEP OSS Isolated Security Laboratory
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-security-lab.yml"
+      - "scripts/oss/lab/**"
+      - "docs/engineering/oss/lab/**"
+
+permissions:
+  contents: read
+
+jobs:
+  lab-contract:
+    name: oss-security-lab-contract
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 10
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: false
+      - name: Verify evidence contract and deliberate-failure rejection
+        run: python3 -m unittest discover -s scripts/oss/lab -p 'test_*.py' -v
+
+  isolated-lab:
+    name: oss-security-lab-synthetic
+    needs: [lab-contract]
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: false
+      - name: Check synthetic-only scanners and artifact evidence
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 scripts/oss/lab/run_lab.py
+      - name: Upload synthetic-only evidence
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nep-oss-security-lab-evidence
+          path: ${{ runner.temp }}/neptlium-oss-evidence/
+          if-no-files-found: error
+          retention-days: 3
