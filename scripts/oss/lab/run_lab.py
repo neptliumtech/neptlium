@@ -32,6 +32,8 @@ def run(args: list[str], *, expected: int = 0) -> None:
     proc = subprocess.run(args, capture_output=True, text=True, timeout=90)
     if proc.returncode != expected:
         print("BLOCKED: expected exit code was not observed:", args[0], proc.returncode)
+        if pathlib.Path(args[0]).name.startswith("python"):
+            print("Manifest validation (synthetic data only):", (proc.stdout + proc.stderr)[-900:])
         raise RuntimeError("scanner test failed")
 
 def install(name: str, directory: pathlib.Path) -> pathlib.Path:
