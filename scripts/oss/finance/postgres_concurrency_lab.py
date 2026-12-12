@@ -126,6 +126,38 @@ def run() -> None:
         sql("begin; " + rollback + " rollback;")
         assert count("ledger_journals") == 1 and count("ledger_postings") == 2
         print("PASS: explicit transaction rollback leaves no financial history")
+        # Interrupt a PostgreSQL backend with an uncommitted journal; the server
+        # must roll back the transaction, not persist a half-completed entry.
+        interrupted_event = '10000000-0000-4000-8000-000000000007'
+        session_name = 'oss_fin_crash_' + os.environ['GITHUB_RUN_ID']
+        pending = (f"set application_name='{session_name}'; begin; "
+                   + post(interrupted_event, OWNER, DEBIT, CREDIT)
+                   + ' select pg_sleep(18); commit;')
+        sleeper = subprocess.Popen(
+            ['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-d', DB, '-c', pending],
+            env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            target_pid = None
+            for _ in range(50):
+                rows = sql("select pid::text from pg_stat_activity where application_name='"
+                           + session_name + "' and state='active' and pid<>pg_backend_pid();")
+                if rows.isdigit():
+                    target_pid = int(rows)
+                    break
+                if sleeper.poll() is not None:
+                    raise AssertionError('backend exited before interruption')
+                time.sleep(0.1)
+            assert target_pid is not None, 'no active pending transaction observed'
+            assert sql(f'select pg_terminate_backend({target_pid});') == 't'
+            sleeper.communicate(timeout=12)
+            assert sleeper.returncode != 0, 'interrupted session committed'
+            assert count('ledger_journals') == 1 and count('ledger_postings') == 2, (
+                'interrupted transaction left residual financial postings')
+            print('PASS: terminated PostgreSQL backend rolled back uncommitted journal')
+        finally:
+            if sleeper.poll() is None:
+                sleeper.kill()
+                sleeper.communicate(timeout=6)
         total = sql("select sum(case when p.direction='debit' then p.amount_atomic else -p.amount_atomic end)::text "
                     "from public.ledger_postings p;")
         assert total == "0", f"ledger conservation failed: {total}"
