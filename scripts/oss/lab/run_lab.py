@@ -58,7 +58,7 @@ def install(name: str, directory: pathlib.Path) -> pathlib.Path:
     return target
 
 def main() -> None:
-    sha = os.environ.get("GITHUB_SHA", "")
+    sha = os.environ.get("OSS_HEAD_SHA") or os.environ.get("GITHUB_SHA", "")
     if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
         raise RuntimeError("require exact GitHub candidate SHA")
     with tempfile.TemporaryDirectory(prefix="neptlium-oss-lab-") as temp:
