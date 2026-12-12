@@ -1,7 +1,7 @@
 # Artemis assurance — Neptlium institutional foundation
 
-**Programme:** NEP-ART-001 (foundation candidate)  
-**Baseline:** `neptliumtech/neptlium`, `main` at `02d35f41e437ede4855d4f27ed10f21bae5e4d39` (2026-12-12).  
+**Programme:** NEP-ART-001 (foundation candidate)
+**Baseline:** `neptliumtech/neptlium`, `main` at `02d35f41e437ede4855d4f27ed10f21bae5e4d39` (2026-12-12).
 **Status:** IMPLEMENTED as proposed source and governance controls on an isolated branch; **not** independent certification, approved merge, deployment, or live-runtime verification.
 
 ## Authority and scope
