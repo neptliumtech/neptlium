@@ -94,26 +94,31 @@ def run() -> None:
             out, err = proc.communicate(timeout=25)
             responses.append((proc.returncode, err[-400:]))
         assert sorted(int(status == 0) for status, _ in responses) == [0, 1], responses
+        rejected = [message for status, message in responses if status != 0]
+        assert len(rejected) == 1 and "duplicate key value violates unique constraint" in rejected[0], (
+            "the losing concurrent writer must be rejected by the economic identity uniqueness guard")
         assert count("ledger_journals") == 1, "replay created more than one journal"
         assert count("ledger_postings") == 2, "replay created extra postings"
         print("PASS: concurrent identical event accepted once, no duplicate postings")
 
-        for label, statement in (
-            ("cross-owner", post("10000000-0000-4000-8000-000000000001",
+        for label, reason, statement in (
+            ("cross-owner", "posting ownership or asset/network mismatch", post("10000000-0000-4000-8000-000000000001",
                                  OWNER, DEBIT, OTHER_OWNER_ACCOUNT)),
-            ("cross-network", post("10000000-0000-4000-8000-000000000002",
+            ("cross-network", "posting ownership or asset/network mismatch", post("10000000-0000-4000-8000-000000000002",
                                    OWNER, DEBIT, OTHER_NETWORK_ACCOUNT)),
-            ("fractional", post("10000000-0000-4000-8000-000000000003",
+            ("fractional", "invalid integer posting", post("10000000-0000-4000-8000-000000000003",
                                 OWNER, DEBIT, CREDIT, "1.1")),
-            ("unbalanced", post("10000000-0000-4000-8000-000000000004",
+            ("unbalanced", "unbalanced journal by asset and network", post("10000000-0000-4000-8000-000000000004",
                                 OWNER, DEBIT, CREDIT).replace(
                                     '"amount_atomic":"900719925474099300000"}]',
                                     '"amount_atomic":"1"}]')),
-            ("foreign-reversal", post("10000000-0000-4000-8000-000000000005",
+            ("foreign-reversal", "invalid reversal owner", post("10000000-0000-4000-8000-000000000005",
                                       OTHER, OTHER_OWNER_ACCOUNT,
                                       OTHER_OWNER_ACCOUNT, reversal=EVENT)),
         ):
-            sql(statement, expected=False)
+            rejected_sql = cmd(["psql", "-At", "-c", statement], DB, expected=False)
+            assert reason in rejected_sql.stderr, (
+                "negative test failed for the wrong reason: " + label + ": " + rejected_sql.stderr[-250:])
             assert count("ledger_journals") == 1 and count("ledger_postings") == 2, label
             print("PASS: rejected", label, "without partial persistence")
         rollback = post("10000000-0000-4000-8000-000000000006", OWNER, DEBIT, CREDIT)
