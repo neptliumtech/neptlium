@@ -1,3 +1,4 @@
+import { membershipCatalog } from './membership-catalog.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { loadConfig, type Config } from './config.js';
@@ -213,6 +214,8 @@ export async function buildApp(deps: Dependencies = {}) {
       return {
         data: { service: 'neptlium-api', api_version: 'v1', build_id: config.API_BUILD_ID },
       };
+    if (method === 'GET' && path === '/v1/billing/plans')
+      return { data: membershipCatalog };
     if (method === 'GET' && path === '/v1/platform/capabilities')
       return { data: platformCapabilities };
     if (method === 'GET' && path === '/v1/status') {

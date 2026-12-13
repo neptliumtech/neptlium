@@ -45,3 +45,9 @@ PAY-01 repository, merchant ownership and provider audit; PAY-02 unified archite
 
 ## PAY provider checkpoint — 2026-12-01
 Preferred live merchant Crypto capability active and default configuration available/on, Link available/on, independently verified. Live document capture past due; merchant eligibility, settlement ownership and USDC address purpose remain gates. Alchemy Base observation webhook inactive after too many errors. No funding, custody or live transaction activation. Continue sandbox commercial implementation after P0 acceptance.
+
+### Commercial membership decision NXN-COM-001 — TRANSITION, 2026-12-06
+
+The approved annual USD catalog is Essential (free), Premium ($600), Private ($1,500), Signature ($2,500) and Institutional (custom contract). The API's proposed `GET /v1/billing/plans` is a read-only catalog with purchases explicitly disabled. Stripe inactive draft products/prices were created for Premium, Private and Signature; annual billing and lookup keys `neptlium_premium_annual_v1`, `neptlium_private_annual_v1`, `neptlium_signature_annual_v1` were independently verified. Do not map existing Free/Pro/Elite subscription records to the new plans by implication. Legacy catalog and subscription records remain untouched. The owner confirmed no current sales tax/VAT/GST collection; Stripe Tax itself is pending and not configured. Confirm applicable obligations before activation. No customer was enrolled or charged.
+
+Essential does not require a payment. Institutional pricing is separately contracted. Personal investment eligibility and objectives are separate; membership does not grant custody, investment execution, automatic returns or a route to release existing customer funds. No production purchase link is authorized by the catalog. Release requires reviewed entitlement/storage binding, approved commercial checkout, provider eligibility, tax review and controlled rollout.

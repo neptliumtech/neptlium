@@ -40,13 +40,24 @@ test('application production API boundary remains explicit', () => {
   assert.match(env, /NEXT_PUBLIC_SITE_URL=https:\/\/app\.neptlium\.com/);
 });
 
-test('API deployment keeps explicit application and Stripe webhook serverless authorities', () => {
+test('API deployment keeps explicit application, Stripe snapshot and thin webhook, and Alchemy recovery serverless authorities', () => {
   const api = JSON.parse(read('../../api/vercel.json'));
   assert.equal(api.framework, null);
-  assert.equal(api.builds?.length, 2);
-  assert.deepEqual(api.builds.map((entry) => entry.src), ['api/index.js', 'api/stripe-webhook.js']);
+  assert.deepEqual(api.builds.map((entry) => entry.src), [
+    'api/index.js',
+    'api/stripe-webhook.js',
+    'api/stripe-thin-webhook.js',
+    'api/alchemy-recovery.js',
+  ]);
   assert.deepEqual(api.routes, [
+    { src: '/v1/webhooks/stripe/thin', dest: '/api/stripe-thin-webhook.js' },
     { src: '/v1/webhooks/stripe', dest: '/api/stripe-webhook.js' },
+    { src: '/internal/jobs/alchemy-recovery', dest: '/api/alchemy-recovery.js' },
     { src: '/(.*)', dest: '/api/index.js' },
   ]);
+  // The only scheduled entrypoint is the CRON_SECRET-authenticated, default-off recovery job.
+  assert.deepEqual(api.crons, [{ path: '/internal/jobs/alchemy-recovery', schedule: '*/15 * * * *' }]);
+  const recovery = read('../../api/src/alchemy-recovery-serverless.ts');
+  assert.match(recovery, /timingSafeEqual\(digest\(authorization\), digest\('Bearer ' \+ secret\)\)/);
+  assert.match(recovery, /ENABLE_ALCHEMY_OBSERVATION_RECOVERY !== 'true'/);
 });

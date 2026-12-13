@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { CapabilityState } from './funding-domain.js';
 import { governedAtomicPrecision, publicFundingDefinitions } from './asset-registry.js';
 import { executeStripeWebhook } from './stripe-serverless.js';
+import { executeStripeThinWebhook } from './stripe-thin-ingress.js';
 import type { ErrorCode } from './errors.js';
 import { CirclePublicKeys, verifyCircleWebhook } from './circle-webhook.js';
 import { validateAlchemyEnvelope, verifyAlchemyWebhook } from './alchemy-observation.js';
@@ -281,6 +282,14 @@ export async function handleFinancialRoute(
 
   if (method === 'POST' && path === '/v1/webhooks/stripe') {
     const response = await executeStripeWebhook({ method, headers: context.headers, rawBody: context.rawBody }, { config: deps.config });
+    const body = JSON.parse(response.body);
+    if (response.statusCode >= 400) throw new ApiError(response.statusCode,
+      body.error?.code ?? 'webhook_inbox_unavailable' as ErrorCode, body.error?.message ?? 'Webhook processing is deferred');
+    return { status: response.statusCode, data: body };
+  }
+
+  if (method === 'POST' && path === '/v1/webhooks/stripe/thin') {
+    const response = await executeStripeThinWebhook({ method, headers: context.headers, rawBody: context.rawBody }, { config: deps.config });
     const body = JSON.parse(response.body);
     if (response.statusCode >= 400) throw new ApiError(response.statusCode,
       body.error?.code ?? 'webhook_inbox_unavailable' as ErrorCode, body.error?.message ?? 'Webhook processing is deferred');

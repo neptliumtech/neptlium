@@ -255,3 +255,23 @@ revoke all on function public.complete_provider_webhook(text,public.provider_env
 revoke all on function public.complete_provider_webhook(text,public.provider_environment,text,text,text) from service_role;
 revoke all on function public.fail_provider_webhook(text,public.provider_environment,text,text,integer) from service_role;
 commit;
+
+-- Scoped observation recovery: proposal only; never claims another provider's inbox.
+create function public.due_scoped_provider_webhooks_v2(
+  p_limit integer, p_provider text, p_environment public.provider_environment)
+returns table(provider text, environment public.provider_environment, provider_event_id text)
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if p_limit is null or p_limit < 1 or p_limit > 100
+     or p_provider is distinct from 'alchemy' or p_environment is distinct from 'live'
+  then raise exception 'invalid scoped recovery'; end if;
+  return query select e.provider,e.environment,e.provider_event_id from public.provider_webhook_inbox e
+    where e.provider=p_provider and e.environment=p_environment
+      and e.processing_state in ('received','failed','processing') and e.signature_verified_at is not null
+      and (e.next_attempt_at is null or e.next_attempt_at <= clock_timestamp())
+      and (e.processing_state <> 'processing' or e.lease_expires_at is null or e.lease_expires_at <= clock_timestamp())
+    order by e.received_at, e.provider_event_id limit p_limit;
+end $$;
+revoke all on function public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment) from public,anon,authenticated;
+grant execute on function public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment) to service_role;
+alter function public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment) owner to postgres;

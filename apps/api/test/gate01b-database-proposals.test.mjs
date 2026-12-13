@@ -217,3 +217,38 @@ test(
     }
   },
 );
+
+test(
+  'PROPOSED SQL: scoped Alchemy recovery includes only due, verified live evidence',
+  { skip: !authorized },
+  async () => {
+    const db = await database();
+    try {
+      await seed(db, event('evt_stripe', 100));
+      for (const [id, environment, verified] of [
+        ['evt_alchemy_live', 'live', true],
+        ['evt_alchemy_test', 'test', true],
+        ['evt_alchemy_backoff', 'live', false],
+      ]) {
+        await db.query(
+          `insert into public.provider_webhook_inbox(provider,environment,provider_event_id,payload,payload_digest,signature_verified_at,next_attempt_at)
+        values('alchemy',$1,$2,'{}','fixture-digest',now(),case when $3::boolean then null else now()+interval '1 hour' end)`,
+          [environment, id, verified],
+        );
+      }
+      const rows = (
+        await db.query("select * from public.due_scoped_provider_webhooks_v2(10,'alchemy','live')")
+      ).rows;
+      assert.deepEqual(
+        rows.map((r) => r.provider_event_id),
+        ['evt_alchemy_live'],
+      );
+      await assert.rejects(
+        () => db.query("select * from public.due_scoped_provider_webhooks_v2(10,'stripe','test')"),
+        /invalid scoped recovery/,
+      );
+    } finally {
+      await db.close();
+    }
+  },
+);

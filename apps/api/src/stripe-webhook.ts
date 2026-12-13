@@ -5,6 +5,7 @@ import type {
   StripeSubscriptionMutation,
   StripeSubscriptionStatus,
 } from './stripe-subscription.js';
+import { MEMBERSHIP_PAID_PLANS, type MembershipPaidPlan } from './stripe-subscription.js';
 
 export interface VerifiedStripeEvent {
   id: string;
@@ -70,8 +71,10 @@ function idFromExpandable(value: unknown) {
   return undefined;
 }
 
-function paidPlan(value: unknown): 'pro' | 'elite' | undefined {
-  return value === 'pro' || value === 'elite' ? value : undefined;
+function paidPlan(value: unknown): MembershipPaidPlan | undefined {
+  return typeof value === 'string' && (MEMBERSHIP_PAID_PLANS as readonly string[]).includes(value)
+    ? (value as MembershipPaidPlan)
+    : undefined;
 }
 
 function subscriptionStatus(value: unknown): StripeSubscriptionStatus | undefined {
@@ -168,13 +171,16 @@ export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngr
     eventCreated: Number(event.payload.created), eventId: event.id, environment: event.environment } } : result;
 }
 
-export function verifyStripeWebhook(input: {
+export interface StripeSignatureInput {
   rawBody: Buffer;
   signatureHeader: string | undefined;
   endpointSecret: string | undefined;
   toleranceSeconds: number;
   nowSeconds?: number;
-}): VerifiedStripeEvent {
+}
+
+/** Verifies a Stripe-Signature over the exact bytes and returns the parsed JSON object. */
+export function verifyStripeSignedObject(input: StripeSignatureInput): Record<string, unknown> {
   if (!input.endpointSecret)
     throw new ApiError(
       503,
@@ -226,7 +232,11 @@ export function verifyStripeWebhook(input: {
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload))
     throw new ApiError(422, 'invalid_webhook', 'Stripe webhook payload is invalid');
-  const event = payload as Record<string, unknown>;
+  return payload as Record<string, unknown>;
+}
+
+export function verifyStripeWebhook(input: StripeSignatureInput): VerifiedStripeEvent {
+  const event = verifyStripeSignedObject(input);
   if (
     typeof event.id !== 'string' ||
     !/^evt_[A-Za-z0-9_]{1,196}$/.test(event.id) ||

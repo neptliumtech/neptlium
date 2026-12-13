@@ -126,6 +126,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     CIRCLE_API_KEY: env.CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET: env.CIRCLE_ENTITY_SECRET, CIRCLE_ENVIRONMENT,
     CIRCLE_WALLET_SET_ID: env.CIRCLE_WALLET_SET_ID,
     STRIPE_SECRET_KEY: env.STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET: env.STRIPE_WEBHOOK_SECRET,
+    // Thin (v2) event destination: its own signing secret and a read-only events key.
+    STRIPE_THIN_WEBHOOK_SECRET: env.STRIPE_THIN_WEBHOOK_SECRET,
+    STRIPE_EVENTS_READ_KEY: env.STRIPE_EVENTS_READ_KEY,
     CIRCLE_LIVE_CAPABILITY_VERIFIED: circleLiveCapabilityVerified,
     CIRCLE_LIVE_EXECUTION_ENABLED: circleLiveExecutionEnabled,
     ENABLE_WALLET_PROVISIONING: walletProvisioningEnabled,

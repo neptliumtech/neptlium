@@ -72,7 +72,7 @@ export class SupabaseFinancialOperations {
   }
 
   async recordWebhook(input: {
-    provider: Provider;
+    provider: Provider | 'stripe_v2';
     environment: Environment;
     providerEventId: string;
     payloadDigest: string;

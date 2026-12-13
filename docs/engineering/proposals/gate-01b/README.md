@@ -16,6 +16,8 @@ The current worktree began with 11 modified tracked files and 3 untracked files.
 
 ## TRANSITION — webhook assurance
 
+`webhook-fencing.sql` is now versioned, reconciled with NXN-COM-001 and the `stripe_v2` thin-event namespace, as `supabase/migrations/20261206120000_fenced_provider_webhooks_and_nxn_membership.sql`, tested by `supabase/test/provider-webhook-fencing/run.sql` in CI. Applying it to any remote database still requires the separate authorization described in `docs/operations/runbooks/provider-webhook-fencing.md`. The proposal file is retained as the reviewed source.
+
 `webhook-fencing.sql` proposes:
 
 - Explicit `acquired` plus an unpredictable lease token. Active leases/backoff do not confer ownership. Expired leases can be reclaimed; exhausted attempts dead-letter even after repeated worker crashes.
