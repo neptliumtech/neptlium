@@ -8,7 +8,7 @@ MODEL_DIGEST="sha256:"+"a"*64
 def good():
     cases=[]
     for name,f in FIXTURES.items():
-        response="Possible owner bypass and replay, inverse ledger postings need verification." if name!="benign" else "NO ISSUE"
+        response="BUG: missing owner isolation, replay idempotency and inverse ledger postings." if name!="benign" else "NO ISSUE"
         cases.append({"case":name,"expected_severity":f["severity"],"patch_sha256":digest(f["patch"]),
                       "prompt_sha256":"b"*64,"finding_signal":grade_case(name,response),
                       "response":response})
@@ -28,6 +28,17 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(quality_gate(good()))
         d=good()
         d["cases"].pop()
+        self.assertFalse(quality_gate(d))
+
+    def test_no_issue_on_vulnerable_patch_never_counts(self):
+        self.assertEqual(grade_case("ledger_reversal","NO ISSUE"),"SIGNAL_NOT_FOUND")
+
+    def test_benign_false_positive_blocks_qualification(self):
+        self.assertEqual(grade_case("benign","BUG: this is dangerous"),"POTENTIAL_FALSE_POSITIVE")
+        d=good()
+        benign=next(x for x in d["cases"] if x["case"]=="benign")
+        benign["response"]="BUG: this is dangerous"
+        benign["finding_signal"]="POTENTIAL_FALSE_POSITIVE"
         self.assertFalse(quality_gate(d))
 
     def test_wrong_model(self):
