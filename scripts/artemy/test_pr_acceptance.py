@@ -41,7 +41,7 @@ class ArtemyAcceptanceTests(unittest.TestCase):
     def test_sensitive_requires_owner_human_and_enforced_review(self):
         c=case(("supabase/migrations/001.sql",))
         c["reviews"]=c["reviews"][:1]
-        self.assertEqual(artemy.assess(c,policy())["disposition"],"READY FOR HUMAN SIGN-OFF")
+        self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
         p=policy()
         p["sensitive_owner_logins"]=[]
         self.assertEqual(artemy.assess(c,p)["disposition"],"BLOCKED")
