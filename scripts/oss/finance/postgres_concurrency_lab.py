@@ -113,7 +113,7 @@ def run() -> None:
                                 OWNER, DEBIT, CREDIT).replace(
                                     '"amount_atomic":"900719925474099300000"}]',
                                     '"amount_atomic":"1"}]')),
-            ("foreign-reversal", "invalid reversal owner", post("10000000-0000-4000-8000-000000000005",
+            ("foreign-reversal", "invalid reversal source", post("10000000-0000-4000-8000-000000000005",
                                       OTHER, OTHER_OWNER_ACCOUNT,
                                       OTHER_OWNER_ACCOUNT, reversal=EVENT)),
         ):
