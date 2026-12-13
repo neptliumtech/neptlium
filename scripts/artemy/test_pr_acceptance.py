@@ -50,6 +50,15 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         p["required_reviews_enforced"]=False
         self.assertEqual(artemy.assess(c,p)["disposition"],"BLOCKED")
 
+    def test_sensitive_codeowner_ruleset_and_file_are_mandatory(self):
+        candidate=case(("supabase/migrations/001.sql",))
+        p=policy()
+        p["codeowners_present"]=False
+        self.assertEqual(artemy.assess(candidate,p)["disposition"],"BLOCKED")
+        p=policy()
+        p["codeowner_reviews_enforced"]=False
+        self.assertEqual(artemy.assess(candidate,p)["disposition"],"BLOCKED")
+
     def test_sensitive_nonowner_human_cannot_sign(self):
         c=case(("apps/api/src/ledger.ts",))
         c["reviews"][-1]["login"]="other-person"
