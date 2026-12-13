@@ -10,7 +10,7 @@ def verify(record):
         raise ValueError("invalid schema")
     if record.get("status") != "EVALUATION_ONLY" or record.get("provider") != "local ollama (no remote model API)":
         raise ValueError("not a local advisory evaluation")
-    if record.get("model") != MODEL or not re.fullmatch(r"sha256:[0-9a-f]{64}",str(record.get("model_digest",""))):
+    if record.get("model") != MODEL or not re.fullmatch(r"(sha256:)?[0-9a-f]{64}",str(record.get("model_digest",""))):
         raise ValueError("unverified model identity")
     cases=record.get("cases")
     if not isinstance(cases,list) or len(cases)!=len(FIXTURES):
