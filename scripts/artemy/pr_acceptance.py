@@ -74,7 +74,7 @@ def assess(candidate, policy):
         if not isinstance(item, dict) or item.get("head_sha") != head:
             continue
         name = item.get("name")
-        if name in CHECKS:
+        if name in CHECKS and item.get("app_slug") == "github-actions":
             by_name.setdefault(name, []).append(item)
     check_results = {}
     for name in CHECKS:
@@ -207,7 +207,7 @@ def collect(api, number, policy):
             "paths":[x.get("filename") for x in files],
             "checks":[{"name":x.get("name"),"status":x.get("status"),
                        "conclusion":x.get("conclusion"),"head_sha":x.get("head_sha"),
-                       "url":x.get("html_url")} for x in checks],
+                       "app_slug":x.get("app",{}).get("slug"),"url":x.get("html_url")} for x in checks],
             "reviews":[{"login":x.get("user",{}).get("login"),
                         "type":x.get("user",{}).get("type"),"state":x.get("state"),
                         "commit_id":x.get("commit_id")} for x in reviews],
