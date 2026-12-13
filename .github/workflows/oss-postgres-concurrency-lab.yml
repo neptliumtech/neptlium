@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/oss-postgres-concurrency-lab.yml"
       - "scripts/oss/finance/**"
+      - "docs/engineering/proposals/gate-01b/ledger-hardening.sql"
       - "docs/engineering/oss/finance/postgres-concurrency.md"
   workflow_dispatch:
 
