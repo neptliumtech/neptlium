@@ -2,7 +2,7 @@ name: NEP Financial PostgreSQL Concurrency Laboratory
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, assurance/nep-fin-postgres-concurrency-recovery]
     paths:
       - ".github/workflows/oss-postgres-concurrency-lab.yml"
       - "scripts/oss/finance/**"
