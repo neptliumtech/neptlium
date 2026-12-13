@@ -17,7 +17,7 @@ This is the knowledge router. **Current authority is subject-based.** Files unde
 - **Experience:** [Design system](experience/DESIGN_SYSTEM.md), [Asset authority](experience/ASSETS.md), [Product experience](experience/PRODUCT_EXPERIENCE.md)
 - **Engineering:** [Development](engineering/DEVELOPMENT.md), [CI](engineering/CI.md), [Environment](engineering/ENVIRONMENT.md), [GitHub governance](engineering/GITHUB_GOVERNANCE.md), [Branch hygiene](engineering/BRANCH_HYGIENE.md), [Platform integration and executive mission registry](engineering/PLATFORM_INTEGRATION.md)
 - **Operations:** [Incident and recovery](operations/OPERATIONS.md), [Database](../supabase/README.md), [Deployment](operations/DEPLOYMENT.md), [Deployment architecture](operations/DEPLOYMENT_ARCHITECTURE.md), [Vercel](operations/VERCEL.md), [Admin operations](operations/ADMIN.md)
-- **Verification:** [Gate 00 coverage](engineering/GATE-00.md)
+- **Verification:** [Gate 00 coverage](engineering/GATE-00.md), [Artemy automatic PR evidence and human sign-off](engineering/ARTEMY_PR_ACCEPTANCE.md)
 - **Classification evidence:** [Documentation classification](DOCUMENT_CLASSIFICATION.md)
 
 ## Historical / archived
