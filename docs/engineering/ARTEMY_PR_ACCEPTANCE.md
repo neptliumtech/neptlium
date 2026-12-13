@@ -29,6 +29,8 @@ One current report requires the repo, PR number, exact base SHA/head SHA, sensit
 - `READY FOR HUMAN SIGN-OFF`: routine PR with otherwise complete evidence awaiting human approval. Sensitive PRs without a required qualified owner remain BLOCKED.
 - `BLOCKED`: required evidence, reviewer identity, approval, source revision, protected ruleset or check is missing/inconclusive; never imply clean review from silence.
 
+See the [verified owner activation checklist](ARTEMY_GOVERNANCE_ACTIVATION.md) for current rulesets, CODEOWNERS and Codex setup requirements.
+
 ## Operator setup — separate owner approval required
 
 1. **Codex integration:** [Open code-review settings](https://chatgpt.com/codex/cloud/settings/code-review), select `neptliumtech/neptlium`, enable automatic Codex Code Review for intended PRs, check whether drafts and new commits trigger fresh reviews; test a real PR. This app-side toggle is **not managed by this repository PR**. See [official OpenAI guidance](https://developers.openai.com/blog/custom-code-review-rules-for-codex).
