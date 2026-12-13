@@ -1,4 +1,4 @@
-import { SettingsShell, TruthfulUnavailable } from '@/components/settings/SettingsShell';
+import { SettingsPanel, SettingsShell, TruthfulUnavailable } from '@/components/settings/SettingsShell';
 import { IdentityVerificationPanel } from '@/components/settings/IdentityVerificationPanel';
 import { ProfileForm } from '@/components/settings/ProfileForm';
 import { getAccountContext, type AccountContext } from '@/lib/api/client';
@@ -16,13 +16,11 @@ export default async function ProfileSettingsPage() {
 
   return (
     <SettingsShell title="Profile" description="Your name and how it appears in Neptlium.">
-      <section className="op-panel" aria-labelledby="profile-details-heading">
-        <div className="op-section-heading">
-          <div>
-            <span>Profile</span>
-            <h2 id="profile-details-heading">Personal details</h2>
-          </div>
-        </div>
+      <SettingsPanel
+        id="profile-details-heading"
+        title="Personal details"
+        description="Your legal name and how Neptlium greets you."
+      >
         {account ? (
           <ProfileForm
             firstName={account.firstName ?? null}
@@ -41,15 +39,13 @@ export default async function ProfileSettingsPage() {
             <span>We couldn’t load your profile right now. Try again later.</span>
           </div>
         )}
-        <div className="op-settings-list mt-5">
+        <dl className="wx-settings-facts mt-5">
           <div>
-            <span>
-              <small>Email</small>
-              <strong>{account?.email ?? user.email ?? 'Not available'}</strong>
-            </span>
+            <dt>Email</dt>
+            <dd>{account?.email ?? user.email ?? 'Not available'}</dd>
           </div>
-        </div>
-      </section>
+        </dl>
+      </SettingsPanel>
       <IdentityVerificationPanel status={status} />
       {status?.standing === 'RESTRICTED' ? (
         <TruthfulUnavailable

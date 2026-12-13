@@ -88,6 +88,16 @@ export function presentIdentityVerification(
   };
 }
 
+/**
+ * One short label for summaries such as the settings hub. It repeats the API status
+ * exactly and otherwise says the status is not available; it never infers an outcome.
+ */
+export function identityVerificationSummary(view: IdentityVerificationView | null): string {
+  if (!view || view.record.state === 'UNAVAILABLE') return 'Status unavailable';
+  if (view.record.state === 'NOT_CONFIGURED') return 'Not available yet';
+  return presentIdentityVerification(view).status ?? 'Status unavailable';
+}
+
 export function isIdentityVerified(view: IdentityVerificationView | null | undefined): boolean {
   return view?.record.state === 'VALUE' && view.record.value.status === 'VERIFIED';
 }

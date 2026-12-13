@@ -3,18 +3,26 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { MailCheck } from 'lucide-react';
+import { Button, Field, FieldHint, Input, Label } from '@neptlium/ui';
 import { createSupabaseBrowserClient } from '@neptlium/lib/supabase/browser';
 import { accountEntryHref, safeInternalPath } from '../auth-utils';
+import { AuthNotice } from './AuthNotice';
+import { EntryHeading } from './EntryHeading';
 
 // Supabase Auth allows one confirmation email per address per 60 seconds.
 const RESEND_COOLDOWN_SECONDS = 60;
+const ERROR_ID = 'entry-error';
 
 export function SupabaseAuthForm({
   mode,
   returnTo,
+  notice = null,
 }: {
   readonly mode: 'sign-in' | 'sign-up';
   readonly returnTo: string;
+  /** Validated, customer-safe message for a failed email link. */
+  readonly notice?: string | null;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -73,15 +81,19 @@ export function SupabaseAuthForm({
     }
     setSubmitting(true);
     try {
-      const { data, error: verificationError } = await createSupabaseBrowserClient().auth.verifyOtp({
-        email: pendingEmail,
-        token: code,
-        type: 'email',
-      });
+      const { data, error: verificationError } = await createSupabaseBrowserClient().auth.verifyOtp(
+        {
+          email: pendingEmail,
+          token: code,
+          type: 'email',
+        },
+      );
       if (verificationError || !data.session) {
-        setError(verificationError?.status === 429
-          ? 'Too many attempts. Wait before trying again.'
-          : 'This code is invalid or has expired. Check the latest email or request a new code.');
+        setError(
+          verificationError?.status === 429
+            ? 'Too many attempts. Wait before trying again.'
+            : 'This code is invalid or has expired. Check the latest email or request a new code.',
+        );
         return;
       }
       router.replace(destination);
@@ -103,7 +115,11 @@ export function SupabaseAuthForm({
       if (mode === 'sign-in') {
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) {
-          setError('That email or password did not match. Try again or reset your password.');
+          setError(
+            signInError.status === 429
+              ? 'Too many sign-in attempts. Wait a few minutes, then try again.'
+              : 'That email or password did not match. Try again or reset your password.',
+          );
           return;
         }
         router.replace(destination);
@@ -118,7 +134,11 @@ export function SupabaseAuthForm({
       });
       if (signUpError) {
         console.error('Supabase sign-up failed', { code: signUpError.code });
-        setError('We could not create your account. Review your details and try again.');
+        setError(
+          signUpError.code === 'weak_password'
+            ? 'Choose a stronger password. Use at least 8 characters.'
+            : 'We could not create your account. Review your details and try again.',
+        );
         return;
       }
       if (data.session) {
@@ -133,7 +153,9 @@ export function SupabaseAuthForm({
       setResendStatus(null);
       setPassword('');
     } catch {
-      setError('We could not reach the authentication service. Try again.');
+      setError(
+        'We could not reach the authentication service. Check your connection and try again.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -141,156 +163,166 @@ export function SupabaseAuthForm({
 
   const isSignIn = mode === 'sign-in';
   const maskedEmail = pendingEmail?.replace(/^(.).*?(@[^@]+)$/, '$1•••$2');
+  const describedBy = error ? ERROR_ID : undefined;
 
   if (!isSignIn && pendingEmail) {
     return (
-      <div className="rounded-[14px] border border-border-hairline bg-surface-1 p-6 sm:p-7">
-        <p className="neptlium-meta mb-3">Confirm your email</p>
-        <h1 className="text-[1.8rem] font-medium tracking-[-0.035em] text-text-primary">
-          Check your email
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-text-secondary" role="status">
-          If <strong className="font-medium text-text-primary">{maskedEmail}</strong> can be used
-          for a new account, we sent a confirmation email. Enter the code if your email includes one,
-          or open its confirmation link in this browser.
-        </p>
-        <form className="mt-6 space-y-3" onSubmit={verifyCode}>
-          <label className="block text-sm text-text-secondary" htmlFor="signup-email-code">
-            Email verification code
-          </label>
-          <input
-            className="w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary"
-            id="signup-email-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            required
-            value={code}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'signup-code-error' : undefined}
-            onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
-          />
-          {error ? <p id="signup-code-error" role="alert" className="text-sm text-status-error">{error}</p> : null}
-          <button className="w-full rounded-[10px] bg-accent-primary px-4 py-3 text-sm font-semibold text-black disabled:opacity-60" disabled={submitting || resending} type="submit">
+      <div>
+        <EntryHeading title="Check your email" icon={<MailCheck className="size-5" />} live>
+          If <strong className="font-semibold text-text-primary">{maskedEmail}</strong> can be used
+          for a new account, we sent a confirmation email. Enter the six-digit code, or open the
+          link in this browser.
+        </EntryHeading>
+        <form className="wx-entry-form" onSubmit={verifyCode} aria-busy={submitting}>
+          <Field>
+            <Label htmlFor="signup-email-code">Verification code</Label>
+            <Input
+              className="font-numeric tracking-[0.3em] tabular-nums"
+              id="signup-email-code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              required
+              value={code}
+              aria-invalid={Boolean(error)}
+              aria-describedby={describedBy}
+              onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
+            />
+          </Field>
+          {error ? <AuthNotice id={ERROR_ID}>{error}</AuthNotice> : null}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            loading={submitting}
+            disabled={resending}
+          >
             {submitting ? 'Verifying…' : 'Verify email'}
-          </button>
-        </form>
-        <div className="mt-5 rounded-[10px] border border-border-hairline bg-surface-0 p-4 text-sm leading-6 text-text-secondary">
-          <p className="font-medium text-text-primary">Already have a Neptlium account?</p>
-          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-            <Link
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
-              href={accountEntryHref('sign-in', destination)}
-            >
-              Sign in
-            </Link>
-            <Link
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
-              href="/forgot-password"
-            >
-              Reset password
-            </Link>
-          </p>
-        </div>
-        <div className="mt-6 space-y-3">
-          <button
-            className="w-full rounded-[10px] border border-border-default px-4 py-3 text-sm font-semibold text-text-primary disabled:cursor-not-allowed disabled:opacity-60"
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
             disabled={resendIn > 0 || resending || submitting}
             onClick={resendConfirmation}
+          >
+            {resending
+              ? 'Sending…'
+              : resendIn > 0
+                ? `Resend email in ${resendIn}s`
+                : 'Resend email'}
+          </Button>
+          {resendStatus ? <AuthNotice variant="info">{resendStatus}</AuthNotice> : null}
+        </form>
+        <div className="wx-entry-switch">
+          <span>Already have a Neptlium account?</span>
+          <Link className="wx-entry-link" href={accountEntryHref('sign-in', destination)}>
+            Sign in
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link className="wx-entry-link" href="/forgot-password">
+            Reset password
+          </Link>
+        </div>
+        <p className="wx-entry-aside">
+          Wrong address?{' '}
+          <button
+            className="wx-entry-link"
+            disabled={submitting || resending}
+            onClick={() => {
+              setCode('');
+              setError(null);
+              setPendingEmail(null);
+              setResendStatus(null);
+            }}
             type="button"
           >
-            {resending ? 'Sending…' : resendIn > 0 ? `Resend email in ${resendIn}s` : 'Resend email'}
+            Change email
           </button>
-          {resendStatus ? (
-            <p className="text-sm text-text-secondary" role="status">
-              {resendStatus}
-            </p>
-          ) : null}
-          <p className="text-sm text-text-muted">
-            Wrong address?{' '}
-            <button
-              className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
-              disabled={submitting || resending}
-              onClick={() => {
-                setCode('');
-                setError(null);
-                setPendingEmail(null);
-                setResendStatus(null);
-              }}
-              type="button"
-            >
-              Change email
-            </button>
-          </p>
-        </div>
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-[14px] border border-border-hairline bg-surface-1 p-6 sm:p-7">
-      <p className="neptlium-meta mb-3">Secure access</p>
-      <h1 className="text-[1.8rem] font-medium tracking-[-0.035em] text-text-primary">
-        {isSignIn ? 'Sign in' : 'Create account'}
-      </h1>
-      <p className="mt-2 text-sm leading-6 text-text-secondary">
+    <div>
+      <EntryHeading title={isSignIn ? 'Sign in' : 'Create your account'}>
         {isSignIn
-          ? 'Access your portfolio, capital and account activity.'
-          : 'Create your Neptlium account with email and password. Use at least 8 characters, then confirm your email to continue.'}
-      </p>
+          ? 'Use the email and password for your Neptlium account.'
+          : 'Create your Neptlium account with email and password. You will confirm your email before setting up Wealth.'}
+      </EntryHeading>
 
-      <form className="mt-7 space-y-5" onSubmit={submit}>
-        <label className="block text-sm text-text-secondary">
-          Email
-          <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary outline-none focus:border-[#35D5C1]"
+      {notice && !error ? (
+        <div className="mb-4">
+          <AuthNotice>{notice}</AuthNotice>
+        </div>
+      ) : null}
+
+      <form className="wx-entry-form" onSubmit={submit} aria-busy={submitting}>
+        <Field>
+          <Label htmlFor={`${mode}-email`}>Email</Label>
+          <Input
+            id={`${mode}-email`}
+            name="email"
             type="email"
-            autoComplete="email"
+            inputMode="email"
+            autoComplete={isSignIn ? 'username' : 'email'}
+            autoCapitalize="none"
+            spellCheck={false}
             required
             value={email}
+            aria-invalid={Boolean(error)}
+            aria-describedby={describedBy}
             onChange={(event) => setEmail(event.target.value)}
           />
-        </label>
-        {isSignIn ? (
-          <div className="-mt-2 text-right">
-            <Link
-              className="text-sm font-medium text-[#35D5C1] underline-offset-4 hover:underline"
-              href="/forgot-password"
-            >
-              Forgot password?
-            </Link>
+        </Field>
+        <Field>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={`${mode}-password`}>Password</Label>
+            {isSignIn ? (
+              <Link className="wx-entry-link -my-3 text-[0.8125rem]" href="/forgot-password">
+                Forgot password?
+              </Link>
+            ) : null}
           </div>
-        ) : null}
-        <label className="block text-sm text-text-secondary">
-          Password
-          <input
-            className="mt-2 w-full rounded-[10px] border border-border-default bg-surface-0 px-3.5 py-3 text-text-primary outline-none focus:border-[#35D5C1]"
+          <Input
+            id={`${mode}-password`}
+            name="password"
             type="password"
             autoComplete={isSignIn ? 'current-password' : 'new-password'}
             minLength={isSignIn ? undefined : 8}
             required
             value={password}
+            aria-invalid={Boolean(error)}
+            aria-describedby={
+              [isSignIn ? null : 'sign-up-password-hint', describedBy].filter(Boolean).join(' ') ||
+              undefined
+            }
             onChange={(event) => setPassword(event.target.value)}
           />
-        </label>
-        {error ? (
-          <p className="text-sm text-status-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <button
-          className="w-full rounded-[10px] bg-[#35D5C1] px-4 py-3 text-sm font-semibold text-[#050505] disabled:cursor-not-allowed disabled:opacity-60"
-          disabled={submitting}
-          type="submit"
-        >
-          {submitting ? 'Working…' : isSignIn ? 'Sign in' : 'Create account'}
-        </button>
+          {isSignIn ? null : (
+            <FieldHint id="sign-up-password-hint">Use at least 8 characters.</FieldHint>
+          )}
+        </Field>
+        {error ? <AuthNotice id={ERROR_ID}>{error}</AuthNotice> : null}
+        <Button type="submit" size="lg" className="w-full" loading={submitting}>
+          {isSignIn
+            ? submitting
+              ? 'Signing in…'
+              : 'Sign in'
+            : submitting
+              ? 'Creating account…'
+              : 'Create account'}
+        </Button>
       </form>
 
-      <p className="mt-6 text-sm text-text-muted">
-        {isSignIn ? 'New to Neptlium? ' : 'Already have an account? '}
+      <p className="wx-entry-switch">
+        <span>{isSignIn ? 'New to Neptlium?' : 'Already have an account?'}</span>
         <Link
-          className="font-medium text-[#35D5C1] underline-offset-4 hover:underline"
+          className="wx-entry-link"
           href={accountEntryHref(isSignIn ? 'sign-up' : 'sign-in', destination)}
         >
           {isSignIn ? 'Create account' : 'Sign in'}

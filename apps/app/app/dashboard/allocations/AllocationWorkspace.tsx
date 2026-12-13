@@ -551,12 +551,12 @@ export function AllocationWorkspace({ workspace }: { readonly workspace: Workspa
       </AllocationContext>
 
       {result ? (
-        <p className="pb-24 text-sm text-status-success sm:pb-0" role="status">
+        <p className="pb-24 text-sm text-success sm:pb-0" role="status">
           {result}
         </p>
       ) : null}
       {error ? (
-        <p className="pb-24 text-sm text-status-danger sm:pb-0" role="alert">
+        <p className="pb-24 text-sm text-danger sm:pb-0" role="alert">
           {error}
         </p>
       ) : null}

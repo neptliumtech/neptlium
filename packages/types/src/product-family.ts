@@ -12,8 +12,9 @@ export const productDomains = {
 export type ProductDomain = keyof typeof productDomains;
 
 export const productHierarchy = {
+  // The `capital` key names the financial domain; customers see Neptlium Wealth.
   capital: {
-    name: 'Neptlium Capital',
+    name: 'Neptlium Wealth',
     audience: 'individuals / investors',
     capabilities: ['investing', 'portfolio', 'wealth'] as const,
   },
@@ -36,7 +37,7 @@ export const productHierarchy = {
 } as const;
 
 export const productFamilies = {
-  capital: { name: 'Neptlium Capital', audience: productHierarchy.capital.audience },
+  capital: { name: 'Neptlium Wealth', audience: productHierarchy.capital.audience },
   treasury: { name: 'Neptlium Treasury', audience: productHierarchy.treasury.audience },
   institutional: { name: 'Neptlium Institutional', audience: productHierarchy.institutional.audience },
   pay: { name: 'Neptlium Pay', audience: 'public invoice/payment recipients' },

@@ -35,8 +35,9 @@ test('legacy frontend capability assumptions no longer exist', () => {
 test('orphaned user routes redirect instead of inventing capability state', () => {
   assert.match(
     read('app/dashboard/counterparties/page.tsx'),
-    /redirect\('\/dashboard\/treasury'\)/,
+    /redirect\('\/dashboard\/capital-account#destinations'\)/,
   );
+  assert.match(read('app/dashboard/transfer/page.tsx'), /redirect\('\/dashboard\/capital-account#movement'\)/);
   assert.match(read('app/dashboard/risk/page.tsx'), /redirect\('\/dashboard\/portfolio'\)/);
   assert.doesNotMatch(
     read('app/dashboard/reports/page.tsx'),

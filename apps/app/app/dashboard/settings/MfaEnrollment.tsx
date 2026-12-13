@@ -1,10 +1,22 @@
+import { Badge } from '@neptlium/ui';
+import { SettingsPanel } from '@/components/settings/SettingsShell';
+
+/** No factor can be added or removed here until a governed enrollment flow exists. */
 export function MfaEnrollment() {
   return (
-    <section className="border border-border-subtle bg-surface-primary p-4" aria-labelledby="mfa-heading">
-      <h2 id="mfa-heading" className="text-sm font-medium text-text-primary">Multi-factor authentication</h2>
-      <p className="mt-2 text-sm leading-6 text-text-muted">
-        MFA enrollment is currently unavailable in this interface. No factor is added or removed from the browser without a governed Supabase Auth flow.
-      </p>
-    </section>
+    <SettingsPanel
+      id="mfa-heading"
+      title="Two-step verification"
+      description="A second step, such as an authenticator app, when you sign in."
+      action={<Badge tone="neutral">Not available yet</Badge>}
+    >
+      <div className="op-empty-row">
+        <strong>Two-step verification isn’t available yet</strong>
+        <span>
+          You can’t add an authenticator app or security key to your Neptlium account yet. Nothing
+          has been set up, and signing in uses your email and password.
+        </span>
+      </div>
+    </SettingsPanel>
   );
 }

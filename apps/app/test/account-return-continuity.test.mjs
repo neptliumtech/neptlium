@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 
 const root = resolve(import.meta.dirname, '..');
 const nativeRequire = createRequire(import.meta.url);
+const sourceFile = (base) => (existsSync(resolve(root, `${base}.ts`)) ? `${base}.ts` : `${base}.tsx`);
 // Execute real source with explicit in-process auth/navigation fixtures. No provider requests.
 function load(file, mocks = {}) {
   const path = resolve(root, file);
@@ -24,10 +25,10 @@ function load(file, mocks = {}) {
   const module = { exports: {} };
   const require = (name) => {
     if (Object.hasOwn(mocks, name)) return mocks[name];
-    if (name.startsWith('@/')) return load(`${name.slice(2)}.ts`, mocks);
+    if (name.startsWith('@/')) return load(sourceFile(name.slice(2)), mocks);
     if (name.startsWith('.')) {
       const target = resolve(dirname(path), name);
-      return load(`${target.slice(root.length + 1)}.ts`, mocks);
+      return load(sourceFile(target.slice(root.length + 1)), mocks);
     }
     return nativeRequire(name);
   };
@@ -39,10 +40,19 @@ const { safeInternalPath, resolveReturnDestination, accountEntryHref, ACCOUNT_RE
   contract;
 const target = '/dashboard/activity?tab=recent&filter=a%2Fb';
 const shell = ({ children }) => React.createElement('section', {}, children);
+// Plain stand-ins for shared @neptlium/ui primitives; their own behavior is tested in the package.
+const uiFixture = {
+  Button: ({ href, children, loading: _loading, ...props }) =>
+    href ? React.createElement('a', { href }, children) : React.createElement('button', props, children),
+  Field: ({ children }) => React.createElement('div', {}, children),
+  FieldHint: ({ children, ...props }) => React.createElement('p', props, children),
+  Input: (props) => React.createElement('input', props),
+  Label: ({ children, ...props }) => React.createElement('label', props, children),
+};
 const mocksForPages = {
   '@/app/(auth)/components/AuthShell': { AuthShell: shell },
   '../components/AuthShell': { AuthShell: shell },
-  '@neptlium/ui': { Button: ({ href, children }) => React.createElement('a', { href }, children) },
+  '@neptlium/ui': uiFixture,
   'next/navigation': {
     redirect: (path) => {
       throw new Error(`redirect:${path}`);
@@ -221,6 +231,7 @@ function formFixture(mode, returnTo, results = {}) {
   };
   const { SupabaseAuthForm } = load('app/(auth)/components/SupabaseAuthForm.tsx', {
     react: fakeReact,
+    '@neptlium/ui': uiFixture,
     'next/navigation': {
       useRouter: () => ({ replace: (path) => navigations.push(path), refresh() {} }),
     },
@@ -411,6 +422,8 @@ test('onboarding request context validates completion and already-provisioned se
     '@/lib/api/client': { ApiClientError: class extends Error {} },
     '@/lib/auth/return-context': context,
     './OnboardingWizard': { OnboardingWizard: 'fixture-wizard' },
+    './components/OnboardingShell': { OnboardingShell: ({ children }) => React.createElement('main', {}, children) },
+    '@neptlium/ui': uiFixture,
     'next/navigation': mocksForPages['next/navigation'],
   }).default;
   await assert.rejects(page(), { message: `redirect:${target}` });
@@ -432,10 +445,12 @@ test('onboarding keeps the form closed when the account API is unavailable', asy
     '@/lib/auth/return-context': { getOnboardingReturnPath: async () => target },
     '@/lib/api/client': { ApiClientError },
     './OnboardingWizard': { OnboardingWizard: 'fixture-wizard' },
+    './components/OnboardingShell': { OnboardingShell: ({ children }) => React.createElement('main', {}, children) },
+    '@neptlium/ui': uiFixture,
     'next/navigation': mocksForPages['next/navigation'],
   }).default;
   const html = renderToStaticMarkup(await page());
-  assert.match(html, /Capital setup is unavailable/);
+  assert.match(html, /Wealth setup is unavailable/);
   assert.match(html, /Back to dashboard/);
   assert.doesNotMatch(html, /private upstream detail|fixture-wizard/);
   assert.ok(html.includes('/onboarding?next=' + encodeURIComponent(target)));
@@ -463,13 +478,12 @@ test('onboarding completes to validated destination only after successful provis
       },
       'next/link': { __esModule: true, default: wrapper },
       '@neptlium/ui': Object.fromEntries(
-        ['Button', 'Field', 'FieldError', 'Input', 'Label'].map((name) => [name, wrapper]),
+        ['Button', 'Field', 'FieldHint', 'Input', 'Label'].map((name) => [name, wrapper]),
       ),
       '@neptlium/lib/validation': {
         onboardingPayloadSchema: { safeParse: (data) => ({ success: true, data }) },
       },
       './components/OnboardingShell': { OnboardingShell: wrapper },
-      './components/OnboardingPanel': { OnboardingPanel: wrapper },
       './wizard-steps': { onboardingSteps: ['setup', 'confirm'] },
       './actions': {
         getOnboardingDraft: async () => {
@@ -490,6 +504,37 @@ test('onboarding completes to validated destination only after successful provis
     assert.deepEqual(calls, ['save', 'provision']);
     assert.deepEqual(navigations, success ? [target] : []);
   }
+});
+
+test('new account setup remains closed in both the page and the mutation actions', async () => {
+  let identityChecks = 0;
+  const requireUser = async () => {
+    identityChecks += 1;
+    return { email: 'isolated@example.test' };
+  };
+  const page = load('app/onboarding/page.tsx', {
+    '@/lib/auth': { requireUser },
+    '@/lib/auth/session': { getCurrentProfile: async () => ({ provisionedAt: null }) },
+    '@/lib/auth/return-context': { getOnboardingReturnPath: async () => target },
+    '@/lib/api/client': { ApiClientError: class extends Error {} },
+    './OnboardingWizard': { OnboardingWizard: 'fixture-wizard' },
+    './components/OnboardingShell': { OnboardingShell: shell },
+    '@neptlium/ui': uiFixture,
+    'next/navigation': mocksForPages['next/navigation'],
+  }).default;
+  const html = renderToStaticMarkup(await page());
+  assert.match(html, /Wealth setup is paused/);
+  assert.doesNotMatch(html, /fixture-wizard|accept the terms/i);
+
+  const forbidden = () => assert.fail('Closed setup must stop before validation or writes');
+  const actions = load('app/onboarding/actions.ts', {
+    '@/lib/auth': { requireUser },
+    '@neptlium/lib/validation': { onboardingPayloadSchema: { safeParse: forbidden, partial: forbidden } },
+    '@/lib/api/client': { saveOnboardingDraftApi: forbidden, completeAccountOnboarding: forbidden },
+  });
+  assert.equal((await actions.saveOnboardingDraft({ data: {}, stepIndex: 0 })).ok, false);
+  assert.equal((await actions.submitProvisioning({})).ok, false);
+  assert.equal(identityChecks, 3);
 });
 
 test('password recovery reports incomplete session revocation without claiming success', async () => {

@@ -58,7 +58,7 @@ export function ProfileForm({
           defaultValue={displayName ?? ''}
           maxLength={100}
         />
-        <FieldHint>Shown in your account menu instead of your full name.</FieldHint>
+        <FieldHint>Used to greet you on Overview.</FieldHint>
       </Field>
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="cta" size="sm" disabled={pending}>

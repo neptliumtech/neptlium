@@ -3,13 +3,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button, Field, FieldError, Input, Label } from '@neptlium/ui';
+import { Button, Field, FieldHint, Input, Label } from '@neptlium/ui';
 import { onboardingPayloadSchema, type ProvisioningPayload } from '@neptlium/lib/validation';
 import { OnboardingShell } from './components/OnboardingShell';
-import { OnboardingPanel } from './components/OnboardingPanel';
 import { getOnboardingDraft, saveOnboardingDraft, submitProvisioning } from './actions';
 import { onboardingSteps } from './wizard-steps';
 import { safeInternalPath } from '../(auth)/auth-utils';
+import { AuthNotice } from '../(auth)/components/AuthNotice';
+import { EntryHeading } from '../(auth)/components/EntryHeading';
+
+const ERROR_ID = 'onboarding-error';
 
 type DraftData = Partial<ProvisioningPayload>;
 
@@ -41,6 +44,7 @@ export function OnboardingWizard({
   const [draftAttempt, setDraftAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [provisioning, setProvisioning] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +79,7 @@ export function OnboardingWizard({
     setError(null);
 
     if (!data.firstName?.trim() || !data.lastName?.trim() || !data.country?.trim()) {
-      setError('Enter your first name, last name, and country.');
+      setError('Enter your legal first name, last name and country of residence.');
       return;
     }
 
@@ -88,17 +92,25 @@ export function OnboardingWizard({
       website: '',
     };
     setData(normalized);
-    await persist(1, normalized).catch(() =>
-      setError('Your progress could not be saved. Check your connection and try again.'),
-    );
+    setSaving(true);
+    try {
+      await persist(1, normalized);
+    } catch {
+      setError('Your progress could not be saved. Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function goBack() {
     setError(null);
+    setSaving(true);
     try {
       await persist(0);
     } catch {
       setError('Your progress could not be saved. Check your connection and try again.');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -106,7 +118,7 @@ export function OnboardingWizard({
     event.preventDefault();
     setError(null);
     if (!data.acceptedTerms) {
-      setError('You must accept the Terms of Service and Privacy Policy.');
+      setError('Accept the Terms of Service and Privacy Policy to finish setup.');
       return;
     }
 
@@ -150,12 +162,14 @@ export function OnboardingWizard({
 
   if (draftState === 'unavailable') {
     return (
-      <OnboardingShell step={1} totalSteps={2}>
-        <p className="text-sm text-text-muted" role="alert">
-          We could not load your saved progress.
-        </p>
+      <OnboardingShell>
+        <EntryHeading title="We could not load your saved progress">
+          Your details are safe to re-enter. Check your connection, then try again.
+        </EntryHeading>
         <Button
           type="button"
+          size="lg"
+          className="w-full"
           onClick={() => {
             setDraftState('loading');
             setDraftAttempt((attempt) => attempt + 1);
@@ -170,174 +184,202 @@ export function OnboardingWizard({
   if (draftState === 'loading') {
     return (
       <OnboardingShell step={1} totalSteps={2}>
-        <p className="text-sm text-text-muted" role="status">
-          Preparing Neptlium Capital…
-        </p>
+        <div className="grid gap-4" role="status">
+          <span className="sr-only">Preparing Neptlium Wealth…</span>
+          <div className="h-7 w-56 max-w-full animate-pulse rounded-xs bg-surface-2" />
+          <div className="h-4 w-full animate-pulse rounded-xs bg-surface-2" />
+          <div className="mt-2 grid gap-4 sm:grid-cols-2">
+            <div className="h-11 animate-pulse rounded-xs bg-surface-2" />
+            <div className="h-11 animate-pulse rounded-xs bg-surface-2" />
+          </div>
+          <div className="h-11 animate-pulse rounded-xs bg-surface-2" />
+        </div>
       </OnboardingShell>
     );
   }
 
   return (
     <OnboardingShell step={stepIndex + 1} totalSteps={2}>
-      <OnboardingPanel>
-        <div aria-live="polite" className="sr-only">
-          {error ?? (provisioning ? 'Finishing Capital setup.' : '')}
-        </div>
+      <div aria-live="polite" className="sr-only">
+        {provisioning ? 'Finishing Wealth setup.' : saving ? 'Saving your details.' : ''}
+      </div>
 
-        {stepIndex === 0 && (
-          <form onSubmit={advance} className="space-y-5">
-            <Heading
-              title="Set up Neptlium Capital"
-              copy="Enter your legal name and country of residence. Organization details are not required for your personal account."
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Legal first name"
-                id="first-name"
-                value={data.firstName ?? ''}
-                onChange={(value) => update('firstName', value)}
-                autoComplete="given-name"
-              />
-              <TextField
-                label="Legal last name"
-                id="last-name"
-                value={data.lastName ?? ''}
-                onChange={(value) => update('lastName', value)}
-                autoComplete="family-name"
-              />
-            </div>
+      {stepIndex === 0 && (
+        <form onSubmit={advance} className="wx-entry-form" aria-busy={saving}>
+          <EntryHeading title="Set up Neptlium Wealth">
+            {
+              'Enter your legal name and country of residence. Organization details are not required for your personal account.'
+            }
+          </EntryHeading>
+          <div className="grid gap-4 sm:grid-cols-2">
             <TextField
-              label="Country of residence"
-              id="country"
-              value={data.country ?? ''}
-              onChange={(value) => update('country', value)}
-              autoComplete="country-name"
-              list="capital-residence-countries"
+              label="Legal first name"
+              id="first-name"
+              name="given-name"
+              value={data.firstName ?? ''}
+              onChange={(value) => update('firstName', value)}
+              autoComplete="given-name"
+              invalid={Boolean(error) && !data.firstName?.trim()}
             />
-            <datalist id="capital-residence-countries">
-              {countryOptions.map((country) => <option key={country} value={country} />)}
-            </datalist>
-            <p className="text-xs text-text-muted">Signed in as {email}</p>
-            <p className="text-xs leading-5 text-text-muted">
-              You can review and update your account details after setup.
-            </p>
-            <ErrorMessage error={error} />
-            <Button type="submit" variant="accent" className="w-full">
-              Continue
-            </Button>
-          </form>
-        )}
+            <TextField
+              label="Legal last name"
+              id="last-name"
+              name="family-name"
+              value={data.lastName ?? ''}
+              onChange={(value) => update('lastName', value)}
+              autoComplete="family-name"
+              invalid={Boolean(error) && !data.lastName?.trim()}
+            />
+          </div>
+          <TextField
+            label="Country of residence"
+            id="country"
+            name="country-name"
+            value={data.country ?? ''}
+            onChange={(value) => update('country', value)}
+            autoComplete="country-name"
+            list="capital-residence-countries"
+            hint="Start typing to choose from the list."
+            invalid={Boolean(error) && !data.country?.trim()}
+          />
+          <datalist id="capital-residence-countries">
+            {countryOptions.map((country) => (
+              <option key={country} value={country} />
+            ))}
+          </datalist>
+          <ErrorMessage error={error} />
+          <Button type="submit" size="lg" className="w-full" loading={saving}>
+            {saving ? 'Saving…' : 'Continue'}
+          </Button>
+          <p className="wx-entry-aside">
+            Signed in as <span className="text-text-primary">{email}</span>. You can review and
+            update your account details after setup.
+          </p>
+        </form>
+      )}
 
-        {stepIndex === 1 && (
-          <form onSubmit={finish} className="space-y-6">
-            <Heading
-              title="Review your Capital account"
-              copy="Review your details and accept the Terms of Service and Privacy Policy to finish setup."
+      {stepIndex === 1 && (
+        <form onSubmit={finish} className="wx-entry-form" aria-busy={provisioning}>
+          <EntryHeading title="Review your Wealth account">
+            Check your details and accept the Terms of Service and Privacy Policy to finish setup.
+          </EntryHeading>
+          <dl className="wx-review">
+            <ReviewRow
+              label="Name"
+              value={`${data.firstName ?? ''} ${data.lastName ?? ''}`.trim()}
             />
-            <dl className="divide-y divide-border-hairline border-y border-border-default">
-              <ReviewRow
-                label="Name"
-                value={`${data.firstName ?? ''} ${data.lastName ?? ''}`.trim()}
-              />
-              <ReviewRow label="Residence" value={data.country ?? ''} />
-              <ReviewRow label="Account context" value="Neptlium Capital · Individual" />
-            </dl>
-            <p className="text-sm leading-6 text-text-secondary">
-              Your personal financial context remains separate from any organization you may later
-              join in Neptlium Treasury.
-            </p>
-            <label className="flex cursor-pointer gap-3 text-sm leading-5 text-text-secondary">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-4 shrink-0 accent-[--accent-primary]"
-                checked={data.acceptedTerms ?? false}
-                onChange={(event) => update('acceptedTerms', event.target.checked as true)}
-              />
-              <span>
-                I agree to the{' '}
-                <Link className="neptlium-teal underline underline-offset-2" href="/terms">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link className="neptlium-teal underline underline-offset-2" href="/privacy">
-                  Privacy Policy
-                </Link>
-                .
-              </span>
-            </label>
-            <ErrorMessage error={error} />
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <Button type="button" variant="ghost" onClick={goBack} disabled={provisioning}>
-                Back
-              </Button>
-              <Button
-                type="submit"
-                variant="accent"
-                loading={provisioning}
-                className="w-full sm:w-auto sm:min-w-48"
-              >
-                Enter Neptlium Capital
-              </Button>
-            </div>
-          </form>
-        )}
-      </OnboardingPanel>
+            <ReviewRow label="Residence" value={data.country ?? ''} />
+            <ReviewRow label="Account" value="Neptlium Wealth · Individual" />
+          </dl>
+          <label className="wx-consent" htmlFor="accept-terms">
+            <input
+              id="accept-terms"
+              type="checkbox"
+              checked={data.acceptedTerms ?? false}
+              aria-invalid={Boolean(error) && !data.acceptedTerms}
+              aria-describedby={error ? ERROR_ID : undefined}
+              onChange={(event) => update('acceptedTerms', event.target.checked as true)}
+            />
+            <span>
+              I agree to the{' '}
+              <Link className="wx-inline-link" href="/terms">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link className="wx-inline-link" href="/privacy">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+          <ErrorMessage error={error} />
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              onClick={goBack}
+              disabled={provisioning || saving}
+            >
+              Back
+            </Button>
+            <Button
+              type="submit"
+              size="lg"
+              loading={provisioning}
+              className="w-full sm:w-auto sm:min-w-52"
+            >
+              Enter Neptlium Wealth
+            </Button>
+          </div>
+        </form>
+      )}
     </OnboardingShell>
   );
 }
 
 // ISO 3166-1 territories are suggestions, independent of product availability.
-const countryCodes = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
-const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
-const countryOptions = Array.from(new Set(countryCodes.map((code) => countryNames.of(code) ?? code))).sort();
-
-function Heading({ title, copy }: { readonly title: string; readonly copy: string }) {
-  return (
-    <div className="space-y-2">
-      <h1 className="np-h3 text-text-primary">{title}</h1>
-      <p className="text-sm leading-6 text-text-secondary">{copy}</p>
-    </div>
+const countryCodes =
+  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(
+    ' ',
   );
-}
+const countryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const countryOptions = Array.from(
+  new Set(countryCodes.map((code) => countryNames.of(code) ?? code)),
+).sort();
 
 function TextField({
   label,
   id,
+  name,
   value,
   onChange,
   autoComplete,
   list,
+  hint,
+  invalid,
 }: {
   readonly label: string;
   readonly id: string;
+  readonly name: string;
   readonly value: string;
   readonly onChange: (value: string) => void;
   readonly autoComplete: string;
   readonly list?: string;
+  readonly hint?: string;
+  readonly invalid: boolean;
 }) {
+  const hintId = hint ? `${id}-hint` : null;
   return (
     <Field>
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
+        name={name}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         autoComplete={autoComplete}
         list={list}
+        aria-required="true"
+        aria-invalid={invalid}
+        aria-describedby={
+          [hintId, invalid ? ERROR_ID : null].filter(Boolean).join(' ') || undefined
+        }
       />
+      {hint ? <FieldHint id={hintId ?? undefined}>{hint}</FieldHint> : null}
     </Field>
   );
 }
 
 function ErrorMessage({ error }: { readonly error: string | null }) {
-  return error ? <FieldError role="alert">{error}</FieldError> : null;
+  return error ? <AuthNotice id={ERROR_ID}>{error}</AuthNotice> : null;
 }
 
 function ReviewRow({ label, value }: { readonly label: string; readonly value: string }) {
   return (
-    <div className="flex items-start justify-between gap-5 py-3 text-sm">
-      <dt className="text-text-muted">{label}</dt>
-      <dd className="max-w-[65%] text-right text-text-primary">{value || 'Not provided'}</dd>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value || 'Not provided'}</dd>
     </div>
   );
 }

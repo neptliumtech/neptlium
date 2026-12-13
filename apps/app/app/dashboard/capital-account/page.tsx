@@ -29,6 +29,11 @@ export default async function CapitalAccountPage() {
       capabilityError={capabilities.status === 'rejected'}
       balances={balances.status === 'fulfilled' ? balances.value.balances : []}
       balanceError={balances.status === 'rejected'}
+      balanceSummary={
+        balances.status === 'fulfilled'
+          ? { state: 'READY', data: balances.value }
+          : { state: 'UNAVAILABLE', reason: 'canonical_balances_unavailable' }
+      }
       fundingActivity={funding.status === 'fulfilled' ? funding.value.data : []}
       fundingActivityError={funding.status === 'rejected'}
       transferCapabilities={

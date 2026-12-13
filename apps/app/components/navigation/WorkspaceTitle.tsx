@@ -26,8 +26,18 @@ const titles: readonly [string, string][] = [
   ['/dashboard', 'Overview'],
 ];
 
+export function workspaceTitle(pathname: string) {
+  return titles.find(([path]) => pathname === path || (path !== '/dashboard' && pathname.startsWith(`${path}/`)))?.[1] ?? 'Neptlium';
+}
+
 export function WorkspaceTitle() {
-  const pathname = usePathname();
-  const title = titles.find(([path]) => pathname === path || (path !== '/dashboard' && pathname.startsWith(`${path}/`)))?.[1] ?? 'Neptlium';
-  return <div className="workspace-context"><span>{title}</span></div>;
+  const title = workspaceTitle(usePathname());
+  return (
+    <nav aria-label="Breadcrumb" className="workspace-context">
+      <ol>
+        <li>Wealth</li>
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+  );
 }

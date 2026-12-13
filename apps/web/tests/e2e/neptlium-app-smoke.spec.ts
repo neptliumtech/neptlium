@@ -41,7 +41,8 @@ test('unauthenticated dashboard redirects to sign-in', async ({ page }) => {
 test('sign-up form renders without creating an account', async ({ page }) => {
   const response = await page.goto(`${baseURL}/auth/sign-up`, { waitUntil: 'networkidle' });
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create account' })).toBeEnabled();
 });

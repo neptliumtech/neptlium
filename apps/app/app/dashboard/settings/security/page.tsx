@@ -1,5 +1,6 @@
-import { SettingsShell } from '@/components/settings/SettingsShell';
+import { SettingsPanel, SettingsShell } from '@/components/settings/SettingsShell';
 import { ChangePasswordForm } from '@/components/settings/ChangePasswordForm';
+import { SecurityActivity } from '@/components/settings/SecurityActivity';
 import { SessionControls } from '@/components/settings/SessionControls';
 import { getSessionDetails } from '@/lib/account/session-details';
 import { requireUser } from '@/lib/auth';
@@ -10,32 +11,31 @@ export default async function SecuritySettingsPage() {
   const session = await getSessionDetails();
   return (
     <SettingsShell
-      title="Security and access"
-      description="Your password, sessions and sign-in protection."
+      title="Security"
+      description="Your password, where you’re signed in and recent security activity."
     >
-      <section className="op-panel" aria-labelledby="password-heading">
-        <div className="op-section-heading">
-          <div>
-            <span>Password</span>
-            <h2 id="password-heading">Change password</h2>
-          </div>
-        </div>
+      <SettingsPanel
+        id="password-heading"
+        title="Password"
+        description="Enter your current password to choose a new one."
+      >
         <ChangePasswordForm />
-      </section>
-      <section className="op-panel" aria-labelledby="sessions-heading">
-        <div className="op-section-heading">
-          <div>
-            <span>Sessions</span>
-            <h2 id="sessions-heading">Where you’re signed in</h2>
-          </div>
-        </div>
+      </SettingsPanel>
+      <SettingsPanel
+        id="sessions-heading"
+        title="Where you’re signed in"
+        description="A list of your individual devices isn’t available yet. You can still sign out other devices."
+      >
         <SessionControls lastSignInAt={session?.lastSignInAt ?? null} />
-      </section>
-      <section className="op-panel">
-        <div className="op-auth-settings">
-          <MfaEnrollment />
-        </div>
-      </section>
+      </SettingsPanel>
+      <MfaEnrollment />
+      <SettingsPanel
+        id="security-activity-heading"
+        title="Recent security activity"
+        description="Security events Neptlium has recorded for your account."
+      >
+        <SecurityActivity />
+      </SettingsPanel>
     </SettingsShell>
   );
 }

@@ -1,12 +1,14 @@
-import { AuthShell } from "./components/AuthShell";
-import { NeptliumMark } from "./components/NeptliumMark";
+import { AuthShell } from './components/AuthShell';
 
 export default function AuthLoading() {
   return (
     <AuthShell>
-      <div role="status" className="flex flex-col items-center gap-4 py-12 text-center">
-        <NeptliumMark size={36} decorative />
-        <p className="text-body-sm text-text-muted">Loading&hellip;</p>
+      <div role="status" className="grid gap-4">
+        <div className="h-7 w-40 animate-pulse rounded-xs bg-surface-2" />
+        <div className="h-4 w-64 max-w-full animate-pulse rounded-xs bg-surface-2" />
+        <div className="mt-2 h-11 w-full animate-pulse rounded-xs bg-surface-2" />
+        <div className="h-11 w-full animate-pulse rounded-xs bg-surface-2" />
+        <span className="sr-only">Loading&hellip;</span>
       </div>
     </AuthShell>
   );

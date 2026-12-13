@@ -3,9 +3,11 @@
 **Application:** `apps/app`
 **Domain:** `app.neptlium.com`
 
+[Capital coverage and evidence](CAPITAL_COVERAGE.md) records route ownership, acceptance status, and dependencies. See [Wealth Level 3 acceptance](WEALTH_LEVEL_3_ACCEPTANCE.md) for the integrated candidate and its release gates.
+
 ## Purpose
 
-The authenticated application is the individual Neptlium Capital experience. It presents the customer's portfolio, available capital, supported investment discovery, activity and account controls while preserving the authority and evidence boundaries beneath the interface.
+The authenticated application is the individual Neptlium Wealth experience, built on the Capital financial domain. The [hierarchy](HIERARCHY.md) records which identifiers keep the Capital name. It presents the customer's portfolio, available capital, supported investment discovery, activity and account controls while preserving the authority and evidence boundaries beneath the interface.
 
 The browser is an interaction and projection surface. It is never an independent source of financial truth.
 
@@ -94,6 +96,10 @@ Presents the governed lifecycle as distinct MODEL → REVIEW → APPROVE → RES
 ### Companies
 
 Represents authenticated investment entities and customer exposure only when authoritative account context exists. Public company research remains separate so research coverage cannot be mistaken for a portfolio relationship.
+
+Company Intelligence accepts an SEC ticker, issuer name or CIK. A ticker detail preserves the selected listing class and the corresponding reported exchange. Unavailable SEC records, unmatched issuers and partial comparison results are distinct. An unavailable comparison never converts missing financial facts into a zero or hides another successful comparison. These records remain public research, separate from the customer's portfolio.
+
+The partial comparison state was verified with real local authentication and synthetic SEC responses. [Mobile evidence](evidence/capital-research/company-partial-390.png) · [Desktop evidence](evidence/capital-research/company-partial-1440.png)
 
 ### Invest
 

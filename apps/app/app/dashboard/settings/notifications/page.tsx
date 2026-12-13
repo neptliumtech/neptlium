@@ -1,19 +1,33 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { SettingsShell, TruthfulUnavailable } from '@/components/settings/SettingsShell';
+import { Badge } from '@neptlium/ui';
+import { SettingsPanel, SettingsShell } from '@/components/settings/SettingsShell';
 
 export default function NotificationSettingsPage() {
   return (
     <SettingsShell title="Notifications" description="How Neptlium contacts you.">
-      <TruthfulUnavailable
-        title="Notification preferences aren’t configurable yet"
-        detail="No preference is saved here. Emails you ask for, like password resets and email confirmations, are always sent."
-      />
-      <section className="op-panel">
+      <SettingsPanel
+        id="notification-preferences-heading"
+        title="Notification preferences"
+        action={<Badge tone="neutral">Not configurable yet</Badge>}
+      >
+        <div className="op-empty-row">
+          <strong>Notification preferences aren’t configurable yet</strong>
+          <span>
+            No preference is saved here, so there is nothing to turn on or off. Emails you ask for,
+            like password resets and email confirmations, are always sent.
+          </span>
+        </div>
+      </SettingsPanel>
+      <SettingsPanel
+        id="notification-inbox-heading"
+        title="Your notifications"
+        description="Messages Neptlium has sent to your account."
+      >
         <Link className="op-inline-link" href="/dashboard/notifications">
-          View your notifications <ArrowRight size={14} />
+          View notifications <ArrowRight size={14} aria-hidden="true" />
         </Link>
-      </section>
+      </SettingsPanel>
     </SettingsShell>
   );
 }

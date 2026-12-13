@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { SettingsShell } from '@/components/settings/SettingsShell';
+import { SettingsPanel, SettingsShell } from '@/components/settings/SettingsShell';
 import { getSessionDetails } from '@/lib/account/session-details';
 import { loadAccountStatus } from '@/lib/account/status';
 import { requireUser } from '@/lib/auth';
@@ -10,12 +10,6 @@ const onboardingLabel = {
   IN_PROGRESS: 'In progress',
   COMPLETED: 'Complete',
 } as const;
-
-const privacyLinks = [
-  ['Privacy Policy', 'https://neptlium.com/privacy'],
-  ['Terms of Service', 'https://neptlium.com/terms'],
-  ['Cookie Policy', 'https://neptlium.com/cookie-policy'],
-] as const;
 
 function date(value: string | null | undefined) {
   return value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null;
@@ -27,83 +21,75 @@ export default async function AccountSettingsPage() {
   const onboarding = status?.onboarding.state ?? null;
 
   return (
-    <SettingsShell title="Account" description="Your sign-in details, setup progress and data.">
-      <section className="op-panel" aria-labelledby="account-info-heading">
-        <div className="op-section-heading">
-          <div>
-            <span>Account</span>
-            <h2 id="account-info-heading">Account information</h2>
-          </div>
-        </div>
-        <div className="op-settings-list">
-          <div>
+    <SettingsShell title="Account" description="Your sign-in details, setup progress and account standing.">
+      {status?.standing === 'RESTRICTED' ? (
+        <section className="op-panel wx-panel wx-settings-panel" role="status">
+          <div className="op-empty-row">
+            <strong>Your account is restricted</strong>
             <span>
-              <small>Email</small>
-              <strong>{session?.email ?? user.email ?? 'Not available'}</strong>
+              Some features are unavailable.{' '}
+              <Link href="/dashboard/settings/support">Contact support</Link> for help.
             </span>
           </div>
+        </section>
+      ) : null}
+      <SettingsPanel id="account-info-heading" title="Account information">
+        <dl className="wx-settings-facts">
           <div>
-            <span>
-              <small>Email confirmation</small>
-              <strong>
-                {session
-                  ? session.emailConfirmedAt
-                    ? `Confirmed ${date(session.emailConfirmedAt)}`
-                    : 'Not confirmed'
-                  : 'Not available'}
-              </strong>
-            </span>
+            <dt>Sign-in email</dt>
+            <dd>{session?.email ?? user.email ?? 'Not available'}</dd>
           </div>
           <div>
-            <span>
-              <small>Member since</small>
-              <strong>{date(session?.createdAt) ?? 'Not available'}</strong>
-            </span>
+            <dt>Email confirmation</dt>
+            <dd>
+              {session
+                ? session.emailConfirmedAt
+                  ? `Confirmed ${date(session.emailConfirmedAt)}`
+                  : 'Not confirmed'
+                : 'Not available'}
+            </dd>
           </div>
           <div>
-            <span>
-              <small>Profile setup</small>
-              <strong>{onboarding ? onboardingLabel[onboarding] : 'Not available'}</strong>
-            </span>
+            <dt>Member since</dt>
+            <dd>{date(session?.createdAt) ?? 'Not available'}</dd>
           </div>
-        </div>
+          <div>
+            <dt>Profile setup</dt>
+            <dd>{onboarding ? onboardingLabel[onboarding] : 'Not available'}</dd>
+          </div>
+        </dl>
         {onboarding && onboarding !== 'COMPLETED' ? (
           <Link className="op-inline-link" href="/onboarding">
             {onboarding === 'IN_PROGRESS' ? 'Continue setup' : 'Set up profile'}{' '}
-            <ArrowRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : null}
-        {status?.standing === 'RESTRICTED' ? (
-          <div className="op-empty-row mt-4">
-            <strong>Your account is restricted</strong>
-            <span>Some features are unavailable. Contact support for help.</span>
-          </div>
-        ) : null}
-      </section>
-      <section className="op-panel" aria-labelledby="privacy-heading">
-        <div className="op-section-heading">
-          <div>
-            <span>Privacy</span>
-            <h2 id="privacy-heading">Privacy and your data</h2>
-          </div>
-        </div>
-        <ul className="grid gap-2 text-sm">
-          {privacyLinks.map(([label, href]) => (
-            <li key={href}>
-              <a className="op-inline-link" href={href} target="_blank" rel="noreferrer">
-                {label} <ArrowRight size={14} />
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-sm leading-6 text-text-secondary">
-          To ask about the personal data we hold or to request its correction or deletion,{' '}
-          <Link className="underline underline-offset-4" href="/dashboard/support">
-            contact support
-          </Link>
-          .
+        <p className="wx-settings-note">
+          Changing your sign-in email isn’t available in settings yet.
         </p>
-      </section>
+      </SettingsPanel>
+      <SettingsPanel
+        id="account-organization-heading"
+        title="Organization workspace"
+        description="Your personal Wealth account stays separate from any organization."
+      >
+        <p className="wx-settings-note">
+          Neptlium Treasury creates or joins an organization with its own ownership, permissions and
+          financial context.
+        </p>
+        <Link className="op-inline-link" href="/dashboard/treasury-upgrade">
+          Explore Treasury <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </SettingsPanel>
+      <SettingsPanel
+        id="account-data-heading"
+        title="Your data and closing your account"
+        description="Policies, device storage and how to request a copy, correction or deletion of your data."
+      >
+        <Link className="op-inline-link" href="/dashboard/settings/privacy">
+          Privacy <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </SettingsPanel>
     </SettingsShell>
   );
 }

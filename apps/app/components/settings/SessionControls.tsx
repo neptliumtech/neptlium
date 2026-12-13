@@ -37,42 +37,52 @@ export function SessionControls({ lastSignInAt }: { readonly lastSignInAt: strin
     }
   }
 
+  const actions: ReadonlyArray<readonly [Scope, string, string]> = [
+    ['others', 'Sign out on other devices', 'Keeps you signed in here.'],
+    ['global', 'Sign out everywhere', 'Includes this device.'],
+    ['local', 'Sign out of this device', 'Other devices stay signed in.'],
+  ];
+
   return (
     <div className="grid gap-4">
-      <p className="text-sm text-text-secondary">
-        {lastSignInAt
-          ? `This device signed in ${new Date(lastSignInAt).toLocaleString()}.`
-          : 'Sign-in time for this device isn’t available.'}
-      </p>
-      <div className="flex flex-wrap gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy !== null}
-          onClick={() => signOut('local')}
-        >
-          {busy === 'local' ? 'Signing out…' : 'Sign out'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy !== null}
-          onClick={() => signOut('others')}
-        >
-          {busy === 'others' ? 'Signing out…' : 'Sign out on other devices'}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy !== null}
-          onClick={() => signOut('global')}
-        >
-          {busy === 'global' ? 'Signing out…' : 'Sign out everywhere'}
-        </Button>
-      </div>
+      <dl className="wx-settings-facts">
+        <div>
+          <dt>This device</dt>
+          <dd>
+            {lastSignInAt ? (
+              <time dateTime={lastSignInAt} suppressHydrationWarning>
+                Signed in{' '}
+                {new Date(lastSignInAt).toLocaleString(undefined, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </time>
+            ) : (
+              'Sign-in time isn’t available'
+            )}
+          </dd>
+        </div>
+      </dl>
+      <ul className="wx-settings-session-actions">
+        {actions.map(([scope, label, detail]) => (
+          <li key={scope}>
+            <span>
+              <strong>{label}</strong>
+              <small>{detail}</small>
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy !== null}
+              onClick={() => signOut(scope)}
+              aria-label={label}
+            >
+              {busy === scope ? 'Signing out…' : 'Sign out'}
+            </Button>
+          </li>
+        ))}
+      </ul>
       {message ? (
         <p
           className={message.kind === 'error' ? 'text-sm text-danger' : 'text-sm text-success'}

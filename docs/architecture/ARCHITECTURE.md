@@ -18,7 +18,7 @@ Historical identity rows and migrations may remain as migration evidence. They a
 
 ## Authenticated application
 
-`apps/app` contains Supabase authentication, dashboard/onboarding, role-aware navigation, API-client infrastructure, and product workspaces including Capital, Treasury, Portfolio, Companies and Allocation.
+`apps/app` is the Neptlium Wealth customer application. It contains Supabase authentication, dashboard/onboarding, role-aware navigation, API-client infrastructure, and product workspaces including Capital, Treasury, Portfolio, Companies and Allocation.
 
 The browser does not determine canonical balances or privileged financial consequence.
 
@@ -53,6 +53,12 @@ Provider credentials remain server-side.
 Supabase provides durable PostgreSQL/persistence infrastructure, migrations, repositories, RLS/constraints, audit, provider inboxes, identity mapping storage, financial records, and reconciliation.
 
 The service-role key is infrastructure authority, never a user credential and never browser-visible.
+
+### Customer data access
+
+- **CURRENT:** `apps/app` reads and writes every record through `apps/api`. It issues no direct Supabase table, RPC or storage queries.
+- **Approved rule:** a customer surface may read or write customer-owned, non-financial records through an authenticated Supabase client only where RLS policies, grants and tests together establish the owner boundary for that exact table or view. Each such path needs its own reviewed change.
+- **Always `apps/api`:** canonical balances, ledger, funding, transfers, execution, settlement, provider calls, reconciliation, provisioning and administrative authority.
 
 ## Identity persistence
 

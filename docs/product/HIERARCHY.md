@@ -8,24 +8,30 @@ This document is the canonical naming and product-family contract for Neptlium.
 
 The capital operating platform serves individuals and institutions within Neptlium’s [solutions-led company strategy](PRODUCT.md).
 
-The [Public Web contract](../../apps/web/AGENTS.md) governs audience language and navigation. The durable Capital, Treasury, Institutional and Infrastructure boundaries below govern product naming and ownership.
+The [Public Web contract](../../apps/web/AGENTS.md) governs audience language and navigation. The durable Wealth, Treasury, Institutional and Infrastructure boundaries below govern product naming and ownership.
 
-Public discovery is solutions-led, presenting Capital and Treasury as the two customer-facing product journeys and Institutional as a separately qualified planned direction. Institutional is a planned solution area; Infrastructure remains a developer and service layer. Portfolio, investments, allocation and intelligence are capabilities rather than standalone products. This presentation does not change the long-term product-family boundaries.
+Public discovery is solutions-led, presenting Wealth and Treasury as the two customer-facing product journeys and Institutional as a separately qualified planned direction. Institutional is a planned solution area; Infrastructure remains a developer and service layer. Portfolio, investments, allocation and intelligence are capabilities rather than standalone products. This presentation does not change the long-term product-family boundaries.
 
 ## Long-term hierarchy
 
-### Neptlium Capital
+### Neptlium Wealth
 
-Audience: individuals and personal investors.
+Audience: individuals and personal investors, including people starting with modest capital.
 
 Primary responsibilities:
 
 - investing;
 - personal portfolio visibility;
-- wealth and allocation context;
+- wealth, planning and allocation context;
 - personal activity and records.
 
 Canonical authenticated application: `apps/app` at `https://app.neptlium.com`.
+
+**Name and domain.** Neptlium Wealth is the customer-facing name of the individual product (executive decision, Unified Product Authority Addendum, 2026-12). Capital remains the financial domain beneath it. The rename is user-facing only:
+
+- **CURRENT:** the `apps/app` product name, navigation group and account-context copy read Neptlium Wealth. `packages/types` carries the name under the stable `capital` key.
+- **Unchanged:** Capital Account (the funding and capital-movement workspace inside Wealth), `/dashboard/capital*` routes, `/v1/capital-account/*` and other API contracts, `capital_*` and `canonical_capital_*` database identifiers, ledger identifiers and [Capital](CAPITAL.md) financial documentation. Changing any of them requires a separately reviewed migration.
+- **TRANSITION:** Public Web copy that still says Neptlium Capital changes only through the [Public Web contract](../../apps/web/AGENTS.md).
 
 ### Neptlium Treasury
 
@@ -73,16 +79,22 @@ Primary surfaces:
 
 Infrastructure surfaces expose product capabilities without collapsing authentication, authorization, custody, execution, settlement, ledger and reconciliation boundaries.
 
+### Shared capabilities and internal operations
+
+- **Wallet** is a shared capability inside Wealth, Treasury and Pay, not a product or application. Observation, connectivity, custody, signing, transfer authorization and settlement remain distinct states.
+- **Neptlium One** is the internal operations experience in `apps/admin`. It is operator tooling, not a customer product.
+- No product requires a new application, database, ledger, authentication system or intelligence engine. Supabase Auth remains the sole authentication authority.
+
 ## Platform topology
 
 ```text
 NEPTLIUM
 │
-├── Capital
+├── Wealth (Capital domain)
 │   ├── Individuals
 │   ├── Investing
 │   ├── Portfolio
-│   └── Wealth
+│   └── Planning
 │
 ├── Treasury
 │   ├── Businesses
@@ -121,4 +133,4 @@ owner_type = INDIVIDUAL | ORGANIZATION
 owner_id   = stable owner identifier
 ```
 
-Neptlium Capital is personal wealth. Neptlium Treasury is organizational capital. The same authenticated human may eventually access both, but the financial contexts remain isolated.
+Neptlium Wealth is personal capital. Neptlium Treasury is organizational capital. The same authenticated human may eventually access both, but the financial contexts remain isolated.

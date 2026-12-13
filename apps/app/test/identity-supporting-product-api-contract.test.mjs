@@ -26,13 +26,13 @@ test('supporting product state is consumed through server-only API contracts', (
 
 test('settings is API-authoritative through the shared authenticated bootstrap', () => {
   const bootstrap = read('lib/product/bootstrap.ts');
-  const page = read('app/dashboard/settings/page.tsx');
-  const experience = read('components/product/RecordExperiences.tsx');
+  const page = read('app/dashboard/settings/security/page.tsx');
+  const experience = read('components/settings/SecurityActivity.tsx');
 
   assert.match(bootstrap, /getAccountSettings\(\)/);
   assert.match(bootstrap, /settings: projection\(settings\)/);
-  assert.match(page, /SettingsExperience/);
-  assert.match(experience, /snapshot\.settings\.state === 'READY'/);
+  assert.match(page, /<SecurityActivity \/>/);
+  assert.match(experience, /snapshot\.settings\.state !== 'READY'/);
   assert.match(experience, /Security activity unavailable/);
   assert.doesNotMatch(page + experience, /createClient|createServerClient|\.from\(|\.rpc\(/);
 });
