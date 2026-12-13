@@ -1,0 +1,31 @@
+name: Artemy Kodus Secondary Reviewer Laboratory
+on:
+  pull_request:
+    branches: [research/artemy-pr-agent-lab]
+    paths:
+      - '.github/workflows/artemy-kodus-lab.yml'
+      - 'docs/engineering/ARTEMY_KODUS_LAB.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kodus-cli-contract:
+    name: kodus-cli-supply-chain-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Install fixed released CLI without scripts or credentials
+        env:
+          CI: 'true'
+          KODUS_API_URL: http://127.0.0.1:1
+        run: |
+          node --version
+          npm --version
+          npm install --prefix "$RUNNER_TEMP/kodus" --ignore-scripts --no-audit --no-fund '@kodus/cli@0.4.22'
+          npm ls --prefix "$RUNNER_TEMP/kodus" --depth=0 '@kodus/cli'
+          "$RUNNER_TEMP/kodus/node_modules/.bin/kodus" --help > "$RUNNER_TEMP/kodus-help.txt"
+          grep -q 'review' "$RUNNER_TEMP/kodus-help.txt"
+      - name: Scope declaration
+        run: |
+          echo 'Kodus CLI supply-chain/command smoke only; NO Kodus API review executed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No source uploaded, user token, GitHub write permission, or auto-fix enabled.' >> "$GITHUB_STEP_SUMMARY"
