@@ -12,7 +12,7 @@ export function AdminShell({ sidebar, topbar, children }: AdminShellProps) {
   return (
     <div className="min-h-screen bg-canvas text-text-primary">
       {/* Fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-border-hairline bg-[#030508]">
+      <aside className="admin-chrome fixed inset-y-0 left-0 z-40 flex w-60 flex-col border-r border-border-hairline bg-[#030508]">
         {/* Logo */}
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-border-hairline px-4">
           <NeptliumMark size={22} />
@@ -30,7 +30,7 @@ export function AdminShell({ sidebar, topbar, children }: AdminShellProps) {
       {/* Content area */}
       <div className="ml-60 flex min-h-screen flex-col">
         {/* Fixed topbar */}
-        <header className="fixed top-0 left-60 right-0 z-30 flex h-14 items-center border-b border-border-hairline bg-topnav px-6">
+        <header className="admin-chrome fixed top-0 left-60 right-0 z-30 flex h-14 items-center border-b border-border-hairline bg-topnav px-6">
           {topbar}
         </header>
         {/* Main content */}
