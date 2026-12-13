@@ -16,6 +16,8 @@ export type ErrorCode =
   | 'audit_unavailable'
   | 'deposit_completion_unavailable'
   | 'withdrawal_approval_unavailable'
+  | 'governed_withdrawal_not_found'
+  | 'withdrawal_not_pending_approval'
   | 'withdrawal_rejection_unavailable'
   | 'allocation_authorization_unavailable'
   | 'validation_failed'

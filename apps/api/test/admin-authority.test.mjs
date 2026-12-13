@@ -4,6 +4,8 @@ import { loadConfig } from '../dist/config.js';
 import { executeAdminHttp } from '../dist/admin-http.js';
 import { createPrincipalAuthenticator } from '../dist/authentication.js';
 import { SupabaseTreasuryDestinationRepository } from '../dist/treasury-destination-repository.js';
+import { SupabaseAdminRepository } from '../dist/admin-repository.js';
+import { ApiError } from '../dist/errors.js';
 
 function fakeRepository(role = 'super_admin', sessionEmail = null) {
   const auditEntries = [];
@@ -248,6 +250,8 @@ test('canonical email identity alone is insufficient without persisted super_adm
   assert.equal(JSON.parse(response.body).error.code, 'admin_forbidden');
 });
 
+const governedTransferId = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+
 test('governed withdrawal approval persists approval only and cannot manufacture submission or settlement', async () => {
   const repository = fakeRepository();
   const response = await executeAdminHttp(
@@ -255,7 +259,7 @@ test('governed withdrawal approval persists approval only and cannot manufacture
     {
       ...base,
       method: 'POST',
-      url: '/v1/admin/withdrawals/transfer-1/approve',
+      url: `/v1/admin/withdrawals/${governedTransferId}/approve`,
       headers: { ...base.headers, 'idempotency-key': 'approval-transfer-1' },
       payload: '{}',
     },
@@ -263,7 +267,7 @@ test('governed withdrawal approval persists approval only and cannot manufacture
   );
   assert.equal(response.statusCode, 200);
   assert.deepEqual(repository.approvals[0], [
-    'transfer-1',
+    governedTransferId,
     'user-1',
     response.headers['x-request-id'],
     'approval-transfer-1',
@@ -277,6 +281,101 @@ test('governed withdrawal approval persists approval only and cannot manufacture
       (entry) => entry[5]?.provider_submission === false && entry[5]?.settlement === false,
     ),
   );
+  assert.equal(
+    repository.auditEntries.some((entry) => entry[1] === 'admin.withdrawal.approve.failed'),
+    false,
+  );
+});
+
+test('legacy wallet_transactions identifiers are rejected before the governed approval RPC', async () => {
+  const repository = fakeRepository();
+  const response = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: '/v1/admin/withdrawals/legacy-withdrawal-1/approve',
+      headers: { ...base.headers, 'idempotency-key': 'approval-legacy-1' },
+      payload: '{}',
+    },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 404);
+  assert.equal(JSON.parse(response.body).error.code, 'governed_withdrawal_not_found');
+  assert.equal(repository.approvals.length, 0);
+  assert.equal(
+    repository.auditEntries.some((entry) => entry[1] === 'admin.withdrawal.approve'),
+    false,
+  );
+  const failure = repository.auditEntries.find(
+    (entry) => entry[1] === 'admin.withdrawal.approve.failed',
+  );
+  assert.ok(failure);
+  assert.equal(failure[2], 'transfer_execution');
+  assert.equal(failure[5].code, 'governed_withdrawal_not_found');
+  assert.equal(failure[5].provider_submission, false);
+  assert.equal(failure[5].settlement, false);
+});
+
+test('governed approval failure is audited as failed and never as approved', async () => {
+  const repository = fakeRepository();
+  repository.approveWithdrawal = async () => {
+    throw new ApiError(
+      409,
+      'withdrawal_not_pending_approval',
+      'This governed withdrawal is not pending approval',
+    );
+  };
+  const response = await executeAdminHttp(
+    config,
+    {
+      ...base,
+      method: 'POST',
+      url: `/v1/admin/withdrawals/${governedTransferId}/approve`,
+      headers: { ...base.headers, 'idempotency-key': 'approval-transfer-2' },
+      payload: '{}',
+    },
+    { repository, authenticate },
+  );
+  assert.equal(response.statusCode, 409);
+  assert.equal(JSON.parse(response.body).error.code, 'withdrawal_not_pending_approval');
+  assert.equal(
+    repository.auditEntries.some((entry) => entry[1] === 'admin.withdrawal.approve'),
+    false,
+  );
+  const failure = repository.auditEntries.find(
+    (entry) => entry[1] === 'admin.withdrawal.approve.failed',
+  );
+  assert.ok(failure);
+  assert.equal(failure[3], governedTransferId);
+  assert.equal(failure[5].code, 'withdrawal_not_pending_approval');
+});
+
+test('governed approval RPC exceptions map to distinct operator errors', async () => {
+  const cases = [
+    [{ code: 'P0001', message: 'governed transfer not found' }, 404, 'governed_withdrawal_not_found'],
+    [{ code: '22P02', message: 'invalid input syntax for type uuid' }, 404, 'governed_withdrawal_not_found'],
+    [{ code: 'P0001', message: 'transfer must be pending approval' }, 409, 'withdrawal_not_pending_approval'],
+    [{ code: 'P0001', message: 'transfer owner cannot self-approve' }, 409, 'withdrawal_approval_unavailable'],
+    [{ code: 'XX000', message: 'unexpected' }, 503, 'withdrawal_approval_unavailable'],
+  ];
+  for (const [payload, status, code] of cases) {
+    const calls = [];
+    const repository = new SupabaseAdminRepository(
+      'https://supabase.invalid',
+      'sb_secret_test',
+      async (url, init) => {
+        calls.push([url, init]);
+        return new Response(JSON.stringify(payload), { status: 400 });
+      },
+    );
+    await assert.rejects(
+      repository.approveWithdrawal(governedTransferId, 'user-1', 'request-1', 'approval-key-1'),
+      (error) => error instanceof ApiError && error.status === status && error.code === code,
+    );
+    assert.equal(calls.length, 1);
+    assert.match(String(calls[0][0]), /\/rest\/v1\/rpc\/approve_transfer_execution$/);
+  }
 });
 
 test('withdrawal rejection remains fail closed until governed release policy is implemented', async () => {
