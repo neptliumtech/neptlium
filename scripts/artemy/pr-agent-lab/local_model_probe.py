@@ -11,7 +11,7 @@ import re
 import urllib.request
 from datetime import datetime, timezone
 
-MODEL="qwen2.5-coder:0.5b"
+MODEL="qwen2.5-coder:3b"
 BASE="http://127.0.0.1:11434"
 ROOT=pathlib.Path(__file__).resolve().parent
 ARTIFACT=pathlib.Path(os.environ.get("ARTEMY_LAB_OUTPUT","/tmp/artemy-model-evidence.json"))
@@ -119,7 +119,7 @@ def main():
                 "response":response[:3500],
                 "eval_count":result.get("eval_count")}
         output["cases"].append(record)
-        print(name,record["finding_signal"])
+        print(name,record["finding_signal"],"synthetic_response=",repr(response[:850]))
     ARTIFACT.parent.mkdir(parents=True,exist_ok=True)
     ARTIFACT.write_text(json.dumps(output,indent=2)+"\n",encoding="utf8")
     print("RESULT: inference completed, findings unverified; no automatic acceptance")
