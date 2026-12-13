@@ -116,9 +116,6 @@ def assess(candidate, policy):
         if not any("Codex review" in x for x in reasons):
             reasons.append("Codex current clean review unverified")
     author = candidate.get("author")
-    approvals = [x for x in reviews if x.get("state") == "APPROVED"
-                 and x.get("commit_id") == head and x.get("type") == "User"
-                 and x.get("login") != author]
     # Only latest state per human matters; dismissals/new requests override older approvals.
     latest = {}
     for review in reviews:
@@ -137,6 +134,8 @@ def assess(candidate, policy):
             reasons.append("GitHub required-review ruleset not verified/enforced")
     if not current_humans:
         reasons.append("human approval missing or stale for exact head")
+    if not policy.get("required_checks_enforced"):
+        reasons.append("GitHub required-status checks not verified/enforced")
     if candidate.get("draft"):
         reasons.append("draft PR cannot be accepted")
     if candidate.get("head_sha") == candidate.get("base_sha"):
@@ -148,8 +147,12 @@ def assess(candidate, policy):
     if nonhuman: disposition = "BLOCKED"
     elif not current_humans or candidate.get("draft"): disposition = "READY FOR HUMAN SIGN-OFF"
     else: disposition = "CHECKS SATISFIED"
+    check_urls = {name: next((x.get("url") for x in by_name.get(name, [])
+                               if x.get("url")), None) for name in CHECKS}
     return {"disposition":disposition,"sensitive":sensitive,"sensitivity_reasons":why,
-            "reasons":reasons,"checks":check_results,"codex":codex,"human":human,
+            "reasons":reasons,"checks":check_results,"check_urls":check_urls,
+            "changed_paths":candidate.get("paths",[])[:24],
+            "codex_findings":(comments or [])[:20],"codex":codex,"human":human,
             "base_sha":base,"head_sha":head,"pr":pr}
 
 class GitHub:
@@ -195,6 +198,10 @@ def collect(api, number, policy):
         comments = [{"path":safe(x.get("path")), "line":x.get("line")}
                     for x in raw_comments if x.get("user",{}).get("login") == identity
                     and x.get("commit_id") == head]
+    current = api.get(root + "/pulls/" + str(number))
+    if (current.get("head",{}).get("sha") != head or
+        current.get("base",{}).get("sha") != base):
+        raise ValueError("PR source changed during evidence collection")
     return {"repository":REPO,"pr":number,"base_sha":base,"head_sha":head,
             "draft":p.get("draft"),"author":p.get("user",{}).get("login"),
             "paths":[x.get("filename") for x in files],
@@ -218,13 +225,47 @@ def render(result):
         a.extend(["Reasons: " + ", ".join(map(safe,result["sensitivity_reasons"])), ""])
     a.extend(["| Required check | Exact-head result |","|---|---|"])
     for k,v in result.get("checks",{}).items():
-        a.append("| " + safe(k) + " | " + safe(v) + " |")
+        url = result.get("check_urls",{}).get(k)
+        label = "[" + safe(k) + "](" + url + ")" if isinstance(url,str) and url.startswith("https://github.com/") else safe(k)
+        a.append("| " + label + " | " + safe(v) + " |")
+    a.extend(["", "### Changed surfaces"])
+    a += ["- " + safe(x,180) for x in result.get("changed_paths",[])[:24]] or ["- Unavailable."]
+    a.extend(["", "### Codex findings (untrusted summaries, inspect the PR comments)"])
+    a += ["- " + safe(x.get("path"),130) + ":" + safe(x.get("line"))
+          for x in result.get("codex_findings",[])[:20]] or ["- No reliably exposed inline findings."]
     a.extend(["", "Codex: " + safe(result.get("codex","UNVERIFIED")),
               "Human approval: " + safe(result.get("human","UNVERIFIED")),
               "", "### Unresolved requirements"])
     a += ["- " + safe(x,250) for x in result.get("reasons",[])] or ["- None recorded."]
     a += ["", "_Advisory, not a GitHub branch-protection or human merge approval. PR-controlled code is never executed in this report job._"]
     return "\n".join(a) + "\n"
+
+def protected_review_policy(api):
+    """Fail closed unless effective active rulesets protect main against stale approvals."""
+    settings = {"required_reviews_enforced":False, "required_checks_enforced":False}
+    try:
+        rules = api.pages("/repos/" + REPO + "/rulesets?includes_parents=true")
+        for item in rules:
+            if item.get("enforcement") != "active" or item.get("target") != "branch":
+                continue
+            detail = api.get("/repos/" + REPO + "/rulesets/" + str(item["id"]))
+            include = detail.get("conditions",{}).get("ref_name",{}).get("include",[])
+            if not set(include).intersection({"refs/heads/main","~DEFAULT_BRANCH"}):
+                continue
+            for rule in detail.get("rules",[]):
+                if rule.get("type") == "pull_request":
+                    params=rule.get("parameters",{})
+                    if (params.get("required_approving_review_count",0)>=1 and
+                        params.get("dismiss_stale_reviews_on_push") is True):
+                        settings["required_reviews_enforced"]=True
+                elif rule.get("type") == "required_status_checks":
+                    params=rule.get("parameters",{})
+                    names={x.get("context") for x in params.get("required_status_checks",[])}
+                    if set(CHECKS).issubset(names):
+                        settings["required_checks_enforced"]=True
+    except (ValueError,KeyError,TypeError,urllib.error.URLError):
+        pass
+    return settings
 
 def numbers_for_event(api, event):
     root="/repos/"+REPO
@@ -252,7 +293,7 @@ def main():
         policy={"codex_login":os.environ.get("ARTEMY_CODEX_LOGIN") or None,
                 "sensitive_owner_logins":[x.strip() for x in
                   os.environ.get("ARTEMY_SENSITIVE_OWNERS","").split(",") if x.strip()],
-                "required_reviews_enforced":os.environ.get("ARTEMY_REVIEWS_ENFORCED")=="true"}
+                **protected_review_policy(api)}
         numbers=numbers_for_event(api,event)
         for number in numbers:
             try:
