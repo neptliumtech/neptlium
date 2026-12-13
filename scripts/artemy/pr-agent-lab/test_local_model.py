@@ -1,6 +1,6 @@
 import copy
 import unittest
-from local_model_probe import FIXTURES,MODEL,digest,grade_case
+from local_model_probe import FIXTURES,MODEL,digest,grade_case,quality_gate
 from validate_lab_evidence import verify
 
 MODEL_DIGEST="sha256:"+"a"*64
@@ -18,6 +18,18 @@ def good():
 class EvidenceTests(unittest.TestCase):
     def test_accepted_synthetic_only(self):
         self.assertEqual(verify(good())["status"],"VALID_SYNTHETIC_EVALUATION_ONLY")
+    def test_quality_gate_blocks_missing_financial_findings(self):
+        d=good()
+        d["cases"][0]["response"]="NO ISSUE"
+        d["cases"][0]["finding_signal"]="SIGNAL_NOT_FOUND"
+        self.assertFalse(quality_gate(d))
+
+    def test_quality_gate_requires_all_seeded_categories(self):
+        self.assertTrue(quality_gate(good()))
+        d=good()
+        d["cases"].pop()
+        self.assertFalse(quality_gate(d))
+
     def test_wrong_model(self):
         d=good();d["model"]="external";self.assertRaises(ValueError,verify,d)
     def test_missing_case(self):
