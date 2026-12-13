@@ -22,6 +22,20 @@ CHECKS = (
     "validate-product-family", "CodeQL (actions)",
     "CodeQL (javascript-typescript)", "CodeQL (python)",
 )
+TRUSTED_CHECK_WORKFLOWS = {
+    **{name: ".github/workflows/ci.yml" for name in (
+        "validate-stripe-ingress", "validate-app", "validate-canonical-balances",
+        "validate-admin", "validate-web", "validate-profile-authority",
+        "validate-legacy-browser-authority")},
+    "retired-auth-contract": ".github/workflows/auth-reference-audit.yml",
+    "validate-product-family": ".github/workflows/product-family-validate.yml",
+    **{name: ".github/workflows/codeql.yml" for name in (
+        "CodeQL (actions)", "CodeQL (javascript-typescript)", "CodeQL (python)")},
+}
+CHECK_RUN_PATH = re.compile(
+    r"^https://github[.]com/neptliumtech/neptlium/actions/runs/([0-9]{1,20})/job/[0-9]{1,20}$"
+)
+
 ROUTINE = ("apps/web/", "apps/docs/", "apps/status/",
            "docs/experience/", "docs/brand/", "docs/research/")
 ROUTINE_FILES = ("README.md", "LICENSE", ".github/PULL_REQUEST_TEMPLATE.md")
@@ -74,7 +88,8 @@ def assess(candidate, policy):
         if not isinstance(item, dict) or item.get("head_sha") != head:
             continue
         name = item.get("name")
-        if name in CHECKS and item.get("app_slug") == "github-actions":
+        if (name in CHECKS and item.get("app_slug") == "github-actions"
+            and item.get("verified_workflow") == TRUSTED_CHECK_WORKFLOWS[name]):
             by_name.setdefault(name, []).append(item)
     check_results = {}
     for name in CHECKS:
@@ -194,6 +209,32 @@ def collect(api, number, policy):
         raise ValueError("invalid PR source revision")
     files = api.pages(root + "/pulls/" + str(number) + "/files")
     checks = api.pages(root + "/commits/" + head + "/check-runs", key="check_runs")
+    # A PR can create a check with the same display name using a malicious
+    # workflow. Trust the workflow run's official GitHub metadata, never the
+    # check name, details URL, or a file in PR-controlled source by itself.
+    runs = {}
+    trusted_checks = []
+    for item in checks:
+        details = str(item.get("details_url") or item.get("html_url") or "")
+        match = CHECK_RUN_PATH.fullmatch(details)
+        workflow_path = None
+        if match and item.get("app",{}).get("slug") == "github-actions":
+            run_id = int(match.group(1))
+            if run_id not in runs:
+                runs[run_id] = api.get(root + "/actions/runs/" + str(run_id))
+            run = runs[run_id]
+            reported_path = str(run.get("path") or "").split("@",1)[0]
+            if (run.get("head_sha") == head and
+                run.get("repository",{}).get("full_name") == REPO and
+                run.get("event") in ("pull_request", "push") and
+                reported_path == TRUSTED_CHECK_WORKFLOWS.get(item.get("name"))):
+                workflow_path = reported_path
+        trusted_checks.append({"name":item.get("name"),"status":item.get("status"),
+                               "conclusion":item.get("conclusion"),
+                               "head_sha":item.get("head_sha"),
+                               "app_slug":item.get("app",{}).get("slug"),
+                               "verified_workflow":workflow_path,
+                               "url":item.get("html_url")})
     reviews = api.pages(root + "/pulls/" + str(number) + "/reviews")
     identity = policy.get("codex_login")
     comments = None
@@ -209,9 +250,7 @@ def collect(api, number, policy):
     return {"repository":REPO,"pr":number,"base_sha":base,"head_sha":head,
             "draft":p.get("draft"),"author":p.get("user",{}).get("login"),
             "paths":[x.get("filename") for x in files],
-            "checks":[{"name":x.get("name"),"status":x.get("status"),
-                       "conclusion":x.get("conclusion"),"head_sha":x.get("head_sha"),
-                       "app_slug":x.get("app",{}).get("slug"),"url":x.get("html_url")} for x in checks],
+            "checks":trusted_checks,
             "reviews":[{"login":x.get("user",{}).get("login"),
                         "type":x.get("user",{}).get("type"),"state":x.get("state"),
                         "commit_id":x.get("commit_id")} for x in reviews],

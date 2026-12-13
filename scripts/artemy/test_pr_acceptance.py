@@ -17,7 +17,9 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
     return {"repository":artemy.REPO,"pr":42,"base_sha":BASE,"head_sha":head,
             "paths":list(paths),"draft":False,"author":"author",
             "checks":[{"name":name,"status":"completed","conclusion":"success",
-                       "head_sha":head,"app_slug":"github-actions","url":"https://github.com/example"}
+                       "head_sha":head,"app_slug":"github-actions",
+                       "verified_workflow":artemy.TRUSTED_CHECK_WORKFLOWS[name],
+                       "url":"https://github.com/example"}
                       for name in artemy.CHECKS],
             "reviews":[{"login":CODEX,"state":"APPROVED","commit_id":head,"type":"Bot"},
                        {"login":OWNER,"state":"APPROVED","commit_id":head,"type":"User"}],
@@ -88,6 +90,18 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         c["checks"].pop()
         self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
 
+    def test_spoofed_workflow_check_not_trusted(self):
+        c=case()
+        c["checks"][0]["verified_workflow"]=".github/workflows/malicious.yml"
+        result=artemy.assess(c,policy())
+        self.assertEqual(result["disposition"],"BLOCKED")
+        self.assertEqual(result["checks"][artemy.CHECKS[0]],"MISSING")
+
+    def test_unattributed_check_not_trusted(self):
+        c=case()
+        c["checks"][0]["app_slug"]="unverified-app"
+        self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
+
     def test_codex_silence_missing_or_unreadable(self):
         c=case()
         c["reviews"]=c["reviews"][1:]
@@ -124,6 +138,57 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
         c=case(head="main")
         self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
+
+    def test_collector_authenticates_real_workflow_metadata(self):
+        candidate=case()
+        class FakeAPI:
+            def get(self, path):
+                if path.endswith("/pulls/42"):
+                    return {"base":{"repo":{"full_name":artemy.REPO},"sha":BASE},
+                            "head":{"sha":HEAD},"draft":False,"user":{"login":"author"}}
+                if "/actions/runs/" in path:
+                    workflow_id=int(path.rsplit("/",1)[-1])
+                    allowed = ".github/workflows/ci.yml" if workflow_id == 101 else (
+                        ".github/workflows/malicious.yml")
+                    return {"head_sha":HEAD,"repository":{"full_name":artemy.REPO},
+                            "event":"pull_request","path":allowed}
+                raise AssertionError("Unexpected GitHub API endpoint: " + path)
+            def pages(self, path, key=None):
+                if path.endswith("/files"):
+                    return [{"filename":"apps/web/src/page.tsx"}]
+                if path.endswith("/check-runs"):
+                    return [{"name":name,"status":"completed","conclusion":"success",
+                             "head_sha":HEAD,"app":{"slug":"github-actions"},
+                             "details_url":"https://github.com/neptliumtech/neptlium/actions/runs/"
+                                           + ("102" if name==artemy.CHECKS[0] else "101")
+                                           + "/job/500",
+                             "html_url":"https://github.com/neptliumtech/neptlium/actions/runs/101/job/500"}
+                            for name in artemy.CHECKS]
+                if path.endswith("/reviews"):
+                    return [{"user":{"login":"author"},"state":"COMMENTED","commit_id":HEAD}]
+                if path.endswith("/comments"):
+                    return []
+                raise AssertionError("Unexpected GitHub API list endpoint: " + path)
+        report=artemy.collect(FakeAPI(),42,{"codex_login":None})
+        self.assertIsNone(report["checks"][0]["verified_workflow"])
+        assessment=artemy.assess(report,policy())
+        self.assertEqual(assessment["checks"][artemy.CHECKS[0]],"MISSING")
+        self.assertEqual(assessment["disposition"],"BLOCKED")
+
+    def test_collector_rejects_changed_head_after_fetch(self):
+        class MovingAPI:
+            reads=0
+            def get(self,path):
+                if path.endswith("/pulls/42"):
+                    self.reads+=1
+                    return {"base":{"repo":{"full_name":artemy.REPO},"sha":BASE},
+                            "head":{"sha":HEAD if self.reads==1 else "c"*40},
+                            "draft":False,"user":{"login":"author"}}
+                raise AssertionError(path)
+            def pages(self,path,key=None):
+                return []
+        with self.assertRaises(ValueError):
+            artemy.collect(MovingAPI(),42,{"codex_login":None})
 
     def test_pr_event_targeting(self):
         class Fake:
