@@ -1,0 +1,45 @@
+name: Artemy PR acceptance evidence
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, review_requested, review_request_removed]
+  pull_request_review:
+    types: [submitted, dismissed]
+  workflow_run:
+    workflows:
+      - CI
+      - CodeQL Advanced
+      - Authentication Cutover Guard Contract
+      - Neptlium Product Family Validation
+    types: [completed]
+  schedule:
+    - cron: "19 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  actions: read
+
+jobs:
+  evidence:
+    name: artemy-pr-evidence-advisory
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # ALWAYS use trusted main, never github.event.pull_request.head.sha.
+      # This workflow is privileged with read-only metadata access; no PR code,
+      # build commands, PR scripts, artifacts, secrets, or network services run.
+      - name: Checkout trusted policy from main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Collect exact-head evidence from GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTEMY_CODEX_LOGIN: ${{ vars.ARTEMY_CODEX_LOGIN }}
+          ARTEMY_SENSITIVE_OWNERS: ${{ vars.ARTEMY_SENSITIVE_OWNERS }}
+          ARTEMY_REVIEWS_ENFORCED: ${{ vars.ARTEMY_REVIEWS_ENFORCED }}
+        run: python3 scripts/artemy/pr_acceptance.py
