@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { getFundingActivity, getTransferActivity } from '@/lib/api/financial';
 import { FinancialValue, ProductStateBadge, ProductStateMessage } from '@/components/product/ProductState';
@@ -18,7 +19,10 @@ export default async function TransactionsPage() {
     getTransferActivity(),
   ]);
 
-  const error = fundingResult.status === 'rejected' && transferResult.status === 'rejected';
+  const failedSources = [
+    ...(fundingResult.status === 'rejected' ? ['deposits'] : []),
+    ...(transferResult.status === 'rejected' ? ['transfers'] : []),
+  ];
   const funding = fundingResult.status === 'fulfilled' ? fundingResult.value.data : [];
   const transfers = transferResult.status === 'fulfilled' ? transferResult.value.data : [];
   const rows = [
@@ -53,14 +57,21 @@ export default async function TransactionsPage() {
         <p className="mt-1 max-w-2xl text-sm leading-6 text-text-muted">
           Deposits and transfers across your Capital Account.
         </p>
+        <Link className="op-inline-link mt-3" href="/dashboard/activity">Back to account activity</Link>
       </header>
 
+      {failedSources.length === 1 ? (
+        <ProductStateMessage state="UNAVAILABLE" title="Some capital records are unavailable">
+          We could not load {failedSources[0]}. Other records may still be listed below.
+        </ProductStateMessage>
+      ) : null}
+
       <div className="border-y border-border-hairline">
-        {error ? (
+        {failedSources.length === 2 ? (
           <ProductStateMessage state="ERROR" title="Capital activity could not be loaded">We couldn't load your transactions right now. Please try again later.</ProductStateMessage>
-        ) : rows.length === 0 ? (
+        ) : rows.length === 0 && failedSources.length === 0 ? (
           <ProductStateMessage state="NO_ACTIVITY" title="No capital activity yet">You have not created any deposits or transfers yet.</ProductStateMessage>
-        ) : (
+        ) : rows.length > 0 ? (
           <>
             <div className="hidden grid-cols-[minmax(7rem,0.8fr)_minmax(8rem,1fr)_minmax(8rem,auto)_auto_minmax(9rem,auto)] gap-5 border-b border-border-hairline py-3 text-xs font-medium text-text-muted md:grid">
               <span>Type</span><span>Asset / network</span><span>Amount</span><span>State</span><span>Updated</span>
@@ -75,7 +86,7 @@ export default async function TransactionsPage() {
               </article>
             ))}
           </>
-        )}
+        ) : null}
       </div>
 
       <p className="text-xs leading-5 text-text-muted">
