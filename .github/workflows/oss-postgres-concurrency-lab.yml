@@ -8,6 +8,12 @@ on:
       - "scripts/oss/finance/**"
       - "docs/engineering/proposals/gate-01b/ledger-hardening.sql"
       - "docs/engineering/oss/finance/postgres-concurrency.md"
+  push:
+    branches: [assurance/fin-art-01-reversal-integrity]
+    paths:
+      - ".github/workflows/oss-postgres-concurrency-lab.yml"
+      - "scripts/oss/finance/**"
+      - "docs/engineering/proposals/gate-01b/ledger-hardening.sql"
   workflow_dispatch:
 
 permissions:
