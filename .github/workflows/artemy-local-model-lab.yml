@@ -44,8 +44,15 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags > /dev/null
           "$RUNNER_TEMP/ollama/bin/ollama" pull qwen2.5-coder:3b
+          set +e
           python3 scripts/artemy/pr-agent-lab/local_model_probe.py
+          review_rc=$?
+          set -e
           python3 scripts/artemy/pr-agent-lab/validate_lab_evidence.py "$ARTEMY_LAB_OUTPUT"
+          if [ "$review_rc" -ne 0 ]; then
+            echo 'BLOCKED: local model missed seeded financial/security defects' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$review_rc"
       - name: Upload synthetic evaluation evidence (not acceptance)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
