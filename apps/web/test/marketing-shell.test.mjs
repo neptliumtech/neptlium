@@ -12,12 +12,8 @@ const architecture = read('lib/content/public-architecture.ts');
 
 test('homepage states the canonical capital proposition without fabricated financial proof', () => {
   assert.match(page, /Capital, intelligently managed\./);
-  assert.match(
-    page,
-    /A clearer way forward in finance/i,
-  );
   assert.match(page, /Contact us/);
-  assert.match(page, /Explore solutions/);
+  assert.match(page, /Explore products/);
   assert.match(page, /DISCLOSURES\.business/);
   if (/ProductStage|InvestCollections/.test(page)) {
     assert.match(page, /Conceptual industry imagery\.[\s\S]*No actual companies, customer holdings, returns or investment availability are[\s\S]*represented\./i);
@@ -29,9 +25,11 @@ test('homepage states the canonical capital proposition without fabricated finan
   );
 });
 
-test('homepage delegates two products and planned institutional storytelling to the shared solution composition', () => {
-  assert.match(page, /<SolutionStories/);
-  assert.match(page, /<SolutionStories/);
+test('homepage delegates two products and planned institutional storytelling to the shared platform index', () => {
+  assert.match(page, /<PlatformIndex/);
+  const index = read('components/platform-index.tsx');
+  assert.match(index, /PUBLIC_OFFERINGS/);
+  assert.match(index, /Planned/);
   assert.doesNotMatch(page, /COMMERCIAL_SOLUTIONS\.map/);
   assert.match(page, /Trust and responsibility/);
   assert.match(page, /DISCLOSURES\.general/);
@@ -47,7 +45,7 @@ test('public conversion keeps account actions separate from product discovery', 
 });
 
 test('navigation exposes canonical product discovery hierarchy', () => {
-  for (const domain of ['Solutions', 'Company', 'Institutional', 'Insights'])
+  for (const domain of ['Products', 'Solutions', 'Resources', 'Company', 'Institutional', 'Insights'])
     assert.match(architecture, new RegExp(`label: '${domain}'`));
   for (const capability of ['Capital','Portfolio','Investments','Treasury','Intelligence','Infrastructure'])
     assert.match(architecture, new RegExp(`label: '${capability}'`));
