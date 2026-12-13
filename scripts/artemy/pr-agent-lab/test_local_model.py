@@ -1,0 +1,37 @@
+import copy
+import unittest
+from local_model_probe import FIXTURES,MODEL,digest,grade_case
+from validate_lab_evidence import verify
+
+MODEL_DIGEST="sha256:"+"a"*64
+
+def good():
+    cases=[]
+    for name,f in FIXTURES.items():
+        response="Possible owner bypass and replay, inverse ledger postings need verification." if name!="benign" else "NO ISSUE"
+        cases.append({"case":name,"expected_severity":f["severity"],"patch_sha256":digest(f["patch"]),
+                      "prompt_sha256":"b"*64,"finding_signal":grade_case(name,response),
+                      "response":response})
+    return {"schema_version":1,"status":"EVALUATION_ONLY","provider":"local ollama (no remote model API)",
+            "model":MODEL,"model_digest":MODEL_DIGEST,"cases":cases}
+
+class EvidenceTests(unittest.TestCase):
+    def test_accepted_synthetic_only(self):
+        self.assertEqual(verify(good())["status"],"VALID_SYNTHETIC_EVALUATION_ONLY")
+    def test_wrong_model(self):
+        d=good();d["model"]="external";self.assertRaises(ValueError,verify,d)
+    def test_missing_case(self):
+        d=good();d["cases"].pop();self.assertRaises(ValueError,verify,d)
+    def test_forged_signal(self):
+        d=good();d["cases"][0]["finding_signal"]="SIGNAL_NOT_FOUND";self.assertRaises(ValueError,verify,d)
+    def test_stale_patch(self):
+        d=good();d["cases"][0]["patch_sha256"]="f"*64;self.assertRaises(ValueError,verify,d)
+    def test_forged_nonlocal_source(self):
+        d=good();d["provider"]="remote api";self.assertRaises(ValueError,verify,d)
+    def test_incomplete_response(self):
+        d=good();d["cases"][0]["response"]="";self.assertRaises(ValueError,verify,d)
+    def test_model_digest_required(self):
+        d=good();d["model_digest"]="unverified";self.assertRaises(ValueError,verify,d)
+
+if __name__=="__main__":
+    unittest.main()
