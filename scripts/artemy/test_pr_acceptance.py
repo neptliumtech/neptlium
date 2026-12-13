@@ -25,7 +25,7 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
 
 def policy():
     return {"codex_login":CODEX,"sensitive_owner_logins":[OWNER],
-            "required_reviews_enforced":True}
+            "required_reviews_enforced":True,"required_checks_enforced":True}
 
 class ArtemyAcceptanceTests(unittest.TestCase):
     def test_routine_complete(self):
