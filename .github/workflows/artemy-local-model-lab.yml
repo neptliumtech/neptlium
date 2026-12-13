@@ -43,7 +43,7 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:11434/api/tags > /dev/null
-          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen2.5-coder:0.5b
+          "$RUNNER_TEMP/ollama/bin/ollama" pull qwen2.5-coder:3b
           python3 scripts/artemy/pr-agent-lab/local_model_probe.py
           python3 scripts/artemy/pr-agent-lab/validate_lab_evidence.py "$ARTEMY_LAB_OUTPUT"
       - name: Upload synthetic evaluation evidence (not acceptance)
