@@ -162,6 +162,97 @@ def run() -> None:
                     "from public.ledger_postings p;")
         assert total == "0", f"ledger conservation failed: {total}"
         print("PASS: exact integer posting conservation across committed journal")
+        # FIN-ART-01: one-time exact inverse for an already committed journal.
+        source_journal = sql("select id::text from public.ledger_journals where source_id='" + EVENT + "';")
+        assert re.fullmatch(r'[0-9a-f-]{36}', source_journal), 'source journal missing'
+        reversals = [
+            ('same-direction', 'reversal postings are not the exact inverse',
+             post('10000000-0000-4000-8000-000000000008', OWNER, DEBIT, CREDIT, reversal=source_journal)),
+            ('wrong-amount', 'reversal postings are not the exact inverse',
+             post('10000000-0000-4000-8000-000000000009', OWNER, CREDIT, DEBIT,
+                  amount='1', reversal=source_journal)),
+        ]
+        for label, reason, query in reversals:
+            response = cmd(['psql', '-At', '-c', query], DB, expected=False)
+            assert reason in response.stderr, (label, response.stderr[-550:])
+            assert count('ledger_journals') == 1 and count('ledger_postings') == 2, label
+            print('PASS: invalid same-owner reversal rejected', label)
+        reverse_event = '10000000-0000-4000-8000-000000000010'
+        sql(post(reverse_event, OWNER, CREDIT, DEBIT, reversal=source_journal))
+        reverse_journal = sql("select id::text from public.ledger_journals where source_id='"
+                              + reverse_event + "';")
+        assert count('ledger_journals') == 2 and count('ledger_postings') == 4
+        for label, query, reason in (
+            ('double-reversal', post('10000000-0000-4000-8000-000000000011',
+                OWNER, CREDIT, DEBIT, reversal=source_journal), 'reversal already recorded'),
+            ('reversal-of-reversal', post('10000000-0000-4000-8000-000000000012',
+                OWNER, DEBIT, CREDIT, reversal=reverse_journal), 'invalid reversal source'),
+        ):
+            response = cmd(['psql', '-At', '-c', query], DB, expected=False)
+            assert reason in response.stderr, (label, response.stderr[-550:])
+            assert count('ledger_journals') == 2 and count('ledger_postings') == 4, label
+            print('PASS: rejected', label)
+        assert sql("select sum(case when direction='debit' then amount_atomic "
+                   "else -amount_atomic end)::text from public.ledger_postings;") == '0'
+        print('PASS: valid full reversal preserved amount, accounts and direction')
+
+        # A second original allows concurrent DIFFERENT economic source IDs
+        # to race for the same reversal. The parent row lock must serialize them.
+        second_original = '10000000-0000-4000-8000-000000000013'
+        sql(post(second_original, OWNER, DEBIT, CREDIT))
+        original_id = sql("select id::text from public.ledger_journals where source_id='"
+                          + second_original + "';")
+        race_a = '10000000-0000-4000-8000-000000000014'
+        race_b = '10000000-0000-4000-8000-000000000015'
+        first_query = ('begin; ' + post(race_a, OWNER, CREDIT, DEBIT, reversal=original_id)
+                       + ' select pg_sleep(2); commit;')
+        second_query = ('begin; ' + post(race_b, OWNER, CREDIT, DEBIT, reversal=original_id)
+                        + ' commit;')
+        first_proc = subprocess.Popen(
+            ['psql','-X','-v','ON_ERROR_STOP=1','-d',DB,'-c',first_query],
+            env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        time.sleep(0.25)
+        second_proc = subprocess.Popen(
+            ['psql','-X','-v','ON_ERROR_STOP=1','-d',DB,'-c',second_query],
+            env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        race_results = []
+        for process in (first_proc, second_proc):
+            output, error = process.communicate(timeout=25)
+            race_results.append((process.returncode, error))
+        assert sorted(int(status == 0) for status, _ in race_results) == [0,1], (
+            'competing reversal race failed to admit precisely one winner')
+        losing = [error for status,error in race_results if status != 0]
+        assert len(losing) == 1 and ('reversal already recorded' in losing[0]
+                                      or 'duplicate key' in losing[0]), (
+            'losing reversal did not fail on the uniqueness/locking guard')
+        assert int(sql("select count(*) from public.ledger_journals where reversal_of='"
+                       + original_id + "'::uuid;")) == 1
+        assert count('ledger_journals') == 4 and count('ledger_postings') == 8
+        print('PASS: concurrent competing source IDs could reverse original only once')
+
+        # Verify real restricted roles, not only a fixture-superuser session.
+        role_checks = (
+            ('anon-execute', "set role anon; " + post(
+                '10000000-0000-4000-8000-000000000016', OWNER, DEBIT, CREDIT),
+             'permission denied for function post_balanced_journal'),
+            ('authenticated-execute', 'set role authenticated; ' + post(
+                '10000000-0000-4000-8000-000000000017', OWNER, DEBIT, CREDIT),
+             'permission denied for function post_balanced_journal'),
+            ('service-role-direct-delete', 'set role service_role; delete from public.ledger_postings;',
+             'permission denied for table ledger_postings'),
+            ('service-role-direct-truncate', 'set role service_role; truncate public.ledger_postings;',
+             'permission denied for table ledger_postings'),
+        )
+        for label,query,reason in role_checks:
+            response = cmd(['psql','-At','-c',query],DB,expected=False)
+            assert reason in response.stderr, (label,response.stderr[-500:])
+            print('PASS: restricted role rejected',label)
+        # The privileged database function is executable by service_role,
+        # while direct writes remain disallowed.
+        privilege_event = '10000000-0000-4000-8000-000000000018'
+        sql('set role service_role; ' + post(privilege_event, OWNER, DEBIT, CREDIT))
+        assert count('ledger_journals') == 5 and count('ledger_postings') == 10
+        print('PASS: synthetic service_role posts through controlled function only')
         print("LIMIT: proposed Gate 01B fixture only; no production or provider exercise")
     finally:
         cmd(["dropdb", "-h", "127.0.0.1", "-U", "postgres", "--if-exists",
