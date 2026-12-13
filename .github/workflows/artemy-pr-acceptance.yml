@@ -41,5 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ARTEMY_CODEX_LOGIN: ${{ vars.ARTEMY_CODEX_LOGIN }}
           ARTEMY_SENSITIVE_OWNERS: ${{ vars.ARTEMY_SENSITIVE_OWNERS }}
-          ARTEMY_REVIEWS_ENFORCED: ${{ vars.ARTEMY_REVIEWS_ENFORCED }}
         run: python3 scripts/artemy/pr_acceptance.py
