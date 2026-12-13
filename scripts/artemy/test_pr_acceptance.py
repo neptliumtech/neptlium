@@ -17,7 +17,7 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
     return {"repository":artemy.REPO,"pr":42,"base_sha":BASE,"head_sha":head,
             "paths":list(paths),"draft":False,"author":"author",
             "checks":[{"name":name,"status":"completed","conclusion":"success",
-                       "head_sha":head,"url":"https://github.com/example"}
+                       "head_sha":head,"app_slug":"github-actions","url":"https://github.com/example"}
                       for name in artemy.CHECKS],
             "reviews":[{"login":CODEX,"state":"APPROVED","commit_id":head,"type":"Bot"},
                        {"login":OWNER,"state":"APPROVED","commit_id":head,"type":"User"}],
