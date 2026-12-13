@@ -33,8 +33,39 @@ begin
     group by p->>'asset',coalesce(p->>'network','')
     having sum(case when p->>'direction'='debit' then (p->>'amount_atomic')::numeric else -(p->>'amount_atomic')::numeric end) <> 0)
     then raise exception 'unbalanced journal by asset and network'; end if;
-  if p_reversal_of is not null and not exists(select 1 from public.ledger_journals
-    where id=p_reversal_of and owner_id=p_owner_id) then raise exception 'invalid reversal owner'; end if;
+  -- FIN-ART-01: full one-time reversal only. Partial reversals are not yet
+  -- supported: they require a separately reviewed cumulative policy.
+  if p_reversal_of is not null then
+    -- Lock the ORIGINAL journal row. Competing different business references
+    -- must serialize here rather than both passing a racy pre-insert check.
+    perform 1 from public.ledger_journals
+      where id=p_reversal_of and owner_id=p_owner_id and reversal_of is null
+      for update;
+    if not found then raise exception 'invalid reversal source'; end if;
+    if exists(select 1 from public.ledger_journals where reversal_of=p_reversal_of) then
+      raise exception 'reversal already recorded';
+    end if;
+    -- Multiset equivalence, not just net-zero: no missing, extra, duplicated,
+    -- substituted or incorrectly directed source posting can be accepted.
+    -- Asset/network ownership is verified above for every proposed leg.
+    if exists(
+      with expected as (
+        select account_id, asset,
+          case when direction='debit' then 'credit' else 'debit' end as direction,
+          amount_atomic
+        from public.ledger_postings where journal_id=p_reversal_of
+      ), supplied as (
+        select (p->>'account_id')::uuid as account_id, p->>'asset' as asset,
+          p->>'direction' as direction, (p->>'amount_atomic')::numeric as amount_atomic
+        from jsonb_array_elements(p_postings) p
+      )
+      select 1 from (
+        (select * from expected except all select * from supplied)
+        union all
+        (select * from supplied except all select * from expected)
+      ) mismatch
+    ) then raise exception 'reversal postings are not the exact inverse'; end if;
+  end if;
   insert into public.ledger_journals(owner_id,source_type,source_id,request_id,reversal_of)
     values(p_owner_id,p_source_type,p_source_id,p_request_id,p_reversal_of) returning id into journal;
   insert into public.ledger_postings(journal_id,account_id,direction,amount_atomic,asset)
@@ -44,6 +75,11 @@ begin
 end $$;
 revoke all on function public.post_balanced_journal(uuid,text,uuid,text,uuid,jsonb) from public,anon,authenticated;
 grant execute on function public.post_balanced_journal(uuid,text,uuid,text,uuid,jsonb) to service_role;
+
+-- Database-level backstop against duplicate reversing journals, including
+-- attempts by separate source IDs. Review historical rows before activation.
+create unique index ledger_journals_single_reversal_per_original
+  on public.ledger_journals(reversal_of) where reversal_of is not null;
 
 -- Defense in depth: every committed journal has >=2 postings and balances by account network.
 create function public.assert_canonical_journal_balance_v2() returns trigger
