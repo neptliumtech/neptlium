@@ -17,7 +17,9 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
     return {"repository":artemy.REPO,"pr":42,"base_sha":BASE,"head_sha":head,
             "paths":list(paths),"draft":False,"author":"author",
             "checks":[{"name":name,"status":"completed","conclusion":"success",
-                       "head_sha":head,"app_slug":"github-actions","url":"https://github.com/example"}
+                       "head_sha":head,"app_slug":"github-actions",
+                       "verified_workflow":artemy.TRUSTED_CHECK_WORKFLOWS[name],
+                       "url":"https://github.com/example"}
                       for name in artemy.CHECKS],
             "reviews":[{"login":CODEX,"state":"APPROVED","commit_id":head,"type":"Bot"},
                        {"login":OWNER,"state":"APPROVED","commit_id":head,"type":"User"}],
@@ -86,6 +88,18 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                 self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
         c=case()
         c["checks"].pop()
+        self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
+
+    def test_spoofed_workflow_check_not_trusted(self):
+        c=case()
+        c["checks"][0]["verified_workflow"]=".github/workflows/malicious.yml"
+        result=artemy.assess(c,policy())
+        self.assertEqual(result["disposition"],"BLOCKED")
+        self.assertEqual(result["checks"][artemy.CHECKS[0]],"MISSING")
+
+    def test_unattributed_check_not_trusted(self):
+        c=case()
+        c["checks"][0]["app_slug"]="unverified-app"
         self.assertEqual(artemy.assess(c,policy())["disposition"],"BLOCKED")
 
     def test_codex_silence_missing_or_unreadable(self):
