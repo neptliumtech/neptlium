@@ -40,7 +40,7 @@ export default async function DepositsPage({
         description={`${total} funding records — manual completion remains unavailable until governed reconciliation is connected`}
       />
 
-      <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+      <div className="rounded-lg border border-border-default bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>

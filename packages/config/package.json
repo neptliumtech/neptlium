@@ -10,9 +10,13 @@
     "eslint.config.mjs",
     "prettier.config.mjs",
     "tailwind.config.ts",
+    "membership-catalog.ts",
+    "capital-enrollment.json",
     "README.md"
   ],
   "exports": {
+    "./membership-catalog": "./membership-catalog.ts",
+    "./capital-enrollment": "./capital-enrollment.json",
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./eslint.config.mjs": "./eslint.config.mjs",
     "./prettier.config.mjs": "./prettier.config.mjs",

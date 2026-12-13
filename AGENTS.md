@@ -148,7 +148,9 @@ A build or execution is not complete merely because local validation passes. Com
 
 ## Canonical design authority
 
-- `docs/experience/DESIGN_SYSTEM.md` and `packages/ui/src/styles/tokens.css` are the design-system authorities.
+- The Sovereign NXN Global Design System is implemented by `@neptlium/ui` and specified in `docs/experience/DESIGN_SYSTEM.md`. Use its NXN geometry, typography, semantic colors, components, icon conventions, spacing, motion, accessibility and responsive contracts. `@neptlium/design-system` provides compatibility utilities that consume these roles.
+- Use the scoped Web editorial and Wealth operational density roles. Preserve compact Wealth headings and tabular financial values when migrating existing compositions. Use Lucide for interface icons and the shared NXN vectors for product identity.
+- Validate Public Web on its production build and browser gate independently of the Wealth browser smoke and authenticated reconstruction. Verify shared changes on each affected surface. Capture actual renders with the exact reviewed revision and include keyboard focus, Light, Dark, System, reduced motion and narrow viewport checks.
 - Do not invent application-local brand colors, typography scales, spacing systems, radii, shadows, motion curves, financial status semantics or duplicate shared primitives when a canonical equivalent exists.
 - New shared visual/interaction primitives belong in `@neptlium/ui`; product-specific composition remains inside the owning application.
 - Dark, Light and System are supported appearance modes. System follows browser/OS preference and explicit user preference must persist.

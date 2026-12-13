@@ -34,7 +34,7 @@ export default async function SecurityPage() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Login history */}
-        <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+        <div className="rounded-lg border border-border-default bg-card overflow-hidden">
           <div className="border-b border-border-hairline px-5 py-4">
             <h2 className="text-[14px] font-semibold text-text-primary">
               Login History
@@ -75,7 +75,7 @@ export default async function SecurityPage() {
         </div>
 
         {/* Trusted devices */}
-        <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+        <div className="rounded-lg border border-border-default bg-card overflow-hidden">
           <div className="border-b border-border-hairline px-5 py-4">
             <h2 className="text-[14px] font-semibold text-text-primary">
               Trusted Devices

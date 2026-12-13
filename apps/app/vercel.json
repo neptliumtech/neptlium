@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages/design-system ../../packages/lib ../../packages/types ../../packages/ui ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../turbo.json",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../../packages/config ../../packages/design-system ../../packages/lib ../../packages/types ../../packages/ui ../../package.json ../../pnpm-lock.yaml ../../pnpm-workspace.yaml ../../turbo.json",
   "headers": [
     {
       "source": "/(.*)",
