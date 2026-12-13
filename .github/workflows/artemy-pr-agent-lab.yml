@@ -1,0 +1,34 @@
+name: Artemy PR-Agent isolated laboratory
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/artemy-pr-agent-lab.yml'
+      - 'scripts/artemy/pr-agent-lab/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact upstream source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: The-PR-Agent/pr-agent
+          ref: e34269a5faca6de7c5ef29b0a8eee417ee3019d0
+          persist-credentials: false
+      - name: Verify source and install locked dependencies
+        run: |
+          test "$(git rev-parse HEAD)" = e34269a5faca6de7c5ef29b0a8eee417ee3019d0
+          python3 -m pip install 'uv==0.13.10'
+          uv sync --locked --no-dev
+          uv run --no-sync pr-agent --version
+          uv run --no-sync pr-agent --help > /tmp/pr-agent-help.txt
+          grep -q -- '--diff-file' /tmp/pr-agent-help.txt
+          grep -q -- '--json-output' /tmp/pr-agent-help.txt
+      - name: Record bounded evidence
+        run: |
+          echo 'Upstream installation and CLI contract only. Model inference NOT TESTED.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No repository source, model credentials, approval or publishing authority supplied.' >> "$GITHUB_STEP_SUMMARY"
