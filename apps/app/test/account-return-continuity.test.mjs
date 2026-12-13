@@ -31,7 +31,9 @@ function load(file, mocks = {}) {
     }
     return nativeRequire(name);
   };
-  new Function('require', 'module', 'exports', source)(require, module, module.exports);
+  new Function('require', 'module', 'exports', 'process', source)(
+    require, module, module.exports, mocks.process ?? process,
+  );
   return module.exports;
 }
 const contract = load('app/(auth)/auth-utils.ts');
@@ -331,9 +333,13 @@ test('callback missing-code, provider rejection and success revalidate and retai
   }
 });
 
-function proxyFixture(user) {
+function proxyFixture(user, env = {
+  NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid',
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fixture',
+}) {
   let forwarded;
   const proxy = load('proxy.ts', {
+    process: { env },
     '@neptlium/lib/supabase/proxy': {
       refreshSupabaseSession: async (request) => {
         forwarded = new Headers(request.headers);
@@ -345,6 +351,22 @@ function proxyFixture(user) {
   });
   return { ...proxy, forwarded: () => forwarded };
 }
+
+test('missing Supabase configuration serves a non-cacheable outage and blocks mutations', async () => {
+  const fixture = proxyFixture(null, { NEXT_PUBLIC_SUPABASE_URL: 'https://example.invalid' });
+  for (const path of ['/auth/sign-up', '/dashboard', '/auth/callback?code=fixture']) {
+    const response = await fixture.default(new NextRequest(`https://app.example${path}`));
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('x-middleware-rewrite'), 'https://app.example/auth-unavailable');
+  }
+  const post = await fixture.default(
+    new NextRequest('https://app.example/dashboard', { method: 'POST' }),
+  );
+  assert.equal(post.status, 503);
+  assert.equal(post.headers.get('cache-control'), 'no-store');
+  assert.equal(post.headers.get('x-middleware-rewrite'), null);
+  assert.equal(fixture.forwarded(), undefined);
+});
 
 test('expired session proxy preserves path/query, overwrites forged header and copies refreshed cookies', async () => {
   const fixture = proxyFixture(null);
