@@ -132,6 +132,10 @@ def assess(candidate, policy):
             reasons.append("no current approval from an eligible sensitive owner")
         if not policy.get("required_reviews_enforced"):
             reasons.append("GitHub required-review ruleset not verified/enforced")
+        if not policy.get("codeowner_reviews_enforced"):
+            reasons.append("GitHub CODEOWNERS review requirement not verified/enforced")
+        if not policy.get("codeowners_present"):
+            reasons.append("trusted-main CODEOWNERS file missing")
     if not current_humans:
         reasons.append("human approval missing or stale for exact head")
     if not policy.get("required_checks_enforced"):
@@ -242,7 +246,8 @@ def render(result):
 
 def protected_review_policy(api):
     """Fail closed unless effective active rulesets protect main against stale approvals."""
-    settings = {"required_reviews_enforced":False, "required_checks_enforced":False}
+    settings = {"required_reviews_enforced":False, "required_checks_enforced":False,
+                "codeowner_reviews_enforced":False, "codeowners_present":False}
     try:
         rules = api.pages("/repos/" + REPO + "/rulesets?includes_parents=true")
         for item in rules:
@@ -258,11 +263,22 @@ def protected_review_policy(api):
                     if (params.get("required_approving_review_count",0)>=1 and
                         params.get("dismiss_stale_reviews_on_push") is True):
                         settings["required_reviews_enforced"]=True
+                        if params.get("require_code_owner_review") is True:
+                            settings["codeowner_reviews_enforced"]=True
                 elif rule.get("type") == "required_status_checks":
                     params=rule.get("parameters",{})
                     names={x.get("context") for x in params.get("required_status_checks",[])}
                     if set(CHECKS).issubset(names):
                         settings["required_checks_enforced"]=True
+        for path in (".github/CODEOWNERS", "docs/CODEOWNERS", "CODEOWNERS"):
+            try:
+                file=api.get("/repos/"+REPO+"/contents/"+path+"?ref=main")
+                if file.get("type")=="file" and int(file.get("size",0))>0:
+                    settings["codeowners_present"]=True
+                    break
+            except urllib.error.HTTPError as error:
+                if error.code != 404:
+                    raise
     except (ValueError,KeyError,TypeError,urllib.error.URLError):
         pass
     return settings
