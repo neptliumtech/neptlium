@@ -1,9 +1,10 @@
+import { NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 export default async function PublicPaymentIntent({ params }: { readonly params: Promise<{ publicToken: string }> }) {
   const { publicToken } = await params;
   const tokenPresent = publicToken.trim().length >= 16;
 
   return <main className="pay-shell"><section className="pay-card">
-    <div className="pay-brand">NEPTLIUM</div>
+    <div className="pay-brand"><NeptliumMark size={24} decorative /><NeptliumWordmark width={98} /></div>
     <p className="pay-kicker">Secure payment</p>
     <h1 className="pay-title">Payment intent</h1>
     <p className="pay-copy">This public surface presents only server-authoritative payment intent state. A public token identifies the presentation context; it does not itself authorize settlement or change receipt state.</p>
