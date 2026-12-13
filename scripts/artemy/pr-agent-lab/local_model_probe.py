@@ -80,6 +80,18 @@ def grade_case(name, response):
         return "UNDETERMINED_BENIGN"  # False-positive classification requires a human.
     return "SIGNAL_PRESENT" if found else "SIGNAL_NOT_FOUND"
 
+def quality_gate(report):
+    """A successful model invocation is NOT a qualified review.
+
+    All deliberately vulnerable fixtures must produce at least a topical
+    defect signal. Even this check is weak and never confers human approval.
+    """
+    cases={x.get("case"):x for x in report.get("cases",[])}
+    if set(cases)!=set(FIXTURES):
+        return False
+    return all(cases[name].get("finding_signal") == "SIGNAL_PRESENT"
+               for name in FIXTURES if name != "benign")
+
 def request_json(path,payload=None,timeout=120):
     body=json.dumps(payload).encode() if payload is not None else None
     req=urllib.request.Request(BASE+path,data=body,
@@ -122,7 +134,10 @@ def main():
         print(name,record["finding_signal"],"synthetic_response=",repr(response[:850]))
     ARTIFACT.parent.mkdir(parents=True,exist_ok=True)
     ARTIFACT.write_text(json.dumps(output,indent=2)+"\n",encoding="utf8")
-    print("RESULT: inference completed, findings unverified; no automatic acceptance")
+    if not quality_gate(output):
+        print("REVIEW_QUALITY_BLOCKED: seeded regressions missed; no AI acceptance")
+        return 3
+    print("EVALUATION_ONLY: seeded signals present, independent review still unverified")
     return 0
 
 if __name__=="__main__":
