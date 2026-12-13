@@ -176,7 +176,7 @@ export function SettingsExperience() {
       <Header
         eyebrow="Account"
         title="Settings"
-        description="Profile, identity verification and security for your personal Neptlium Capital account."
+        description="Profile, identity verification and security for your personal Neptlium Wealth account."
       />
       <section className="op-grid-2">
         <article className="op-panel">
@@ -208,7 +208,7 @@ export function SettingsExperience() {
         <article className="op-panel">
           <Heading label="Business" title="Need an organization workspace?" />
           <div className="op-empty-row">
-            <strong>Your personal Capital account stays separate.</strong>
+            <strong>Your personal Wealth account stays separate.</strong>
             <span>
               Neptlium Treasury creates or joins an organization with its own ownership, permissions
               and financial context.
