@@ -37,3 +37,12 @@ test('provider webhook administration does not expose provider payloads', () => 
   assert.match(source, /select=id,provider,environment,provider_event_id,signature_verified_at,processing_state,attempts,last_error_code,received_at,processed_at/);
   assert.doesNotMatch(source, /select=[^\n]*payload/);
 });
+
+
+test('platform audit evidence listing reads only the approved append-only audit columns', () => {
+  const source = implementation('listPlatformAuditEvents', 'audit');
+  assert.match(source, /platform_audit_events/);
+  assert.match(source, /select=id,actor_user_id,event_type,resource_type,resource_id,request_id,metadata,created_at/);
+  assert.match(source, /event_type=eq/);
+  assert.match(source, /resource_type=eq/);
+});
