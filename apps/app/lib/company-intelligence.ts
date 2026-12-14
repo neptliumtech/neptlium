@@ -106,6 +106,7 @@ async function secFetch<T>(url: string, revalidate = 3600): Promise<T> {
       Accept: 'application/json',
       'User-Agent': USER_AGENT,
     },
+    signal: AbortSignal.timeout(8_000),
     next: { revalidate },
   });
   if (!response.ok) throw new Error(`SEC source unavailable (${response.status})`);
@@ -134,8 +135,9 @@ export async function searchCompanies(query: string): Promise<CompanySearchResul
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
   const index = await secFetch<TickerIndex>(`${SEC_WWW}/files/company_tickers.json`, 86_400);
+  const cik = /^\d{1,10}$/.test(normalized) ? padCik(normalized) : null;
   return Object.values(index)
-    .filter((item) => item.ticker.toLowerCase().includes(normalized) || item.title.toLowerCase().includes(normalized))
+    .filter((item) => item.ticker.toLowerCase().includes(normalized) || item.title.toLowerCase().includes(normalized) || (cik !== null && padCik(item.cik_str) === cik))
     .sort((a, b) => {
       const aExact = a.ticker.toLowerCase() === normalized ? 0 : 1;
       const bExact = b.ticker.toLowerCase() === normalized ? 0 : 1;
@@ -329,6 +331,7 @@ export async function getCompanyProfile(ticker: string): Promise<CompanyProfile 
     secFetch<SecFacts>(factsUrl, 3600),
   ]);
 
+  const listingIndex = submissions.tickers?.findIndex((ticker) => ticker.toUpperCase() === identity.ticker) ?? -1;
   const recent = submissions.filings?.recent;
   const filings: CompanyFiling[] = [];
   const accessionNumbers = recent?.accessionNumber ?? [];
@@ -354,8 +357,8 @@ export async function getCompanyProfile(ticker: string): Promise<CompanyProfile 
 
   return {
     cik,
-    ticker: (submissions.tickers?.[0] ?? identity.ticker).toUpperCase(),
-    exchange: submissions.exchanges?.[0] ?? null,
+    ticker: identity.ticker,
+    exchange: listingIndex < 0 ? null : (submissions.exchanges?.[listingIndex] ?? null),
     name: submissions.name || identity.name,
     sic: submissions.sic ?? null,
     sicDescription: submissions.sicDescription ?? null,
@@ -375,21 +378,33 @@ export async function getCompanyProfile(ticker: string): Promise<CompanyProfile 
   };
 }
 
-export async function getComparableCompanies(tickers: readonly string[], subjectSic: string | null): Promise<ComparableCompanyProfile[]> {
+export async function getComparableCompanies(tickers: readonly string[], subjectSic: string | null) {
   const uniqueTickers = Array.from(new Set(tickers.map((ticker) => ticker.trim().toUpperCase()).filter(Boolean))).slice(0, 4);
-  const profiles = await Promise.all(uniqueTickers.map((ticker) => getCompanyProfile(ticker).catch(() => null)));
-  return profiles.filter((profile): profile is CompanyProfile => Boolean(profile)).map((profile) => ({
-    cik: profile.cik,
-    ticker: profile.ticker,
-    name: profile.name,
-    exchange: profile.exchange,
-    sic: profile.sic,
-    sicDescription: profile.sicDescription,
-    sameSic: Boolean(subjectSic && profile.sic && subjectSic === profile.sic),
-    latestRevenue: profile.metrics.find((metric) => metric.key === 'revenue') ?? null,
-    latestNetIncome: profile.metrics.find((metric) => metric.key === 'net_income') ?? null,
-    latestAssets: profile.metrics.find((metric) => metric.key === 'assets') ?? null,
-    revenueGrowth: profile.ratios.find((ratio) => ratio.key === 'revenue_growth_yoy') ?? null,
-    netMargin: profile.ratios.find((ratio) => ratio.key === 'net_margin') ?? null,
-  }));
+  const results = await Promise.allSettled(uniqueTickers.map((ticker) => getCompanyProfile(ticker)));
+  const companies: ComparableCompanyProfile[] = [];
+  const unresolved: { ticker: string; reason: 'not_found' | 'unavailable' }[] = [];
+
+  results.forEach((result, index) => {
+    if (result.status === 'rejected' || result.value === null) {
+      unresolved.push({ ticker: uniqueTickers[index]!, reason: result.status === 'rejected' ? 'unavailable' : 'not_found' });
+      return;
+    }
+    const profile = result.value;
+    companies.push({
+      cik: profile.cik,
+      ticker: profile.ticker,
+      name: profile.name,
+      exchange: profile.exchange,
+      sic: profile.sic,
+      sicDescription: profile.sicDescription,
+      sameSic: Boolean(subjectSic && profile.sic && subjectSic === profile.sic),
+      latestRevenue: profile.metrics.find((metric) => metric.key === 'revenue') ?? null,
+      latestNetIncome: profile.metrics.find((metric) => metric.key === 'net_income') ?? null,
+      latestAssets: profile.metrics.find((metric) => metric.key === 'assets') ?? null,
+      revenueGrowth: profile.ratios.find((ratio) => ratio.key === 'revenue_growth_yoy') ?? null,
+      netMargin: profile.ratios.find((ratio) => ratio.key === 'net_margin') ?? null,
+    });
+  });
+
+  return { companies, unresolved };
 }
