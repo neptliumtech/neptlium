@@ -54,7 +54,7 @@ test('funding and transfer entry points preserve personal Capital boundaries', (
   const transfer = read('app/dashboard/transfer/page.tsx');
   assert.match(experience, />\s*Add funds\s*</);
   assert.doesNotMatch(experience, /Review funding/);
-  assert.match(transfer, /redirect\('\/dashboard\/capital'\)/);
+  assert.match(transfer, /redirect\('\/dashboard\/capital-account#movement'\)/);
   assert.doesNotMatch(transfer, /treasury/i);
 });
 
