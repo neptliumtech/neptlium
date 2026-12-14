@@ -3,6 +3,9 @@
 import { requireUser } from '@/lib/auth';
 import { getDocumentDownloadUrl } from '@/lib/api/client';
 
+// The document signing endpoint issues links for at most one minute.
+const MAX_DOWNLOAD_TTL_SECONDS = 60;
+
 export type SignedDownloadResult =
   | { readonly ok: true; readonly url: string; readonly expiresIn: number }
   | { readonly ok: false; readonly error: string };
@@ -20,7 +23,8 @@ export async function getSignedDownloadUrlAction(
       url.username ||
       url.password ||
       !Number.isSafeInteger(result.expires_in) ||
-      result.expires_in <= 0
+      result.expires_in <= 0 ||
+      result.expires_in > MAX_DOWNLOAD_TTL_SECONDS
     ) {
       throw new Error('Invalid document download response');
     }

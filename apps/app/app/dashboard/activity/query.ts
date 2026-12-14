@@ -3,8 +3,10 @@ export const ACTIVITY_PATH = '/dashboard/activity';
 
 export const activityStatuses = {
   pending: 'Pending',
+  pending_review: 'Pending review',
   completed: 'Completed',
   failed: 'Failed',
+  cancelled: 'Cancelled',
 } as const;
 
 type ActivityStatus = keyof typeof activityStatuses;
@@ -17,8 +19,8 @@ function read(params: SearchParams, key: string) {
 
 export function readActivityQuery(params: SearchParams) {
   const status = read(params, 'status');
-  const rawOffset = read(params, 'offset');
-  const offset = /^\d+$/.test(rawOffset) ? Number(rawOffset) : 0;
+  const rawOffset = typeof params.offset === 'string' ? params.offset.trim() : '';
+  const offset = rawOffset.length <= 80 && /^\d+$/.test(rawOffset) ? Number(rawOffset) : 0;
 
   return {
     q: read(params, 'q'),
@@ -45,8 +47,7 @@ export function activityHref(query: ReturnType<typeof readActivityQuery>, offset
 }
 
 export function activityStatusLabel(value: string) {
-  if (value === 'pending_review') return 'Pending review';
-  if (value === 'cancelled' || value === 'canceled') return 'Cancelled';
+  if (value === 'canceled') return activityStatuses.cancelled;
   return Object.hasOwn(activityStatuses, value)
     ? activityStatuses[value as ActivityStatus]
     : 'Status unavailable';

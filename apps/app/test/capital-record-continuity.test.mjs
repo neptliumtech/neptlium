@@ -35,7 +35,15 @@ test('activity pagination retains supported filters and clears stale offsets', (
 });
 
 test('activity ignores ambiguous, invalid and unsupported filters', () => {
-  for (const offset of ['-12', '1.5', '1e3', '2147483648', '9007199254740992', ['1', '2']]) {
+  for (const offset of [
+    '-12',
+    '1.5',
+    '1e3',
+    '2147483648',
+    '9007199254740992',
+    `${'0'.repeat(79)}1x`,
+    ['1', '2'],
+  ]) {
     const query = readActivityQuery({
       offset,
       status: 'unsupported',
@@ -50,6 +58,8 @@ test('activity ignores ambiguous, invalid and unsupported filters', () => {
   assert.equal(activityStatusLabel('completed'), 'Completed');
   assert.equal(activityStatusLabel('pending_review'), 'Pending review');
   assert.equal(activityStatusLabel('cancelled'), 'Cancelled');
+  assert.equal(readActivityQuery({ status: 'pending_review' }).status, 'pending_review');
+  assert.equal(readActivityQuery({ status: 'cancelled' }).status, 'cancelled');
   assert.equal(activityStatusLabel('unrecognized'), 'Status unavailable');
 });
 
@@ -125,6 +135,8 @@ test('download action returns the API expiry and rejects unavailable or unsafe l
     { url: 'javascript:void(0)', expires_in: expiry },
     { url: 'http://storage.example.invalid/statement', expires_in: expiry },
     { url: validUrl, expires_in: 0 },
+    { url: validUrl, expires_in: expiry + 1 },
+    { url: validUrl, expires_in: 3_000_000 },
     { url: validUrl },
   ]) {
     stub.outcomes.document = document;

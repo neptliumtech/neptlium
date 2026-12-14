@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { Download } from 'lucide-react';
 import { Button } from '@neptlium/ui';
 import { getSignedDownloadUrlAction } from './actions';
@@ -24,20 +24,34 @@ export function DownloadButton({ documentId }: DownloadButtonProps) {
     readonly text: string;
     readonly isError: boolean;
   } | null>(null);
+  const prepareButton = useRef<HTMLButtonElement>(null);
+  const downloadLink = useRef<HTMLAnchorElement>(null);
+  const restoreFocus = useRef(false);
+
+  const expireLink = useCallback(() => {
+    restoreFocus.current = document.activeElement === downloadLink.current;
+    setLink(null);
+    setMessage(expiredMessage);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (restoreFocus.current && document.activeElement === document.body) {
+      (link ? downloadLink.current : prepareButton.current)?.focus();
+    }
+    restoreFocus.current = false;
+  }, [link]);
 
   useEffect(() => {
     if (!link) return;
     const timeout = window.setTimeout(
-      () => {
-        setLink(null);
-        setMessage(expiredMessage);
-      },
+      expireLink,
       Math.max(0, link.expiresAt - Date.now()),
     );
     return () => window.clearTimeout(timeout);
-  }, [link]);
+  }, [link, expireLink]);
 
   function prepareDownload() {
+    if (isPending) return;
     setMessage(null);
     const requestedAt = Date.now();
     startTransition(async () => {
@@ -54,6 +68,7 @@ export function DownloadButton({ documentId }: DownloadButtonProps) {
         setMessage(expiredMessage);
         return;
       }
+      restoreFocus.current = document.activeElement === prepareButton.current;
       setLink({ url: result.url, expiresAt });
       setMessage({ text: 'Download ready. The link opens in a new tab.', isError: false });
     });
@@ -63,6 +78,7 @@ export function DownloadButton({ documentId }: DownloadButtonProps) {
     <div className="flex flex-col items-end gap-1">
       {link ? (
         <a
+          ref={downloadLink}
           className="op-button"
           href={link.url}
           target="_blank"
@@ -70,21 +86,23 @@ export function DownloadButton({ documentId }: DownloadButtonProps) {
           onClick={(event) => {
             if (link.expiresAt > Date.now()) return;
             event.preventDefault();
-            setLink(null);
-            setMessage(expiredMessage);
+            expireLink();
           }}
         >
           Download file
         </a>
       ) : (
         <Button
+          ref={prepareButton}
           type="button"
           variant="outline"
           size="sm"
           onClick={prepareDownload}
-          loading={isPending}
+          aria-disabled={isPending}
+          aria-busy={isPending}
         >
-          <Download className="size-3.5" aria-hidden="true" /> Prepare download
+          <Download className="size-3.5" aria-hidden="true" />
+          {isPending ? 'Preparing download…' : 'Prepare download'}
         </Button>
       )}
       {message ? (
