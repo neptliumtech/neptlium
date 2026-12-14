@@ -5,7 +5,7 @@
 
 ## Purpose
 
-The authenticated application is the individual Neptlium Capital experience. It presents the customer's portfolio, available capital, supported investment discovery, activity and account controls while preserving the authority and evidence boundaries beneath the interface.
+Current authenticated routes serve Personal. The [account boundary](ACCOUNT_BOUNDARIES.md) defines the target Business experience in the same application.
 
 The browser is an interaction and projection surface. It is never an independent source of financial truth.
 
@@ -83,7 +83,7 @@ Presents canonical customer capital and its available, reserved, and pending sta
 
 ### Portfolio
 
-Presents reconciled investment valuation and positions when the canonical portfolio projection supports them. Missing valuation, performance history, allocation, or positions remain explicitly unavailable; the UI never substitutes decorative charts or fabricated zeros.
+The current route uses the existing portfolio projection. Target Portfolio covers digital asset holdings, asset details and valuation with verified positions and priced observations. Missing valuation, performance history, allocation, or positions remain explicitly unavailable; the UI never substitutes decorative charts or fabricated zeros.
 
 The individual Portfolio information architecture is **Overview → Positions → Allocation → Performance → Income → Documents**. These sections may coexist on one responsive route until the available record volume justifies dedicated child routes. Capital balances are not automatically investment positions, public research coverage is not ownership, and a recorded position is not a valuation without the required pricing and reconciliation evidence.
 
@@ -97,7 +97,7 @@ Represents authenticated investment entities and customer exposure only when aut
 
 ### Invest
 
-Provides the individual discovery entry point. It exposes only opportunities, terms, documents, risks and eligibility supported by current product data. Planned categories are never presented as current inventory.
+The current `/dashboard/invest` route is the discovery entry point for Investments, a separate financial product. The target covers discovery, research, enrollment and positions. It exposes only opportunities, terms, documents, risks and eligibility supported by current product data. Planned categories are never presented as current inventory.
 
 An investment opportunity cannot appear as available until its strategy, terms, documents, material risks and account eligibility can be presented truthfully. Company Intelligence may support evaluation, but it is research context rather than an offer, recommendation, allocation instruction or proof of portfolio ownership.
 

@@ -147,7 +147,7 @@ Canonical route propositions:
 ## 9. Authenticated Capital
 
 Capital is an operational environment, not a marketing page or trading terminal. Canonical hierarchy follows Overview, Capital, Portfolio, Investments, Activity/Records, More/Workspace and Settings as supported by repository routes. Funding, withdrawal, transfer, wallet and allocation experiences must display real domain state and safe disabled states.
-Treasury remains a separate organization product and authority boundary.
+Treasury is a Business capability in the target application. Organization ownership and permissions remain isolated from Personal. Preserve the existing Treasury experience through independently verified parity.
 
 ## 10. Treasury
 

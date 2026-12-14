@@ -26,7 +26,8 @@ Neptlium is not defined by a single asset class, blockchain, authentication vend
 ## Application boundaries
 
 - `apps/web` → `neptlium.com` — public institutional marketing and information.
-- `apps/app` → `app.neptlium.com` — authenticated customer capital operating environment.
+- `apps/app` → `app.neptlium.com` — canonical authenticated customer application for Personal and Business. Business consolidation is the target.
+- `apps/treasury` → `treasury.neptlium.com` — existing organization-facing Treasury application during migration.
 - `apps/admin` → `admin.neptlium.com` — role-gated operations and control environment.
 - `apps/api` → `api.neptlium.com` — authentication verification, authorization, product state, provider, ledger, webhook, audit, and reconciliation boundary.
 
@@ -66,11 +67,11 @@ Funding and movement become canonical only after server authorization, provider 
 
 ## Treasury
 
-Treasury represents operational liquidity and capital readiness. It distinguishes available, reserved, committed, pending, restricted, and required capital. It consumes governed/reconciled state rather than simply mirroring provider balances.
+Treasury is a Business capability for operational liquidity and capital readiness. It distinguishes available, reserved, committed, pending, restricted, and required capital. It consumes governed/reconciled state rather than simply mirroring provider balances.
 
-## Portfolio and Intelligence
+## Portfolio and Investments
 
-Portfolio and company intelligence organize ownership, exposure, concentration, operating context, and relationships. They should preserve the distinction between observed facts, modeled interpretation, and financial consequence.
+Portfolio is the dedicated digital asset experience for holdings, asset details, valuation and exposure. Investments is a separate financial product for discovery, company research, enrollment and positions. Research, observed prices, offers, enrollment and reconciled ownership are distinct states.
 
 ## Allocation
 
@@ -112,6 +113,12 @@ Canonical financial operations must preserve:
 - reversals or compensating entries instead of destructive financial-history edits;
 - provider evidence separated from canonical state;
 - reconciliation.
+
+## Annual membership
+
+The approved annual catalogue is Essential (free), Premium ($600), Private ($1,500), Signature ($2,500) and Institutional (custom terms). These prices establish display vocabulary and catalogue values. Active offers, purchase, renewal, billing, eligibility and feature grants require approved terms and separate authorization.
+
+Resolve entitlement from an effective server-owned grant for the owner and feature. A billing event or a legacy plan label is evidence for review. An entitlement does not establish access to assets or authorize a regulated activity.
 
 ## Provider principle
 
