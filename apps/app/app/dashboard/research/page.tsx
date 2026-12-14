@@ -3,9 +3,11 @@ import { ArrowRight, Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth';
 import { searchCompanies } from '@/lib/company-intelligence';
 import { WorkspaceHeader } from '@/components/product/WorkspaceHeader';
+import { ProductStateMessage } from '@/components/product/ProductState';
+import { COMPANY_INTELLIGENCE_PATH, companyHref, readResearchQuery, researchHref } from '@/lib/research/query';
 
 export const dynamic = 'force-dynamic';
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
 const foundations = [
   {
@@ -27,9 +29,8 @@ const foundations = [
 
 export default async function ResearchPage({ searchParams }: Props) {
   await requireUser();
-  const { q = '' } = await searchParams;
-  const query = q.trim();
-  const results = query ? await searchCompanies(query) : [];
+  const query = readResearchQuery((await searchParams).q);
+  const results = query ? await searchCompanies(query).catch(() => null) : [];
 
   return (
     <div className="space-y-10 lg:space-y-12">
@@ -53,10 +54,10 @@ export default async function ResearchPage({ searchParams }: Props) {
             Find a company
           </h2>
           <p className="mt-2 text-sm leading-6 text-text-muted">
-            Search by company name, ticker, or identifier.
+            Search by company name, ticker, or SEC identifier (CIK).
           </p>
           <form
-            action="/dashboard/company-intelligence"
+            action={COMPANY_INTELLIGENCE_PATH}
             method="get"
             className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
           >
@@ -73,7 +74,8 @@ export default async function ResearchPage({ searchParams }: Props) {
                 name="q"
                 defaultValue={query}
                 autoComplete="off"
-                placeholder="Search company, ticker, or identifier"
+                maxLength={100}
+                placeholder="Search company, ticker, or CIK"
                 className="h-12 w-full border border-border-default bg-surface-1 pl-11 pr-4 text-sm text-text-primary outline-none transition focus:border-text-primary focus:ring-2 focus:ring-border-hairline"
               />
             </div>
@@ -126,17 +128,23 @@ export default async function ResearchPage({ searchParams }: Props) {
           <div className="mb-4">
             <p className="neptlium-meta">Company profile</p>
             <h2 id="company-results-title" className="mt-2 text-lg font-medium text-text-primary">
-              {results.length
+              {results === null
+                ? 'Search unavailable'
+                : results.length
                 ? `${results.length} verified ${results.length === 1 ? 'identity' : 'identities'}`
                 : 'No company resolved'}
             </h2>
           </div>
           <div className="border-y border-border-hairline">
-            {results.length ? (
+            {results === null ? (
+              <ProductStateMessage state="UNAVAILABLE" title="Company records are temporarily unavailable">
+                <a className="underline" href={researchHref(query)}>Try this search again</a>.
+              </ProductStateMessage>
+            ) : results.length ? (
               results.map((company) => (
                 <Link
                   key={`${company.cik}-${company.ticker}`}
-                  href={`/dashboard/company-intelligence/company/${encodeURIComponent(company.ticker)}`}
+                  href={companyHref(company.ticker)}
                   className="group grid gap-3 border-b border-border-hairline py-5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-6"
                 >
                   <div>
