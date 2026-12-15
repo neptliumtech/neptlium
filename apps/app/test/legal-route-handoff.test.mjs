@@ -28,8 +28,8 @@ test('every relative legal link in the app is covered by a handoff', () => {
 
 test('legal handoff does not touch authenticated routes or authorization', () => {
   for (const path of PUBLIC_LEGAL_PATHS) {
-    assert.ok(!path.startsWith('/dashboard') && !path.startsWith('/onboarding') && !path.startsWith('/auth'), path);
+    assert.ok(!path.startsWith('/dashboard') && !path.startsWith('/onboarding') && !path.startsWith('/business') && !path.startsWith('/auth'), path);
   }
   const proxy = read('proxy.ts');
-  assert.match(proxy, /const protectedPrefixes = \[\s*'\/dashboard',\s*'\/onboarding',?\s*\];/);
+  assert.match(proxy, /const protectedPrefixes = \[\s*'\/dashboard',\s*'\/onboarding',\s*'\/business',?\s*\];/);
 });
