@@ -109,7 +109,8 @@ export async function MovementPage({
         </section>
       )}
       <section className="op-panel" aria-labelledby="movement-history">
-        <h2 id="movement-history">Movement history</h2>
+        <h2 id="movement-history">Recent movement history</h2>
+        <p className="text-sm text-text-secondary">Shows up to 100 recent movement records.</p>
         {history.status === 'rejected' ? (
           <p>We could not load your movement history.</p>
         ) : history.value.data.length === 0 ? (

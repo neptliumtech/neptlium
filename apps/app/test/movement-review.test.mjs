@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  isCanonicalAtomicBalance,
   isReviewableDigitalDestination,
   movementAmountAtomic,
 } from '../components/movement/review.ts';
@@ -44,4 +45,11 @@ test('movement review permits active verified wallet aliases and excludes other 
     isReviewableDigitalDestination({ ...verified, activation_state: 'suspended' }),
     false,
   );
+});
+
+test('available balance accepts exact decimal strings and rejects JSON numeric coercion', () => {
+  const exact = '9007199254740993';
+  assert.equal(isCanonicalAtomicBalance(exact), true);
+  assert.equal(isCanonicalAtomicBalance(Number(exact)), false);
+  assert.equal(isCanonicalAtomicBalance('1e6'), false);
 });

@@ -23,6 +23,7 @@ export function MovementForm({
   const [editing, setEditing] = useState(true);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstField = useRef<HTMLSelectElement>(null);
+  const selectedRoute = capabilities.find(({ code }) => code === capability);
 
   useEffect(() => {
     if (review.state === 'review' && !editing && !pending) heading.current?.focus();
@@ -102,6 +103,11 @@ export function MovementForm({
                 ref={firstField}
                 id="movement-asset"
                 name="capability"
+                aria-describedby={
+                  selectedRoute && selectedRoute.state !== 'ENABLED'
+                    ? 'movement-route-status'
+                    : undefined
+                }
                 value={capability}
                 onChange={(event) => setCapability(event.target.value)}
                 className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary"
@@ -114,6 +120,11 @@ export function MovementForm({
                   </option>
                 ))}
               </select>
+              {selectedRoute && selectedRoute.state !== 'ENABLED' && (
+                <p id="movement-route-status" className="mt-2 text-sm text-text-secondary">
+                  Sending on this network is currently restricted.
+                </p>
+              )}
             </div>
             <div>
               <Label htmlFor="movement-destination">Saved destination</Label>

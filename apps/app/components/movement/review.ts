@@ -8,6 +8,10 @@ export function isReviewableDigitalDestination(alias: TransferAlias): boolean {
   );
 }
 
+export function isCanonicalAtomicBalance(value: unknown): value is string {
+  return typeof value === 'string' && /^\d+$/.test(value);
+}
+
 export function movementAmountAtomic(value: string, precision: number): bigint | null {
   if (!Number.isInteger(precision) || precision < 0 || precision > 36) return null;
   if (value.length > 80 || !/^\d+(?:\.\d+)?$/.test(value)) return null;

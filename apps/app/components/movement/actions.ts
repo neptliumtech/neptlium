@@ -6,7 +6,11 @@ import {
   getTransferAliases,
   getTransferCapabilities,
 } from '@/lib/api/financial';
-import { isReviewableDigitalDestination, movementAmountAtomic } from './review';
+import {
+  isCanonicalAtomicBalance,
+  isReviewableDigitalDestination,
+  movementAmountAtomic,
+} from './review';
 
 export type MovementReview =
   | { readonly state: 'idle' }
@@ -59,7 +63,7 @@ export async function reviewMovement(
         item.asset === route.asset && item.network?.toUpperCase() === route.network.toUpperCase(),
     );
     const decimals = balance?.atomic_precision ?? balance?.decimals;
-    if (!balance || decimals == null || !/^\d+$/.test(balance.available_atomic)) {
+    if (!balance || decimals == null || !isCanonicalAtomicBalance(balance.available_atomic)) {
       return {
         state: 'error',
         message: 'An available balance could not be verified for this asset and network.',
