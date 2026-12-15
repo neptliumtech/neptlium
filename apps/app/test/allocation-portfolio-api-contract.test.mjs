@@ -65,13 +65,13 @@ test('Portfolio intelligence consumes governed allocation state through the auth
 
 test('Portfolio financial truth is sourced once and valuation remains unavailable without evidence', () => {
   const bootstrap = read('lib/product/bootstrap.ts');
-  const experience = read('components/product/OperatingExperience.tsx');
+  const experience = read('components/product/PortfolioExperience.tsx');
 
   assert.match(bootstrap, /getCanonicalBalances\(\)/);
   assert.match(bootstrap, /getPortfolioState\(\)/);
   assert.match(bootstrap, /canonical_balances_unavailable/);
-  assert.match(experience, /valueState === 'UNAVAILABLE'/);
-  assert.match(experience, /No allocation to show yet/);
-  assert.match(experience, /positionState === 'EMPTY'/);
+  assert.match(experience, /Digital asset balances unavailable/);
+  assert.match(experience, /allocation by value and historical performance are currently unavailable/);
+  assert.match(experience, /No digital asset balances have been recorded yet/);
   assert.doesNotMatch(experience, /mock|illustrative|sample holding|fake valuation/i);
 });
