@@ -79,8 +79,8 @@ test('Capital funding discovery is reachable while movement stays gated', () => 
   const actions = experience.slice(experience.indexOf('function PrimaryActions()'), experience.indexOf('function ActivityRows('));
   assert.match(actions, /href="\/dashboard\/deposit"/);
   assert.doesNotMatch(actions, /Add funds · unavailable/);
-  assert.match(actions, /<button[^>]* disabled>[^\n]*Transfer · unavailable/);
-  assert.match(actions, /<button[^>]* disabled>[^\n]*Withdraw · unavailable/);
+  assert.match(actions, /href="\/dashboard\/transfer"/);
+  assert.match(actions, /href="\/dashboard\/withdrawals"/);
   assert.match(experience, /state === 'ENABLED'/);
   assert.match(experience, /Add funds/);
   assert.doesNotMatch(experience, /Review funding/);

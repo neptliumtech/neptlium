@@ -147,3 +147,24 @@ test('verified active alias is required before a transfer request can be persist
   assert.equal(replay.status, 200);
   assert.equal(created.data.id, replay.data.id);
 });
+
+test('movement history and details expose owned records with governed asset precision', async () => {
+  const repository = new MemoryFinancialRepository();
+  const id = '00000000-0000-4000-8000-000000000005';
+  repository.transfers.set(id, {
+    id, ownerId: ownerA, aliasId: 'destination', asset: 'USDC', network: 'BASE',
+    rail: 'USDC_BASE', amountAtomic: '1234567', state: 'SUBMITTED', environment: 'LIVE',
+    createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+  });
+  const deps = { config, repository, ownerId };
+  const path = '/v1/treasury/transfers';
+  const list = await handleFinancialRoute(context('GET', path), deps);
+  const detail = await handleFinancialRoute(context('GET', `${path}/${id}`), deps);
+  assert.deepEqual(list.data.data, [detail.data]);
+  assert.equal(detail.data.decimals, 6);
+  assert.equal(detail.data.state, 'SUBMITTED');
+  assert.equal('ownerId' in detail.data, false);
+  const other = { ...deps, ownerId: async () => ownerB };
+  assert.equal((await handleFinancialRoute(context('GET', path), other)).data.state, 'EMPTY');
+  await assert.rejects(() => handleFinancialRoute(context('GET', `${path}/${id}`), other), { status: 404 });
+});

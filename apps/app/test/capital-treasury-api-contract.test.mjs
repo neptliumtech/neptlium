@@ -53,7 +53,9 @@ test('withdrawal submission remains inert until governed reservation authority e
   const capitalAccount = read('app/dashboard/capital-account/CapitalAccountView.tsx');
 
   assert.match(capitalAccount, /productStateFromCapability/);
-  assert.match(capitalAccount, /No execution action is exposed here/);
+  const movementForm = read('components/movement/MovementForm.tsx');
+  assert.match(movementForm, /Authorization is currently unavailable/);
+  assert.doesNotMatch(movementForm, /createTransfer|submitTransfer/);
   assert.match(capitalAccount, /Reviewing a movement does not reserve or move capital/);
   assert.doesNotMatch(capitalAccount, /<Button[^>]*>\s*Request movement\s*<\/Button>/);
 });
