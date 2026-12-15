@@ -2,7 +2,7 @@
 
 Baseline `eec52a40d6918759ad269eb3d10593faab9eea37`. The previous Treasury upgrade presented descriptive onboarding and proposed monthly pricing. The authenticated [Business setup route](../../../../apps/app/app/dashboard/treasury-upgrade/page.tsx) now lets customers enter company details and review a saved draft. The former proposed pricing is removed. The standalone Treasury domain remains available.
 
-The [API repository](../../../../apps/api/src/business-setup.ts) binds storage to the authenticated Supabase subject. Conditional updates protect the current draft from concurrent or stale saves. The [candidate migration](../../../../supabase/migrations/20261215120000_business_setup_drafts.sql) grants draft access to the API service role and grants no access to browser roles. A draft creates no organization, platform owner, membership or financial resource.
+The [API repository](../../../../apps/api/src/business-setup.ts) binds storage to the authenticated Supabase subject. App Server Actions write to the API server-to-server. Conditional updates protect the current draft from concurrent or stale saves. The [candidate migration](../../../../supabase/migrations/20261215120000_business_setup_drafts.sql) grants draft access to the API service role and grants no access to browser roles. A draft creates no organization, platform owner, membership or financial resource.
 
 | Interaction                                                        | Result                                                                                                            |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |

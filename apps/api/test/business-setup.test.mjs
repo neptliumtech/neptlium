@@ -9,10 +9,12 @@ import { SupabaseBusinessSetupRepository } from '../dist/business-setup.js';
 const applicantA = '10000000-0000-4000-8000-000000000001';
 const applicantB = '10000000-0000-4000-8000-000000000002';
 const storage = new Map();
+let requests = 0;
 const repository = new SupabaseBusinessSetupRepository(
   'https://fixture.invalid',
   'fixture-key',
   async (target, init) => {
+    requests++;
     const url = new URL(target);
     assert.equal(url.pathname, '/rest/v1/business_setup_drafts');
     assert.equal(url.searchParams.get('select'), 'revision,data');
@@ -79,7 +81,30 @@ test('business drafts save and resume by authenticated subject, protecting newer
     (await send('PUT', 'a', { revision: 2, data: { activities: 'a'.repeat(1201) } })).statusCode,
     422,
   );
+  const before = requests;
+  for (const invalid of ['\u0000', '\uD800', '\uDC00']) {
+    assert.equal(
+      (await send('PUT', 'a', { revision: 2, data: { legalName: invalid } })).statusCode,
+      422,
+    );
+  }
+  assert.equal(requests, before);
   assert.equal((await send('POST', 'a', {}, '/submit')).statusCode, 404);
+});
+
+test('malformed successful storage responses fail closed', async () => {
+  for (const payload of [{}, [{ revision: 0, data: {} }], [{ revision: 1, data: [] }]]) {
+    const malformed = new SupabaseBusinessSetupRepository(
+      'https://fixture.invalid',
+      'fixture-key',
+      async () => Response.json(payload),
+    );
+    await assert.rejects(malformed.get(applicantA), { status: 503, code: 'data_unavailable' });
+    await assert.rejects(malformed.save(applicantA, { revision: 1, data: {} }), {
+      status: 503,
+      code: 'data_unavailable',
+    });
+  }
 });
 
 test('draft migration grants access to the API service role and denies browser roles', async () => {
@@ -92,6 +117,7 @@ test('draft migration grants access to the API service role and denies browser r
       create role authenticated;
       create role anon;
       create role service_role bypassrls;
+      alter default privileges in schema public grant all on tables to service_role;
     `);
     await db.exec(
       readFileSync(
@@ -122,6 +148,7 @@ test('draft migration grants access to the API service role and denies browser r
       0,
     );
     await assert.rejects(db.query('delete from public.business_setup_drafts'), { code: '42501' });
+    await assert.rejects(db.query('truncate public.business_setup_drafts'), { code: '42501' });
     for (const role of ['authenticated', 'anon']) {
       await db.exec(`reset role; set role ${role}`);
       await assert.rejects(db.query('select * from public.business_setup_drafts'), {

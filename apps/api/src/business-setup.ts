@@ -37,13 +37,19 @@ export function parseBusinessSetupDraft(input: unknown): BusinessSetupDraft {
       'Business setup requires a draft revision and details',
     );
   const { revision } = input;
-  if (!Number.isInteger(revision) || revision < 0 || revision >= 2_147_483_647)
+  if (!Number.isInteger(revision) || revision < 0 || revision > 2_147_483_647)
     throw new ApiError(422, 'validation_failed', 'Invalid draft revision');
 
   const data: BusinessSetupData = {};
   for (const [field, value] of Object.entries(input.data)) {
     const key = field as keyof typeof fields;
-    if (!Object.hasOwn(fields, key) || typeof value !== 'string' || value.length > fields[key])
+    if (
+      !Object.hasOwn(fields, key) ||
+      typeof value !== 'string' ||
+      value.length > fields[key] ||
+      value.includes('\0') ||
+      /[\uD800-\uDFFF]/u.test(value)
+    )
       throw new ApiError(422, 'validation_failed', 'One or more business details are invalid');
     data[key] = value.trim();
   }
@@ -74,7 +80,16 @@ export class SupabaseBusinessSetupRepository implements BusinessSetupRepository 
         headers,
         signal: AbortSignal.timeout(8_000),
       });
-      if (response.ok) return (await response.json()) as BusinessSetupDraft[];
+      if (response.ok) {
+        const rows: unknown = await response.json();
+        if (Array.isArray(rows) && rows.length <= 1) {
+          return rows.map((row) => {
+            const parsed = parseBusinessSetupDraft(row);
+            if (parsed.revision === 0) throw new Error('Stored draft revision is invalid');
+            return parsed;
+          });
+        }
+      }
     } catch {
       // Normalize transport and storage errors before returning a customer response.
     }
@@ -91,6 +106,12 @@ export class SupabaseBusinessSetupRepository implements BusinessSetupRepository 
   }
 
   async save(applicantId: string, draft: BusinessSetupDraft): Promise<BusinessSetupDraft> {
+    if (draft.revision === 2_147_483_647)
+      throw new ApiError(
+        409,
+        'stale_business_setup_revision',
+        'Business setup revision limit reached',
+      );
     const query = new URLSearchParams({ select: 'revision,data' });
     const body = {
       data: draft.data,

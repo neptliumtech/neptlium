@@ -7,5 +7,5 @@ create table public.business_setup_drafts (
 );
 
 alter table public.business_setup_drafts enable row level security;
-revoke all on table public.business_setup_drafts from public, anon, authenticated;
+revoke all on table public.business_setup_drafts from public, anon, authenticated, service_role;
 grant select, insert, update on table public.business_setup_drafts to service_role;
