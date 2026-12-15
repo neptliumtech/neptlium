@@ -9,10 +9,7 @@ const read = (path) => readFileSync(join(appRoot, path), 'utf8');
 
 const portfolioPage = read('app/dashboard/portfolio/page.tsx');
 const experience = read('components/product/OperatingExperience.tsx');
-const portfolioExperience = experience.slice(
-  experience.indexOf('export function PortfolioExperience()'),
-  experience.indexOf('export function AllocationExperience()'),
-);
+const portfolioExperience = read('components/product/PortfolioExperience.tsx');
 const bootstrap = read('lib/product/bootstrap.ts');
 const productState = read('components/product/ProductState.tsx');
 const financial = read('lib/api/financial.ts');
@@ -24,6 +21,7 @@ test('Portfolio consumes canonical balances and portfolio state through the shar
   assert.match(bootstrap, /canonical_balances_unavailable/);
   assert.match(bootstrap, /portfolio: projection\(portfolio\)/);
   assert.match(portfolioPage, /PortfolioExperience/);
+  assert.match(portfolioExperience, /snapshot\.balanceSummary/);
   assert.match(financial, /readonly available_atomic: string;/);
   assert.match(financial, /readonly pending_atomic: string;/);
   assert.match(financial, /readonly reserved_atomic: string;/);
@@ -57,11 +55,10 @@ test('funding capability cannot manufacture a Portfolio holding', () => {
 
 test('Portfolio distinguishes unavailable canonical state from authoritative absence', () => {
   assert.match(bootstrap, /state: 'UNAVAILABLE'/);
-  assert.match(portfolioExperience, /Your portfolio value is not available to display right now/);
-  assert.match(portfolioExperience, /Your investments could not be loaded/);
-  assert.match(portfolioExperience, /Your portfolio breakdown will appear when your investments have verified values/);
-  assert.match(portfolioExperience, /<PerformanceHistory state={performanceState}/);
-  assert.match(experience, /state !== 'EMPTY'[\s\S]*?Performance unavailable/);
+  assert.match(portfolioExperience, /Digital asset balances unavailable/);
+  assert.match(portfolioExperience, /No digital asset balances have been recorded yet/);
+  assert.match(portfolioExperience, /digital_asset === undefined/);
+  assert.match(portfolioExperience, /allocation by value and historical performance are currently unavailable/);
 });
 
 test('Portfolio does not manufacture valuation, performance, or risk scores', () => {
@@ -79,16 +76,14 @@ test('Portfolio does not manufacture valuation, performance, or risk scores', ()
   ])
     assert.doesNotMatch(surface, new RegExp(forbidden.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
 
-  assert.match(portfolioExperience, /Portfolio value<\/span>[\s\S]*?<strong>—<\/strong>/);
+  assert.match(portfolioExperience, /Market value and performance/);
   assert.match(experience, /No performance history yet/);
 });
 
 test('Portfolio holdings remain absent until authoritative positions exist', () => {
-  assert.match(portfolioExperience, /Your investments could not be loaded/);
-  assert.match(
-    portfolioExperience,
-    /Your investments and their details will appear here once they are recorded in your account/,
-  );
+  assert.match(portfolioExperience, /summary\.balances\.filter/);
+  assert.match(portfolioExperience, /digital_asset != null/);
+  assert.match(portfolioExperience, /There is no recorded balance for this asset in your account/);
   assert.doesNotMatch(surface, /sample holding|illustrative holding|mock position/i);
 });
 
@@ -112,24 +107,15 @@ test('Portfolio has no execution actions', () => {
 });
 
 test('Portfolio preserves allocation as context rather than inferred financial truth', () => {
-  assert.match(portfolioExperience, /Portfolio composition/);
-  assert.match(portfolioExperience, /No allocation to show yet/);
+  assert.match(portfolioExperience, /Allocation planning/);
+  assert.match(portfolioExperience, /allocation by value and historical performance are currently unavailable/);
   assert.match(bootstrap, /getAllocationState\(\)/);
   assert.doesNotMatch(surface, /transaction feed/i);
 });
 
-test('Portfolio exposes the complete investor information architecture without fabricating values', () => {
-  for (const section of [
-    'Overview',
-    'Positions',
-    'Allocation',
-    'Performance',
-    'Income',
-    'Documents',
-  ]) {
-    assert.match(portfolioExperience, new RegExp(`['"]${section}['"]`));
-  }
-  assert.match(portfolioExperience, /const portfolio = snapshot\.portfolio\.state === 'READY' \? snapshot\.portfolio\.data : undefined/);
-  assert.match(portfolioExperience, /No income recorded yet/);
+test('Portfolio links to separate records and investments', () => {
+  assert.match(portfolioExperience, /Search your assets/);
+  assert.match(portfolioExperience, /Balances by network/);
   assert.match(portfolioExperience, /\/dashboard\/documents/);
+  assert.match(portfolioExperience, /\/dashboard\/invest/);
 });
