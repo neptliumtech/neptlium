@@ -2,6 +2,7 @@ import { PageContext } from '@/components/page-context';
 import type { Metadata } from 'next';
 import { EditorialPage } from '@/components/editorial-page';
 import { SITE } from '@/lib/content/site';
+import { membershipCatalog, membershipPriceLabel } from '@neptlium/config/membership-catalog';
 
 export const metadata: Metadata = {
   title: 'Access and Availability | Neptlium',
@@ -14,11 +15,12 @@ function PageContent() {
   return <EditorialPage
     eyebrow="Access"
     title="Access and pricing."
-    lead="Review the applicable access requirements and commercial terms before using a Neptlium service. Public pricing and allocation minimums have not been established."
+    lead="Compare planned annual membership pricing and explore access options. Membership enrollment and billing are currently unavailable."
     primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
     secondary={{ label: 'Contact us', href: '/contact' }}
-    aside={{ label: 'Product truth', body: 'Terms and availability are published only when they are established.' }}
+    aside={{ label: 'Membership availability', body: 'Prices are shown in US dollars. Eligibility and terms will be confirmed before enrollment.' }}
     blocks={[
+      { kind: 'rows', eyebrow: 'Planned memberships', title: 'Annual membership plans.', items: membershipCatalog.plans.map(({ name, priceMinor }) => ({ title: name, body: membershipPriceLabel(priceMinor) })) },
       { kind: 'grid', eyebrow: 'Ways in', title: 'Choose how you begin.', items: [
         { title: 'Individuals', body: 'Account creation is available through the Neptlium application.', href: SITE.personalSignUpUrl, link: 'Create an account' },
         { title: 'Businesses', body: 'Treasury access is provided through the Treasury application for organizations that have been set up.', href: SITE.businessAppUrl, link: 'Treasury access' },
