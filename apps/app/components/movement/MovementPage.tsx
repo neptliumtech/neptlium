@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/financial';
 import { FinancialValue } from '@/components/product/ProductState';
 import { MovementForm } from './MovementForm';
+import { isReviewableDigitalDestination } from './review';
 
 export async function MovementPage({
   intent,
@@ -83,7 +84,10 @@ export async function MovementPage({
       <header className="op-page-header">
         <div>
           <h1>{title}</h1>
-          <p>Review a movement from your Personal Capital account.</p>
+          <p>
+            Review a movement from your Personal Capital account. Submission is currently
+            unavailable.
+          </p>
         </div>
         <Link className="op-button" href="/dashboard/capital-account">
           Capital account
@@ -93,12 +97,7 @@ export async function MovementPage({
         <MovementForm
           intent={intent}
           capabilities={capabilities.value.capabilities}
-          destinations={aliases.value.data.filter(
-            (alias) =>
-              alias.destination_type === 'crypto_address' &&
-              alias.verification_state === 'verified' &&
-              alias.activation_state === 'active',
-          )}
+          destinations={aliases.value.data.filter(isReviewableDigitalDestination)}
         />
       ) : (
         <section className="op-panel">

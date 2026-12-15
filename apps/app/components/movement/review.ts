@@ -1,3 +1,13 @@
+import type { TransferAlias } from '../../lib/api/financial';
+
+export function isReviewableDigitalDestination(alias: TransferAlias): boolean {
+  return (
+    (alias.destination_type === 'crypto_address' || alias.destination_type === 'wallet') &&
+    alias.verification_state === 'verified' &&
+    alias.activation_state === 'active'
+  );
+}
+
 export function movementAmountAtomic(value: string, precision: number): bigint | null {
   if (!Number.isInteger(precision) || precision < 0 || precision > 36) return null;
   if (value.length > 80 || !/^\d+(?:\.\d+)?$/.test(value)) return null;

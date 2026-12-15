@@ -6,7 +6,7 @@ import {
   getTransferAliases,
   getTransferCapabilities,
 } from '@/lib/api/financial';
-import { movementAmountAtomic } from './review';
+import { isReviewableDigitalDestination, movementAmountAtomic } from './review';
 
 export type MovementReview =
   | { readonly state: 'idle' }
@@ -49,11 +49,7 @@ export async function reviewMovement(
     if (!route)
       return { state: 'error', message: 'Choose an available asset and network for review.' };
     const destination = aliases.data.find(
-      (alias) =>
-        alias.id === destinationId &&
-        alias.destination_type === 'crypto_address' &&
-        alias.verification_state === 'verified' &&
-        alias.activation_state === 'active',
+      (alias) => alias.id === destinationId && isReviewableDigitalDestination(alias),
     );
     if (!destination)
       return { state: 'error', message: 'Choose a verified, active digital asset destination.' };

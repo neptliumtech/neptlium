@@ -60,7 +60,8 @@ export function MovementForm({
         </dl>
         <p className="mt-4 text-sm text-text-secondary">
           A fee quote, destination network eligibility and security authorization are required
-          before submission. Authorization is currently unavailable. Your balance has not changed.
+          before submission. Authorization is currently unavailable. This review did not reserve or
+          move funds.
         </p>
         <Button className="mt-4" onClick={edit}>
           Edit details
@@ -93,59 +94,62 @@ export function MovementForm({
             submit(data);
           }}
         >
-          <div>
-            <Label htmlFor="movement-asset">Asset and network</Label>
-            <select
-              ref={firstField}
-              id="movement-asset"
-              name="capability"
-              value={capability}
-              onChange={(event) => setCapability(event.target.value)}
-              className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary"
-              required
-            >
-              <option value="">Choose an asset and network</option>
-              {capabilities.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.asset} · {item.network}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <Label htmlFor="movement-destination">Saved destination</Label>
-            <select
-              id="movement-destination"
-              name="destination"
-              value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-              className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary"
-              required
-            >
-              <option value="">Choose a verified destination</option>
-              {destinations.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.alias}
-                </option>
-              ))}
-            </select>
-            <Link className="op-inline-link mt-2" href="/dashboard/capital-account#destinations">
-              Manage destinations
-            </Link>
-          </div>
-          <div>
-            <Label htmlFor="movement-amount">Amount</Label>
-            <Input
-              id="movement-amount"
-              name="amount"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              inputMode="decimal"
-              maxLength={80}
-              className="mt-2"
-              required
-            />
-          </div>
+          <fieldset disabled={pending} className="space-y-4">
+            <legend className="sr-only">Movement details</legend>
+            <div>
+              <Label htmlFor="movement-asset">Asset and network</Label>
+              <select
+                ref={firstField}
+                id="movement-asset"
+                name="capability"
+                value={capability}
+                onChange={(event) => setCapability(event.target.value)}
+                className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary"
+                required
+              >
+                <option value="">Choose an asset and network</option>
+                {capabilities.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.asset} · {item.network}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="movement-destination">Saved destination</Label>
+              <select
+                id="movement-destination"
+                name="destination"
+                value={destination}
+                onChange={(event) => setDestination(event.target.value)}
+                className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary"
+                required
+              >
+                <option value="">Choose a verified destination</option>
+                {destinations.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.alias}
+                  </option>
+                ))}
+              </select>
+              <Link className="op-inline-link mt-2" href="/dashboard/capital-account#destinations">
+                Manage destinations
+              </Link>
+            </div>
+            <div>
+              <Label htmlFor="movement-amount">Amount</Label>
+              <Input
+                id="movement-amount"
+                name="amount"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                inputMode="decimal"
+                maxLength={80}
+                className="mt-2"
+                required
+              />
+            </div>
+          </fieldset>
           {review.state === 'error' && !pending && <p role="alert">{review.message}</p>}
           <Button type="submit" disabled={pending}>
             {pending ? 'Checking details…' : `Review ${intent}`}

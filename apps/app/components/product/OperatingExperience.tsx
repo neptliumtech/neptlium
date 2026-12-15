@@ -215,8 +215,8 @@ function PrimaryActions() {
       <Link className="op-button" href="/dashboard/invest">
         <TrendingUp size={15} aria-hidden="true" /> Invest
       </Link>
-      <Link className="op-button" href="/dashboard/transfer"><MoveRight size={15} aria-hidden="true" /> Transfer</Link>
-      <Link className="op-button" href="/dashboard/withdrawals"><CircleDollarSign size={15} aria-hidden="true" /> Withdraw</Link>
+      <Link className="op-button" href="/dashboard/transfer"><MoveRight size={15} aria-hidden="true" /> Review transfer</Link>
+      <Link className="op-button" href="/dashboard/withdrawals"><CircleDollarSign size={15} aria-hidden="true" /> Review withdrawal</Link>
     </>
   );
 }
