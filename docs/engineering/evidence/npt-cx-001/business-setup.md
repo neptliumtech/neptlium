@@ -16,3 +16,9 @@ The [API repository](../../../../apps/api/src/business-setup.ts) binds storage t
 The 20 filtered lint, type-check, build and test tasks passed. App passed 212 tests. API passed 322 tests with 13 skips. See [mobile](https://github.com/neptliumtech/neptlium/blob/7562dccb3d4c2ac2537f3c5825d2bd1daaab7a24/docs/engineering/evidence/npt-cx-001/business-setup-mobile.png), [tablet](https://github.com/neptliumtech/neptlium/blob/7562dccb3d4c2ac2537f3c5825d2bd1daaab7a24/docs/engineering/evidence/npt-cx-001/business-setup-tablet.png) and [desktop](https://github.com/neptliumtech/neptlium/blob/7562dccb3d4c2ac2537f3c5825d2bd1daaab7a24/docs/engineering/evidence/npt-cx-001/business-setup-desktop.png).
 
 **Acceptance remains partial.** The next work is private document intake and a governed verification submission workflow. No hosted migration, production change or financial activation was performed.
+
+## Independent review follow-up
+
+The [first static report](https://github.com/neptliumtech/neptlium/actions/runs/49648362954) was BLOCKED against `ba85f7216e881533430a096e72334766d648b1d7`. Revision `b8cb9b28` revokes inherited default table grants before granting the service role only the required operations. Its database test seeds broader defaults and verifies DELETE and TRUNCATE are denied. The API now rejects NUL and invalid Unicode before persistence and treats malformed 2xx storage responses as unavailable. The write remains a server-to-server contract from the App.
+
+All 20 filtered lint, type-check, build and test tasks passed on `b8cb9b28`. App passed 212 tests and API passed 323 with 13 skips. The earlier Chromium captures continue to show the unchanged setup UI. Hosted PostgREST, exact-head independent acceptance and migration deployment remain pending.
