@@ -99,6 +99,7 @@ export default async function BusinessPage({
               <li key={account.id}>
                 <Link
                   className="op-data-row min-h-11 w-full"
+                  prefetch={false}
                   href={{ pathname: '/business', query: { organization: account.id } }}
                 >
                   <strong className="min-w-0 break-words">{account.name}</strong>
@@ -110,7 +111,10 @@ export default async function BusinessPage({
         ) : (
           <section className="op-panel">
             <h2>No business accounts to switch to</h2>
-            <p>Business account creation is currently unavailable.</p>
+            <p>Open Business setup to prepare a separate workspace.</p>
+            <Link className="op-button mt-4" href="/dashboard/treasury-upgrade">
+              Business setup
+            </Link>
           </section>
         )}
       </div>

@@ -45,9 +45,9 @@ export interface Dependencies {
   repository?: ApiRepository;
   financialRepository?: FinancialRepository;
   authenticate?: (token: string) => Promise<{ id: string; role?: string; providerSubject?: string } | null>;
-  businessAccounts?: Pick<SupabasePlatformCoreRepository, 'listBusinessAccounts'>;
   webhookVerifiers?: Partial<Record<'alchemy', WebhookVerifier>>;
   rateLimiter?: RateLimiter;
+  businessAccounts?: Pick<SupabasePlatformCoreRepository, 'listBusinessAccounts'>;
   observer?: Observer;
   capitalProvider?: CapitalProvider;
   identityVerification?: IdentityVerificationDependencies;
