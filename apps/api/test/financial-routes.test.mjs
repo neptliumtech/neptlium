@@ -167,4 +167,11 @@ test('movement history and details expose owned records with governed asset prec
   const other = { ...deps, ownerId: async () => ownerB };
   assert.equal((await handleFinancialRoute(context('GET', path), other)).data.state, 'EMPTY');
   await assert.rejects(() => handleFinancialRoute(context('GET', `${path}/${id}`), other), { status: 404 });
+  const template = repository.transfers.get(id);
+  for (let index = 0; index < 101; index++) {
+    const recordId = `fixture-${index}`;
+    repository.transfers.set(recordId, { ...template, id: recordId });
+  }
+  const recent = await handleFinancialRoute(context('GET', path), deps);
+  assert.equal(recent.data.data.length, 100);
 });
