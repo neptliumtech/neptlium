@@ -16,7 +16,6 @@ test('legacy Capital Account workspace remains protected and authoritative', () 
     'getCanonicalBalances',
     'getFundingCapabilities',
     'getFundingActivity',
-    'getTransferCapabilities',
     'getTransferActivity',
     'getTransferAliases',
   ]) {

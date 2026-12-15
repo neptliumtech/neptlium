@@ -138,10 +138,6 @@ function LifecycleTimeline({
   );
 }
 
-function normalizedNetwork(value: string | null | undefined) {
-  return (value ?? '').replaceAll('-', '_').toUpperCase();
-}
-
 export function CapitalAccountView({
   capabilities,
   capabilityError,
@@ -149,8 +145,6 @@ export function CapitalAccountView({
   balanceError,
   fundingActivity,
   fundingActivityError,
-  transferCapabilities,
-  transferCapabilityError,
   transferActivity,
   transferActivityError,
   aliases,
@@ -163,8 +157,6 @@ export function CapitalAccountView({
   readonly balanceError: boolean;
   readonly fundingActivity: readonly FundingActivity[];
   readonly fundingActivityError: boolean;
-  readonly transferCapabilities: readonly FundingCapability[];
-  readonly transferCapabilityError: boolean;
   readonly transferActivity: readonly TransferActivity[];
   readonly transferActivityError: boolean;
   readonly aliases: readonly TransferAlias[];
@@ -194,12 +186,6 @@ export function CapitalAccountView({
       : deposit.result.error;
   const [copied, setCopied] = useState<string | null>(null);
 
-  const [selectedTransferCapability, setSelectedTransferCapability] = useState(
-    transferCapabilities[0]?.code ?? '',
-  );
-  const [selectedAliasId, setSelectedAliasId] = useState('');
-  const [transferAmount, setTransferAmount] = useState('');
-
   const [aliasName, setAliasName] = useState('');
   const [destinationType, setDestinationType] = useState('crypto_address');
   const [destinationReference, setDestinationReference] = useState('');
@@ -225,20 +211,6 @@ export function CapitalAccountView({
   }, []);
 
   const selected = capabilities.find((item) => item.code === selectedCapability);
-  const selectedTransfer = transferCapabilities.find(
-    (item) => item.code === selectedTransferCapability,
-  );
-  const verifiedAliases = aliases.filter(
-    (item) => item.verification_state === 'verified' && item.activation_state === 'active',
-  );
-  const selectedTransferBalance = selectedTransfer
-    ? balances.find(
-        (item) =>
-          item.asset === selectedTransfer.asset &&
-          normalizedNetwork(item.network) === normalizedNetwork(selectedTransfer.network),
-      )
-    : undefined;
-  const selectedAlias = verifiedAliases.find((item) => item.id === selectedAliasId);
   const activity = useMemo(
     () =>
       [
@@ -707,160 +679,13 @@ export function CapitalAccountView({
               </p>
             </div>
           </div>
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(20rem,1.1fr)]">
-            <div className="space-y-5">
-              <div>
-                <Label htmlFor="withdraw-asset">Asset and network</Label>
-                <select
-                  id="withdraw-asset"
-                  value={selectedTransferCapability}
-                  onChange={(event) => setSelectedTransferCapability(event.target.value)}
-                  disabled={transferCapabilityError || transferCapabilities.length === 0}
-                  className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary disabled:opacity-60"
-                >
-                  {transferCapabilities.length === 0 ? (
-                    <option value="">No movement routes available</option>
-                  ) : (
-                    transferCapabilities.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.asset} · {item.network}
-                      </option>
-                    ))
-                  )}
-                </select>
-              </div>
-              <div>
-                <div className="flex items-center justify-between gap-4">
-                  <Label htmlFor="withdraw-destination">Destination</Label>
-                  <button
-                    type="button"
-                    onClick={() => selectTab('Destinations')}
-                    className="text-xs font-medium text-accent-primary"
-                  >
-                    Manage destinations
-                  </button>
-                </div>
-                <select
-                  id="withdraw-destination"
-                  value={selectedAliasId}
-                  onChange={(event) => setSelectedAliasId(event.target.value)}
-                  disabled={verifiedAliases.length === 0}
-                  className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary disabled:opacity-60"
-                >
-                  <option value="">Select verified destination</option>
-                  {verifiedAliases.map((alias) => (
-                    <option key={alias.id} value={alias.id}>
-                      {alias.alias}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-2 text-xs text-text-muted">
-                  Only verified and active destinations can be reviewed for movement.
-                </p>
-              </div>
-              <div>
-                <Label htmlFor="withdraw-amount">Amount</Label>
-                <Input
-                  id="withdraw-amount"
-                  inputMode="decimal"
-                  value={transferAmount}
-                  onChange={(event) =>
-                    setTransferAmount(event.target.value.replace(/[^0-9.]/g, ''))
-                  }
-                  placeholder="0.00"
-                  className="mt-2"
-                />
-              </div>
-            </div>
-
-            <div className="border-y border-border-hairline py-5">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <p className="text-sm font-medium text-text-primary">Movement review</p>
-                  <p className="mt-1 text-xs text-text-muted">
-                    Reviewing a movement does not reserve or move capital.
-                  </p>
-                </div>
-                {selectedTransfer ? (
-                  <ProductStateBadge state={productStateFromCapability(selectedTransfer.state)}>
-                    {selectedTransfer.state.replaceAll('_', ' ').toLowerCase()}
-                  </ProductStateBadge>
-                ) : null}
-              </div>
-              <dl className="mt-5 divide-y divide-border-hairline border-y border-border-hairline">
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-xs text-text-muted">Route</dt>
-                  <dd className="text-sm font-medium text-text-primary">
-                    {selectedTransfer
-                      ? `${selectedTransfer.asset} · ${selectedTransfer.network}`
-                      : 'Not selected'}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-xs text-text-muted">Available</dt>
-                  <dd className="text-sm font-medium">
-                    {selectedTransfer && selectedTransferBalance ? (
-                      <FinancialValue
-                        valueAtomic={selectedTransferBalance.available_atomic}
-                        asset={selectedTransfer.asset}
-                      />
-                    ) : (
-                      <span className="text-text-muted">Not reported</span>
-                    )}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-xs text-text-muted">Destination</dt>
-                  <dd className="text-sm font-medium text-text-primary">
-                    {selectedAlias?.alias ?? 'Not selected'}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-xs text-text-muted">Amount</dt>
-                  <dd className="text-sm font-medium text-text-primary">
-                    {transferAmount
-                      ? `${transferAmount} ${selectedTransfer?.asset ?? ''}`.trim()
-                      : 'Not entered'}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-4 py-3">
-                  <dt className="text-xs text-text-muted">Fee</dt>
-                  <dd className="text-sm font-medium text-text-muted">Not reported</dd>
-                </div>
-              </dl>
-
-              <div className="mt-5">
-                {transferCapabilityError ? (
-                  <ProductStateMessage state="ERROR" title="Movement capability could not be loaded" compact>
-                    We couldn't load movement capability. Try again.
-                  </ProductStateMessage>
-                ) : !selectedTransfer || selectedTransfer.state !== 'ENABLED' ? (
-                  <ProductStateMessage
-                    state={
-                      selectedTransfer ? productStateFromCapability(selectedTransfer.state) : 'NO_POSITION'
-                    }
-                    title={selectedTransfer ? 'Movement capability' : 'No movement capability returned'}
-                    compact
-                  >
-                    {selectedTransfer?.reason ?? 'The current API response contains no movement route.'}
-                  </ProductStateMessage>
-                ) : verifiedAliases.length === 0 ? (
-                  <ProductStateMessage
-                    state="REQUIRES_APPROVAL"
-                    title="Verified destination required"
-                    compact
-                  >
-                    Add a destination and complete verification before reviewing movement.
-                  </ProductStateMessage>
-                ) : (
-                  <ProductStateMessage state="READY" title="Movement capability enabled" compact>
-                    The current backend capability response permits this route. No execution action is exposed here.
-                  </ProductStateMessage>
-                )}
-              </div>
-            </div>
+          <p className="text-sm text-text-secondary">
+            Reviewing a movement does not reserve or move capital.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link className="op-button" href="/dashboard/transfer">Review a transfer</Link>
+            <Link className="op-button" href="/dashboard/withdrawals">Review a withdrawal</Link>
           </div>
-
           <div className="mt-8">
             <LifecycleTimeline
               label="Movement lifecycle"

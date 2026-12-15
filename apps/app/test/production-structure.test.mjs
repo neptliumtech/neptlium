@@ -182,7 +182,7 @@ test('legacy detailed capital workspace remains governed and provider-neutral', 
   const view = read('app/dashboard/capital-account/CapitalAccountView.tsx');
   const actions = read('app/dashboard/capital-account/actions.ts');
   assert.match(view, /productStateFromCapability/);
-  assert.match(view, /No execution action is exposed here/);
+  assert.match(view, /Review a withdrawal/);
   assert.match(view, /Reviewing a movement does not reserve or move capital/);
   assert.doesNotMatch(actions, /\/v1\//);
   assert.doesNotMatch(actions, /circle|alchemy|stripe|supabase/i);
