@@ -16,20 +16,29 @@ function BalanceAmount({
   readonly balance: CanonicalBalance;
   readonly amount: string;
 }) {
-  return <FinancialValue asset={balance.asset} valueAtomic={amount} decimals={balance.decimals} />;
+  const { decimals } = balance;
+  if (
+    decimals === null ||
+    !Number.isInteger(decimals) ||
+    typeof amount !== 'string' ||
+    !/^\d+$/.test(amount)
+  ) {
+    return <span>Amount unavailable</span>;
+  }
+  return <FinancialValue asset={balance.asset} valueAtomic={amount} decimals={decimals} />;
 }
 
 export function PortfolioExperience({ selectedAsset }: { readonly selectedAsset: string | null }) {
   const { snapshot } = useProductBootstrap();
   const [search, setSearch] = useState('');
   const summary = snapshot.balanceSummary.state === 'READY' ? snapshot.balanceSummary.data : null;
-  const readable =
-    summary && !summary.balances.some(({ digital_asset }) => digital_asset === undefined);
-  const positions = readable
-    ? summary.balances.filter(({ digital_asset }) => digital_asset != null)
-    : [];
+  const positions = summary?.balances.filter(({ digital_asset }) => digital_asset != null) ?? [];
+  const unclassified = summary?.balances.filter(({ digital_asset }) => digital_asset == null) ?? [];
   const selected = positions.filter(({ asset }) => asset === selectedAsset);
   const name = selected[0]?.digital_asset?.name;
+  const reloadPath = selectedAsset
+    ? `${portfolioPath}?asset=${encodeURIComponent(selectedAsset)}`
+    : portfolioPath;
   const term = search.trim().toLowerCase();
   const matching = positions.filter(({ asset, network, digital_asset }) =>
     [asset, network, digital_asset?.name].some((value) => value?.toLowerCase().includes(term)),
@@ -60,11 +69,11 @@ export function PortfolioExperience({ selectedAsset }: { readonly selectedAsset:
           </Link>
         </div>
       </header>
-      {!readable ? (
+      {!summary ? (
         <section className="op-panel">
           <h2>Digital asset balances unavailable</h2>
           <p>We could not load your recorded asset balances.</p>
-          <a className="op-button mt-4" href={portfolioPath}>
+          <a className="op-button mt-4" href={reloadPath}>
             Reload portfolio
           </a>
         </section>
@@ -96,12 +105,25 @@ export function PortfolioExperience({ selectedAsset }: { readonly selectedAsset:
               </article>
             ))
           ) : (
-            <p>There is no recorded balance for this asset in your account.</p>
+            <p>
+              {unclassified.some(({ asset }) => asset === selectedAsset)
+                ? 'A recorded balance for this asset could not be classified in this view.'
+                : 'There is no recorded balance for this asset in your account.'}
+            </p>
           )}
         </section>
       ) : (
         <section className="op-panel" aria-labelledby="portfolio-balances">
           <h2 id="portfolio-balances">Recorded balances</h2>
+          {unclassified.length > 0 && (
+            <p className="mt-2 text-sm text-text-secondary">
+              Some balances could not be classified as digital assets here.{' '}
+              <Link className="op-inline-link" href="/dashboard/capital-account">
+                View Capital balances
+              </Link>
+              .
+            </p>
+          )}
           {positions.length ? (
             <>
               <div className="mt-4 max-w-sm">
@@ -145,7 +167,9 @@ export function PortfolioExperience({ selectedAsset }: { readonly selectedAsset:
             <p className="mt-2">
               {summary.state === 'NOT_INITIALIZED' || summary.state === 'EMPTY'
                 ? 'No digital asset balances have been recorded yet.'
-                : 'Your ledger has no recorded digital asset balances.'}
+                : unclassified.length
+                  ? 'No classified digital asset balances are available.'
+                  : 'Your ledger has no recorded digital asset balances.'}
             </p>
           )}
         </section>

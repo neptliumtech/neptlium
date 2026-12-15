@@ -351,8 +351,11 @@ export function OverviewExperience() {
         <PerformanceHistory state={portfolio?.performance.state} />
       </section>
       <section className="op-panel">
-        <SectionHeading label="Portfolio" title="Holdings" action={<Link href="/dashboard/portfolio">View holdings <ArrowRight size={14} aria-hidden="true" /></Link>} />
-        <div className="op-empty-row"><strong>{portfolio?.positions.state === "EMPTY" ? "No holdings yet" : portfolio?.positions.state === "VALUE" ? "View recorded holdings" : "Holdings unavailable"}</strong></div>
+        <SectionHeading
+          label="Portfolio"
+          title="Digital asset balances"
+          action={<Link href="/dashboard/portfolio">View digital assets <ArrowRight size={14} aria-hidden="true" /></Link>}
+        />
       </section>
       {pendingTransfers.length > 0 || unread.length > 0 ? (
         <section className="op-panel">

@@ -57,7 +57,8 @@ test('Portfolio distinguishes unavailable canonical state from authoritative abs
   assert.match(bootstrap, /state: 'UNAVAILABLE'/);
   assert.match(portfolioExperience, /Digital asset balances unavailable/);
   assert.match(portfolioExperience, /No digital asset balances have been recorded yet/);
-  assert.match(portfolioExperience, /digital_asset === undefined/);
+  assert.match(portfolioExperience, /digital_asset == null/);
+  assert.match(portfolioExperience, /No classified digital asset balances are available/);
   assert.match(portfolioExperience, /allocation by value and historical performance are currently unavailable/);
 });
 
@@ -81,7 +82,7 @@ test('Portfolio does not manufacture valuation, performance, or risk scores', ()
 });
 
 test('Portfolio holdings remain absent until authoritative positions exist', () => {
-  assert.match(portfolioExperience, /summary\.balances\.filter/);
+  assert.match(portfolioExperience, /summary\?\.balances\.filter/);
   assert.match(portfolioExperience, /digital_asset != null/);
   assert.match(portfolioExperience, /There is no recorded balance for this asset in your account/);
   assert.doesNotMatch(surface, /sample holding|illustrative holding|mock position/i);
