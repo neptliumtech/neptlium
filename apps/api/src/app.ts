@@ -24,6 +24,11 @@ import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
 import {
+  parseBusinessSetupDraft,
+  SupabaseBusinessSetupRepository,
+  type BusinessSetupRepository,
+} from './business-setup.js';
+import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
   identityVerificationView,
@@ -42,7 +47,8 @@ export interface Dependencies {
   config?: Config;
   repository?: ApiRepository;
   financialRepository?: FinancialRepository;
-  authenticate?: (token: string) => Promise<{ id: string; role?: string } | null>;
+  authenticate?: (token: string) => Promise<{ id: string; role?: string; providerSubject?: string } | null>;
+  businessSetup?: BusinessSetupRepository;
   webhookVerifiers?: Partial<Record<'alchemy', WebhookVerifier>>;
   rateLimiter?: RateLimiter;
   observer?: Observer;
@@ -129,6 +135,10 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
+  const businessSetup = deps.businessSetup ??
+    (config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+      ? new SupabaseBusinessSetupRepository(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY)
+      : undefined);
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
@@ -243,6 +253,16 @@ export async function buildApp(deps: Dependencies = {}) {
           })),
         },
       };
+    }
+
+    if (path === '/v1/account/business-setup' && (method === 'GET' || method === 'PUT')) {
+      const user = await owner(context);
+      if (!user.providerSubject || !businessSetup)
+        throw new ApiError(503, 'data_unavailable', 'Business setup is unavailable');
+      const draft = method === 'GET'
+        ? await businessSetup.get(user.providerSubject)
+        : await businessSetup.save(user.providerSubject, parseBusinessSetupDraft(context.body));
+      return { data: draft };
     }
 
     if (method === 'GET' && path === '/v1/account/context') {

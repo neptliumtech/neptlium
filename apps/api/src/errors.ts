@@ -75,6 +75,7 @@ export type ErrorCode =
   | 'allocation_policy_not_authorized'
   | 'allocation_reservation_invalid'
   | 'stale_policy_version'
+  | 'stale_business_setup_revision'
   | 'restricted_asset'
   | 'unsupported_asset'
   | 'insufficient_available_capital'
