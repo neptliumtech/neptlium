@@ -228,6 +228,45 @@ test('stream adapter immediately denies methods, bounds chunked input, and handl
   assert.equal(failure.body.error.code, 'invalid_webhook');
   assert.equal(storageCalls, 0);
 });
+test('disabled and ineligible POSTs never read the body or call storage', async () => {
+  for (const override of [
+    { ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK: 'false' },
+    { VERCEL_ENV: 'production', NODE_ENV: 'development' },
+    { VERCEL_ENV: undefined },
+    { STRIPE_ONRAMP_WEBHOOK_SECRET: 'whsec_' },
+    { STRIPE_WEBHOOK_ENVIRONMENT: 'live' },
+  ]) {
+    let streamReads = 0;
+    let storageCalls = 0;
+    const handler = createStripeOnrampServerlessHandler({
+      environment: { ...base, ...override },
+      fetch: async () => {
+        storageCalls++;
+        return Response.json('inserted');
+      },
+    });
+    const req = Object.assign(
+      Readable.from(
+        (async function* () {
+          streamReads++;
+          yield Buffer.from('unread');
+        })(),
+      ),
+      { method: 'POST', headers: {} },
+    );
+    let code;
+    await handler(req, {
+      writeHead: (status) => {
+        code = status;
+      },
+      end: () => {},
+    });
+    assert.equal(code, 503);
+    assert.equal(streamReads, 0);
+    assert.equal(storageCalls, 0);
+    req.destroy();
+  }
+});
 async function listenLocally(handler) {
   const server = createServer(handler);
   server.listen(0, '127.0.0.1');

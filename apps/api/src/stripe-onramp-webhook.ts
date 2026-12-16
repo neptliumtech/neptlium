@@ -38,6 +38,39 @@ type OnrampDependencies = {
   now?: () => Date;
 };
 
+function resolveOnrampConfig(dependencies: OnrampDependencies) {
+  const config = dependencies.config ?? loadConfig(dependencies.environment);
+  if (
+    config.NODE_ENV !== 'preview' ||
+    config.VERCEL_ENV !== 'preview' ||
+    config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
+    !config.ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK ||
+    !config.STRIPE_ONRAMP_WEBHOOK_SECRET ||
+    !/^whsec_[A-Za-z0-9_-]+$/.test(config.STRIPE_ONRAMP_WEBHOOK_SECRET) ||
+    config.STRIPE_ONRAMP_WEBHOOK_SECRET !== config.STRIPE_ONRAMP_WEBHOOK_SECRET.trim() ||
+    config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_WEBHOOK_SECRET ||
+    config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_THIN_WEBHOOK_SECRET ||
+    !config.SUPABASE_URL ||
+    new URL(config.SUPABASE_URL).origin !== devOrigin ||
+    !config.SUPABASE_SERVICE_ROLE_KEY
+  )
+    throw new ApiError(503, 'provider_not_configured', 'Onramp sandbox ingress is unavailable');
+  return {
+    ...config,
+    SUPABASE_URL: config.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: config.SUPABASE_SERVICE_ROLE_KEY,
+    STRIPE_ONRAMP_WEBHOOK_SECRET: config.STRIPE_ONRAMP_WEBHOOK_SECRET,
+  };
+}
+
+function failureResponse(error: unknown): StripeIngressResponse {
+  const safe =
+    error instanceof ApiError
+      ? error
+      : new ApiError(503, 'webhook_inbox_unavailable', 'Onramp ingress unavailable');
+  return json(safe.status, { error: { code: safe.code, message: safe.message } });
+}
+
 export async function executeStripeOnrampWebhook(
   request: StripeIngressRequest,
   dependencies: OnrampDependencies = {},
@@ -50,22 +83,7 @@ export async function executeStripeOnrampWebhook(
     });
 
   try {
-    const config = dependencies.config ?? loadConfig(dependencies.environment);
-    if (
-      config.NODE_ENV !== 'preview' ||
-      config.VERCEL_ENV !== 'preview' ||
-      config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
-      !config.ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK ||
-      !config.STRIPE_ONRAMP_WEBHOOK_SECRET ||
-      !/^whsec_[A-Za-z0-9_-]+$/.test(config.STRIPE_ONRAMP_WEBHOOK_SECRET) ||
-      config.STRIPE_ONRAMP_WEBHOOK_SECRET !== config.STRIPE_ONRAMP_WEBHOOK_SECRET.trim() ||
-      config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_WEBHOOK_SECRET ||
-      config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_THIN_WEBHOOK_SECRET ||
-      !config.SUPABASE_URL ||
-      new URL(config.SUPABASE_URL).origin !== devOrigin ||
-      !config.SUPABASE_SERVICE_ROLE_KEY
-    )
-      throw new ApiError(503, 'provider_not_configured', 'Onramp sandbox ingress is unavailable');
+    const config = resolveOnrampConfig(dependencies);
 
     const now = dependencies.now?.() ?? new Date();
     const event = verifyStripeWebhook({
@@ -126,11 +144,7 @@ export async function executeStripeOnrampWebhook(
       duplicate: result === 'duplicate',
     });
   } catch (error) {
-    const safe =
-      error instanceof ApiError
-        ? error
-        : new ApiError(503, 'webhook_inbox_unavailable', 'Onramp ingress unavailable');
-    return json(safe.status, { error: { code: safe.code, message: safe.message } });
+    return failureResponse(error);
   }
 }
 
@@ -147,6 +161,13 @@ export function createStripeOnrampServerlessHandler(dependencies: OnrampDependen
     // A rejected method must not read, buffer or verify the request body.
     if (req.method?.toUpperCase() !== 'POST') {
       reply(json(405, { error: { code: 'method_not_allowed', message: 'POST required' } }), true);
+      return;
+    }
+    let config: Config;
+    try {
+      config = resolveOnrampConfig(dependencies);
+    } catch (error) {
+      reply(failureResponse(error), true);
       return;
     }
     const chunks: Buffer[] = [];
@@ -190,7 +211,7 @@ export function createStripeOnrampServerlessHandler(dependencies: OnrampDependen
           headers: requestHeaders,
           rawBody: Buffer.concat(chunks),
         },
-        dependencies,
+        { ...dependencies, config },
       ),
     );
   };
