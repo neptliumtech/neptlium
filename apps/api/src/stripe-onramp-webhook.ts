@@ -31,7 +31,12 @@ function record(value: unknown): Record<string, unknown> | undefined {
 }
 
 /** Dedicated TEST-only admission boundary. This is not a session or settlement authority. */
-type OnrampDependencies = { config?: Config; fetch?: typeof fetch; now?: () => Date };
+type OnrampDependencies = {
+  config?: Config;
+  environment?: NodeJS.ProcessEnv;
+  fetch?: typeof fetch;
+  now?: () => Date;
+};
 
 export async function executeStripeOnrampWebhook(
   request: StripeIngressRequest,
@@ -45,13 +50,15 @@ export async function executeStripeOnrampWebhook(
     });
 
   try {
-    const config = dependencies.config ?? loadConfig();
+    const config = dependencies.config ?? loadConfig(dependencies.environment);
     if (
-      config.NODE_ENV === 'production' ||
-      config.VERCEL_ENV === 'production' ||
+      config.NODE_ENV !== 'preview' ||
+      config.VERCEL_ENV !== 'preview' ||
       config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
       !config.ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK ||
-      !config.STRIPE_ONRAMP_WEBHOOK_SECRET?.startsWith('whsec_') ||
+      !config.STRIPE_ONRAMP_WEBHOOK_SECRET ||
+      !/^whsec_[A-Za-z0-9_-]+$/.test(config.STRIPE_ONRAMP_WEBHOOK_SECRET) ||
+      config.STRIPE_ONRAMP_WEBHOOK_SECRET !== config.STRIPE_ONRAMP_WEBHOOK_SECRET.trim() ||
       config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_WEBHOOK_SECRET ||
       config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_THIN_WEBHOOK_SECRET ||
       !config.SUPABASE_URL ||
@@ -90,6 +97,7 @@ export async function executeStripeOnrampWebhook(
       new URL('/rest/v1/rpc/record_stripe_onramp_test_event', config.SUPABASE_URL),
       {
         method: 'POST',
+        redirect: 'error',
         headers: {
           ...supabaseServerHeaders(config.SUPABASE_SERVICE_ROLE_KEY),
           'content-type': 'application/json',
@@ -104,7 +112,7 @@ export async function executeStripeOnrampWebhook(
         signal: AbortSignal.timeout(8000),
       },
     );
-    if (!response.ok)
+    if (response.redirected || !response.ok)
       throw new ApiError(503, 'webhook_inbox_unavailable', 'Onramp evidence storage unavailable');
     const result: unknown = await response.json();
     if (result !== 'inserted' && result !== 'duplicate')
@@ -128,36 +136,63 @@ export async function executeStripeOnrampWebhook(
 
 export function createStripeOnrampServerlessHandler(dependencies: OnrampDependencies = {}) {
   return async function stripeOnrampServerlessHandler(req: IncomingMessage, res: ServerResponse) {
+    const reply = (response: StripeIngressResponse, close = false) => {
+      if (res.destroyed || res.writableEnded) return;
+      res.writeHead(
+        response.statusCode,
+        close ? { ...response.headers, connection: 'close' } : response.headers,
+      );
+      res.end(response.body);
+    };
+    // A rejected method must not read, buffer or verify the request body.
+    if (req.method?.toUpperCase() !== 'POST') {
+      reply(json(405, { error: { code: 'method_not_allowed', message: 'POST required' } }), true);
+      return;
+    }
     const chunks: Buffer[] = [];
     let size = 0;
-    for await (const chunk of req) {
-      const buffer = Buffer.from(chunk);
-      size += buffer.length;
-      if (size > maximumBody) {
-        const response = json(413, {
-          error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
-        });
-        res.writeHead(response.statusCode, response.headers);
-        res.end(response.body);
-        return;
+    try {
+      // Returning from a default async iterator destroys an unfinished request.
+      // Keep the socket available long enough to flush the bounded error response;
+      // Connection: close prevents reuse when the body was not fully consumed.
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        const buffer = Buffer.from(chunk);
+        size += buffer.length;
+        if (size > maximumBody) {
+          reply(
+            json(413, {
+              error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
+            }),
+            true,
+          );
+          return;
+        }
+        chunks.push(buffer);
       }
-      chunks.push(buffer);
+    } catch {
+      reply(
+        json(400, {
+          error: { code: 'invalid_webhook', message: 'Request body could not be read' },
+        }),
+        true,
+      );
+      return;
     }
     const requestHeaders = Object.fromEntries(
       Object.entries(req.headers).flatMap(([key, value]) =>
         typeof value === 'string' ? [[key.toLowerCase(), value]] : [],
       ),
     );
-    const response = await executeStripeOnrampWebhook(
-      {
-        method: req.method ?? 'GET',
-        headers: requestHeaders,
-        rawBody: Buffer.concat(chunks),
-      },
-      dependencies,
+    reply(
+      await executeStripeOnrampWebhook(
+        {
+          method: req.method,
+          headers: requestHeaders,
+          rawBody: Buffer.concat(chunks),
+        },
+        dependencies,
+      ),
     );
-    res.writeHead(response.statusCode, response.headers);
-    res.end(response.body);
   };
 }
 

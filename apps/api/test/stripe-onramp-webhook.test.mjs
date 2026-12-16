@@ -3,6 +3,8 @@ import test from 'node:test';
 import { createHash, createHmac } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { Readable } from 'node:stream';
+import { createServer, request as httpRequest } from 'node:http';
+import { once } from 'node:events';
 import { PGlite } from '@electric-sql/pglite';
 import { loadConfig } from '../dist/config.js';
 import {
@@ -15,6 +17,9 @@ const timestamp = Math.floor(now.getTime() / 1000);
 const secret = 'whsec_fixture_onramp';
 const base = {
   NODE_ENV: 'test',
+  VERCEL_ENV: 'preview',
+  API_ALLOWED_ORIGINS: 'https://fixture.vercel.app',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
   SUPABASE_URL: 'https://ntbaoylcrwkowqqvzkno.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_fixture',
   STRIPE_ONRAMP_WEBHOOK_SECRET: secret,
@@ -53,7 +58,7 @@ function request(overrides = {}, sessionOverrides = {}, signer = secret, time = 
 }
 const invoke = (req, extra = {}, fetch = async () => Response.json('unexpected')) =>
   executeStripeOnrampWebhook(req, {
-    config: loadConfig({ ...base, ...extra }),
+    environment: { ...base, ...extra },
     now: () => now,
     fetch,
   });
@@ -111,6 +116,8 @@ test('accepts only redacted event pointer, records durable receipt, never makes 
   const result = await invoke(request(), {}, async (url, options) => {
     assert.equal(url.pathname, '/rest/v1/rpc/record_stripe_onramp_test_event');
     assert.equal(options.headers.apikey, 'sb_secret_fixture');
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.headers.authorization, undefined);
     const body = JSON.parse(options.body);
     assert.deepEqual(Object.keys(body).sort(), [
       'p_event_created',
@@ -140,10 +147,173 @@ test('duplicate receipt is acknowledged only by durable RPC response', async () 
   ])
     assert.equal((await invoke(request(), {}, async () => response)).statusCode, 503);
 });
+test('privileged RPC refuses redirects and does not acknowledge a redirected response', async () => {
+  let requests = 0;
+  const result = await invoke(request(), {}, async (url, options) => {
+    requests++;
+    assert.equal(url.origin, base.SUPABASE_URL);
+    assert.equal(options.redirect, 'error');
+    return Response.redirect('https://other.example.test/inbox', 307);
+  });
+  assert.equal(result.statusCode, 503);
+  assert.equal(requests, 1);
+  assert.equal(JSON.parse(result.body).error.code, 'webhook_inbox_unavailable');
+  const rejected = await invoke(request(), {}, async (_url, options) => {
+    assert.equal(options.redirect, 'error');
+    throw new TypeError('redirect rejected');
+  });
+  assert.equal(rejected.statusCode, 503);
+});
+test('stream adapter immediately denies methods, bounds chunked input, and handles read failure', async () => {
+  let storageCalls = 0;
+  const handler = createStripeOnrampServerlessHandler({
+    config: loadConfig(base),
+    fetch: async () => {
+      storageCalls++;
+      return Response.json('inserted');
+    },
+  });
+  const dispatch = async (stream, method) => {
+    let status;
+    let headers;
+    let body;
+    await handler(Object.assign(stream, { method, headers: {} }), {
+      writeHead: (code, values) => {
+        status = code;
+        headers = values;
+      },
+      end: (value) => {
+        body = JSON.parse(value);
+      },
+    });
+    return { status, headers, body };
+  };
+  let readCount = 0;
+  const unused = Readable.from(
+    (async function* () {
+      readCount++;
+      yield Buffer.from('unused');
+    })(),
+  );
+  assert.equal((await dispatch(unused, 'GET')).status, 405);
+  assert.equal(readCount, 0);
+  unused.destroy();
+
+  const oversized = Readable.from(
+    (async function* () {
+      yield Buffer.alloc(800_000);
+      yield Buffer.alloc(300_000);
+      yield Buffer.alloc(2);
+    })(),
+  );
+  const over = await dispatch(oversized, 'POST');
+  assert.equal(over.status, 413);
+  assert.equal(over.headers.connection, 'close');
+  assert.equal(
+    oversized.destroyed,
+    false,
+    'response is sent without destroying unfinished request',
+  );
+  oversized.destroy();
+
+  const broken = Readable.from(
+    (async function* () {
+      yield Buffer.from('part');
+      throw new Error('stream failed');
+    })(),
+  );
+  const failure = await dispatch(broken, 'POST');
+  assert.equal(failure.status, 400);
+  assert.equal(failure.headers.connection, 'close');
+  assert.equal(failure.body.error.code, 'invalid_webhook');
+  assert.equal(storageCalls, 0);
+});
+async function listenLocally(handler) {
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return {
+    server,
+    url: 'http://127.0.0.1:' + server.address().port,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(resolve);
+        server.closeAllConnections();
+      }),
+  };
+}
+test('real HTTP redirect does not forward privileged RPC headers or body', async () => {
+  let redirectedRequests = 0;
+  let originalRequests = 0;
+  const target = await listenLocally((_req, res) => {
+    redirectedRequests++;
+    res.end('inserted');
+  });
+  const source = await listenLocally((req, res) => {
+    originalRequests++;
+    req.resume();
+    res.writeHead(307, { location: target.url + '/inbox' });
+    res.end();
+  });
+  try {
+    const result = await invoke(request(), {}, (_url, options) =>
+      fetch(source.url + '/rpc', options),
+    );
+    assert.equal(result.statusCode, 503);
+    assert.equal(originalRequests, 1);
+    assert.equal(redirectedRequests, 0);
+  } finally {
+    await source.close();
+    await target.close();
+  }
+});
+test('real HTTP adapter returns 413 while oversized chunked request is unfinished', async () => {
+  let storageCalls = 0;
+  const handler = createStripeOnrampServerlessHandler({
+    config: loadConfig(base),
+    fetch: async () => {
+      storageCalls++;
+      return Response.json('inserted');
+    },
+  });
+  const server = await listenLocally(handler);
+  try {
+    const response = await new Promise((resolve, reject) => {
+      const req = httpRequest(
+        server.url,
+        { method: 'POST', headers: { 'transfer-encoding': 'chunked' } },
+        (res) => {
+          const chunks = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => {
+            resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks)) });
+            req.destroy();
+          });
+          res.on('error', reject);
+        },
+      );
+      req.on('error', reject);
+      req.setTimeout(3000, () => req.destroy(new Error('oversize response timed out')));
+      req.write(Buffer.alloc(800_000));
+      req.write(Buffer.alloc(300_000));
+      // Intentionally do not finish the request: Vercel's Node handler must flush
+      // its bounded response even when the peer has more data to send.
+    });
+    assert.equal(response.status, 413);
+    assert.equal(response.body.error.code, 'payload_too_large');
+    assert.equal(storageCalls, 0);
+  } finally {
+    await server.close();
+  }
+});
 test('disabled, production target, conflicting signing secrets, wrong database and missing TEST mode fail closed', async () => {
   for (const config of [
     { ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK: 'false' },
-    { NODE_ENV: 'production' },
+    { VERCEL_ENV: undefined, NODE_ENV: 'production' },
+    { VERCEL_ENV: undefined, NODE_ENV: 'development' },
+    { VERCEL_ENV: undefined, NODE_ENV: undefined },
+    { VERCEL_ENV: 'development' },
+    { VERCEL_ENV: 'unrecognized' },
     { VERCEL_ENV: 'production', NODE_ENV: 'development' },
     { VERCEL_ENV: 'production', NODE_ENV: undefined },
     { VERCEL_ENV: 'production', NODE_ENV: 'test' },
@@ -151,6 +321,10 @@ test('disabled, production target, conflicting signing secrets, wrong database a
     { STRIPE_WEBHOOK_SECRET: secret },
     { STRIPE_THIN_WEBHOOK_SECRET: secret },
     { STRIPE_ONRAMP_WEBHOOK_SECRET: '' },
+    { STRIPE_ONRAMP_WEBHOOK_SECRET: 'whsec_' },
+    { STRIPE_ONRAMP_WEBHOOK_SECRET: 'whsec_bad suffix' },
+    { STRIPE_ONRAMP_WEBHOOK_SECRET: 'whsec_bad\n' },
+    { STRIPE_ONRAMP_WEBHOOK_SECRET: ' whsec_bad' },
     { STRIPE_WEBHOOK_ENVIRONMENT: undefined },
     { STRIPE_WEBHOOK_ENVIRONMENT: 'live' },
   ]) {
