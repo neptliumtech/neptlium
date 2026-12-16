@@ -43,6 +43,7 @@ function resolveOnrampConfig(dependencies: OnrampDependencies) {
   if (
     config.NODE_ENV !== 'preview' ||
     config.VERCEL_ENV !== 'preview' ||
+    config.VERCEL_TARGET_ENV !== 'preview' ||
     config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
     !config.ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK ||
     !config.STRIPE_ONRAMP_WEBHOOK_SECRET ||

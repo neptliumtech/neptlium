@@ -112,6 +112,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   return {
     NODE_ENV: environment as Environment,
     VERCEL_ENV: env.VERCEL_ENV,
+    VERCEL_TARGET_ENV: env.VERCEL_TARGET_ENV,
     API_HOST: env.API_HOST ?? '0.0.0.0', API_PORT: port, API_LOG_LEVEL: env.API_LOG_LEVEL ?? 'info', API_BUILD_ID: env.API_BUILD_ID ?? env.VERCEL_GIT_COMMIT_SHA ?? 'local',
     ENABLE_MAINNET: mainnetPermitted,
     SUPABASE_URL, SUPABASE_ANON_KEY: publicKey, SUPABASE_SERVICE_ROLE_KEY: serverKey,
