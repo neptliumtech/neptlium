@@ -122,7 +122,11 @@ a merge, or permit any financial execution.
   reviewed head tree. The job head must match the PR head or that verified
   checkout SHA. The pinned workflow definition at both parents and the identical
   merge tree constrain the expected PR workflow. Logs are read transiently by
-  the collector only; no logs or arbitrary API content are disclosed. The receipt
+  the collector only; no logs or arbitrary API content are disclosed. The job-log
+  request alone uses `gh api --allow-escape-sequences` on a runner supporting the
+  flag, with stdout captured in memory and stderr discarded. Escape-bearing
+  provenance is not normalized into valid evidence; unsupported retrieval remains
+  unavailable and fails closed. The receipt
   retains fixed identifiers, checkout revision/tree, definition hash, step names
   and observation state. Merged review mode also requires identical merge/head
   trees when validating the commit and publishing status. A missing, changed, ambiguous, pending,

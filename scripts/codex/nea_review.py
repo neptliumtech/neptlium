@@ -457,7 +457,11 @@ def checkout_sha(log, steps):
 def ci_execution_tree(repo, base, head, observed, token):
     # Bind the actual checked-out synthetic merge tree and both parents.
     # The job head must be the PR head or the verified synthetic merge.
-    log = run("gh", "api", "repos/" + repo + "/actions/jobs/" + str(observed["id"]) + "/logs",
+    # Current gh rejects ANSI-bearing job logs by default, even on a pipe.
+    # Permit bytes ONLY for this endpoint: run() captures stdout and discards
+    # stderr, and checkout_sha accepts only exact provenance, never raw output.
+    log = run("gh", "api", "--allow-escape-sequences",
+              "repos/" + repo + "/actions/jobs/" + str(observed["id"]) + "/logs",
               token=token)
     sha = checkout_sha(log, observed["steps"])
     del log

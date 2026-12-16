@@ -399,8 +399,33 @@ class EvidenceExpansion(unittest.TestCase):
         self.assertEqual((r["checkout_sha"], r["checkout_tree"]), (self.MERGE, self.TREE))
         self.assertIn("head_sha=" + self.HEAD, gh.call_args_list[0].args[-1])
         self.assertIn("/runs/11/attempts/2/jobs?", gh.call_args_list[1].args[-1])
+        self.assertEqual(gh.call_args_list[2].args, ("gh", "api", "--allow-escape-sequences",
+                         "repos/" + self.REPO + "/actions/jobs/33/logs"))
+        self.assertTrue(all("--allow-escape-sequences" not in call.args
+                            for i, call in enumerate(gh.call_args_list) if i != 2))
         self.assertTrue(all(c.kwargs == {"token": "fixture"} for c in gh.call_args_list[:4]))
         self.assertEqual(gh.call_args_list[4].args, ("git", "rev-parse", self.HEAD + "^{tree}"))
+
+    def test_ansi_job_output_is_captured_and_never_disclosed(self):
+        # ANSI outside the exact checkout provenance is typical runner output.
+        log = self.checkout_log() + b"2026-12-16T10:54:33Z \\x1b[31mUNTRUSTED\\x1b[0m\\n"
+        receipt, _ = self.receipt(log=log)
+        self.assertEqual(receipt["state"], "observed_success")
+        self.assertNotIn(b"UNTRUSTED", nea.encoded(receipt))
+        self.assertNotIn(b"\\x1b", nea.encoded(receipt))
+        # Do not strip color/control bytes to manufacture a matching SHA.
+        escaped = self.checkout_log().replace(self.MERGE.encode(),
+                                              b"\\x1b[31m" + self.MERGE.encode() + b"\\x1b[0m")
+        rejected, _ = self.receipt(log=escaped)
+        self.assertEqual(rejected["state"], "unavailable")
+        self.assertIsNone(rejected["checkout_sha"])
+        # The exact transport does not stream either output to the terminal.
+        with patch.object(nea.subprocess, "check_output", return_value=log) as proc:
+            self.assertEqual(nea.run("gh", "api", "--allow-escape-sequences",
+                                    "repos/" + self.REPO + "/actions/jobs/33/logs",
+                                    token="fixture"), log)
+            self.assertEqual(proc.call_args.kwargs["stderr"], nea.subprocess.DEVNULL)
+            self.assertEqual(proc.call_args.kwargs["env"]["GH_TOKEN"], "fixture")
 
     def test_no_positive_receipt_from_wrong_revision_repository_or_event(self):
         for change in (
