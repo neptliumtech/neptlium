@@ -157,7 +157,7 @@ export async function createSandboxOnrampSession(
         details.wallet_address.toLowerCase() !== address.toLowerCase())) ||
     details?.lock_wallet_address !== true ||
     (existing && session.id !== existing) ||
-    session.status !== 'initialized' ||
+    (session.status !== 'initialized' && !(existing && session.status === 'requires_payment')) ||
     typeof session.client_secret !== 'string' ||
     !session.client_secret.startsWith(session.id + '_secret_')
   )
@@ -165,7 +165,8 @@ export async function createSandboxOnrampSession(
   await assertSandboxConsent(deps, input);
   const bound = await deps.store.bind(input.ownerId, input.fundingIntentId, session.id);
   if (bound.stripe_session_id !== session.id) throw new Error('Onramp binding invalid');
-  // No client secret or payment credential is returned before durable association.
+  await assertSandboxConsent(deps, input);
+  // No client secret or payment credential is returned before durable association and a final consent check.
   return { sessionId: session.id, clientSecret: session.client_secret, state: 'reserved' as const };
 }
 

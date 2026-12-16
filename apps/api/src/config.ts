@@ -132,6 +132,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     ENABLE_CRYPTO_DEPOSITS: cryptoDepositsEnabled,
     ENABLE_CRYPTO_WITHDRAWALS: cryptoWithdrawalsEnabled,
     WEBHOOK_TOLERANCE_SECONDS: webhookToleranceSeconds,
+    STRIPE_ONRAMP_SECRET_KEY: env.STRIPE_ONRAMP_SECRET_KEY,
+    ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS: env.ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS === 'true',
     // Server-side product reachability targets for the admin overview; unset means not_configured.
     PRODUCT_HEALTH_TARGETS: parseProductHealthTargets(env.NEPTLIUM_PRODUCT_HEALTH_TARGETS),
     allowedOrigins: (
