@@ -37,7 +37,7 @@ export const membershipCatalog = {
       description: 'Enterprise integrations, treasury software and organizational requirements.',
     },
   ],
-} as const;
+};
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -46,9 +46,9 @@ const usd = new Intl.NumberFormat('en-US', {
 });
 
 export function membershipPriceLabel(
-  monthlyMinor: number | null,
-  annualMinor: number | null,
-): string {
+  monthlyMinor,
+  annualMinor,
+) {
   if (monthlyMinor === null || annualMinor === null) return 'Custom contractual pricing';
   if (monthlyMinor === 0 && annualMinor === 0) return 'Free';
   return `${usd.format(monthlyMinor / 100)} monthly or ${usd.format(annualMinor / 100)} annually`;

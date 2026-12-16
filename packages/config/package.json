@@ -7,14 +7,15 @@
   "files": [
     "tsconfig.base.json",
     "tsconfig.json",
-    "membership-catalog.ts",
+    "membership-catalog.js",
+    "membership-catalog.d.ts",
     "eslint.config.mjs",
     "prettier.config.mjs",
     "tailwind.config.ts",
     "README.md"
   ],
   "exports": {
-    "./membership-catalog": "./membership-catalog.ts",
+    "./membership-catalog": { "types": "./membership-catalog.d.ts", "default": "./membership-catalog.js" },
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./eslint.config.mjs": "./eslint.config.mjs",
     "./prettier.config.mjs": "./prettier.config.mjs",
