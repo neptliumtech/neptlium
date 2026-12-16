@@ -31,9 +31,11 @@ function record(value: unknown): Record<string, unknown> | undefined {
 }
 
 /** Dedicated TEST-only admission boundary. This is not a session or settlement authority. */
+type OnrampDependencies = { config?: Config; fetch?: typeof fetch; now?: () => Date };
+
 export async function executeStripeOnrampWebhook(
   request: StripeIngressRequest,
-  dependencies: { config?: Config; fetch?: typeof fetch; now?: () => Date } = {},
+  dependencies: OnrampDependencies = {},
 ): Promise<StripeIngressResponse> {
   if (request.method.toUpperCase() !== 'POST')
     return json(405, { error: { code: 'method_not_allowed', message: 'POST required' } });
@@ -46,9 +48,12 @@ export async function executeStripeOnrampWebhook(
     const config = dependencies.config ?? loadConfig();
     if (
       config.NODE_ENV === 'production' ||
+      config.VERCEL_ENV === 'production' ||
+      config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
       !config.ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK ||
       !config.STRIPE_ONRAMP_WEBHOOK_SECRET?.startsWith('whsec_') ||
       config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_WEBHOOK_SECRET ||
+      config.STRIPE_ONRAMP_WEBHOOK_SECRET === config.STRIPE_THIN_WEBHOOK_SECRET ||
       !config.SUPABASE_URL ||
       new URL(config.SUPABASE_URL).origin !== devOrigin ||
       !config.SUPABASE_SERVICE_ROLE_KEY
@@ -121,32 +126,39 @@ export async function executeStripeOnrampWebhook(
   }
 }
 
-export async function stripeOnrampServerlessHandler(req: IncomingMessage, res: ServerResponse) {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req) {
-    const buffer = Buffer.from(chunk);
-    size += buffer.length;
-    if (size > maximumBody) {
-      const response = json(413, {
-        error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
-      });
-      res.writeHead(response.statusCode, response.headers);
-      res.end(response.body);
-      return;
+export function createStripeOnrampServerlessHandler(dependencies: OnrampDependencies = {}) {
+  return async function stripeOnrampServerlessHandler(req: IncomingMessage, res: ServerResponse) {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req) {
+      const buffer = Buffer.from(chunk);
+      size += buffer.length;
+      if (size > maximumBody) {
+        const response = json(413, {
+          error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
+        });
+        res.writeHead(response.statusCode, response.headers);
+        res.end(response.body);
+        return;
+      }
+      chunks.push(buffer);
     }
-    chunks.push(buffer);
-  }
-  const requestHeaders = Object.fromEntries(
-    Object.entries(req.headers).flatMap(([key, value]) =>
-      typeof value === 'string' ? [[key.toLowerCase(), value]] : [],
-    ),
-  );
-  const response = await executeStripeOnrampWebhook({
-    method: req.method ?? 'GET',
-    headers: requestHeaders,
-    rawBody: Buffer.concat(chunks),
-  });
-  res.writeHead(response.statusCode, response.headers);
-  res.end(response.body);
+    const requestHeaders = Object.fromEntries(
+      Object.entries(req.headers).flatMap(([key, value]) =>
+        typeof value === 'string' ? [[key.toLowerCase(), value]] : [],
+      ),
+    );
+    const response = await executeStripeOnrampWebhook(
+      {
+        method: req.method ?? 'GET',
+        headers: requestHeaders,
+        rawBody: Buffer.concat(chunks),
+      },
+      dependencies,
+    );
+    res.writeHead(response.statusCode, response.headers);
+    res.end(response.body);
+  };
 }
+
+export const stripeOnrampServerlessHandler = createStripeOnrampServerlessHandler();
