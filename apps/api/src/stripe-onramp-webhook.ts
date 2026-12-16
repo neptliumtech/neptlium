@@ -9,6 +9,7 @@ import { supabaseServerHeaders } from './supabase-server-headers.js';
 export const ONRAMP_EVENT = 'crypto.onramp_session.updated';
 const devOrigin = 'https://ntbaoylcrwkowqqvzkno.supabase.co';
 const maximumBody = 1_048_576;
+const maximumBodyReadMs = 8000;
 const statuses = new Set([
   'initialized',
   'requires_payment',
@@ -36,6 +37,7 @@ type OnrampDependencies = {
   environment?: NodeJS.ProcessEnv;
   fetch?: typeof fetch;
   now?: () => Date;
+  bodyReadTimeoutMs?: number;
 };
 
 function resolveOnrampConfig(dependencies: OnrampDependencies) {
@@ -171,46 +173,68 @@ export function createStripeOnrampServerlessHandler(dependencies: OnrampDependen
       reply(failureResponse(error), true);
       return;
     }
-    const chunks: Buffer[] = [];
-    let size = 0;
-    try {
-      // Returning from a default async iterator destroys an unfinished request.
-      // Keep the socket available long enough to flush the bounded error response;
-      // Connection: close prevents reuse when the body was not fully consumed.
-      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-        const buffer = Buffer.from(chunk);
-        size += buffer.length;
-        if (size > maximumBody) {
-          reply(
-            json(413, {
-              error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
-            }),
-            true,
-          );
-          return;
-        }
-        chunks.push(buffer);
-      }
-    } catch {
-      reply(
-        json(400, {
-          error: { code: 'invalid_webhook', message: 'Request body could not be read' },
-        }),
-        true,
-      );
-      return;
-    }
     const requestHeaders = Object.fromEntries(
       Object.entries(req.headers).flatMap(([key, value]) =>
         typeof value === 'string' ? [[key.toLowerCase(), value]] : [],
       ),
     );
+    if (!requestHeaders['stripe-signature']?.trim()) {
+      reply(
+        json(401, {
+          error: { code: 'invalid_webhook', message: 'Missing Stripe-Signature header' },
+        }),
+        true,
+      );
+      return;
+    }
+
+    const timeoutError = json(408, {
+      error: { code: 'invalid_webhook', message: 'Request body read timed out' },
+    });
+    let expired = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<StripeIngressResponse>((resolve) => {
+      timer = setTimeout(() => {
+        expired = true;
+        resolve(timeoutError);
+      }, dependencies.bodyReadTimeoutMs ?? maximumBodyReadMs);
+    });
+    const readBody = async (): Promise<Buffer | StripeIngressResponse> => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      try {
+        // Preserve the socket until the error response can flush. A deadline
+        // terminates admission even when the peer has not finished sending.
+        for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+          if (expired) return timeoutError;
+          const buffer = Buffer.from(chunk);
+          size += buffer.length;
+          if (size > maximumBody) {
+            return json(413, {
+              error: { code: 'payload_too_large', message: 'Request body exceeds 1 MiB' },
+            });
+          }
+          chunks.push(buffer);
+        }
+        return expired ? timeoutError : Buffer.concat(chunks);
+      } catch {
+        return json(400, {
+          error: { code: 'invalid_webhook', message: 'Request body could not be read' },
+        });
+      }
+    };
+    const body = await Promise.race([deadline, readBody()]);
+    clearTimeout(timer);
+    if (!Buffer.isBuffer(body)) {
+      reply(body, true);
+      return;
+    }
     reply(
       await executeStripeOnrampWebhook(
         {
           method: req.method,
           headers: requestHeaders,
-          rawBody: Buffer.concat(chunks),
+          rawBody: body,
         },
         { ...dependencies, config },
       ),

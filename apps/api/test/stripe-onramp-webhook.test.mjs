@@ -174,11 +174,11 @@ test('stream adapter immediately denies methods, bounds chunked input, and handl
       return Response.json('inserted');
     },
   });
-  const dispatch = async (stream, method) => {
+  const dispatch = async (stream, method, requestHeaders = request().headers) => {
     let status;
     let headers;
     let body;
-    await handler(Object.assign(stream, { method, headers: {} }), {
+    await handler(Object.assign(stream, { method, headers: requestHeaders }), {
       writeHead: (code, values) => {
         status = code;
         headers = values;
@@ -198,6 +198,11 @@ test('stream adapter immediately denies methods, bounds chunked input, and handl
   );
   assert.equal((await dispatch(unused, 'GET')).status, 405);
   assert.equal(readCount, 0);
+  const unsigned = await dispatch(unused, 'POST', {});
+  assert.equal(unsigned.status, 401);
+  assert.equal(unsigned.headers.connection, 'close');
+  assert.equal(readCount, 0);
+  assert.equal(storageCalls, 0);
   unused.destroy();
 
   const oversized = Readable.from(
@@ -325,7 +330,7 @@ test('real HTTP adapter returns 413 while oversized chunked request is unfinishe
     const response = await new Promise((resolve, reject) => {
       const req = httpRequest(
         server.url,
-        { method: 'POST', headers: { 'transfer-encoding': 'chunked' } },
+        { method: 'POST', headers: { ...request().headers, 'transfer-encoding': 'chunked' } },
         (res) => {
           const chunks = [];
           res.on('data', (chunk) => chunks.push(chunk));
@@ -345,6 +350,44 @@ test('real HTTP adapter returns 413 while oversized chunked request is unfinishe
     });
     assert.equal(response.status, 413);
     assert.equal(response.body.error.code, 'payload_too_large');
+    assert.equal(storageCalls, 0);
+  } finally {
+    await server.close();
+  }
+});
+test('real HTTP adapter bounds a stalled request body without verifying or storing it', async () => {
+  let storageCalls = 0;
+  const handler = createStripeOnrampServerlessHandler({
+    config: loadConfig(base),
+    bodyReadTimeoutMs: 40,
+    fetch: async () => {
+      storageCalls++;
+      return Response.json('inserted');
+    },
+  });
+  const server = await listenLocally(handler);
+  try {
+    const response = await new Promise((resolve, reject) => {
+      const req = httpRequest(
+        server.url,
+        { method: 'POST', headers: { ...request().headers, 'transfer-encoding': 'chunked' } },
+        (res) => {
+          const chunks = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => {
+            resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks)) });
+            req.destroy();
+          });
+          res.on('error', reject);
+        },
+      );
+      req.on('error', reject);
+      req.setTimeout(3000, () => req.destroy(new Error('body deadline did not respond')));
+      req.write('partial body');
+      // Never finish the body: admission must time out without an RPC.
+    });
+    assert.equal(response.status, 408);
+    assert.equal(response.body.error.code, 'invalid_webhook');
     assert.equal(storageCalls, 0);
   } finally {
     await server.close();
