@@ -136,3 +136,19 @@ test('provider descriptions are conditional and match provider doctrine', () => 
   assert.match(doctrine, /\| Mercury \| Banking Infrastructure \| Unsupported; no current integration \|/);
   assert.match(doctrine, /\| Stripe \| .* not live Capital funding \|/);
 });
+
+test('onramp and commercial terms are explicit proposals, not effective financial access', () => {
+  const terms = docs.find((doc) => doc.slug === 'terms');
+  const privacy = docs.find((doc) => doc.slug === 'privacy');
+  assert.equal(terms.status, 'draft');
+  assert.equal(terms.effectiveDate, null);
+  const onramp = terms.sections.find((section) => section.id === 'crypto-onramp');
+  const billing = terms.sections.find((section) => section.id === 'membership-billing');
+  assert.match(onramp.paragraphs.join(' '), /separately accept the applicable Stripe and ramp partner terms/);
+  assert.match(onramp.paragraphs.join(' '), /pre-filled and locked/);
+  assert.match(onramp.paragraphs.join(' '), /not evidence that your Neptlium balance is available/);
+  assert.match(billing.paragraphs.join(' '), /Paid memberships are not currently offered/);
+  assert.match(billing.paragraphs.join(' '), /cancel future renewals/);
+  assert.ok(privacy.sections.some((section) => section.id === 'onramp-privacy'));
+  assert.equal(privacy.effectiveDate, null);
+});

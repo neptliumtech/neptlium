@@ -186,3 +186,15 @@ Deposit opens `/dashboard/deposit` directly. The overview and Capital Account th
 ## Design direction
 
 The workflow should be extremely clean: restrained Neptlium surfaces, one decision per step, large readable asset/network rows, strong copy controls, a clear status timeline, and no cluttered exchange-style charts inside the deposit wizard.
+
+## Stripe crypto onramp — proposed integration (2026-12-16)
+
+**CURRENT:** No Stripe onramp session endpoint or customer checkout is enabled. Stripe onramp access requires application approval, including sandbox access; it is separate from Stripe billing and USD funding.
+
+**TRANSITION:** `apps/api/src/stripe-onramp-prefill.ts` prepares the form-encoded Stripe session parameters from an authenticated principal's authorized USDC/Base intent and its exact active deposit route. It locks the wallet and restricts both asset and network. A mismatched owner, intent, environment, pair, state, missing/inactive route, memo or malformed address fails closed. This module is not exposed as a route or wired to provider execution. A governed destination is not necessarily a personally owned wallet. No user identity, payment details or private key is sent by the module.
+
+**TARGET:** After Stripe approves the exact destination and custody model, implement a separate idempotent, authenticated session-mint command through the existing API boundary. Derive jurisdiction and eligibility from verified policy, record affirmative acceptance of the effective Neptlium terms and the applicable Stripe and ramp partner agreements, establish explicit customer confirmation and legal disclosure, verify destination state and attribution at mint, durably bind Stripe session ID to the owner and intent, and pass only safe session data to the customer. Use Stripe's hosted onramp or its reviewed embedded UI; the provider must receive the locked destination parameters server-side. Signed onramp status events and independent Alchemy delivery evidence must be associated with the exact intent and reconciled before any posting/availability. Handle expiry, retry, duplicate events, mismatches, refunds and disputes without altering canonical balances from a client callback.
+
+No provider calls, flags, migrations, Stripe products or financial transactions are authorized by this preparation. Sandbox certification, eligible active routes, provider approval, legal review, independent review and production authorization remain release gates.
+
+References: [Stripe embedded onramp preparation](https://docs.stripe.com/crypto/onramp/embedded#prepopulate-onramp), [Stripe-hosted onramp](https://docs.stripe.com/crypto/onramp/stripe-hosted), [supported networks](https://docs.stripe.com/stablecoins/availability), [Stripe service terms](https://stripe.com/legal/ssa-service-terms).
