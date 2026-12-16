@@ -15,12 +15,12 @@ function PageContent() {
   return <EditorialPage
     eyebrow="Access"
     title="Access and pricing."
-    lead="Compare planned annual membership pricing and explore access options. Membership enrollment and billing are currently unavailable."
+    lead="Compare proposed monthly and annual membership pricing and explore access options. Membership enrollment and billing are currently unavailable."
     primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
     secondary={{ label: 'Contact us', href: '/contact' }}
     aside={{ label: 'Membership availability', body: 'Prices are shown in US dollars. Eligibility and terms will be confirmed before enrollment.' }}
     blocks={[
-      { kind: 'rows', eyebrow: 'Planned memberships', title: 'Annual membership plans.', items: membershipCatalog.plans.map(({ name, priceMinor }) => ({ title: name, body: membershipPriceLabel(priceMinor) })) },
+      { kind: 'rows', eyebrow: 'Planned memberships', title: 'Proposed membership plans.', items: membershipCatalog.plans.map(({ name, monthlyPriceMinor, annualPriceMinor, description }) => ({ title: name, body: `${membershipPriceLabel(monthlyPriceMinor, annualPriceMinor)}. Proposed benefits: ${description}` })) },
       { kind: 'grid', eyebrow: 'Ways in', title: 'Choose how you begin.', items: [
         { title: 'Individuals', body: 'Account creation is available through the Neptlium application.', href: SITE.personalSignUpUrl, link: 'Create an account' },
         { title: 'Businesses', body: 'Treasury access is provided through the Treasury application for organizations that have been set up.', href: SITE.businessAppUrl, link: 'Treasury access' },

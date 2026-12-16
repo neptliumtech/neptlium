@@ -14,14 +14,17 @@ export default async function MembershipPage({
   const { plan } = await searchParams;
   const selection = membershipCatalog.plans.find(({ id }) => id === plan);
   return (
-    <SettingsShell title="Membership" description="Compare annual Neptlium membership plans.">
+    <SettingsShell title="Membership" description="Compare proposed Neptlium memberships.">
       {selection ? (
         <section className="op-panel" aria-labelledby="plan-review">
           <h2 id="plan-review">{selection.name} membership</h2>
-          <p className="mt-2 font-medium">{membershipPriceLabel(selection.priceMinor)}</p>
+          <p className="mt-2 font-medium">
+            {membershipPriceLabel(selection.monthlyPriceMinor, selection.annualPriceMinor)}
+          </p>
+          <p className="mt-2 text-sm text-text-secondary">{selection.description}</p>
           <p className="mt-2 text-sm text-text-secondary">
-            Enrollment and billing are currently unavailable. Benefits and eligibility will be
-            published with the applicable terms.
+            Enrollment and billing are currently unavailable. Benefits are proposed, not available
+            now. Final eligibility and benefits will be published with the applicable terms.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link className="op-button" href={membershipPath}>
@@ -45,10 +48,10 @@ export default async function MembershipPage({
               Membership support
             </Link>
           </section>
-          <section className="op-panel" aria-labelledby="annual-plans">
-            <h2 id="annual-plans">Annual plans</h2>
+          <section className="op-panel" aria-labelledby="proposed-plans">
+            <h2 id="proposed-plans">Proposed plans</h2>
             <p className="mt-2 text-sm text-text-secondary">
-              Prices are in USD. Enrollment is currently unavailable.
+              Proposed prices are in USD. Enrollment is currently unavailable.
             </p>
             {plan !== undefined && (
               <p role="status" className="mt-2">
@@ -61,10 +64,12 @@ export default async function MembershipPage({
                   <Link
                     className="op-data-row min-h-11 w-full"
                     href={{ pathname: membershipPath, query: { plan: tier.id } }}
-                    aria-label={`Review ${tier.name}, ${membershipPriceLabel(tier.priceMinor)}`}
+                    aria-label={`Review ${tier.name}, ${membershipPriceLabel(tier.monthlyPriceMinor, tier.annualPriceMinor)}`}
                   >
                     <strong>{tier.name}</strong>
-                    <span>{membershipPriceLabel(tier.priceMinor)}</span>
+                    <span>
+                      {membershipPriceLabel(tier.monthlyPriceMinor, tier.annualPriceMinor)}
+                    </span>
                   </Link>
                 </li>
               ))}

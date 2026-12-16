@@ -296,7 +296,7 @@ export const PAGE_CONTEXT = {
   },
   '/pricing': {
     title: 'Understand the commercial terms before using a service.',
-    introduction: 'The annual membership catalogue describes planned plans. Confirm all applicable charges, including transaction rates and investment minimums, before using a financial service.',
+    introduction: 'The proposed membership catalogue describes optional monthly and annual software plans. Confirm all applicable charges, including transaction rates and investment minimums, before using a financial service.',
     sections: [
       { title: 'What a price needs to explain', body: 'For an available service, review the fee basis, currency, billing period, minimums and any transaction, conversion or external-network costs. Confirm which charges are fixed and which depend on the actual service or transaction.' },
       { title: 'What access needs to explain', body: 'Confirm the contracting party, eligibility, supported geography, product scope and applicable terms. Organization size or account creation alone does not establish approval for a particular financial capability.' },
