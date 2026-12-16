@@ -154,10 +154,15 @@ test('onramp and commercial terms are explicit proposals, not effective financia
 });
 
 
-test('draft legal texts identify the supplied registered business without claiming legal approval', () => {
+test('draft legal texts identify both reported equal co-owners without claiming legal approval', () => {
   for (const slug of ['terms', 'privacy']) {
     const doc = docs.find((item) => item.slug === slug);
-    assert.match(allText(doc), /Henry Osokogu/);
+    assert.match(allText(doc), /Henry Osokogu and Michael Fox/);
+    assert.match(allText(doc), /jointly owned in equal shares/);
+    assert.doesNotMatch(allText(doc), /sole proprietorship|sole proprietor/i);
+    assert.equal(doc.version, '0.4 (draft)');
+    assert.equal(doc.status, 'draft');
+    assert.match(pendingFacts(doc).join(' '), /actual legal entity type/);
     assert.match(allText(doc), /13428 1st Place West, Everett, Washington State 98208/);
     assert.equal(doc.effectiveDate, null);
   }

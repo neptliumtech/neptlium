@@ -59,7 +59,7 @@ export const SUPPORT_EMAIL = 'support@neptlium.com'
 
 const PENDING = {
   entity:
-    'Verification of the registered legal name, sole proprietorship status, any applicable registration number, and registered business address.',
+    'Verification of the registered legal name and actual legal entity type, both reported co-owners and their ownership interests, any applicable registration number, and registered business address.',
   governingLaw:
     'Governing law, courts or arbitration forum, and any dispute-resolution, class-action or jury-waiver terms.',
   regulatory:
@@ -157,7 +157,7 @@ const terms: LegalDoc = {
   intro:
     'These terms describe how you may use Neptlium websites, Neptlium Capital and Neptlium Treasury, and what each side is responsible for. This is a draft pending legal review and is not yet in effect.',
   ...DRAFT_META,
-  version: '0.3 (draft)',
+  version: '0.4 (draft)',
   lastRevised: '2026-12-16',
   sections: [
     {
@@ -173,7 +173,7 @@ const terms: LegalDoc = {
       id: 'provider',
       heading: 'Who provides the services',
       paragraphs: [
-        '“Neptlium”, “we” and “us” refer to Henry Osokogu, doing business as Neptlium, a sole proprietorship with the registered business address 13428 1st Place West, Everett, Washington State 98208, United States, as supplied by the proprietor. These details remain subject to verification before the terms take effect.',
+        '“Neptlium”, “we” and “us” refer to the proposed service-providing business operating as Neptlium, reported to be jointly owned in equal shares by Henry Osokogu and Michael Fox. Its supplied business address is 13428 1st Place West, Everett, Washington State 98208, United States. The legal entity type, registered legal name, ownership and authority to contract must be verified before the terms take effect.',
         'Neptlium does not claim to hold any banking, money-transmission, securities, investment-advisory or other financial licence or registration. Any licence or registration that applies will be named here, with the regulator and reference number, before it is relied on.',
       ],
       pending: [PENDING.entity, PENDING.regulatory],
@@ -350,7 +350,7 @@ const privacy: LegalDoc = {
   intro:
     'This policy explains what personal information Neptlium collects, why, who it is shared with and the choices you have. This is a draft pending legal review and is not yet in effect.',
   ...DRAFT_META,
-  version: '0.3 (draft)',
+  version: '0.4 (draft)',
   lastRevised: '2026-12-16',
   sections: [
     {
@@ -364,7 +364,7 @@ const privacy: LegalDoc = {
       id: 'controller',
       heading: 'Who is responsible for your information',
       paragraphs: [
-        'Henry Osokogu, doing business as Neptlium, with the registered business address 13428 1st Place West, Everett, Washington State 98208, United States, is identified as the proposed responsible business. The controller designation remains subject to review. Privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
+        'The business operating as Neptlium, reported to be jointly owned in equal shares by Henry Osokogu and Michael Fox, with the supplied business address 13428 1st Place West, Everett, Washington State 98208, United States, is identified as the proposed responsible business. Its legal identity and data controller designation remain subject to verification and review. Privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
       ],
       pending: [PENDING.entity, PENDING.controller],
     },
