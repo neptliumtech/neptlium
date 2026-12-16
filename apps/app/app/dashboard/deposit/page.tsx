@@ -39,6 +39,11 @@ export default async function DepositRoute() {
             </strong>
           </div>
         </Link>
+        <article className="deposit-method-card" aria-label="Buy crypto, unavailable">
+          <div className="deposit-method-icon"><Coins size={22} aria-hidden="true" /></div>
+          <div><h2>Buy crypto</h2><p>Purchase USDC on Base through a payment provider and send it to your verified deposit address.</p></div>
+          <div className="deposit-method-footer"><strong>Not available yet</strong></div>
+        </article>
       </section>
       <section className="deposit-trust-panel" aria-label="Funding safeguards">
         <ShieldCheck size={20} aria-hidden="true" />

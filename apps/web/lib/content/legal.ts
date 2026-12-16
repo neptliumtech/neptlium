@@ -59,7 +59,7 @@ export const SUPPORT_EMAIL = 'support@neptlium.com'
 
 const PENDING = {
   entity:
-    'Registered legal name, entity type, registration number and registered address of the Neptlium entity that provides the services.',
+    'Verification of the registered legal name, sole proprietorship status, any applicable registration number, and registered business address.',
   governingLaw:
     'Governing law, courts or arbitration forum, and any dispute-resolution, class-action or jury-waiver terms.',
   regulatory:
@@ -69,7 +69,7 @@ const PENDING = {
   eligibility: 'Eligible and restricted jurisdictions and minimum age for each product.',
   fees: 'Approved fee schedule, charging basis and where it is published.',
   liability: 'Approved limitation-of-liability and indemnity wording, including any cap.',
-  controller: 'Data controller identity and privacy contact (and any data protection officer or local representative).',
+  controller: 'Data controller designation and privacy contact (and any data protection officer or local representative).',
   lawfulBasis: 'Applicable privacy laws and the lawful bases relied on for each processing purpose.',
   retention: 'Retention periods for each category of record.',
   transfers: 'International transfer safeguards for each service provider.',
@@ -173,7 +173,7 @@ const terms: LegalDoc = {
       id: 'provider',
       heading: 'Who provides the services',
       paragraphs: [
-        '“Neptlium”, “we” and “us” refer to the Neptlium entity that provides the services. Its legal name and registered details will be stated here once confirmed.',
+        '“Neptlium”, “we” and “us” refer to Henry Osokogu, doing business as Neptlium, a sole proprietorship with the registered business address 13428 1st Place West, Everett, Washington State 98208, United States, as supplied by the proprietor. These details remain subject to verification before the terms take effect.',
         'Neptlium does not claim to hold any banking, money-transmission, securities, investment-advisory or other financial licence or registration. Any licence or registration that applies will be named here, with the regulator and reference number, before it is relied on.',
       ],
       pending: [PENDING.entity, PENDING.regulatory],
@@ -364,7 +364,7 @@ const privacy: LegalDoc = {
       id: 'controller',
       heading: 'Who is responsible for your information',
       paragraphs: [
-        'The Neptlium entity that provides the services is responsible for your personal information. Its legal name, address and privacy contact will be stated here once confirmed. Until then, privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
+        'Henry Osokogu, doing business as Neptlium, with the registered business address 13428 1st Place West, Everett, Washington State 98208, United States, is identified as the proposed responsible business. The controller designation remains subject to review. Privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
       ],
       pending: [PENDING.entity, PENDING.controller],
     },

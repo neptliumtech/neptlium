@@ -93,7 +93,7 @@ test('section anchors are unique and URL-safe within each document', () => {
 
 test('unresolved legal facts are recorded rather than invented', () => {
   const pendingFor = (slug) => pendingFacts(docs.find((doc) => doc.slug === slug)).join('\n');
-  assert.match(pendingFor('terms'), /Registered legal name/);
+  assert.match(pendingFor('terms'), /registered legal name/i);
   assert.match(pendingFor('terms'), /Governing law/);
   assert.match(pendingFor('terms'), /Regulatory status/);
   assert.match(pendingFor('privacy'), /Data controller/);
@@ -151,4 +151,14 @@ test('onramp and commercial terms are explicit proposals, not effective financia
   assert.match(billing.paragraphs.join(' '), /cancel future renewals/);
   assert.ok(privacy.sections.some((section) => section.id === 'onramp-privacy'));
   assert.equal(privacy.effectiveDate, null);
+});
+
+
+test('draft legal texts identify the supplied registered business without claiming legal approval', () => {
+  for (const slug of ['terms', 'privacy']) {
+    const doc = docs.find((item) => item.slug === slug);
+    assert.match(allText(doc), /Henry Osokogu/);
+    assert.match(allText(doc), /13428 1st Place West, Everett, Washington State 98208/);
+    assert.equal(doc.effectiveDate, null);
+  }
 });
