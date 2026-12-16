@@ -22,6 +22,81 @@ Implemented source may include wallet/address lookup and provider observations. 
 
 Circle credentials and entity secrets are server-only.
 
+## Privy — customer wallet evidence (NPT-PRIVY-001A)
+
+**TRANSITION (candidate source only):** the read-only adapter
+[privy-wallet-observation.ts](../../apps/api/src/privy-wallet-observation.ts)
+can inspect an already approved development wallet binding. It is not connected
+to an API route, account provisioning, Stripe session creation, or the ledger.
+There is no demonstrated provider configuration, ownership certification, or
+customer-facing capability. Privy is wallet infrastructure, not a replacement
+for Supabase Auth, the current Circle adapter, or existing omnibus Capital
+Account ownership and balances.
+
+- Supabase Auth remains the only authenticated principal resolver. The Privy
+  custom-auth lookup uses the server-verified Supabase subject; the immutable
+  Neptlium principal, app ID, Privy DID, wallet ID, address and owner quorum must
+  all match a separately reviewed durable binding. No email matching, guest
+  identities, caller-chosen recipients, or arbitrary address creation.
+- The candidate calls only Privy's documented read-only user lookup and wallet
+  GET, normalizes references, rejects changed wallet states or additional
+  signers, and explicitly returns noncanonical, non-authorizing evidence.
+  A matching owner quorum ID is not proof of its current membership or of
+  self-custody: verify the actual user-controlled quorum and policies separately
+  before permitting any financial use.
+- Privy Dashboard development mode and a provider TEST chain are distinct.
+  A separate confirmed development app ID, a dedicated read-only app secret,
+  and the Dev Supabase binding are prerequisites. Proposed server-only names:
+  `PRIVY_APP_ID` and `PRIVY_READ_ONLY_APP_SECRET` in `neptlium-api` on the
+  reviewed Dev Preview branch. This candidate does not consume environment
+  variables or require a frontend Privy key. No full-access secret, signing key
+  or credential value belongs in source, tests, or a browser.
+- Request Custom authentication access in Privy (Integrations > Built-in).
+  After approval, configure the JWT integration for the verified Dev Supabase
+  issuer/signing configuration using its public JWKS and immutable `sub`
+  claim. Prefer server-side authentication; do not enable a competing login
+  method or disclose a JWT signing secret. Provider configuration is not
+  complete until verified in the actual authorized Dev app.
+- USD-to-USDC on Base is the first **target** Stripe funding pair, not the
+  permanent catalog. A wallet's EVM address does not identify a chain or an
+  asset. Other supported pairs require explicit provider availability,
+  network-specific validation, monitoring/confirmation, risk policy, and
+  reconciliation certification. Stripe sandbox fulfillment is not mainnet
+  settlement or proof of Base Sepolia delivery.
+
+**Follow-on acceptance gates (not implemented here):**
+
+1. Resolve and certify the Dev-only app, custom auth, user-controlled signing
+   and recovery model, capability restrictions, and segregated provider
+   credentials. Obtain independent financial/custody approval for the new
+   customer wallet class; do not reinterpret existing omnibus ledger amounts
+   as customer-owned on-chain assets.
+2. Review a forward-only Dev migration for immutable principal-to-wallet
+   bindings, uniqueness of provider wallet/destination attribution, RLS and
+   restricted writes, race-safe/idempotent provisioning, audit, and replacement
+   policies. Test cross-user access, revocation, ambiguous timeouts and wrong
+   environment. No database mutation in this candidate.
+3. Complete the independently reviewed NPT-ONRAMP-001A evidence boundary
+   (#298 and its review dependency #299). A later governed Stripe sandbox
+   session command resolves only an authorized server-side destination, locks
+   the requested wallet/asset/network where supported, and preserves provider
+   environment and customer eligibility. Never expose secret keys or log
+   client secrets. Do not accept frontend status as evidence.
+4. Independently reconcile verified Stripe fulfillment and Alchemy chain
+   evidence, enforce correct token contract, network, amount, recipient,
+   transaction uniqueness, finality and replay handling, and preserve separate
+   external-wallet observations versus canonical ledger. Only a reviewed policy
+   and atomic database transaction can authorize a financial posting.
+5. Run exact-candidate CI and independent approval, authorized Dev migrations,
+   protected Preview, provider sandbox and negative end-to-end evidence,
+   and rollback checks. Production and live transaction gates stay closed.
+
+Official references: [Privy custom authentication](https://docs.privy.io/authentication/user-authentication/jwt-based-auth/setup),
+[read-only app secrets](https://docs.privy.io/basics/get-started/dashboard/app-secrets),
+[custom auth lookup](https://docs.privy.io/api-reference/users/get-by-custom-auth),
+[wallet GET](https://docs.privy.io/api-reference/wallets/get), and
+[Stripe Onramp session API](https://docs.stripe.com/api/crypto/onramp_sessions/create).
+
 ## Alchemy
 
 **TRANSITION (local, unreleased):** ingress binds webhook identity, event type and network. An unscheduled read-only Base USDC consumer validates receipt/log/block and route evidence before proposed durable observation storage. This does not establish settlement or available capital. See [Gate 01B dependencies](../engineering/proposals/gate-01b/README.md).
