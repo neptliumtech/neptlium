@@ -246,35 +246,37 @@ test('disabled and ineligible POSTs never read the body or call storage', async 
     { STRIPE_ONRAMP_WEBHOOK_SECRET: 'whsec_' },
     { STRIPE_WEBHOOK_ENVIRONMENT: 'live' },
   ]) {
-    let streamReads = 0;
-    let storageCalls = 0;
-    const handler = createStripeOnrampServerlessHandler({
-      environment: { ...base, ...override },
-      fetch: async () => {
-        storageCalls++;
-        return Response.json('inserted');
-      },
-    });
-    const req = Object.assign(
-      Readable.from(
-        (async function* () {
-          streamReads++;
-          yield Buffer.from('unread');
-        })(),
-      ),
-      { method: 'POST', headers: {} },
-    );
-    let code;
-    await handler(req, {
-      writeHead: (status) => {
-        code = status;
-      },
-      end: () => {},
-    });
-    assert.equal(code, 503);
-    assert.equal(streamReads, 0);
-    assert.equal(storageCalls, 0);
-    req.destroy();
+    for (const requestHeaders of [{}, request().headers]) {
+      let streamReads = 0;
+      let storageCalls = 0;
+      const handler = createStripeOnrampServerlessHandler({
+        environment: { ...base, ...override },
+        fetch: async () => {
+          storageCalls++;
+          return Response.json('inserted');
+        },
+      });
+      const req = Object.assign(
+        Readable.from(
+          (async function* () {
+            streamReads++;
+            yield Buffer.from('unread');
+          })(),
+        ),
+        { method: 'POST', headers: requestHeaders },
+      );
+      let code;
+      await handler(req, {
+        writeHead: (status) => {
+          code = status;
+        },
+        end: () => {},
+      });
+      assert.equal(code, 503);
+      assert.equal(streamReads, 0);
+      assert.equal(storageCalls, 0);
+      req.destroy();
+    }
   }
 });
 async function listenLocally(handler) {
