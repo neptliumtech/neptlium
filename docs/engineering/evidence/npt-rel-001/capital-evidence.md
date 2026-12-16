@@ -24,3 +24,11 @@ The [tests](../../../../apps/api/test/capital-evidence.test.mjs) cover exact amo
 ## Acceptance
 
 Candidate only; independent review and exact-head CI pending. No database migrations, provider calls, account configuration, deployment, billing, ledger writes, or live financial operations are authorized. Revert/removal of these isolated files is the rollback for the unintegrated candidate. Preserve existing open work, including #225, #257, #282, #285 and #290–#295; no existing source file is modified.
+
+## REL-01/02 baseline and REL-03 extension
+
+The dated [competitive register](competitive-register.md) provides primary-source capability evidence and explicit discovery boundaries, not a conclusion that competitors lack the proposed capabilities. Preserve the existing commercial catalogue and ownership boundaries.
+
+The [capital intelligence extension](../../../../apps/api/src/capital-intelligence.ts) reuses the evidence projection to produce exact basis-point concentration, scope-aware exposure and exclusion counts, and static class-shock scenarios. Weight ratios truncate; weights in a partial verified subtotal must not be displayed as whole-portfolio shares. Scenario deltas truncate toward zero at the reporting precision. No scenario is produced when inventory is partial, stale, or unknown. A known zero is treated differently from unknown, and modeling never grants execution.
+
+Tests: [capital-intelligence.test.mjs](../../../../apps/api/test/capital-intelligence.test.mjs). Read-only deterministic code only. No endpoint, data connection, market-data source or persistent snapshot is enabled. REL-04 requires the independently accepted identity/context candidates and a verified consent/source/valuation contract. No hosted changes or live financial operations are part of this candidate.
