@@ -1,0 +1,303 @@
+{
+  "repository": "neptliumtech/neptlium",
+  "pr": 298,
+  "head": "410f70c5d28e2ca4b7f4c78a5a6f1d8b67754d89",
+  "base": "eec52a40d6918759ad269eb3d10593faab9eea37",
+  "source": "GitHub connector: normalized run and job data and four checkout log lines observed; attempt, raw API head_sha, step timestamp fields and commit tree metadata are not exposed by this connector. This is historical corroboration only, not a complete successful receipt.",
+  "observations": [
+    {
+      "workflow": ".github/workflows/ci.yml",
+      "run": {
+        "id": 49779879107,
+        "name": "CI",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 341522898
+      },
+      "job": {
+        "id": 153360051365,
+        "name": "validate-stripe-ingress",
+        "run_id": 49779879107,
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Set up runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run useblacksmith/checkout@v1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run git diff --check \"$(git merge-base HEAD origin/main)\" HEAD",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run pnpm/action-setup@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run pnpm install --frozen-lockfile",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api typecheck",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api lint",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api test",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api vercel-build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run node --test supabase/test/stripe-webhook-retirement.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run node --test supabase/test/gate05-legacy-authority-retirement.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Run node --test supabase/test/profile-authority-containment.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Run node --test supabase/test/legacy-browser-authority.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Post Run pnpm/action-setup@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Post Run useblacksmith/checkout@v1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Complete runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          }
+        ]
+      },
+      "checkout_excerpt": [
+        "2026-12-16T10:54:29.8122715Z ##[group]Run useblacksmith/checkout@v1",
+        "2026-12-16T10:54:32.0149039Z [command]/usr/local/bin/git log -1 --format=%H",
+        "2026-12-16T10:54:32.0166783Z ac747a7ee0ae1d5e5a3252f058ef76df4be5bcb5",
+        "2026-12-16T10:54:32.0256179Z ##[group]Run git diff --check \"$(git merge-base HEAD origin/main)\" HEAD"
+      ],
+      "pinned_definition": "name: CI\n\non:\n  pull_request:\n    branches: [main]\n  push:\n    branches: [main]\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: ci-${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  validate-stripe-ingress:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 20\n    steps:\n      - uses: useblacksmith/checkout@v1\n        with:\n          fetch-depth: 0\n      - run: git diff --check \"$(git merge-base HEAD origin/main)\" HEAD\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm --filter @neptlium/api typecheck\n      - run: pnpm --filter @neptlium/api lint\n      - run: pnpm --filter @neptlium/api test\n      - run: pnpm --filter @neptlium/api vercel-build\n      - run: node --test supabase/test/stripe-webhook-retirement.test.mjs\n      - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs\n      - run: node --test supabase/test/profile-authority-containment.test.mjs\n      - run: node --test supabase/test/legacy-browser-authority.test.mjs\n\n  validate-app:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 20\n    steps:\n      - uses: useblacksmith/checkout@v1\n        with:\n          fetch-depth: 0\n      - run: git diff --check \"$(git merge-base HEAD origin/main)\" HEAD\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm --filter @neptlium/lib typecheck\n      - run: pnpm --filter @neptlium/app typecheck\n      - run: pnpm --filter @neptlium/app lint\n      - run: pnpm --filter @neptlium/app test\n      - run: pnpm --filter @neptlium/app build\n\n  validate-canonical-balances:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 10\n    services:\n      postgres:\n        image: postgres:17\n        env:\n          POSTGRES_PASSWORD: postgres\n        ports:\n          - 5432:5432\n        options: >-\n          --health-cmd pg_isready\n          --health-interval 5s\n          --health-timeout 5s\n          --health-retries 10\n    steps:\n      - uses: useblacksmith/checkout@v1\n      - run: node --test supabase/test/canonical-balances.test.mjs\n      - name: Canonical balances database contract\n        env:\n          PGPASSWORD: postgres\n        run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/canonical-balances/run.sql\n\n  validate-admin:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 20\n    steps:\n      - uses: useblacksmith/checkout@v1\n        with:\n          fetch-depth: 0\n      - run: git diff --check \"$(git merge-base HEAD origin/main)\" HEAD\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm --filter @neptlium/admin typecheck\n      - run: pnpm --filter @neptlium/admin lint\n      - run: pnpm --filter @neptlium/admin test\n      - run: pnpm --filter @neptlium/admin build\n        env:\n          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co\n          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder\n          NEXT_PUBLIC_SITE_URL: https://admin.neptlium.com\n          NEPTLIUM_API_URL: https://api.neptlium.com\n\n  validate-web:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 20\n    steps:\n      - uses: useblacksmith/checkout@v1\n        with:\n          fetch-depth: 0\n      - run: git diff --check\n      - run: git diff --check \"$(git merge-base HEAD origin/main)\" HEAD\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm --filter @neptlium/ui typecheck\n      - run: pnpm --filter @neptlium/ui lint\n      - run: pnpm --filter @neptlium/web typecheck\n      - run: pnpm --filter @neptlium/web lint\n      - name: Web Node architecture and source contracts\n        run: pnpm --filter @neptlium/web test:node\n      - name: Web Vitest executable unit tests\n        run: pnpm --filter @neptlium/web test:unit\n      - run: pnpm --filter @neptlium/web build\n\n  validate-profile-authority:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 10\n    services:\n      postgres:\n        image: postgres:17\n        env:\n          POSTGRES_PASSWORD: postgres\n        ports:\n          - 5432:5432\n        options: >-\n          --health-cmd pg_isready\n          --health-interval 5s\n          --health-timeout 5s\n          --health-retries 10\n    steps:\n      - uses: useblacksmith/checkout@v1\n      - name: Database authorization for public.profiles (issue #109)\n        env:\n          PGPASSWORD: postgres\n        run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/profile-authority/run.sql\n\n  validate-legacy-browser-authority:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 10\n    services:\n      postgres:\n        image: postgres:17\n        env:\n          POSTGRES_PASSWORD: postgres\n        ports:\n          - 5432:5432\n        options: >-\n          --health-cmd pg_isready\n          --health-interval 5s\n          --health-timeout 5s\n          --health-retries 10\n    steps:\n      - uses: useblacksmith/checkout@v1\n      - name: Database authorization for legacy browser write authority\n        env:\n          PGPASSWORD: postgres\n        run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/legacy-browser-authority/run.sql\n",
+      "definition_sha256": "5366eaec1e1dfd895730435fe962ff3e615e095d879acedab26ce51a4c4766ca"
+    },
+    {
+      "workflow": ".github/workflows/platform-core-validate.yml",
+      "run": {
+        "id": 49779879170,
+        "name": "Platform Core Validation",
+        "status": "completed",
+        "conclusion": "success",
+        "workflow_id": 358062054
+      },
+      "job": {
+        "id": 153360049926,
+        "name": "validate",
+        "run_id": 49779879170,
+        "status": "completed",
+        "conclusion": "success",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Set up runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run useblacksmith/checkout@v1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Run git diff --check",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Run pnpm/action-setup@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Run pnpm install --frozen-lockfile",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api typecheck",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api lint",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api test",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run pnpm --filter @neptlium/api vercel-build",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 11
+          },
+          {
+            "name": "Run node --test apps/api/test/platform-core-migration-authority.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 12
+          },
+          {
+            "name": "Run node --test supabase/test/stripe-webhook-retirement.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Run node --test supabase/test/gate05-legacy-authority-retirement.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 14
+          },
+          {
+            "name": "Run node --test supabase/test/legacy-browser-authority.test.mjs",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 15
+          },
+          {
+            "name": "Post Run actions/setup-node@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          },
+          {
+            "name": "Post Run pnpm/action-setup@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 28
+          },
+          {
+            "name": "Post Run useblacksmith/checkout@v1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 29
+          },
+          {
+            "name": "Complete runner",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 30
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 31
+          }
+        ]
+      },
+      "checkout_excerpt": [
+        "2026-12-16T10:54:29.0040805Z ##[group]Run useblacksmith/checkout@v1",
+        "2026-12-16T10:54:31.4208712Z [command]/usr/local/bin/git log -1 --format=%H",
+        "2026-12-16T10:54:31.4231708Z ac747a7ee0ae1d5e5a3252f058ef76df4be5bcb5",
+        "2026-12-16T10:54:31.4346070Z ##[group]Run git diff --check"
+      ],
+      "pinned_definition": "name: Platform Core Validation\n\non:\n  pull_request:\n    paths:\n      - 'apps/api/**'\n      - 'supabase/migrations/**'\n      - '.github/workflows/platform-core-validate.yml'\n  push:\n    branches:\n      - feat/platform-core-v0.2-rebased\n    paths:\n      - 'apps/api/**'\n      - 'supabase/migrations/**'\n      - '.github/workflows/platform-core-validate.yml'\n\npermissions:\n  contents: read\n\nconcurrency:\n  group: platform-core-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  validate:\n    runs-on: blacksmith-4vcpu-ubuntu-2604\n    timeout-minutes: 25\n    steps:\n      - uses: useblacksmith/checkout@v1\n        with:\n          fetch-depth: 0\n      - run: git diff --check\n      - uses: pnpm/action-setup@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 24\n          cache: pnpm\n      - run: pnpm install --frozen-lockfile\n      - run: pnpm --filter @neptlium/api typecheck\n      - run: pnpm --filter @neptlium/api lint\n      - run: pnpm --filter @neptlium/api test\n      - run: pnpm --filter @neptlium/api vercel-build\n      - run: node --test apps/api/test/platform-core-migration-authority.test.mjs\n      - run: node --test supabase/test/stripe-webhook-retirement.test.mjs\n      - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs\n      - run: node --test supabase/test/legacy-browser-authority.test.mjs\n",
+      "definition_sha256": "b9b02ddfdb894e9f3dc19104ba0a2bc174d27b7457fa8ff567f46c0e2d3d8c6b"
+    }
+  ]
+}

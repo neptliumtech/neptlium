@@ -96,9 +96,14 @@ boundary; it does not change the meaning of independent acceptance, authorize
 a merge, or permit any financial execution.
 
 - The trusted policy in `scripts/codex/nea_review.py` selects a fixed dependency
-  allowlist from changed Onramp paths. Unchanged source, build definitions,
+  allowlist from either changed Onramp anchors or shared routing, build and ingress dependencies.
+  Rename detection is disabled for both diff and inventory, retaining old and new paths. Unchanged source, build definitions,
   and CI definitions are read from both exact Git revisions and accepted only
-  when the screened texts agree. Changed dependencies remain in the mandatory
+  when the screened texts agree and match an explicitly reviewed SHA-256 content pin.
+  Owners must inspect the actual pinned files for disclosure suitability before
+  accepting this policy; pattern screening alone is not approval. New or altered
+  supporting content fails closed until separately reviewed. Unchanged absent
+  anchors are represented explicitly. Changed dependencies remain in the mandatory
   changed-file inventory. No candidate-supplied dependency paths, secrets,
   arbitrary directory traversal, execution, or unbounded file collection.
 - The diff is parsed by Git using `git apply --numstat`, with no patch applied.
@@ -111,9 +116,16 @@ a merge, or permit any financial execution.
   and Platform Core `validate` jobs, requiring the same repository, PR,
   base, head, unchanged workflow definition, exact workflow run and attempt,
   and unique completed successful allowlisted typecheck, lint, test, build and
-  migration/legacy contract steps.
-  It retains fixed identifiers, definition hash, step names and an observation state,
-  not logs or arbitrary API content. A missing, changed, ambiguous, pending,
+  migration/legacy contract steps. The checkout SHA must come from the exact
+  allowlisted job's checkout-step timestamp interval, before any candidate command;
+  the GitHub commit API must confirm the requested PR parents and an identical
+  reviewed head tree. The job head must match the PR head or that verified
+  checkout SHA. The pinned workflow definition at both parents and the identical
+  merge tree constrain the expected PR workflow. Logs are read transiently by
+  the collector only; no logs or arbitrary API content are disclosed. The receipt
+  retains fixed identifiers, checkout revision/tree, definition hash, step names
+  and observation state. Merged review mode also requires identical merge/head
+  trees when validating the commit and publishing status. A missing, changed, ambiguous, pending,
   skipped, unavailable or failed result is never success; an Onramp PASS
   requires both exact observations to succeed. Candidate-executed CI remains
   corroborating evidence, not a second independent reviewer.
@@ -138,7 +150,11 @@ headers to a review artifact. Missing evidence is BLOCKED.
 2. Verify isolated Preview bindings and standard Vercel target, authenticated
    application origin, explicit sandbox-only feature state, deployment
    revision/build identity, and existing billing-route/non-production denial
-   tests. Keep webhook admission disabled until separately authorized.
+   tests. Keep webhook admission disabled until these preconditions are independently
+   accepted. A designated non-author Dev owner must explicitly authorize a bounded,
+   time-limited acceptance window with only the isolated Sandbox account and
+   Dev inbox, no ledger/settlement authority and immediate rollback available.
+   Authorization of this temporary test is not authorization of ongoing admission.
 3. Verify a dedicated Stripe Sandbox snapshot destination for
    `crypto.onramp_session.updated`, its exact Preview callback URL and signing
    key provenance. Verify callback reachability without broadly removing
@@ -146,10 +162,13 @@ headers to a review artifact. Missing evidence is BLOCKED.
    sandbox delivery, response code, redacted inbox receipt, session/event
    identities, permitted subscription/billing route isolation, an ordinary
    retry and a conflicting replay. Verify no canonical ledger/balance changes.
+   Disable admission again immediately after the test window, including on failure;
+   record the disabled state and remove or disable the temporary destination
+   if the callback cannot safely remain configured.
 4. Capture immutable references to the build, reviewed migration checksum,
    redacted provider delivery and receipt evidence, test results and
    non-author acceptance decision. Reverify exact revision, role access,
-   scope and environment before any enablement. If evidence is missing or a
+   scope and environment before any separate decision for ongoing enablement. If evidence is missing or a
    candidate changes, stop. Production and settlement remain out of scope.
 
 This workflow change must itself be independently accepted and authorized
