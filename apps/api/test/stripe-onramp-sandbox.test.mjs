@@ -26,7 +26,7 @@ test('local forward migration, ownership, idempotency and browser denial', async
     await db.exec(
       await readFile(
         new URL(
-          '../../../supabase/migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
+          '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
           import.meta.url,
         ),
         'utf8',
@@ -126,6 +126,7 @@ function fixture(changes = {}) {
     },
     request: async (url, options) => {
       calls.push('provider');
+      assert.equal(options.redirect, 'error');
       assert.equal(url, 'https://api.stripe.com/v1/crypto/onramp_sessions');
       assert.equal(options.body.get('wallet_addresses[base]'), addr);
       assert.equal(options.body.get('lock_wallet_address'), 'true');
@@ -166,6 +167,7 @@ function observation(status, extra = {}, sessionExtra = {}) {
   deps.request = async (url, options) => {
     assert.equal(url, 'https://api.stripe.com/v1/crypto/onramp_sessions/cos_test');
     assert.equal(options.method, 'GET');
+    assert.equal(options.redirect, 'error');
     assert.equal(options.body, undefined);
     calls.push('provider-read');
     return new Response(

@@ -28,12 +28,13 @@ export async function handleSandboxOnrampRoute(
   const { config } = deps;
   if (
     !uuid.test(ownerId) ||
-    !['test', 'preview'].includes(config.NODE_ENV) ||
+    config.NODE_ENV !== 'preview' ||
+    !config.STRIPE_ONRAMP_STANDARD_PREVIEW ||
+    config.STRIPE_WEBHOOK_ENVIRONMENT !== 'test' ||
     !config.ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS ||
     !config.STRIPE_ONRAMP_SECRET_KEY ||
     !/^(sk|rk)_test_[A-Za-z0-9]+$/.test(config.STRIPE_ONRAMP_SECRET_KEY) ||
-    !config.SUPABASE_URL ||
-    new URL(config.SUPABASE_URL).origin !== devDatabase ||
+    config.SUPABASE_URL !== devDatabase ||
     !config.SUPABASE_SERVICE_ROLE_KEY
   )
     throw new ApiError(503, 'provider_capability_unavailable', 'Onramp sandbox is unavailable');

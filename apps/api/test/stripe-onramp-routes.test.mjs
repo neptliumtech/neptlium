@@ -12,7 +12,12 @@ const intent = '33333333-3333-4333-8333-333333333333';
 const route = '44444444-4444-4444-8444-444444444444';
 const address = '0x' + '12'.repeat(20);
 const config = {
-  NODE_ENV: 'test',
+  NODE_ENV: 'production',
+  VERCEL_ENV: 'preview',
+  VERCEL_TARGET_ENV: 'preview',
+  STRIPE_WEBHOOK_ENVIRONMENT: 'test',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+  API_ALLOWED_ORIGINS: 'https://neptlium-app-fixture.vercel.app',
   SUPABASE_URL: 'https://ntbaoylcrwkowqqvzkno.supabase.co',
   SUPABASE_SECRET_KEY: 'sb_secret_fixture',
   STRIPE_ONRAMP_SECRET_KEY: 'rk_test_fixture',
@@ -52,7 +57,7 @@ const repository = {
   }),
 };
 const deny = async () => assert.fail('unexpected storage/provider request');
-function invoke(ctx = context, override = {}, request = deny, ownerId = async () => owner) {
+async function invoke(ctx = context, override = {}, request = deny, ownerId = async () => owner) {
   return handleSandboxOnrampRoute(ctx, {
     config: loadConfig({ ...config, ...override }),
     repository,
@@ -68,12 +73,25 @@ test('session endpoint requires authenticated owner and isolated TEST configurat
     /auth required/,
   );
   for (const override of [
-    { NODE_ENV: 'production' },
+    { VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'production' },
+    { VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined, NODE_ENV: 'test' },
+    { VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined, NODE_ENV: 'preview' },
+    { VERCEL_TARGET_ENV: undefined },
+    { VERCEL_TARGET_ENV: 'development' },
+    { VERCEL_TARGET_ENV: 'custom-staging' },
+    { STRIPE_WEBHOOK_ENVIRONMENT: undefined },
     { ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS: 'false' },
     { STRIPE_ONRAMP_SECRET_KEY: 'rk_live_fixture' },
-    { SUPABASE_URL: 'https://production.example' },
   ])
     await assert.rejects(invoke(context, override), (err) => err.status === 503);
+  await assert.rejects(
+    invoke(context, { SUPABASE_URL: 'https://production.example' }),
+    /Vercel Preview requires the Dev Supabase URL/,
+  );
+  await assert.rejects(
+    invoke(context, { STRIPE_WEBHOOK_ENVIRONMENT: 'live' }),
+    /Vercel Preview cannot enable live financial providers/,
+  );
 });
 test('rejects client overrides and absent or foreign durable receipts without provider calls', async () => {
   await assert.rejects(
@@ -98,6 +116,7 @@ test('valid owner-bound session created only after receipt and durable binding; 
   const calls = [];
   const result = await invoke(context, {}, async (raw, options) => {
     const url = new URL(raw);
+    assert.equal(options.redirect, 'error');
     calls.push(url.pathname);
     if (url.pathname.endsWith('/get_stripe_onramp_test_consent')) {
       assert.deepEqual(JSON.parse(options.body), { p_owner: owner, p_intent: intent });
@@ -148,6 +167,17 @@ test('consent store rejects wrong owner even when persistence response claims su
   );
   await assert.rejects(store.find(owner, intent), /Invalid Onramp consent receipt/);
 });
+test('unapplied TEST session and receipt SQL is excluded from canonical migrations', async () => {
+  for (const name of [
+    '20261216130000_sandbox_stripe_onramp_sessions.sql',
+    '20261216150000_stripe_onramp_sandbox_consent.sql',
+  ]) {
+    const dev = new URL('../../../supabase/dev-migrations/' + name, import.meta.url);
+    const canonical = new URL('../../../supabase/migrations/' + name, import.meta.url);
+    assert.ok((await readFile(dev, 'utf8')).length > 0);
+    await assert.rejects(readFile(canonical), (err) => err.code === 'ENOENT');
+  }
+});
 test('durable TEST eligibility and consent remain distinct, route-bound, revocable and browser-inaccessible', async () => {
   const db = new PGlite();
   try {
@@ -161,7 +191,7 @@ test('durable TEST eligibility and consent remain distinct, route-bound, revocab
     await db.exec(
       await readFile(
         new URL(
-          '../../../supabase/migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
+          '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
           import.meta.url,
         ),
         'utf8',
@@ -170,7 +200,7 @@ test('durable TEST eligibility and consent remain distinct, route-bound, revocab
     await db.exec(
       await readFile(
         new URL(
-          '../../../supabase/migrations/20261216150000_stripe_onramp_sandbox_consent.sql',
+          '../../../supabase/dev-migrations/20261216150000_stripe_onramp_sandbox_consent.sql',
           import.meta.url,
         ),
         'utf8',

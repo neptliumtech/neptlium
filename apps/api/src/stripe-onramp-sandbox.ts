@@ -45,6 +45,7 @@ export class SupabaseSandboxOnrampStore implements SandboxOnrampStore {
       method: 'POST',
       headers: { ...supabaseServerHeaders(this.secret), 'content-type': 'application/json' },
       body: JSON.stringify(body),
+      redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
     if (!result.ok) throw new Error('Onramp storage unavailable');
@@ -63,6 +64,7 @@ export class SupabaseSandboxOnrampStore implements SandboxOnrampStore {
     }).toString();
     const response = await this.request(url, {
       headers: supabaseServerHeaders(this.secret),
+      redirect: 'error',
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) throw new Error('Onramp storage unavailable');
@@ -137,6 +139,7 @@ export async function createSandboxOnrampSession(
         'idempotency-key': 'nxn-onramp-test-' + input.fundingIntentId,
       },
       ...(existing ? {} : { body: form }),
+      redirect: 'error',
       signal: AbortSignal.timeout(10000),
     },
   );
@@ -212,6 +215,7 @@ export async function observeSandboxOnrampSession(
     {
       method: 'GET',
       headers: { authorization: 'Bearer ' + deps.stripeTestKey },
+      redirect: 'error',
       signal: AbortSignal.timeout(10000),
     },
   );

@@ -21,6 +21,7 @@ export class SupabaseSandboxOnrampConsentStore implements SandboxOnrampConsentSt
         method: 'POST',
         headers: { ...supabaseServerHeaders(this.secret), 'content-type': 'application/json' },
         body: JSON.stringify({ p_owner: owner, p_intent: intent }),
+        redirect: 'error',
         signal: AbortSignal.timeout(8000),
       },
     );
