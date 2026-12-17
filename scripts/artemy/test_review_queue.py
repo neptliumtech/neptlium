@@ -112,6 +112,12 @@ class QueueTest(unittest.TestCase):
                 self.api.statuses = [{"context": queue.STATUS_CONTEXT, "state": state}]
                 self.held()
 
+    def test_case_variant_status_holds(self):
+        for context in ("NEA-01/independent-review", "nea-01/INDEPENDENT-REVIEW"):
+            with self.subTest(context=context):
+                self.api.statuses = [{"context": context, "state": "pending"}]
+                self.held()
+
     def test_unrelated_status_not_a_review(self):
         self.api.statuses = [{"context": "CI", "state": "success"}]
         self.assertEqual(self.inspect()["disposition"], "OPERATOR_CHECK_REQUIRED")

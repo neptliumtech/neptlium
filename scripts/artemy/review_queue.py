@@ -56,6 +56,8 @@ def inspect(api, number, expected_main):
         return outcome("HOLD", "current main binding absent or empty change")
     if not 0 < paths <= MAX_PATHS:
         return outcome("HOLD", "outside NEA current changed-file bound")
+    # GitHub compare may also return commit messages and patches. The shared
+    # client bounds the response; only ancestry fields are inspected here.
     comparison = api.get(ROOT + "/compare/" + base + "..." + head)
     if (comparison.get("status") != "ahead" or
             comparison.get("base_commit", {}).get("sha") != base or
@@ -75,7 +77,7 @@ def inspect(api, number, expected_main):
     # Presence of a status, even one not attributable to NEA, is not grounds
     # for acceptance or automatic retry. Absence also cannot prove that no
     # independently dispatched review is in progress.
-    if any(s["context"] == STATUS_CONTEXT for s in statuses):
+    if any(s["context"].casefold() == STATUS_CONTEXT.casefold() for s in statuses):
         return outcome("HOLD", "review status exists; inspect provenance and exact-run evidence")
     return {**outcome("OPERATOR_CHECK_REQUIRED",
                       "no status observed; check existing runner activity and NEA bounds before dispatch"),

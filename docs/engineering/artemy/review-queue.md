@@ -12,16 +12,19 @@ replace NEA, change its inputs or invoke the engineering runner.
 ## Operation after independent review and authorized merge
 
 The new workflow `Artemis NEA review queue` runs every six hours or manually
-from trusted main, checks out the exact workflow revision, and reads only
-GitHub metadata. It evaluates up to the latest 20 open main-targeting PRs,
+from trusted main, checks out the exact workflow revision, and calls
+read-only GitHub APIs. The compare endpoint can also return commit messages
+and file patches: the shared API client bounds each response, the queue
+uses only ancestry fields, and neither commit messages nor patches are logged.
+It evaluates up to the latest 20 open main-targeting PRs,
 not an exhaustive backlog. A changed source revision invalidates the
 proposal. Forks, drafts, closed or merged PRs, non-descendants, ambiguous
 or malformed evidence and changes outside NEA's current file limit are
 held. See the job summary for exact proposed input fields.
 
 - HOLD: no dispatch proposal. Inspect blocking condition; existing
-  status presence is only an indication to inspect the underlying review
-  evidence, not proof that the review is genuine or passed.
+  status presence (case-insensitive context) is only an indication to inspect
+  the underlying review evidence, not proof that it is genuine or passed.
 - OPERATOR_CHECK_REQUIRED: no NEA status was observed for that head.
   Before using the proposed inputs, inspect the actual
   [Codex Engineering Runner](https://github.com/neptliumtech/neptlium/actions/workflows/codex-engineering.yml)
