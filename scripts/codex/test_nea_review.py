@@ -241,7 +241,7 @@ class AssuranceContract(unittest.TestCase):
 
     def test_numbered_request_is_lossless_deterministic_and_does_not_mutate_context(self):
         base = "first\r\n\t\r\nlast"
-        head = "L999 | fake outer label\n\n  # actual third\u2028fourth\r\nfifth\n"
+        head = "L999 | fake outer label\n\n  # actual third\nfourth\r\nfifth\n"
         context = {
             "files": [{"path": "a.py", "base": base, "head": head},
                       {"path": "removed.py", "base": "old\n", "head": None},
@@ -256,7 +256,7 @@ class AssuranceContract(unittest.TestCase):
         view = json.loads(request["input"])["context"]
         self.assertEqual(view["files"][0]["base"], "L1 | first\r\n\t\r\nL3 | last")
         self.assertEqual(view["files"][0]["head"],
-                         "L1 | L999 | fake outer label\n\nL3 |   # actual third\u2028"
+                         "L1 | L999 | fake outer label\n\nL3 |   # actual third\n"
                          "L4 | fourth\r\nL5 | fifth\n")
         self.assertIsNone(view["files"][1]["head"])
         self.assertIsNone(view["files"][2]["base"])
@@ -282,6 +282,35 @@ class AssuranceContract(unittest.TestCase):
         for reference in ("a.py:2", "a.py:999", "a.py:L3", "dependency.py:1", "AGENTS.md:1"):
             with self.subTest(reference=reference), self.assertRaises(nea.ContractViolation):
                 nea.check_reference(reference, paths, context)
+
+    def test_numbered_source_git_coordinates_and_rejects_non_lf_separator_drift(self):
+        source = "first\r\n\nthird\nfourth"
+        context = {"files": [{"path": "a.py", "base": None, "head": source}]}
+        shown = nea.numbered_source(source)
+        git_lines = source.split("\n")
+        shown_lines = shown.split("\n")
+        for number, (raw_line, rendered) in enumerate(zip(git_lines, shown_lines, strict=True), 1):
+            if raw_line.strip():
+                self.assertEqual(rendered, f"L{number} | {raw_line}")
+                nea.check_reference(f"a.py:{number}", ["a.py"], context)
+            else:
+                self.assertEqual(rendered, raw_line)
+                with self.assertRaises(nea.ContractViolation):
+                    nea.check_reference(f"a.py:{number}", ["a.py"], context)
+        self.assertEqual(nea.numbered_source(""), "")
+        self.assertEqual(nea.numbered_source("\n"), "\n")
+        self.assertEqual(nea.numbered_source("one\n"), "L1 | one\n")
+        # All non-LF separators that splitlines() recognizes must be rejected
+        # in either snapshot before a model request or reconstructed request.
+        for separator in ("\r", "\v", "\f", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"):
+            for revision in ("base", "head"):
+                with self.subTest(separator=repr(separator), revision=revision):
+                    ambiguous = {"files": [{"path": "a.py", "base": "valid\n", "head": "valid\n"}]}
+                    ambiguous["files"][0][revision] = "first" + separator + "second\nthird"
+                    with self.assertRaises(nea.Blocked) as caught:
+                        nea.request_for(MODEL, {}, ["a.py"], ambiguous, "")
+                    self.assertEqual(caught.exception.stage, "evidence")
+                    self.assertEqual(caught.exception.category, "source_line_coordinates_diverge")
 
     def test_numbered_context_oversize_fails_closed_before_request(self):
         context = {"files": [{"path": "a.py", "base": None, "head": "one\ntwo\n"}]}

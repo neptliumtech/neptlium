@@ -526,11 +526,18 @@ def numbered_source(source):
     if source is None:
         return None
     require(type(source) is str)
-    # Exactly the same splitlines semantics as check_reference. Keep all
-    # original characters (including line terminators and blank lines).
+    # Git counts LF boundaries; check_reference uses splitlines(). Reject
+    # ambiguous inputs instead of allowing the two coordinate systems to drift.
+    # Preserve all original characters, including CRLF and incomplete last lines.
+    parts = source.split("\n")
+    git_lines = [part + "\n" for part in parts[:-1]]
+    if parts[-1]:
+        git_lines.append(parts[-1])
+    check(source.splitlines(keepends=True) == git_lines, "evidence",
+          "source_line_coordinates_diverge")
     return "".join(
         ("L" + str(number) + " | " + line) if line.strip() else line
-        for number, line in enumerate(source.splitlines(keepends=True), 1)
+        for number, line in enumerate(git_lines, 1)
     )
 
 
