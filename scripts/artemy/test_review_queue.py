@@ -127,6 +127,14 @@ class QueueTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.inspect()
 
+    def test_blank_status_context_held_by_collector(self):
+        for context in ("", " ", "\t\n"):
+            with self.subTest(context=context):
+                self.api.statuses = [{"context": context, "state": "pending"}]
+                result = queue.collect(self.api)["review_queue"][0]
+                self.assertEqual(result["disposition"], "HOLD")
+                self.assertNotIn("manual_inputs", result)
+
     def test_moving_head(self):
         self.api.moved_head = True
         self.held()

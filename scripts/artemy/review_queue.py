@@ -68,6 +68,7 @@ def inspect(api, number, expected_main):
     statuses = api.pages(ROOT + "/commits/" + head + "/statuses")
     if not isinstance(statuses, list) or any(
             not isinstance(s, dict) or not isinstance(s.get("context"), str)
+            or not s["context"].strip()
             for s in statuses):
         raise ValueError("invalid status inventory")
     current = identity(api.get(endpoint))
