@@ -29,6 +29,7 @@ const requiredRuntimeModules = [
   'asset-registry.js',
   'stripe-webhook.js',
   'stripe-serverless.js',
+  'stripe-onramp-webhook.js',
   'stripe-subscription.js',
   'webhook-completion.js',
   'security.js',

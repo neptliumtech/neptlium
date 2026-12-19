@@ -75,3 +75,18 @@ The following are prohibited:
 - secrets committed to Git or public build output.
 
 Credential presence proves configuration only. It does not prove provider reachability, capability, certification, customer eligibility, authorization, execution, reconciliation or canonical financial state.
+
+### Stripe Crypto Onramp sandbox ingress (NPT-ONRAMP-001)
+
+The candidate dedicated endpoint `POST /v1/webhooks/stripe/onramp` is TEST evidence admission only. It is distinct from the existing Stripe subscription webhook and is unavailable on production deployments.
+
+| Name | Project | Scope | Value source |
+| --- | --- | --- | --- |
+| `STRIPE_ONRAMP_WEBHOOK_SECRET` | neptlium-api | isolated Dev Preview, sensitive | Signing secret from a separate Stripe sandbox snapshot endpoint for `crypto.onramp_session.updated` |
+| `ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK` | neptlium-api | isolated Dev Preview | `false` by default; only enable after the migration and protected preview endpoint are verified |
+
+Do not modify `STRIPE_WEBHOOK_SECRET`, `STRIPE_THIN_WEBHOOK_SECRET`, or the existing billing/payment keys. Do not use a live Stripe key or webhook secret in Preview. The endpoint requires the existing Dev Supabase binding and requires positive `VERCEL_ENV=preview` and `VERCEL_TARGET_ENV=preview` identity (automatically exposed Vercel system environment variables, not manual overrides), effective standard Preview runtime, and `STRIPE_WEBHOOK_ENVIRONMENT=test`; it rejects unknown, local, and production deployment targets, live events, absent or malformed secrets, and equality with either billing signing secret configured in that same deployment. Independently verify the secret was issued for the dedicated Stripe Sandbox destination and is not reused; the runtime cannot compare against secrets absent from Preview. Never copy production secrets into Preview to perform that comparison. The Dev-only SQL is outside the canonical migration directory; apply only through an explicitly authorized Dev project operation.
+
+Subsequent session integration should consume a dedicated sandbox restricted key (candidate name `STRIPE_ONRAMP_SECRET_KEY`, read/write Onramp sessions if Stripe supports restricted permissions for the preview API) and the matching sandbox browser publishable key (candidate name `NEXT_PUBLIC_STRIPE_ONRAMP_PUBLISHABLE_KEY`, neptlium-app). These two names are reserved proposals, not executable configuration in this candidate. Confirm support and names against the session integration before adding them; no production keys are needed now.
+
+See the [dedicated Onramp evidence boundary](../financial/STRIPE_ONRAMP_WEBHOOK.md) for release gates and reconciliation limitations.

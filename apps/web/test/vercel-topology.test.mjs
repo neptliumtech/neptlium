@@ -40,12 +40,17 @@ test('application production API boundary remains explicit', () => {
   assert.match(env, /NEXT_PUBLIC_SITE_URL=https:\/\/app\.neptlium\.com/);
 });
 
-test('API deployment keeps explicit application and Stripe webhook serverless authorities', () => {
+test('API deployment keeps explicit application, Stripe billing and Onramp webhook authorities', () => {
   const api = JSON.parse(read('../../api/vercel.json'));
   assert.equal(api.framework, null);
-  assert.equal(api.builds?.length, 2);
-  assert.deepEqual(api.builds.map((entry) => entry.src), ['api/index.js', 'api/stripe-webhook.js']);
+  assert.equal(api.builds?.length, 3);
+  assert.deepEqual(api.builds.map((entry) => entry.src), ['api/index.js', 'api/stripe-webhook.js', 'api/stripe-onramp-webhook.js']);
+  for (const build of api.builds) {
+    assert.equal(build.use, '@vercel/node');
+    assert.deepEqual(build.config?.includeFiles, ['dist/**']);
+  }
   assert.deepEqual(api.routes, [
+    { src: '/v1/webhooks/stripe/onramp', dest: '/api/stripe-onramp-webhook.js' },
     { src: '/v1/webhooks/stripe', dest: '/api/stripe-webhook.js' },
     { src: '/(.*)', dest: '/api/index.js' },
   ]);
