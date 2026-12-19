@@ -722,8 +722,15 @@ def independent_adjudication(b, report_sha256):
     approvals = []
     exact_markers = missing_identity = identity_conflicts = ineligible_association = 0
     for comment in comments:
+        if type(comment) is not dict:
+            raise AdjudicationRejected("comment_record_invalid")
         body = comment.get("body", "")
-        user = comment.get("user", {}).get("login", "")
+        identity = comment.get("user", {})
+        if type(body) is not str:
+            raise AdjudicationRejected("comment_body_invalid")
+        if type(identity) is not dict or type(identity.get("login", "")) is not str:
+            raise AdjudicationRejected("comment_user_invalid")
+        user = identity.get("login", "")
         association = comment.get("author_association", "")
         if not all(line in body.splitlines() for line in marker):
             continue
@@ -873,19 +880,27 @@ def record():
     upstream_succeeded(b)
     outcome = report["outcome"]
     adjudicated = False
+    rejection_diagnostic = None
     if outcome == "PASS":
         try:
             independent_adjudication(b, att["report_sha256"])
             adjudicated = True
         except AdjudicationRejected as exc:
             # Diagnostic contains only fixed labels and integer counts, not API data.
-            message = "NEA adjudication rejected: " + str(exc)
-            print(message)
-            summary([message])
-            adjudicated = False
+            rejection_diagnostic = "NEA adjudication rejected: " + str(exc)
         except ValueError:
             adjudicated = False
+    # The authoritative pending status must precede best-effort diagnostics.
     payload = publish_status(b, outcome, adjudicated)
+    if rejection_diagnostic is not None:
+        try:
+            print(rejection_diagnostic)
+        except OSError:
+            pass
+        try:
+            summary([rejection_diagnostic])
+        except OSError:
+            pass
     # No untrusted model prose is published, only validated fixed-format metadata.
     summary(["NEA automated static review evidence record",
              "Outcome: " + outcome, "Repository: " + b["repository"],

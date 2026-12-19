@@ -410,6 +410,27 @@ class EvidenceBinding(unittest.TestCase):
                                          nea.encoded(comments + [good])]):
             nea.independent_adjudication(b, sha)
 
+    def test_adjudication_rejects_malformed_comment_even_with_valid_approval(self):
+        b = {"pr": 202, "head": "b" * 40}
+        sha = "d" * 64
+        good = {"body": "\n".join((
+                    "NEA-INDEPENDENT-ADJUDICATION: PASS",
+                    "Repository: neptliumtech/neptlium",
+                    "PR: #202",
+                    "Reviewed commit: " + "b" * 40,
+                    "Report SHA256: " + sha)),
+                "user": {"login": "reviewer"}, "author_association": "MEMBER"}
+        for bad, reason in ((dict(good, user=None), "comment_user_invalid"),
+                            (dict(good, user={"login": None}), "comment_user_invalid"),
+                            (dict(good, body=None), "comment_body_invalid"),
+                            (None, "comment_record_invalid")):
+            with self.subTest(reason=reason), patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), \
+                    patch.object(nea, "run", side_effect=[
+                        nea.encoded({"user": {"login": "author"}}),
+                        nea.encoded([good, bad])]):
+                with self.assertRaisesRegex(nea.AdjudicationRejected, reason):
+                    nea.independent_adjudication(b, sha)
+
     def test_adjudication_thread_follows_reviewed_pr(self):
         sha = "d" * 64
         for number in (7, 202, 999):
@@ -517,6 +538,31 @@ class EvidenceBinding(unittest.TestCase):
         output.assert_called_once_with("NEA adjudication rejected: comment_page_invalid_or_full")
         self.assertEqual(summary.call_args_list[0].args[0],
                          ["NEA adjudication rejected: comment_page_invalid_or_full"])
+
+    def test_record_pending_precedes_unavailable_diagnostic_output(self):
+        events = []
+        def publish(*args):
+            events.append(("publish", args))
+            return {"state": "pending"}
+        def broken_print(*args):
+            events.append(("print", args))
+            raise OSError("output unavailable")
+        def broken_summary(*args):
+            events.append(("summary", args))
+            raise OSError("summary unavailable")
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "independent_adjudication",
+                             side_effect=nea.AdjudicationRejected("comment_user_invalid")), \
+                patch.object(nea, "upstream_succeeded", return_value=None), \
+                patch.object(nea, "publish_status", side_effect=publish), \
+                patch.object(nea, "summary", side_effect=broken_summary), \
+                patch("builtins.print", side_effect=broken_print):
+            with self.assertRaises((ValueError, OSError)):
+                nea.record()
+        self.assertEqual(events[0], ("publish", (self.binding, "PASS", False)))
+        self.assertEqual(events[1][0], "print")
+        self.assertEqual(events[2][0], "summary")
+        self.assertTrue(all(e[0] != "publish" for e in events[1:]))
 
     def test_record_refuses_status_when_live_head_moved(self):
         calls = []
