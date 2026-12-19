@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "^10.8.0",
+    "@neptlium/config": "workspace:*",
     "bip322-js": "3.0.0",
     "bitcoinjs-lib": "7.0.1",
     "bs58": "6.0.0",

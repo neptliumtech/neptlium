@@ -38,6 +38,7 @@ const dashboardPages = new Set([
   '/dashboard/documents',
   '/dashboard/invest',
   '/dashboard/listings',
+  '/dashboard/membership',
   '/dashboard/more',
   '/dashboard/notifications',
   '/dashboard/portfolio',
