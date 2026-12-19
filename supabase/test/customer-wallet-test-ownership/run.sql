@@ -108,12 +108,15 @@ select dblink_exec('holder', 'set role service_role');
 -- Both calls can see an active identity. The contender reaches the unique index
 -- before expiry and resumes only after the uncommitted competing insert rolls back.
 do $$
-declare c public.customer_wallet_test_challenges := pg_temp.fixture(1, 1, interval '3 seconds');
+declare c public.customer_wallet_test_challenges := pg_temp.fixture(1, 1, interval '9 seconds');
 begin
   perform dblink_exec('holder', 'begin');
   perform value from dblink('holder', pg_temp.rpc(c)) as row(value text);
   perform pg_temp.expect('started competing issuance', dblink_send_query('contender', pg_temp.rpc(c))::text, '1');
   perform pg_temp.wait_for_holder();
+  if clock_timestamp() >= c.expires_at then
+    raise exception 'expiry fixture elapsed before confirming its blocking transaction';
+  end if;
   perform pg_sleep_until(c.expires_at);
   perform dblink_exec('holder', 'rollback');
   perform pg_temp.expect('issuance rejects after uniqueness wait', pg_temp.finish_contender(),
@@ -143,7 +146,7 @@ $$;
 -- before the first transaction rolls back, so neither proof can persist.
 do $$
 declare first public.customer_wallet_test_challenges := pg_temp.fixture(3, 3);
-declare second public.customer_wallet_test_challenges := pg_temp.fixture(4, 3, interval '3 seconds');
+declare second public.customer_wallet_test_challenges := pg_temp.fixture(4, 3, interval '9 seconds');
 begin
   perform value from dblink('holder', pg_temp.rpc(first)) as row(value text);
   perform value from dblink('holder', pg_temp.rpc(second)) as row(value text);
@@ -151,6 +154,9 @@ begin
   perform pg_temp.expect('first proof staged', (select value from dblink('holder', pg_temp.rpc(first,true)) as row(value text)), 'BOUND');
   perform pg_temp.expect('started competing proof', dblink_send_query('contender', pg_temp.rpc(second,true))::text, '1');
   perform pg_temp.wait_for_holder();
+  if clock_timestamp() >= second.expires_at then
+    raise exception 'expiry fixture elapsed before confirming its blocking transaction';
+  end if;
   perform pg_sleep_until(second.expires_at);
   perform dblink_exec('holder', 'rollback');
   perform pg_temp.expect('consumption rejects after proof uniqueness wait', pg_temp.finish_contender(),

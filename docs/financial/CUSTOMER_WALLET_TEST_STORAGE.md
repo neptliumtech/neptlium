@@ -51,6 +51,25 @@ wait, concurrent consumption, and subject revocation. These fixtures cover
 database behavior only and do not establish hosted Dev privileges or provider
 readiness.
 
+The [identity foundation migration](../../supabase/migrations/20260825051902_identity_principal_provider_subject_foundation.sql)
+makes each provider/subject pair unique and permits one active subject per
+principal and provider. It backfills Supabase subjects from `auth.users` and
+references the canonical principal with a foreign key. The
+[PostgreSQL fixture](../../supabase/test/customer-wallet-test-ownership/run.sql)
+applies that migration before the wallet migration. It tests the three fixture
+roles and confirms contention through PostgreSQL's blocking PID information.
+The [CI workflow](../../.github/workflows/ci.yml) invokes the fixture directly
+against a disposable service. The [API test entrypoint](../../apps/api/package.json)
+builds the API and runs `test/*.mjs` with PGlite pinned as a development dependency.
+The [Supabase migration guidance](../../supabase/README.md) governs the tracked
+canonical history. Wallet TEST SQL is applied explicitly in these fixtures.
+
+A read-only Dev catalog check found the principal and subject tables and no
+wallet TEST tables or RPCs. The audit role `postgres` had `SELECT` and
+`UPDATE` privileges on `auth.users`. The browser and service roles checked
+lacked those grants. Candidate function ownership, access privileges, and API
+schema exposure remain unverified until separately authorized deployment.
+
 No hosted migration or runtime deployment is enabled by this candidate. Before
 any remote application: independently review the actual SQL and exact commit,
 confirm the Dev project identity, backup and rollback plan, inspect existing
