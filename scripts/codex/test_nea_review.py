@@ -48,10 +48,13 @@ class AssuranceContract(unittest.TestCase):
                 "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
                 "base": {"sha": "a" * 40, "ref": "main"},
                 "merge_commit_sha": "c" * 40}
-        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]}
+        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}],
+                  "commit": {"tree": {"sha": "e" * 40}}}
+        head_commit = {"sha": "b" * 40, "commit": {"tree": {"sha": "e" * 40}}}
         nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
-                               "merged", "c" * 40, commit)
+                               "merged", "c" * 40, commit, head_commit)
         for bad in (
+            dict(commit, commit={"tree": {"sha": "f" * 40}}),
             {"sha": "c" * 40, "parents": [{"sha": "x" * 40}, {"sha": "b" * 40}]},
             {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "x" * 40}]},
             {"sha": "c" * 40, "parents": [{"sha": "a" * 40}]},
@@ -59,7 +62,7 @@ class AssuranceContract(unittest.TestCase):
         ):
             with self.subTest(commit=bad), self.assertRaises(ValueError):
                 nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
-                                       "merged", "c" * 40, bad)
+                                       "merged", "c" * 40, bad, head_commit)
 
     def test_merged_pr_rejects_open_or_wrong_repository(self):
         info = {"state": "open", "merged": False,
@@ -246,6 +249,9 @@ class AssuranceContract(unittest.TestCase):
             "sk-proj-" + "a" * 30,
             "AKIA" + "A" * 16,
             "api_key=" + "z" * 32,
+            "sb_" + "secret_" + "x" * 32,
+            "sk_" + "test_" + "x" * 32,
+            "github_" + "pat_" + "x" * 32,
         ):
             with self.subTest(payload=payload[:8]):
                 with self.assertRaises(ValueError):
@@ -270,6 +276,328 @@ class AssuranceContract(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nea.approved_model()
 
+class EvidenceExpansion(unittest.TestCase):
+    REPO = "neptliumtech/neptlium"
+    PR = 298
+    BASE = "a" * 40
+    HEAD = "b" * 40
+    PATH = "apps/api/src/stripe-onramp-webhook.ts"
+    WORKFLOW, JOB = nea.ONRAMP_CI[0]
+    DEFINITION = "name: CI\njobs: {}\n"
+    MERGE = "d" * 40
+    TREE = "e" * 40
+
+    def setUp(self):
+        self.disclosure = patch.object(nea, "ONRAMP_DISCLOSURE_SHA256",
+            {p: nea.digest(self.DEFINITION.encode()) for p in nea.ONRAMP_DISCLOSURE_SHA256})
+        self.disclosure.start()
+        self.addCleanup(self.disclosure.stop)
+
+    def checkout_step(self):
+        return {"name": "Run useblacksmith/checkout@v1", "status": "completed",
+                "conclusion": "success", "number": 3,
+                "started_at": "2026-12-16T10:54:30Z", "completed_at": "2026-12-16T10:54:32Z"}
+
+    def checkout_log(self, sha=None):
+        return ("2026-12-16T10:54:29.8122715Z ##[group]Run useblacksmith/checkout@v1\n"
+                "2026-12-16T10:54:32.0149039Z [command]/usr/local/bin/git log -1 --format=%H\n"
+                "2026-12-16T10:54:32.0166783Z " + (sha or self.MERGE) + "\n"
+                "2026-12-16T10:54:32.0256179Z ##[group]Run git diff --check\n").encode()
+
+    def merge_record(self):
+        return {"sha": self.MERGE, "parents": [{"sha": self.BASE}, {"sha": self.HEAD}],
+                "commit": {"tree": {"sha": self.TREE}}}
+
+    def run_record(self, **changes):
+        value = {
+            "id": 11, "run_attempt": 2, "workflow_id": 42, "head_sha": self.HEAD,
+            "event": "pull_request", "path": self.WORKFLOW,
+            "repository": {"full_name": self.REPO}, "head_repository": {"full_name": self.REPO},
+            "pull_requests": [{"number": self.PR, "head": {"sha": self.HEAD},
+                               "base": {"sha": self.BASE, "ref": "main"}}],
+            "status": "completed", "conclusion": "success",
+            "display_title": "UNTRUSTED free-form text must never be retained",
+        }
+        value.update(changes)
+        return value
+
+    def job_record(self, **changes):
+        value = {"id": 33, "run_id": 11, "run_attempt": 2, "name": self.JOB,
+                 "status": "completed", "conclusion": "success",
+                 "head_sha": self.HEAD,
+                 "steps": [self.checkout_step()] + [
+                     {"name": n, "status": "completed", "conclusion": "success"}
+                     for n in (
+                         "Run pnpm --filter @neptlium/api typecheck",
+                         "Run pnpm --filter @neptlium/api lint",
+                         "Run pnpm --filter @neptlium/api test",
+                         "Run pnpm --filter @neptlium/api vercel-build",
+                         "Run node --test supabase/test/stripe-webhook-retirement.test.mjs",
+                         "Run node --test supabase/test/gate05-legacy-authority-retirement.test.mjs",
+                         "Run node --test supabase/test/profile-authority-containment.test.mjs",
+                         "Run node --test supabase/test/legacy-browser-authority.test.mjs",
+                     )] + [{"name": "untrusted step"}]}
+        value.update(changes)
+        return value
+
+    def receipt(self, runs=None, jobs=None, token="fixture", run_total=None, job_total=None,
+                definition=None, log=None, merge=None, tree=None):
+        runs = [self.run_record()] if runs is None else runs
+        jobs = [self.job_record()] if jobs is None else jobs
+        with patch.object(nea, "git_blob", side_effect=[self.DEFINITION,
+                          self.DEFINITION if definition is None else definition]), \
+                patch.object(nea, "run", side_effect=[
+                    nea.encoded({"total_count": len(runs) if run_total is None else run_total,
+                                 "workflow_runs": runs}),
+                    nea.encoded({"total_count": len(jobs) if job_total is None else job_total,
+                                 "jobs": jobs}),
+                    self.checkout_log() if log is None else log,
+                    nea.encoded(self.merge_record() if merge is None else merge),
+                    (self.TREE if tree is None else tree).encode()]) as gh:
+            r = nea.ci_receipt(self.REPO, self.PR, self.BASE, self.HEAD, self.WORKFLOW,
+                               self.JOB, token)
+            return r, gh
+
+    def test_dependency_scope_is_fixed_and_changed_dependencies_are_not_duplicated(self):
+        self.assertEqual(nea.dependency_paths(["other.py"]), [])
+        paths = [self.PATH, "apps/api/src/config.ts"]
+        deps = nea.dependency_paths(paths)
+        self.assertIn("apps/api/src/stripe-webhook.ts", deps)
+        self.assertNotIn("apps/api/src/config.ts", deps)
+        with patch.object(nea, "git_blob", return_value=self.DEFINITION) as blob:
+            evidence = nea.supporting_files(self.BASE, self.HEAD, paths)
+        self.assertEqual([e["path"] for e in evidence], deps)
+        self.assertEqual(blob.call_count, 2 * len(deps))
+        self.assertEqual([c.args[0] for c in blob.call_args_list], [self.BASE, self.HEAD] * len(deps))
+
+    def test_dependency_missing_changed_or_secret_rejected(self):
+        for before, after in ((None, None), ("before", "after"),
+                              ("sb_" + "secret_" + "x" * 32, "sb_" + "secret_" + "x" * 32)):
+            with self.subTest(before=str(type(before))), patch.object(
+                    nea, "git_blob", side_effect=[before, after]):
+                with self.assertRaises(ValueError):
+                    nea.supporting_files(self.BASE, self.HEAD, [self.PATH])
+
+    def test_diff_parser_rejects_bad_hunks_and_never_applies(self):
+        good = b"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-old\n+new\n"
+        nea.verify_diff_structure(good)
+        with self.assertRaises(ValueError):
+            nea.verify_diff_structure(good.replace(b"@@ -1 +1 @@", b"@@ -1,2 +1,2 @@"))
+        with patch.object(nea.subprocess, "run") as git:
+            nea.verify_diff_structure(good)
+            self.assertEqual(git.call_args.args[0][-2:], ("apply", "--numstat"))
+            self.assertTrue(git.call_args.kwargs["check"])
+
+    def test_exact_ci_attempt_receipt_only_retains_fixed_fields(self):
+        r, gh = self.receipt()
+        self.assertEqual(r["state"], "observed_success")
+        self.assertEqual((r["run_id"], r["attempt"], r["job_id"]), (11, 2, 33))
+        self.assertEqual(r["definition_sha256"], nea.digest(self.DEFINITION.encode()))
+        self.assertEqual(r["verified_steps"], list(nea.ONRAMP_CI_STEPS[(self.WORKFLOW, self.JOB)]))
+        self.assertNotIn("untrusted", nea.encoded(r).decode().lower())
+        self.assertEqual(gh.call_count, 5)
+        self.assertEqual((r["checkout_sha"], r["checkout_tree"]), (self.MERGE, self.TREE))
+        self.assertIn("head_sha=" + self.HEAD, gh.call_args_list[0].args[-1])
+        self.assertIn("/runs/11/attempts/2/jobs?", gh.call_args_list[1].args[-1])
+        self.assertEqual(gh.call_args_list[2].args, ("gh", "api", "--allow-escape-sequences",
+                         "repos/" + self.REPO + "/actions/jobs/33/logs"))
+        self.assertTrue(all("--allow-escape-sequences" not in call.args
+                            for i, call in enumerate(gh.call_args_list) if i != 2))
+        self.assertTrue(all(c.kwargs == {"token": "fixture"} for c in gh.call_args_list[:4]))
+        self.assertEqual(gh.call_args_list[4].args, ("git", "rev-parse", self.HEAD + "^{tree}"))
+
+    def test_ansi_job_output_is_captured_and_never_disclosed(self):
+        # ANSI outside the exact checkout provenance is typical runner output.
+        log = self.checkout_log() + b"2026-12-16T10:54:33Z \\x1b[31mUNTRUSTED\\x1b[0m\\n"
+        receipt, _ = self.receipt(log=log)
+        self.assertEqual(receipt["state"], "observed_success")
+        self.assertNotIn(b"UNTRUSTED", nea.encoded(receipt))
+        self.assertNotIn(b"\\x1b", nea.encoded(receipt))
+        # Do not strip color/control bytes to manufacture a matching SHA.
+        escaped = self.checkout_log().replace(self.MERGE.encode(),
+                                              b"\\x1b[31m" + self.MERGE.encode() + b"\\x1b[0m")
+        rejected, _ = self.receipt(log=escaped)
+        self.assertEqual(rejected["state"], "unavailable")
+        self.assertIsNone(rejected["checkout_sha"])
+        # The exact transport does not stream either output to the terminal.
+        with patch.object(nea.subprocess, "check_output", return_value=log) as proc:
+            self.assertEqual(nea.run("gh", "api", "--allow-escape-sequences",
+                                    "repos/" + self.REPO + "/actions/jobs/33/logs",
+                                    token="fixture"), log)
+            self.assertEqual(proc.call_args.kwargs["stderr"], nea.subprocess.DEVNULL)
+            self.assertEqual(proc.call_args.kwargs["env"]["GH_TOKEN"], "fixture")
+
+    def test_no_positive_receipt_from_wrong_revision_repository_or_event(self):
+        for change in (
+                {"head_sha": "c" * 40}, {"event": "push"}, {"path": ".github/workflows/fake.yml"},
+                {"repository": {"full_name": "other/repo"}},
+                {"head_repository": {"full_name": "other/repo"}},
+                {"pull_requests": []}, {"pull_requests": [{"number": 299,
+                  "head": {"sha": self.HEAD}, "base": {"sha": self.BASE, "ref": "main"}}]},
+                {"pull_requests": [{"number": self.PR, "head": {"sha": self.HEAD},
+                                    "base": {"sha": "c" * 40, "ref": "main"}}]}):
+            with self.subTest(change=change):
+                r, gh = self.receipt(runs=[self.run_record(**change)])
+                self.assertEqual(r["state"], "not_observed")
+                self.assertEqual(gh.call_count, 1)
+
+    def test_ci_rejects_ambiguity_truncation_missing_token_and_changed_definition(self):
+        for args, state in (
+                ({"runs": [self.run_record(), self.run_record(id=12)]}, "ambiguous"),
+                ({"run_total": 2}, "ambiguous"),
+                ({"jobs": [self.job_record(), self.job_record(id=44)]}, "ambiguous"),
+                ({"job_total": 2}, "ambiguous"),
+                ({"jobs": []}, "not_observed"),
+                ({"token": ""}, "unavailable"),
+                ({"definition": "changed workflow"}, "definition_changed"),
+                ({"jobs": [self.job_record(run_attempt=1)]}, "unavailable"),
+                ({"jobs": [self.job_record(run_id=12)]}, "unavailable"),
+                ({"runs": [self.run_record(status="in_progress", conclusion=None)]}, "observed_not_success"),
+                ({"jobs": [self.job_record(conclusion="failure")]}, "observed_not_success"),
+                ({"jobs": [self.job_record(steps=[])]}, "observed_not_success"),
+                ({"jobs": [self.job_record(steps=self.job_record()["steps"][2:])]}, "observed_not_success"),
+                ({"jobs": [self.job_record(steps=self.job_record()["steps"] +
+                                          self.job_record()["steps"][1:2])]}, "observed_not_success"),
+                ({"jobs": [self.job_record(conclusion="skipped")]}, "observed_not_success")):
+            with self.subTest(args=args):
+                r, gh = self.receipt(**args)
+                self.assertEqual(r["state"], state)
+                if state == "definition_changed" or args.get("token") == "":
+                    self.assertEqual(gh.call_count, 0)
+
+    def test_expansion_manifest_rejects_injected_dependency_or_missing_receipt(self):
+        paths = [self.PATH]
+        with patch.object(nea, "git_blob", return_value=self.DEFINITION):
+            support = nea.supporting_files(self.BASE, self.HEAD, paths)
+        receipts = []
+        for workflow, job in nea.ONRAMP_CI:
+            receipts.append({"workflow": workflow, "job": job, "state": "unavailable",
+                             "definition_sha256": nea.digest(self.DEFINITION.encode()),
+                             "run_id": None, "attempt": None, "workflow_id": None, "job_id": None,
+                             "verified_steps": [], "checkout_sha": None, "checkout_tree": None})
+        context = {"supporting_files": support, "ci_evidence": receipts}
+        nea.validate_expansion(context, paths)
+        for mutate in (
+                lambda c: c["supporting_files"].pop(),
+                lambda c: c["supporting_files"][0].update(path=".env"),
+                lambda c: c["supporting_files"][0].update(text="tampered"),
+                lambda c: c["ci_evidence"].pop(),
+                lambda c: c["ci_evidence"][0].update(state="observed_success"),
+                lambda c: c["ci_evidence"][0].update(definition_sha256="c" * 64),
+                lambda c: c["ci_evidence"][0].update(raw_log="data")):
+            altered = copy.deepcopy(context)
+            mutate(altered)
+            with self.assertRaises(ValueError):
+                nea.validate_expansion(altered, paths)
+
+    def test_onramp_pass_requires_every_exact_ci_observation_success(self):
+        r = good_report()
+        for item in r["coverage"]:
+            item["reference"] = item["reference"].replace("a.py", self.PATH)
+        for item in r["evidence"]:
+            item["path"] = self.PATH
+            item["reference"] = item["reference"].replace("a.py", self.PATH)
+        r["scope"] = [self.PATH]
+        context = {"files": [{"path": self.PATH, "base": None, "head": "line\n" * 8}],
+                   "ci_evidence": [{"state": "observed_success"}, {"state": "observed_success"}]}
+        nea.validate(r, [self.PATH], context)
+        for states in ([], [{"state": "observed_success"}],
+                       [{"state": "observed_success"}, {"state": "unavailable"}],
+                       [{"state": "observed_success"}, {"state": "observed_not_success"}]):
+            context["ci_evidence"] = states
+            with self.assertRaises(nea.ContractViolation) as error:
+                nea.validate(r, [self.PATH], context)
+            self.assertEqual(error.exception.rule, "pass_ci_evidence_not_success")
+
+    def test_observed_ci_fixture_covers_both_pinned_definitions(self):
+        fixture = json.loads((SCRIPT.parent / "fixtures" / "nea02_ci_observations.json").read_text())
+        self.assertEqual(len(fixture["observations"]), 2)
+        for o in fixture["observations"]:
+            workflow, job = o["workflow"], o["job"]["name"]
+            self.assertEqual(o["definition_sha256"], nea.digest(o["pinned_definition"].encode()))
+            for name in nea.ONRAMP_CI_STEPS[(workflow, job)]:
+                matches = [step for step in o["job"]["steps"] if step["name"] == name]
+                self.assertEqual(len(matches), 1)
+                self.assertEqual(matches[0]["conclusion"], "success")
+            # Connector excludes API attempt and checkout-step timestamps.
+            # Extract the checkout SHA using a synthetic timestamp interval
+            # spanning the observed excerpt; this is NOT a live receipt.
+            raw = ("\n".join(o["checkout_excerpt"]) + "\n").encode()
+            step = self.checkout_step()
+            self.assertEqual(nea.checkout_sha(raw, [step]), o["checkout_excerpt"][2].split(" ", 1)[1])
+            self.assertNotIn("run_attempt", o["job"])
+
+    def test_wrong_checkout_provenance_fails_closed(self):
+        for args in (
+            {"jobs": [self.job_record(head_sha="f" * 40)]},
+            {"jobs": [self.job_record(head_sha=None)]},
+            {"log": b"no checkout evidence"},
+            {"log": self.checkout_log("f" * 40)},
+            {"merge": dict(self.merge_record(), parents=[{"sha": "f" * 40}, {"sha": self.HEAD}])},
+            {"merge": dict(self.merge_record(), commit={"tree": {"sha": "f" * 40}})},
+            {"tree": "f" * 40},
+        ):
+            with self.subTest(args=list(args)):
+                r, _ = self.receipt(**args)
+                self.assertEqual(r["state"], "unavailable")
+                self.assertIsNone(r["checkout_sha"])
+
+    def test_digest_pin_rejects_unreviewed_equal_content(self):
+        with patch.object(nea, "git_blob", return_value="unapproved equal content"):
+            with self.assertRaises(ValueError):
+                nea.supporting_files(self.BASE, self.HEAD, [self.PATH])
+
+    def test_route_only_is_in_scope_and_unrelated_is_not(self):
+        self.assertTrue(nea.onramp_applies(["apps/api/vercel.json"]))
+        self.assertFalse(nea.onramp_applies(["other.py"]))
+        with patch.object(nea, "ci_receipt") as receipt:
+            nea.ci_evidence(self.REPO, self.PR, self.BASE, self.HEAD, ["apps/api/vercel.json"], "fixture")
+            self.assertEqual(receipt.call_count, 2)
+            nea.ci_evidence(self.REPO, self.PR, self.BASE, self.HEAD, ["other.py"], "fixture")
+            self.assertEqual(receipt.call_count, 2)
+
+    def test_rename_keeps_old_anchor_and_triggers_receipts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            def git(*args):
+                return subprocess.check_output(("git", "-C", temp, *args), stderr=subprocess.DEVNULL).decode().strip()
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            path = pathlib.Path(temp) / self.PATH
+            path.parent.mkdir(parents=True)
+            path.write_text("const fixture = 1;\n")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            git("mv", self.PATH, "renamed.ts")
+            git("commit", "-qm", "rename")
+            head = git("rev-parse", "HEAD")
+            cwd = os.getcwd()
+            try:
+                os.chdir(temp)
+                _, paths = nea.candidate_diff(base, head)
+                self.assertIn(self.PATH, paths)
+                self.assertIn("renamed.ts", paths)
+                self.assertIsNotNone(nea.git_blob(base, self.PATH))
+                self.assertIsNone(nea.git_blob(head, self.PATH))
+                with patch.object(nea, "ci_receipt") as receipt:
+                    nea.ci_evidence(self.REPO, self.PR, base, head, paths, "fixture")
+                    self.assertEqual(receipt.call_count, 2)
+            finally:
+                os.chdir(cwd)
+
+    def test_extra_context_does_not_relax_report_scope_or_human_gate(self):
+        r = good_report()
+        r["scope"].append("dependency.py")
+        with self.assertRaises(ValueError):
+            nea.validate(r, ["a.py"])
+        r = good_report()
+        r["limitations"].append({"blocking": True, "detail": "Hosted evidence unavailable"})
+        with self.assertRaises(ValueError):
+            nea.validate(r, ["a.py"])
+
+
+
 class EvidenceBinding(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -292,9 +620,11 @@ class EvidenceBinding(unittest.TestCase):
         })
         self.env.start()
         self.addCleanup(self.env.stop)
-        self.diff = b"diff --git a/a.py b/a.py\n+print('safe')\n"
+        self.diff = (b"diff --git a/a.py b/a.py\nnew file mode 100644\n"
+                     b"--- /dev/null\n+++ b/a.py\n@@ -0,0 +1 @@\n+print('safe')\n")
         self.paths = ["a.py"]
         self.context = {"files": [{"path": "a.py", "base": None, "head": "\n".join("print('safe')" for _ in nea.DIMENSIONS)}],
+                        "supporting_files": [], "ci_evidence": [],
                         "trusted_policy": {"AGENTS.md": "trusted"}}
         self.binding = {
             "repository": "neptliumtech/neptlium", "pr": 202,
