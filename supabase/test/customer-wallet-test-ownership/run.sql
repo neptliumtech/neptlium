@@ -78,13 +78,22 @@ $$;
 
 create function pg_temp.expect_denied(actor text, command text)
 returns void language plpgsql as $$
+declare previous_role text := current_setting('role');
 begin
   perform set_config('role', actor, true);
-  execute command;
+  if current_user::text is distinct from actor then
+    raise exception 'expected execution as role %, got %', actor, current_user;
+  end if;
+
+  begin
+    execute command;
+  exception when insufficient_privilege then
+    perform set_config('role', previous_role, true);
+    raise notice 'PASS insufficient privilege for %', actor;
+    return;
+  end;
+
   raise exception 'expected SQLSTATE 42501 for role %', actor;
-exception when insufficient_privilege then
-  -- The exception subtransaction also restores the previous role.
-  raise notice 'PASS insufficient privilege for %', actor;
 end;
 $$;
 

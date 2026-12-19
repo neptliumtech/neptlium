@@ -97,7 +97,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
       - name: TEST wallet ownership PostgreSQL concurrency
         env:
           PGPASSWORD: postgres
