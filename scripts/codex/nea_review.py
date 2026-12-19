@@ -693,17 +693,57 @@ def review():
            "certification_ready": report["outcome"] == "PASS"}
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
+def account_identity(user):
+    # GitHub account IDs survive renames and cannot be supplied by comment text.
+    require(type(user) is dict)
+    login, account_id = user.get("login"), user.get("id")
+    require(type(login) is str and bool(login) and type(account_id) is int and account_id > 0)
+    return login, account_id
+
+
+def active_organization_member(owner, identity):
+    login, account_id = identity
+    # Only a validated GitHub user login can form the final API path segment.
+    require(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", login))
+    try:
+        membership = json.loads(run(
+            "gh", "api", "-H", "X-GitHub-Api-Version: 2022-11-28",
+            "orgs/" + owner + "/memberships/" + login))
+    except subprocess.CalledProcessError:
+        # 404 may mean a nonmember or a hidden/inaccessible membership. A
+        # permission failure must never be treated as positive evidence.
+        raise ValueError("Organization membership unavailable") from None
+    require(type(membership) is dict)
+    organization = membership.get("organization")
+    member = membership.get("user")
+    require(type(organization) is dict and type(organization.get("login")) is str
+            and organization["login"].casefold() == owner.casefold())
+    member_login, member_id = account_identity(member)
+    require(member.get("type") == "User" and member_id == account_id
+            and member_login.casefold() == login.casefold())
+    # Pending invitations, unknown roles and non-active memberships confer no
+    # adjudication authority. Never retain or print the membership response.
+    return membership.get("state") == "active" and membership.get("role") in ("admin", "member")
+
+
 def independent_adjudication(b, report_sha256):
     # A model-generated PASS is not sufficient: require an authenticated,
     # separately attributable GitHub adjudication tied to this exact target/report.
     repo = os.environ["GITHUB_REPOSITORY"]
+    require(REPO_RE.fullmatch(repo) and type(b["pr"]) is int and b["pr"] > 0)
+    owner = repo.split("/", 1)[0]
     pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
-    author = pr.get("user", {}).get("login")
+    require(type(pr) is dict)
+    author, author_id = account_identity(pr.get("user"))
+    # Use the original workflow actor, including on record-only reruns. IDs
+    # prevent a rename or case variation from defeating identity separation.
     actor = os.environ.get("GITHUB_ACTOR", "")
+    actor_id = os.environ.get("GITHUB_ACTOR_ID", "")
+    require(bool(actor) and re.fullmatch(r"[1-9][0-9]*", actor_id))
+    actor_id = int(actor_id)
     target = b.get("merge_commit") or b["head"]
     # The adjudication thread is the reviewed PR's own conversation, derived from
     # the validated binding, never a fixed or dispatcher-selected issue.
-    require(type(b["pr"]) is int and b["pr"] > 0)
     comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
                               "/comments?per_page=100"))
     require(type(comments) is list and len(comments) < 100)
@@ -716,12 +756,24 @@ def independent_adjudication(b, report_sha256):
     )
     approvals = []
     for comment in comments:
-        body = comment.get("body", "")
-        user = comment.get("user", {}).get("login", "")
-        association = comment.get("author_association", "")
-        if (all(line in body.splitlines() for line in marker)
-                and user and user not in (author, actor)
-                and association in ("OWNER", "MEMBER")):
+        require(type(comment) is dict)
+        body = comment.get("body")
+        user = comment.get("user")
+        require(type(body) is str and type(user) is dict and type(user.get("login")) is str)
+        if not all(line in body.splitlines() for line in marker):
+            continue
+        login, account_id = account_identity(user)
+        if account_id in (author_id, actor_id) or login.casefold() in (
+                author.casefold(), actor.casefold()):
+            continue
+        # A private member may be reported as COLLABORATOR. A label alone,
+        # including OWNER/MEMBER, never establishes current organization authority.
+        if comment.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
+            continue
+        require(type(user.get("type")) is str and "performed_via_github_app" in comment)
+        if user["type"] != "User" or comment["performed_via_github_app"] is not None:
+            continue
+        if active_organization_member(owner, (login, account_id)):
             approvals.append(comment)
     require(len(approvals) == 1)
 

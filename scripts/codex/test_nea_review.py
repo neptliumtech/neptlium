@@ -337,62 +337,130 @@ class EvidenceBinding(unittest.TestCase):
         with patch.object(nea, "independent_adjudication", return_value=None):
             nea.verify(gate=True)
 
-    def test_independent_adjudication_requires_exact_authenticated_reviewer(self):
-        b = {"pr": 202, "head": "b" * 40, "merge_commit": "c" * 40}
+    def adjudication_fixture(self, number=202, merge=None, association="MEMBER"):
+        b = {"pr": number, "head": "b" * 40, "merge_commit": merge}
         sha = "d" * 64
-        pr = {"user": {"login": "author"}}
-        good = {"body": "\n".join((
-                    "NEA-INDEPENDENT-ADJUDICATION: PASS",
-                    "Repository: neptliumtech/neptlium",
-                    "PR: #202",
-                    "Reviewed commit: " + "c" * 40,
-                    "Report SHA256: " + sha)),
-                "user": {"login": "reviewer"}, "author_association": "MEMBER"}
-        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
-                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([good])]) as mocked:
+        pr = {"user": {"login": "author", "id": 101, "type": "User"}}
+        user = {"login": "reviewer", "id": 303, "type": "User"}
+        comment = {"body": "\n".join((
+            "NEA-INDEPENDENT-ADJUDICATION: PASS",
+            "Repository: neptliumtech/neptlium",
+            "PR: #" + str(number),
+            "Reviewed commit: " + (merge or b["head"]),
+            "Report SHA256: " + sha)),
+            "user": user, "author_association": association, "performed_via_github_app": None}
+        membership = {"organization": {"login": "neptliumtech"},
+                      "user": dict(user), "state": "active", "role": "member"}
+        return b, sha, pr, comment, membership
+
+    def adjudicate(self, b, sha, pr, comments, memberships=(), actor="dispatcher", actor_id="202"):
+        responses = [nea.encoded(pr), nea.encoded(comments)] + [
+            r if isinstance(r, Exception) else nea.encoded(r) for r in memberships]
+        with patch.dict(os.environ, {"GITHUB_ACTOR": actor, "GITHUB_ACTOR_ID": actor_id}), \
+                patch.object(nea, "run", side_effect=responses) as mocked:
             nea.independent_adjudication(b, sha)
-            # Adjudication is read from the reviewed PR's own conversation.
-            self.assertEqual(mocked.call_args.args[-1],
-                             "repos/neptliumtech/neptlium/issues/202/comments?per_page=100")
-        author_comment = dict(good, user={"login": "author"})
-        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
-                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([author_comment])]):
-            with self.assertRaises(ValueError):
-                nea.independent_adjudication(b, sha)
-        stale = dict(good, body=good["body"].replace(sha, "e" * 64))
-        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
-                nea, "run", side_effect=[nea.encoded(pr), nea.encoded([stale])]):
-            with self.assertRaises(ValueError):
-                nea.independent_adjudication(b, sha)
-        duplicate = [good, dict(good, user={"login": "reviewer2"})]
-        with patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), patch.object(
-                nea, "run", side_effect=[nea.encoded(pr), nea.encoded(duplicate)]):
-            with self.assertRaises(ValueError):
-                nea.independent_adjudication(b, sha)
+            return mocked.call_args_list
+
+    def test_independent_adjudication_requires_exact_authenticated_reviewer(self):
+        b, sha, pr, comment, membership = self.adjudication_fixture(merge="c" * 40)
+        for association, role in (("OWNER", "admin"), ("MEMBER", "member"),
+                                  ("COLLABORATOR", "admin"), ("COLLABORATOR", "member")):
+            with self.subTest(association=association, role=role):
+                calls = self.adjudicate(b, sha, pr, [dict(comment, author_association=association)],
+                                        [dict(membership, role=role)])
+                self.assertEqual(calls[1].args[-1],
+                                 "repos/neptliumtech/neptlium/issues/202/comments?per_page=100")
+                self.assertEqual(calls[2].args[-1], "orgs/neptliumtech/memberships/reviewer")
+                self.assertIn("X-GitHub-Api-Version: 2022-11-28", calls[2].args)
+                self.assertEqual(len(calls), 3)
+
+    def test_independent_adjudication_excludes_author_dispatcher_and_stale_report(self):
+        b, sha, pr, comment, _ = self.adjudication_fixture(merge="c" * 40)
+        for user in ({"login": "author", "id": 101, "type": "User"},
+                     {"login": "renamed-author", "id": 101, "type": "User"},
+                     {"login": "Dispatcher", "id": 202, "type": "User"},
+                     {"login": "renamed-dispatcher", "id": 202, "type": "User"},
+                     {"login": "AUTHOR", "id": 999, "type": "User"}):
+            with self.subTest(user=user), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, [dict(comment, user=user)])
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [dict(comment, body=comment["body"].replace(sha, "e" * 64))])
+        for actor_id in ("", "0", "bad"):
+            with self.subTest(actor_id=actor_id), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, [comment], actor_id=actor_id)
+
+    def test_author_association_never_substitutes_for_active_membership(self):
+        b, sha, pr, comment, membership = self.adjudication_fixture()
+        for association in ("OWNER", "MEMBER", "COLLABORATOR"):
+            for bad in (dict(membership, state="pending"), dict(membership, state="inactive"),
+                        dict(membership, role="billing_manager"), dict(membership, role=None),
+                        dict(membership, organization={"login": "other"}),
+                        dict(membership, user=dict(membership["user"], id=404)),
+                        dict(membership, user=dict(membership["user"], login="other")),
+                        dict(membership, user=dict(membership["user"], type="Bot")),
+                        None, [], {}):
+                with self.subTest(association=association, response=bad), self.assertRaises(ValueError):
+                    self.adjudicate(b, sha, pr, [dict(comment, author_association=association)], [bad])
+        for association in ("NONE", "CONTRIBUTOR", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR", None):
+            with self.subTest(association=association), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, [dict(comment, author_association=association)])
+
+    def test_membership_api_failure_is_closed_and_does_not_leak_response(self):
+        b, sha, pr, comment, _ = self.adjudication_fixture(association="COLLABORATOR")
+        for response in (b"403 forbidden", b"404 not found", b"429 rate limited"):
+            failure = subprocess.CalledProcessError(1, ["gh", "api"], output=response)
+            with self.subTest(response=response), self.assertRaises(ValueError) as caught:
+                self.adjudicate(b, sha, pr, [comment], [failure])
+            self.assertEqual(str(caught.exception), "Organization membership unavailable")
+
+    def test_rejects_ambiguous_or_malformed_adjudication(self):
+        b, sha, pr, comment, membership = self.adjudication_fixture()
+        for comments, memberships in (([comment, comment], [membership, membership]),
+                                      ([comment, None], [membership]),
+                                      ([comment, dict(comment, body=None)], [membership]),
+                                      ([comment, dict(comment, user=None)], [membership]),
+                                      ([comment, dict(comment, user={"login": None})], [membership]),
+                                      ([comment] * 100, [])):
+            with self.subTest(count=len(comments)), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, comments, memberships)
+        for user in ({"login": "reviewer", "id": True, "type": "User"},
+                     {"login": "../reviewer", "id": 303, "type": "User"},
+                     {"login": "reviewer", "id": 0, "type": "User"},
+                     {"login": "reviewer", "id": 303, "type": "Bot"}):
+            with self.subTest(user=user), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, [dict(comment, user=user)])
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [dict(comment, performed_via_github_app={"id": 123})])
 
     def test_adjudication_thread_follows_reviewed_pr(self):
-        sha = "d" * 64
         for number in (7, 202, 999):
-            b = {"pr": number, "head": "b" * 40, "merge_commit": None}
-            comment = {"body": "\n".join((
-                           "NEA-INDEPENDENT-ADJUDICATION: PASS",
-                           "Repository: neptliumtech/neptlium",
-                           "PR: #" + str(number),
-                           "Reviewed commit: " + "b" * 40,
-                           "Report SHA256: " + sha)),
-                       "user": {"login": "reviewer"}, "author_association": "OWNER"}
-            with self.subTest(pr=number), patch.dict(os.environ, {"GITHUB_ACTOR": "author"}), \
-                    patch.object(nea, "run", side_effect=[
-                        nea.encoded({"user": {"login": "author"}}),
-                        nea.encoded([comment])]) as mocked:
-                nea.independent_adjudication(b, sha)
-                self.assertEqual(mocked.call_args.args[-1], "repos/neptliumtech/neptlium/issues/" +
+            b, sha, pr, comment, membership = self.adjudication_fixture(number)
+            with self.subTest(pr=number):
+                calls = self.adjudicate(b, sha, pr, [comment], [membership])
+                self.assertEqual(calls[1].args[-1], "repos/neptliumtech/neptlium/issues/" +
                                  str(number) + "/comments?per_page=100")
-        for bad in ("202", 0, -1, None):
-            with self.subTest(pr=bad), patch.object(
-                    nea, "run", return_value=nea.encoded({"user": {"login": "author"}})):
-                with self.assertRaises((ValueError, TypeError)):
-                    nea.independent_adjudication({"pr": bad, "head": "b" * 40}, sha)
+        for bad in ("202", 0, -1, None, True):
+            with self.subTest(pr=bad), patch.object(nea, "run") as mocked:
+                with self.assertRaises(ValueError):
+                    nea.independent_adjudication({"pr": bad, "head": "b" * 40}, "d" * 64)
+                mocked.assert_not_called()
+
+    def test_record_membership_failure_posts_pending_and_never_success(self):
+        b, sha, pr, comment, _ = self.adjudication_fixture(association="COLLABORATOR")
+        # Exercise the actual adjudication predicate through record(), with
+        # only the artifact/provenance and status transport isolated.
+        binding = dict(self.binding)
+        att = dict(self.att, report_sha256=sha)
+        failure = subprocess.CalledProcessError(1, ["gh", "api"], output=b"403")
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "dispatcher", "GITHUB_ACTOR_ID": "202",
+                                     "NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "verify", return_value=(binding, self.report, att)), \
+                patch.object(nea, "upstream_succeeded"), \
+                patch.object(nea, "run", side_effect=[nea.encoded(pr), nea.encoded([comment]), failure]), \
+                patch.object(nea, "publish_status", return_value={"state": "pending"}) as publish:
+            with self.assertRaises(ValueError):
+                nea.record()
+            publish.assert_called_once_with(binding, "PASS", False)
 
     def test_record_rerun_keeps_original_review_attempt_binding(self):
         os.environ["GITHUB_RUN_ATTEMPT"] = "2"
@@ -901,6 +969,13 @@ class WorkflowIdentity(unittest.TestCase):
         for job in NEA_JOBS[1:]:
             self.assertIn("permission-statuses: write", self.jobs[job])
         self.assertIn("permission-issues: read", self.jobs["record-independent-review"])
+
+    def test_membership_read_token_only_in_record_job(self):
+        for job, body in self.jobs.items():
+            with self.subTest(job=job):
+                expected = ["read"] if job == "record-independent-review" else []
+                self.assertEqual(re.findall(r"(?m)^ +permission-members: (\S+)$", body), expected)
+        self.assertNotIn("permission-members: write", self.text)
 
     def test_cei_jobs_use_only_cei_identity(self):
         for job in CEI_JOBS:

@@ -494,6 +494,9 @@ jobs:
           permission-pull-requests: read
           permission-issues: read
           permission-contents: read
+          # Organization membership read is needed only for human adjudication.
+          # The installation remains scoped to this repository.
+          permission-members: read
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.independent-review.outputs.artifact }}
