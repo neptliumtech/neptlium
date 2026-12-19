@@ -2,7 +2,18 @@
 
 This is the canonical governance configuration for `neptliumtech/neptlium`. It separates the verified **CURRENT** GitHub state from the **TARGET** configuration the repository owner applies. Agents document and prepare; only an owner changes GitHub settings, rulesets, environments, secrets, Pages or permissions. No step below has been applied by this document.
 
-## CURRENT: verified state, 2026-12-10
+## CURRENT: verified state, 2026-12-19
+
+Repository source baseline: [`a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b`](https://github.com/neptliumtech/neptlium/commit/a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b). Read-only API inspection of both active repository rulesets and the exact-head review status establishes the following; no settings were changed.
+
+- [main-governance (25505655)](https://github.com/neptliumtech/neptlium/rules/25505655) is active on `main`: deletion/non-fast-forward protection, one approving review, stale-review dismissal and last-push approval. Code-owner and conversation-resolution requirements are off. The required-status-check list is empty, strict update policy is off, and merge/squash/rebase are all allowed. The target policy below is therefore only partially enforced.
+- [Copilot review for default branch (25513250)](https://github.com/neptliumtech/neptlium/rules/25513250) remains active; it does not establish Codex/NEA independent acceptance. Classic branch protection is disabled; use the active rulesets as the enforcement evidence. No CODEOWNERS file exists on the inspected main tree.
+- [NEA run 84](https://github.com/neptliumtech/neptlium/actions/runs/50538752856) used trusted main, completed the independent-review job and recorded `NEA-01 PASS awaiting independent adjudication` against PR #303 head `b2d5a36d5533fc1264ef6093c52216cd6eb399a0`. The record job failed closed and the exact-head status remains pending. This proves the technical runner and status-publication path executed, not that the report has been independently accepted or that the PR can merge. [Artifact 17329683368](https://github.com/neptliumtech/neptlium/actions/runs/50538752856/artifacts/17329683368) requires report-level inspection.
+- Environment restrictions, app installation permission details, CEI runtime readiness and actual production deployment authority were not reverified in this audit. Do not infer them from successful NEA execution.
+
+Preserve the target policy and historical baseline below. Reconcile the overlapping candidate amendments in PRs #307 and #308 with this checkpoint before integration. Neither this record nor any advisory report grants merge, provider, migration or deployment authority.
+
+## HISTORICAL: verified state, 2026-12-10
 
 Gathered read-only through the GitHub API and repository source on 2026-12-10.
 
@@ -67,7 +78,7 @@ None of the eligible jobs has a job-level `if:` condition. Path-filtered checks 
 
 **Unique check name.** Platform Core Validation (path-filtered) and the Codex runner (dispatch-only) also define jobs named `validate`. This change sets `name: validate-product-family` on the Product Family job so the required context is unambiguous. Apply the ruleset only after this change is on `main`; open pull requests report `validate-product-family` after they are updated with `main`, which the strict status-check policy requires anyway.
 
-**NEA status (TRANSITION, not in the initial ruleset).** `nea-01/independent-review` is a commit status posted by the `neptlium-nea` GitHub App (see Engineering identities). It must be added to required checks **only after** NEA has produced a verified trusted-main run whose report and execution provenance were inspected. Adding it earlier blocks every merge, because no run can currently post it. When added, pin it to the NEA App ID (`integration_id`).
+**NEA status (TRANSITION, not in the initial ruleset).** `nea-01/independent-review` is a commit status posted by the `neptlium-nea` GitHub App (see Engineering identities). It must be added to required checks **only after** NEA has produced a verified trusted-main run whose report and execution provenance were inspected. Adding it before end-to-end technical review, independently attributable adjudication and a verified publication path can block legitimate merges. The current execution checkpoint is above. When added, pin it to the NEA App ID (`integration_id`).
 
 ### Merge method
 
@@ -143,7 +154,7 @@ There is no `CODEOWNERS` file, so code-owner review is off. The existing `copilo
 
 ## Owner steps
 
-Agents do not run these. Each step lists the GitHub UI path and the equivalent `gh` command. Run them in order; restrict environments **before** any secret is added, because `nea-review` currently has no branch policy and a workflow on any branch could name it.
+Agents do not run these. Each step lists the GitHub UI path and the equivalent `gh` command. Reconcile each step against current settings first; restrict environments **before** any secret is added. The December 10 environment observations are historical, not a current permission inspection.
 
 1. **Verify check names and source app.** On a recent pull request head: `gh api "repos/neptliumtech/neptlium/commits/<HEAD_SHA>/check-runs?per_page=100" --jq '.check_runs[] | [.name, .app.id, .app.slug] | @tsv'`. Confirm the nine contexts above appear with app id `15368` (`github-actions`). If any name or id differs, correct `ruleset.json` before applying.
 2. **Apply the ruleset.** UI: Settings > Rules > Rulesets > New ruleset > New branch ruleset, or Import a ruleset with `ruleset.json`. CLI: `gh api -X POST repos/neptliumtech/neptlium/rulesets --input ruleset.json`. Verify: `gh api repos/neptliumtech/neptlium/rules/branches/main`. Then confirm a direct push to `main` is rejected and an open pull request shows the required checks. `main-governance` (`25505655`) becomes redundant; keep or delete it (`gh api -X DELETE repos/neptliumtech/neptlium/rulesets/25505655`) after the new ruleset is verified active.
@@ -212,11 +223,11 @@ Jobs that need explicit attention:
 
 ## Engineering identities (TRANSITION)
 
-**Status: NOT PROVISIONED (CURRENT, 2026-12-10).** No GitHub App, `cei-implementation` environment, NEA or CEI environment secret or variable, OpenAI project or `main` integration ruleset described here exists. CEI jobs (`audit`, `implementation`) and NEA jobs (`independent-review`, `record-independent-review`, `independent-review-failure-diagnostics`) fail closed at their preflight step, before any OpenAI call, token minting or commit status.
+**Historical status: NOT PROVISIONED (2026-12-10).** No GitHub App, `cei-implementation` environment, NEA or CEI environment secret or variable, OpenAI project or `main` integration ruleset described here exists. CEI jobs (`audit`, `implementation`) and NEA jobs (`independent-review`, `record-independent-review`, `independent-review-failure-diagnostics`) fail closed at their preflight step, before any OpenAI call, token minting or commit status.
 
 **CURRENT (source):** CEI jobs run in GitHub environment `cei-implementation` and reference only `secrets.CEI_OPENAI_API_KEY`. NEA jobs run in environment `nea-review`, reference only `NEA_*` secrets and variables, and use a NEA GitHub App installation token minted by `actions/create-github-app-token` (pinned by commit SHA) for all pull request, issue-comment and status access. The shared `secrets.OPENAI_API_KEY` is no longer referenced. CEI publication (`publish-certification`) still uses `GITHUB_TOKEN`; the record job reads its own run's job conclusions with a read-only `GITHUB_TOKEN` (`actions: read`) because the NEA App holds no Actions permission.
 
-**NEA status contract (CURRENT source, not yet executed on trusted main):** `scripts/codex/nea_review.py` re-reads the live PR and refuses to post unless its head equals the reviewed head, then posts commit status context `nea-01/independent-review` on that exact head SHA with the NEA App token: `success` only for a PASS with verified independent adjudication, `pending` for an unadjudicated PASS, `failure` for CHANGES REQUIRED, BLOCKED or an unsuccessful review run. The description is bound to the source review run and attempt; `target_url` links to that run attempt. A new push produces a head with no status.
+**NEA status contract (CURRENT source; trusted-main execution observed, full acceptance pending):** `scripts/codex/nea_review.py` re-reads the live PR and refuses to post unless its head equals the reviewed head, then posts commit status context `nea-01/independent-review` on that exact head SHA with the NEA App token: `success` only for a PASS with verified independent adjudication, `pending` for an unadjudicated PASS, `failure` for CHANGES REQUIRED, BLOCKED or an unsuccessful review run. The description is bound to the source review run and attempt; `target_url` links to that run attempt. A new push produces a head with no status.
 
 **NEA model identity (CURRENT source).** `NEA_REVIEW_MODEL` must appear exactly in the comma-separated `NEA_APPROVED_MODELS`. Each entry must be a dated snapshot (for example `gpt-6.2-2026-11-20`) or an undated ID listed in `UNDATED_MODEL_IDS` in `scripts/codex/nea_review.py`. That set holds only IDs that OpenAI publishes as the model's sole identifier, currently `gpt-6.2-sol`; adding one is a reviewed change to that file. Family aliases such as `gpt-6.2`, any ID with a `latest` segment, and IDs longer than 64 characters are refused. The Responses API `model` field must equal the requested ID exactly, so a resolved or substituted model fails closed with `response_model_mismatch`. An undated ID is not an immutable revision: OpenAI may update the model behind it, so prefer a dated snapshot once one is published. Changing either variable is an owner decision recorded with the run that first uses it.
 

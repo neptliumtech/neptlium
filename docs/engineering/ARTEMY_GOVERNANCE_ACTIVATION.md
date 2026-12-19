@@ -2,7 +2,9 @@
 
 **Investigation:** 2026-12-13; canonical repository `neptliumtech/neptlium`. **This document is an action plan, not applied GitHub settings.** Exact verified main after an external merge of PR #277: `b24809ccee8fa9d86527f38ecc9fd66afe305bc4`.
 
-## Observed GitHub authority
+## Historical GitHub authority (2026-12-13)
+
+For the current ruleset and NEA verification, use [GitHub governance](GITHUB_GOVERNANCE.md#current-verified-state-2026-12-19). The observations below describe the original investigation, not today's settings.
 
 - `main-governance` ruleset **25505655** enforces only branch deletion. The `Copilot review for default branch` ruleset **25513250** enforces non-fast-forward and Copilot review; it has `review_draft_pull_requests=true`, `review_on_push=false`. Neither enforces a minimum approving human review, CODEOWNER acceptance, or required statuses. Do not interpret Copilot as Codex.
 - `.github/CODEOWNERS`, `CODEOWNERS`, and `docs/CODEOWNERS` were absent at the investigation baseline.

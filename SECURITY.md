@@ -24,3 +24,9 @@ Provider SDKs and secrets stay server-side within reviewed boundaries. Do not ac
 ## Incidents
 
 For a suspected production incident, preserve evidence, revoke/rotate exposed credentials through the owning provider, contain affected capability, and follow current operator/runbook authority. Never paste live credentials into issues, pull requests, documentation, logs, or chat transcripts.
+
+## Reporting and evidence
+
+Use the repository's [Security tab](https://github.com/neptliumtech/neptlium/security) to locate any enabled private reporting method. If one is not available, request a private channel from a maintainer before disclosing a vulnerability. Do not post exploit details, secrets or customer records in a public issue or pull request.
+
+For a remediation candidate, document the affected revision and subsystem, redacted reproduction, impact, mitigation and verification. Treat missing or stale security evidence as BLOCKED; security fixes still require applicable [independent assurance](docs/engineering/GITHUB_GOVERNANCE.md), negative-path tests and separate release authorization. Follow [Operations](docs/operations/OPERATIONS.md) for incident handling and rollback.
