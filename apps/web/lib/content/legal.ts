@@ -59,7 +59,7 @@ export const SUPPORT_EMAIL = 'support@neptlium.com'
 
 const PENDING = {
   entity:
-    'Registered legal name, entity type, registration number and registered address of the Neptlium entity that provides the services.',
+    'Verification of the registered legal name, reported sole proprietorship and sole ownership, any applicable registration number, and registered business address.',
   governingLaw:
     'Governing law, courts or arbitration forum, and any dispute-resolution, class-action or jury-waiver terms.',
   regulatory:
@@ -69,7 +69,7 @@ const PENDING = {
   eligibility: 'Eligible and restricted jurisdictions and minimum age for each product.',
   fees: 'Approved fee schedule, charging basis and where it is published.',
   liability: 'Approved limitation-of-liability and indemnity wording, including any cap.',
-  controller: 'Data controller identity and privacy contact (and any data protection officer or local representative).',
+  controller: 'Data controller designation and privacy contact (and any data protection officer or local representative).',
   lawfulBasis: 'Applicable privacy laws and the lawful bases relied on for each processing purpose.',
   retention: 'Retention periods for each category of record.',
   transfers: 'International transfer safeguards for each service provider.',
@@ -108,9 +108,9 @@ export const PROVIDER_DISCLOSURES: readonly ProviderDisclosure[] = [
   {
     name: 'Stripe',
     role: 'Payment and billing infrastructure',
-    state: 'Limited: billing notifications only',
+    state: 'Limited: billing notifications only; onramp proposed',
     description:
-      'Neptlium software can receive subscription-billing notifications from Stripe. Stripe is not used to fund Neptlium Capital accounts. Card or bank funding through Stripe is not offered unless a product page and this document are updated to say so.',
+      'Neptlium software can receive subscription-billing notifications from Stripe. Stripe is not used to fund Neptlium Capital accounts. Card or bank funding through Stripe is not offered. If approved for a separate crypto onramp, Stripe would collect payment and verification information directly and receive the designated wallet address and network to facilitate a digital-asset purchase. That would not constitute a USD deposit with Neptlium.',
   },
   {
     name: 'Circle',
@@ -157,6 +157,8 @@ const terms: LegalDoc = {
   intro:
     'These terms describe how you may use Neptlium websites, Neptlium Capital and Neptlium Treasury, and what each side is responsible for. This is a draft pending legal review and is not yet in effect.',
   ...DRAFT_META,
+  version: '0.5 (draft)',
+  lastRevised: '2026-12-16',
   sections: [
     {
       id: 'about',
@@ -171,7 +173,7 @@ const terms: LegalDoc = {
       id: 'provider',
       heading: 'Who provides the services',
       paragraphs: [
-        '“Neptlium”, “we” and “us” refer to the Neptlium entity that provides the services. Its legal name and registered details will be stated here once confirmed.',
+        '“Neptlium”, “we” and “us” refer to the proposed service provider, Henry Osokogu doing business as Neptlium, reported to be the sole proprietor and 100% owner. The supplied business address is 13428 1st Place West, Everett, Washington State 98208, United States. The legal identity, registration, ownership and authority to contract must be verified before these terms take effect.',
         'Neptlium does not claim to hold any banking, money-transmission, securities, investment-advisory or other financial licence or registration. Any licence or registration that applies will be named here, with the regulator and reference number, before it is relied on.',
       ],
       pending: [PENDING.entity, PENDING.regulatory],
@@ -232,6 +234,18 @@ const terms: LegalDoc = {
       ],
     },
     {
+      id: 'crypto-onramp',
+      heading: 'Purchasing digital assets through a third-party onramp',
+      paragraphs: [
+        'If a crypto onramp is offered to you, it will be a separate service for purchasing supported digital assets with eligible fiat payment methods. The applicable Stripe entity would facilitate payment and purchase arrangements, and an applicable ramp partner may provide delivery or other digital-asset services. Before access, you must agree to Neptlium’s effective terms and separately accept the applicable Stripe and ramp partner terms. Each provider’s own agreement governs its services; these terms do not impose obligations on or make promises on behalf of a third party. Neptlium does not offer this service until the necessary approvals and operational controls are in place.',
+        'When you choose to continue to the onramp, Neptlium may transmit a server-assigned destination wallet address, the selected asset and network, and the information needed to identify the request. The address may be pre-filled and locked to prevent substitution. Review the destination, supported network, amount, exchange rate and all fees before paying. Do not proceed if any information is incorrect.',
+        'The assigned destination may be part of a governed treasury or custody arrangement rather than a wallet whose private keys you hold. Neptlium must disclose the actual arrangement before use. Purchase confirmation is not evidence that your Neptlium balance is available; delivery, verification and reconciliation must be completed independently.',
+        'Digital-asset purchases may be irreversible after delivery. Provider verification, payment disputes, cancellations and refunds are subject to the provider’s applicable terms and mandatory consumer rights. Contact the provider for purchase or payment issues and Neptlium for discrepancies in your account records. No fixed price, return, stablecoin peg or delivery time is guaranteed.',
+      ],
+      pending: ['Stripe approval for the specific onramp and destination/custody model; supported jurisdictions, provider terms, customer support and refund/error-resolution responsibilities.'],
+      see: ['privacy', 'risk-disclosure', 'complaints'],
+    },
+    {
       id: 'no-advice',
       heading: 'No investment, legal or tax advice',
       paragraphs: [
@@ -246,6 +260,17 @@ const terms: LegalDoc = {
         'Neptlium has not published a fee schedule. Neptlium intends to show any fee before you confirm the action it applies to. Network, provider or third-party fees may also apply and will be shown where Neptlium can determine them.',
       ],
       pending: [PENDING.fees],
+    },
+    {
+      id: 'membership-billing',
+      heading: 'Memberships, renewal and cancellation',
+      paragraphs: [
+        'Account access and optional paid software memberships are distinct from financial services and transaction charges. Paid memberships are not currently offered. Before any paid plan is offered, we will disclose its benefits, total price, billing interval, any taxes, renewal terms and cancellation process and obtain your affirmative agreement.',
+        'If you later choose an automatically renewing plan, its renewal price and timing will be disclosed before you subscribe. You may cancel future renewals through the account or the disclosed support process without a hidden early termination charge. Unless a refund or earlier termination is required by law or stated in your plan terms, access continues until the paid period ends. We will explain any changes in price or material terms before they take effect.',
+        'A membership does not establish eligibility for custody, investment, credit, transfer, payment or other regulated financial services. Cancellation of a software subscription does not eliminate your right to access necessary records, seek support or request the lawful return of funds.',
+      ],
+      pending: ['Approved membership catalogue, renewal and cancellation experience, refund policy and applicable tax treatment.'],
+      see: ['complaints'],
     },
     {
       id: 'third-parties',
@@ -325,6 +350,8 @@ const privacy: LegalDoc = {
   intro:
     'This policy explains what personal information Neptlium collects, why, who it is shared with and the choices you have. This is a draft pending legal review and is not yet in effect.',
   ...DRAFT_META,
+  version: '0.5 (draft)',
+  lastRevised: '2026-12-16',
   sections: [
     {
       id: 'scope',
@@ -337,7 +364,7 @@ const privacy: LegalDoc = {
       id: 'controller',
       heading: 'Who is responsible for your information',
       paragraphs: [
-        'The Neptlium entity that provides the services is responsible for your personal information. Its legal name, address and privacy contact will be stated here once confirmed. Until then, privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
+        'Henry Osokogu, doing business as Neptlium and reported to be its sole proprietor and 100% owner, with the supplied business address 13428 1st Place West, Everett, Washington State 98208, United States, is identified as the proposed responsible business. Its legal identity and data controller designation remain subject to verification and review. Privacy questions can be sent to ' + SUPPORT_EMAIL + '.',
       ],
       pending: [PENDING.entity, PENDING.controller],
     },
@@ -389,6 +416,15 @@ const privacy: LegalDoc = {
         'Neptlium uses the providers below. Each receives only the information it needs for its role. A listed provider is described by what it currently does for Neptlium; inclusion is not a statement that every feature it could support is offered to you.',
       ],
       providers: true,
+    },
+    {
+      id: 'onramp-privacy',
+      heading: 'Proposed crypto onramp and wallet information',
+      paragraphs: [
+        'If a third-party crypto onramp is approved and you choose to use it, Neptlium may share the assigned destination address, asset, network and request reference to prepare the purchase. Wallet addresses and blockchain transaction identifiers may be publicly visible and can be personal information when linked to an account. Neptlium will not send private keys, recovery phrases or payment-card details to pre-fill a wallet address.',
+        'Stripe would collect the payment and identity information needed for its onramp directly under its own privacy notice. The applicable notices, legal basis, record retention, recipients and support arrangements must be confirmed before enabling the service.',
+      ],
+      pending: ['Approved onramp data-sharing assessment, provider terms and privacy notices, legal basis, retention and customer disclosures.'],
     },
     {
       id: 'sharing',

@@ -229,3 +229,7 @@ Alchemy institutional application independently retrieved with Ethereum, Base, A
 ### 2026-12-01 — Preferred Stripe live verification refresh
 
 Read-only inspection of the previously designated merchant confirmed charges and payouts enabled, personal identity verified, default crypto and Link available with preference on. The document_live_capture requirement remains currently due, eventually due and past due; pending verification and errors are empty, disabled reason null. GET /v1/crypto/deposit_addresses returned an empty list with has_more false. No receiving address, network, ownership or settlement relationship was established by this endpoint. Commercial checkout remains distinct from customer funding authority. No provider mutation or funds movement performed.
+
+### Stripe crypto onramp preparation
+
+An isolated server-only prefill boundary is prepared for USDC/Base. It builds locked Stripe wallet parameters only for an authenticated owner's authorized funding intent with an active matching deposit route. This is not a live onramp integration, nor a provider or custody approval. Session minting, durable ownership mapping, provider-event verification, independent delivery evidence, reconciliation and release remain separate gates. See [Funding](../financial/FUNDING.md#stripe-crypto-onramp--proposed-integration-2026-12-16).
