@@ -117,18 +117,34 @@ test('isolated PostgreSQL: wallet challenge identity, exact proof, uniqueness an
       await db.query('insert into public.customer_wallet_test_challenges(id,principal_id,provider,provider_wallet_id,address,chain_id,environment,subject_digest,nonce,issued_at,expires_at) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', args(expired));
       assert.equal(await consume(expired), 'EXPIRED');
     });
+    await t.test('rolling back BOUND restores the unconsumed challenge and removes its proof', async () => {
+      const candidate = await make(6);
+      await db.exec('set role service_role');
+      await issue(candidate);
+      await db.exec('begin');
+      try {
+        assert.equal(await consume(candidate), 'BOUND');
+      } finally {
+        await db.exec('rollback');
+      }
+      assert.equal((await db.query('select consumed_at from public.find_customer_wallet_test_challenge($1)', [candidate.id])).rows[0].consumed_at, null);
+      await db.exec('reset role');
+      assert.equal(await rows('customer_wallet_test_ownership_proofs'), 1);
+    });
     await t.test('browser roles have no table or RPC access; server cannot bypass RPC writes', async () => {
-      for (const role of ['anon', 'authenticated']) {
+      for (const [role, fixture] of [['anon', 7], ['authenticated', 8]]) {
+        const candidate = await make(fixture);
         await db.exec('set role ' + role);
-        await assert.rejects(db.query('select * from public.customer_wallet_test_ownership_proofs'));
-        await assert.rejects(db.query('select * from public.find_customer_wallet_test_challenge($1)', [first.id]));
-        await assert.rejects(issue(first));
-        await assert.rejects(consume(first));
+        await assert.rejects(db.query('select * from public.customer_wallet_test_ownership_proofs'), { code: '42501' });
+        await assert.rejects(db.query('select * from public.customer_wallet_test_challenges'), { code: '42501' });
+        await assert.rejects(db.query('select * from public.find_customer_wallet_test_challenge($1)', [first.id]), { code: '42501' });
+        await assert.rejects(issue(candidate), { code: '42501' });
+        await assert.rejects(consume(first), { code: '42501' });
         await db.exec('reset role');
       }
       await db.exec('set role service_role');
-      await assert.rejects(db.exec('delete from public.customer_wallet_test_ownership_proofs'));
-      await assert.rejects(db.exec('update public.customer_wallet_test_challenges set consumed_at=null'));
+      await assert.rejects(db.exec('delete from public.customer_wallet_test_ownership_proofs'), { code: '42501' });
+      await assert.rejects(db.exec('update public.customer_wallet_test_challenges set consumed_at=null'), { code: '42501' });
       await db.exec('reset role');
       assert.equal(await rows('customer_wallet_test_ownership_proofs'), 1);
     });

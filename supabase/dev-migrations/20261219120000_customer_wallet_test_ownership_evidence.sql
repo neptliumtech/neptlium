@@ -60,6 +60,11 @@ begin
   insert into public.customer_wallet_test_challenges
     (id,principal_id,provider,provider_wallet_id,address,chain_id,environment,subject_digest,nonce,issued_at,expires_at)
     values(p_id,p_principal,p_provider,p_wallet,p_address,p_chain,p_environment,p_subject_digest,p_nonce,p_issued,p_expires);
+  -- A unique index can wait on a competing insert that later rolls back.
+  v_now := clock_timestamp();
+  if v_now < p_issued or v_now >= p_expires then
+    raise exception 'test wallet challenge expired during issuance';
+  end if;
 end; $$;
 
 -- Internal service-only retrieval. No grants to customers. The owning API
@@ -109,7 +114,7 @@ begin
   -- after that wait. Raising rolls back the tentative proof and leaves no grant.
   v_now := clock_timestamp();
   if v_now>=c.expires_at or v_now<c.issued_at then
-    raise exception 'test wallet challenge expired during commit';
+    raise exception 'test wallet challenge expired during consumption';
   end if;
   update public.customer_wallet_test_challenges set consumed_at=v_now where id=c.id;
   return 'BOUND';
