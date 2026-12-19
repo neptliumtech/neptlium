@@ -370,6 +370,46 @@ class EvidenceBinding(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nea.independent_adjudication(b, sha)
 
+    def test_adjudication_diagnostic_counts_exclusions_without_comment_data(self):
+        b = {"pr": 202, "head": "b" * 40}
+        sha = "d" * 64
+        good = {"body": "\n".join((
+                    "NEA-INDEPENDENT-ADJUDICATION: PASS",
+                    "Repository: neptliumtech/neptlium",
+                    "PR: #202",
+                    "Reviewed commit: " + "b" * 40,
+                    "Report SHA256: " + sha,
+                    "do-not-log-raw-comment")),
+                "user": {"login": "reviewer"}, "author_association": "MEMBER"}
+        comments = [
+            dict(good, user={"login": "author"}),
+            dict(good, user={"login": "dispatcher"}),
+            dict(good, user={"login": ""}),
+            dict(good, author_association="CONTRIBUTOR"),
+            dict(good, body=good["body"].replace(sha, "e" * 64)),
+        ]
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "dispatcher"}), patch.object(
+                nea, "run", side_effect=[nea.encoded({"user": {"login": "author"}}),
+                                         nea.encoded(comments)]):
+            with self.assertRaises(nea.AdjudicationRejected) as raised:
+                nea.independent_adjudication(b, sha)
+        self.assertEqual(str(raised.exception),
+                         "comment_count=5 exact_markers=4 missing_identity=1 "
+                         "identity_conflicts=2 ineligible_association=1 eligible=0")
+        self.assertNotIn("do-not-log", str(raised.exception))
+
+        for page in ({"not": "a list"}, [good] * 100):
+            with self.subTest(page_type=type(page)), patch.object(
+                    nea, "run", side_effect=[nea.encoded({"user": {"login": "author"}}),
+                                             nea.encoded(page)]):
+                with self.assertRaisesRegex(nea.AdjudicationRejected, "comment_page_invalid_or_full"):
+                    nea.independent_adjudication(b, sha)
+
+        with patch.dict(os.environ, {"GITHUB_ACTOR": "dispatcher"}), patch.object(
+                nea, "run", side_effect=[nea.encoded({"user": {"login": "author"}}),
+                                         nea.encoded(comments + [good])]):
+            nea.independent_adjudication(b, sha)
+
     def test_adjudication_thread_follows_reviewed_pr(self):
         sha = "d" * 64
         for number in (7, 202, 999):
@@ -463,6 +503,20 @@ class EvidenceBinding(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         self.assertIn("state=pending", calls[0])
         self.assertNotIn("state=success", calls[0])
+
+    def test_record_diagnostic_still_posts_pending_and_fails(self):
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "independent_adjudication",
+                             side_effect=nea.AdjudicationRejected("comment_page_invalid_or_full")), \
+                patch.object(nea, "upstream_succeeded", return_value=None), \
+                patch.object(nea, "publish_status", return_value={"state": "pending"}) as publish, \
+                patch.object(nea, "summary") as summary, patch("builtins.print") as output:
+            with self.assertRaises(ValueError):
+                nea.record()
+        publish.assert_called_once_with(self.binding, "PASS", False)
+        output.assert_called_once_with("NEA adjudication rejected: comment_page_invalid_or_full")
+        self.assertEqual(summary.call_args_list[0].args[0],
+                         ["NEA adjudication rejected: comment_page_invalid_or_full"])
 
     def test_record_refuses_status_when_live_head_moved(self):
         calls = []
