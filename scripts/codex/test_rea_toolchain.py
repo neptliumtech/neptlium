@@ -72,6 +72,7 @@ class Boundary(unittest.TestCase):
         self.assertIn("--require-hashes --only-binary=:all:",q.PYTHON_INSTALL)
         self.assertIn("--require-hashes --no-build-isolation",q.PYTHON_INSTALL)
         self.assertIn("pip check",q.PYTHON_INSTALL)
+        self.assertIn("/tools/npm-cli/bin/npm-cli.js /tools/bin/npm",q.NODE_INSTALL)
 
     def test_frida_adapter_source_is_not_native_dependency(self):
         modules=self.root/"node_modules"

@@ -37,7 +37,8 @@ actual acquisition and execution call sites inside its bounded review packet.
   credentials and network interfaces and attempts denied writes. Actual REA
   static analysis parses one fixed synthetic JavaScript fixture. pnpm, TypeScript,
   and TypeScript language server launch and validate exact versions. A copy
-  of the pinned Node binary supports Serena in the pinned Python image. Serena's
+  of the pinned Node binary and npm runtime supports Serena in the pinned Python
+  image, with both actual versions checked and npm offline. Serena's
   MCP client performs only initialization and navigation of fixed synthetic
   TypeScript files; it must identify the defining symbol and referencing file
   and leave source bytes unchanged.

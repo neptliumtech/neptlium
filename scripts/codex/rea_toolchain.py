@@ -116,7 +116,9 @@ def run_box(image, network, tools, scratch, contract, fixture, args, timeout=180
             log.seek(0)
             data = log.read(LIMIT).decode("utf-8", errors="replace")
             if process.returncode != 0:
-                for line in data.splitlines()[-12:]:
+                lines=data.splitlines()
+                explicit=[line for line in lines if "Serena tool diagnostic:" in line or "Serena setup diagnostic:" in line]
+                for line in list(dict.fromkeys(explicit[-8:]+lines[-12:])):
                     print("Toolchain diagnostic:", ascii(line[:250]))
                 raise ValueError("container execution failed")
             return data.strip()
@@ -129,6 +131,8 @@ NODE_INSTALL = r"""
 set -eu
 mkdir -p /tools/bin
 cp /usr/local/bin/node /tools/bin/node
+cp -a /usr/local/lib/node_modules/npm /tools/npm-cli
+ln -s /tools/npm-cli/bin/npm-cli.js /tools/bin/npm
 node --version
 npm --version
 cd /tools/rea
@@ -287,12 +291,16 @@ async def serena_fixture():
                 require(not init.is_error, "Serena initialization failed")
                 sym = await session.call_tool("find_symbol", {"name_path_pattern":"fixtureSymbol",
                     "relative_path":"owner.ts","include_body":False})
+                if sym.is_error:
+                    print("Serena tool diagnostic:",ascii(sym.model_dump_json()[:1500]))
                 require(not sym.is_error, "Serena symbol lookup failed")
                 symbols = json.loads(sym.structured_content["result"])
                 require(len(symbols)==1 and symbols[0]["name_path"]=="fixtureSymbol" and
                         symbols[0]["relative_path"]=="owner.ts", "wrong semantic owner")
                 refs = await session.call_tool("find_referencing_symbols", {
                     "name_path":"fixtureSymbol","relative_path":"owner.ts","max_answer_chars":10000})
+                if refs.is_error:
+                    print("Serena tool diagnostic:",ascii(refs.model_dump_json()[:1500]))
                 require(not refs.is_error, "Serena reference lookup failed")
                 references = json.loads(refs.structured_content["result"])
                 require(isinstance(references,dict) and "consumer.ts" in references, "reference not resolved")
@@ -362,6 +370,8 @@ def qualify(root, output, head, run, attempt):
         # Python image where Serena launches the TypeScript server.
         require(check(PYTHON,"none","semantic-node",["/tools/bin/node","--version"])==node,
                 "semantic Node image mismatch")
+        require(check(PYTHON,"none","semantic-npm",["/tools/bin/npm","--version"])==npm,
+                "semantic npm image mismatch")
         python_pip=check(PYTHON,"none","python-pip-version",["/tools/venv/bin/python","-m","pip","--version"])
         semantic=json_tail(check(PYTHON,"none","serena-launch",
                     ["/tools/venv/bin/python","/contract/rea_toolchain.py","--serena-fixture"],240))
