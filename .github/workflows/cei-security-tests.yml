@@ -12,7 +12,8 @@ on:
       - 'scripts/codex/serena-requirements.txt'
       - 'scripts/codex/serena-build-requirements.txt'
       - 'scripts/codex/rea_candidate_boundary.py'
-      - 'scripts/codex/rea_title_probe.mjs'
+      - 'scripts/codex/rea_title_contract.py'
+      - 'scripts/codex/rea_title_regression.ts.txt'
       - 'scripts/codex/rea-tools/**'
   push:
     branches: [feat/cei-01c-governed-runner]
@@ -21,7 +22,7 @@ permissions:
 jobs:
   security-tests:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 12
+    timeout-minutes: 35
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
@@ -36,6 +37,14 @@ jobs:
         run: python3 -m unittest discover -s scripts/codex -p 'test_rea_web_handoff.py' -v
       - name: Prove offline candidate container on hosted runner
         run: python3 scripts/codex/rea_candidate_boundary.py proof
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Execute locked REA in offline read-only container
+        run: python3 scripts/codex/rea_candidate_boundary.py rea-fixture
+      - name: Rehearse exact baseline and candidate on full hosted checkout
+        if: github.event_name == 'pull_request'
+        run: python3 scripts/codex/rea_candidate_boundary.py fixture --output "$RUNNER_TEMP/rea-fixture-validation.json"
       - name: Parse workflow YAML
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml

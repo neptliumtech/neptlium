@@ -163,13 +163,13 @@ jobs:
           curl --fail --silent --show-error --location 'https://registry.npmjs.org/rea-agents/-/rea-agents-7.0.0.tgz' -o rea-agents-7.0.0.tgz
           test "sha512-$(openssl dgst -sha512 -binary rea-agents-7.0.0.tgz | openssl base64 -A)" = "$INTEGRITY"
           npm ci --ignore-scripts --omit=optional --no-audit --no-fund --engine-strict
-      - name: Produce bounded live observation without engineering credentials
+      - name: Produce bounded live observation with offline REA isolation
         run: |
           set -euo pipefail
           env -i PATH="$PATH" HOME="$RUNNER_TEMP/rea-web-home" LANG=C.UTF-8 \
             python3 scripts/codex/rea_web_handoff.py collect \
             --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
-            --rea "$RUNNER_TEMP/rea-web-tool/node_modules/.bin/rea-agents" \
+            --rea "$RUNNER_TEMP/rea-web-tool" \
             --scratch "$RUNNER_TEMP" --output "$RUNNER_TEMP/rea-web-report.json"
       - name: Install exact Serena build and runtime distributions
         run: |
@@ -239,6 +239,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.22.1'
+      - name: Independently verify the live title observation
+        run: |
+          set -euo pipefail
+          python3 scripts/codex/rea_web_handoff.py verify-live --input "$RUNNER_TEMP/rea-producer/mapping.json"
       - name: Fresh verifier checks source, inventory, and usable-candidate records
         id: receipt
         env:
@@ -265,8 +269,7 @@ jobs:
           esac
           # The third-party tool's claim alone is never authorization.
           if [ "$disposition" = actionable ]; then
-            mapfile -t routes < <(python3 -c 'import json,sys; print(*json.load(open(sys.argv[1]))["reproduced_routes"],sep="\n")' "$mapping")
-            node scripts/codex/rea_title_probe.mjs "$GITHUB_WORKSPACE" repeated "${routes[@]}"
+            python3 scripts/codex/rea_candidate_boundary.py source
           fi
           echo "disposition=$disposition" >> "$GITHUB_OUTPUT"
           echo "digest=$(sha256sum "$RUNNER_TEMP/rea-web-receipt/receipt.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -357,6 +360,7 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           python3 scripts/codex/rea_web_handoff.py refresh
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Execute bounded implementation
         uses: openai/codex-action@306c6a196a99dcc6582530c396a19d2672d5e9ec
         with:

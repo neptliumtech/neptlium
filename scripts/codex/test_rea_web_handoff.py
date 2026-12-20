@@ -1,5 +1,8 @@
 """Network- and credential-free boundary tests for NPT-ENG-REA-001."""
 import copy
+import io
+import os
+import zipfile
 import json
 import re
 from pathlib import Path
@@ -9,6 +12,7 @@ import unittest
 from unittest.mock import patch
 import sys
 import rea_candidate_boundary as boundary
+import rea_title_contract as titles
 
 import rea_web_handoff as h
 
@@ -28,7 +32,7 @@ def report():
 
 def mapping():
     r = report()
-    return {"report": r, "audit_id": h.digest(h.canonical([SHA, h.FINDING, ["/capital"]])),
+    return {"report": r, "audit_id": h.digest(h.canonical([SHA, h.FINDING])),
             "owner": h.OWNER, "symbol": "createPageMetadata", "serena_version": "2.1.0",
             "referencing_pages": 18, "branded_source_pages": 5, "reproduced_routes": ["/capital"], "source_reproduced": True}
 
@@ -103,7 +107,7 @@ class Intake(unittest.TestCase):
     def test_no_live_finding_prevents_model(self):
         m = mapping()
         m["report"]["pages"][1]["repeated_brand"] = False
-        m["audit_id"] = h.digest(h.canonical([SHA, h.FINDING, []]))
+        m["audit_id"] = h.digest(h.canonical([SHA, h.FINDING]))
         m["source_reproduced"] = False
         m["reproduced_routes"] = []
         r = self.decide(m=m)
@@ -185,23 +189,85 @@ class Intake(unittest.TestCase):
     def test_large_pr_pagination(self):
         first=[{"path":f"file-{i}","previous_path":None} for i in range(100)]
         second=[{"path":"new.ts","previous_path":h.OWNER}]
-        with patch.object(h,"gh_json",side_effect=[[{"number":311}],first,second]):
+        pr={"number":311,"head":SHA,"base":"b"*40,"updated_at":"2026-12-20T00:00:00Z"}
+        detail={**pr,"state":"open","changed_files":101}
+        with patch.object(h,"gh_json",side_effect=[[pr],detail,first,second,detail,[pr]]):
             self.assertEqual(h.overlap(h.inventory("neptliumtech/neptlium")),[311])
+        with patch.object(h,"gh_json",side_effect=[[pr],detail,first,second,{**detail,"head":"c"*40}]):
+            with self.assertRaises(ValueError): h.inventory("neptliumtech/neptlium")
+
+    def test_audit_key_is_independent_of_observed_routes(self):
+        m=mapping();m["report"]["pages"][2]["repeated_brand"]=True
+        m["reproduced_routes"].append("/portfolio")
+        self.assertEqual(self.decide(m=m)["mapping"]["audit_id"],mapping()["audit_id"])
+
+    def test_independently_observed_live_signal(self):
+        pages={r:b"<head><title>Neptlium</title></head>" for r in h.ROUTES}
+        pages["/capital"]="<head><title>Neptlium — Neptlium</title></head>".encode()
+        with patch.object(h,"fetch",side_effect=lambda route,limit:pages[route]):
+            self.assertEqual(h.verify_live(mapping(),SHA,RUN),["/capital"])
+        pages["/capital"]=pages["/"]
+        with patch.object(h,"fetch",side_effect=lambda route,limit:pages[route]):
+            with self.assertRaises(ValueError): h.verify_live(mapping(),SHA,RUN)
 
     def test_only_usable_validation_record_suppresses_retry(self):
         repo="neptliumtech/neptlium"
         name="rea-web-candidate-"+mapping()["audit_id"]
         run={"workflow_id":12,"path":".github/workflows/codex-engineering.yml","head_sha":SHA,
-             "head_branch":"main","event":"workflow_dispatch","conclusion":"success",
+             "head_branch":"main","event":"workflow_dispatch","conclusion":"success","run_attempt":1,
              "repository":{"full_name":repo},"head_repository":{"full_name":repo}}
-        artifact={"name":name,"workflow_run":{"id":99},"expired":False}
-        for changes,expected in [({},1),({"conclusion":"failure"},0),({"head_sha":"b"*40},0),({"workflow_id":13},0)]:
-            with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[artifact]},{"workflow_id":12},{**run,**changes}]):
+        artifact={"name":name,"workflow_run":{"id":99},"expired":False,"id":13,"size_in_bytes":100}
+        steps=[{"name":n,"conclusion":"success"} for n in
+               ("Run offline candidate validation against exact staged tree","Confirm source still matches after upload")]
+        job={"name":"validate","conclusion":"success","run_attempt":1,"head_sha":SHA,"steps":steps}
+        for changes,expected in [({},1),({"conclusion":"failure"},0),({"head_sha":"b"*40},0),({"workflow_id":13},0),({"run_attempt":2},0)]:
+            with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[artifact]},{"workflow_id":12},{**run,**changes},{"total_count":1,"jobs":[job]}]), patch.object(h,"bounded_process",return_value=b"fixture"), patch.object(h,"candidate_archive",return_value=True):
                 result=h.usable_records(repo,name,SHA)
                 self.assertEqual(result["total_count"],expected)
                 self.assertEqual(self.decide(a=result)["disposition"],"usable-candidate" if expected else "actionable")
-        with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[{**artifact,"expired":True}]},{"workflow_id":12}]):
+        for invalid_job in ({**job,"conclusion":"failure"},{**job,"steps":steps[:1]}):
+            with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[artifact]},{"workflow_id":12},run,{"total_count":1,"jobs":[invalid_job]}]):
+                self.assertEqual(h.usable_records(repo,name,SHA)["total_count"],0)
+        with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[artifact]},{"workflow_id":12},run,{"total_count":1,"jobs":[job]}]), patch.object(h,"bounded_process",return_value=b"fixture"), patch.object(h,"candidate_archive",side_effect=ValueError("bad manifest")):
             self.assertEqual(h.usable_records(repo,name,SHA)["total_count"],0)
+
+    def test_artifact_archive_rejects_wrong_digest_and_extra_file(self):
+        raw=io.BytesIO()
+        with zipfile.ZipFile(raw,"w") as z:
+            z.writestr("validation.json","{}")
+            z.writestr("extra","secret")
+        data=raw.getvalue()
+        with self.assertRaises(ValueError):
+            h.candidate_archive(data,{"digest":"sha256:"+h.digest(data)},"rea-web-candidate-"+mapping()["audit_id"],SHA,99,self.root)
+        with self.assertRaises(ValueError):
+            h.candidate_archive(data,{"digest":"sha256:"+"0"*64},"rea-web-candidate-"+mapping()["audit_id"],SHA,99,self.root)
+
+    def test_render_checker_rejects_brand_only_and_symlink(self):
+        output=self.root/"output"; (output/"server/app").mkdir(parents=True)
+        expected={r:{"baseline":"Page — Neptlium — Neptlium","candidate":"Page — Neptlium"} for r in titles.ROUTES}
+        for route in titles.ROUTES:
+            path=output/"server/app"/("index.html" if route=="/" else route[1:]+".html")
+            path.write_text("<head><title>Page — Neptlium</title></head>")
+        self.assertEqual(titles.verify_render(output,expected,"candidate"),titles.ROUTES)
+        path=output/"server/app/capital.html"
+        path.write_text("<head><title>Neptlium</title></head>")
+        with self.assertRaises(ValueError): titles.verify_render(output,expected,"candidate")
+        path.unlink();path.symlink_to(output/"server/app/index.html")
+        with self.assertRaises(OSError): titles.verify_render(output,expected,"candidate")
+
+    def test_regression_proof_rejects_loading_failure(self):
+        name=titles.REGRESSION
+        baseline=f"not ok 1 - {name}\nerror: REA_BRANDED_TITLE_MISMATCH\ncode: ERR_ASSERTION\n# tests 1\n# pass 0\n# fail 1\n".encode()
+        candidate=f"ok 1 - {name}\n# tests 1\n# pass 1\n# fail 0\n".encode()
+        boundary.named_regression(1,baseline,False)
+        boundary.named_regression(0,candidate,True)
+        with self.assertRaises(ValueError): boundary.named_regression(1,b"not ok 1 - module load failed",False)
+
+    def test_no_follow_rejects_fifo_and_parent_symlink(self):
+        path=self.root/"fifo";os.mkfifo(path)
+        with self.assertRaises(ValueError): titles.read_regular(self.root,"fifo",1024)
+        (self.root/"link").symlink_to("/tmp")
+        with self.assertRaises(OSError): titles.read_regular(self.root,"link/other",1024)
 
     def test_export_exact_inventory_and_symlinks(self):
         source=self.root/"source"; source.mkdir()
@@ -223,6 +289,7 @@ class Intake(unittest.TestCase):
         self.assertIn("--read-only",args); self.assertIn("--cap-drop",args)
         self.assertIn("-i",args)
         self.assertEqual(args.count("--mount"),2)
+        self.assertTrue(all(",readonly" in args[i+1] for i,x in enumerate(args) if x=="--mount"))
         self.assertNotIn("--privileged",args); self.assertNotIn("-e",args)
 
     def test_replay_rejected_before_fetch(self):
@@ -266,6 +333,30 @@ class Scope(unittest.TestCase):
         (self.root/"apps/web/unrelated.ts").write_text("unexpected")
         with self.assertRaises(ValueError):
             boundary.tracked_snapshot(self.root,tree,self.root)
+
+    def test_validated_archive_reconstructs_exact_git_tree(self):
+        base=subprocess.check_output(["git","-C",str(self.root),"rev-parse","HEAD"],text=True).strip()
+        self.candidate()
+        tree=subprocess.check_output(["git","-C",str(self.root),"write-tree"],text=True).strip()
+        raw_patch=subprocess.check_output(["git","-C",str(self.root),"diff","--cached","--binary","HEAD"])
+        m=mapping();m["report"]["source_sha"]=base;m["audit_id"]=h.digest(h.canonical([base,h.FINDING]))
+        r=h.decide(m,prs(),artifacts(),base,RUN,self.root/"receipt.json")
+        rec=h.canonical(r)
+        manifest={"schema":2,"base":base,"tree":tree,"patch_sha256":h.digest(raw_patch),
+                  "receipt_sha256":h.digest(rec),"audit_id":m["audit_id"],"run_id":RUN,
+                  "attempt":1,"image":boundary.NODE,"baseline_assertion":titles.REGRESSION,
+                  "baseline_render":list(titles.ROUTES),"candidate_render":list(titles.ROUTES),
+                  "checks":list(titles.CHECKS),"network":"none"}
+        for changed,valid in [(manifest,True),({**manifest,"tree":"f"*40},False),({**manifest,"checks":[]},False)]:
+            buf=io.BytesIO()
+            with zipfile.ZipFile(buf,"w") as z:
+                z.writestr("candidate.patch",raw_patch);z.writestr("receipt.json",rec)
+                z.writestr("validation.json",h.canonical(changed))
+            data=buf.getvalue()
+            args=(data,{"digest":"sha256:"+h.digest(data)},"rea-web-candidate-"+m["audit_id"],base,int(RUN),self.root)
+            if valid: self.assertTrue(h.candidate_archive(*args))
+            else:
+                with self.assertRaises(ValueError): h.candidate_archive(*args)
 
     def test_no_test_fails(self):
         (self.root / h.OWNER).write_text("changed\n")

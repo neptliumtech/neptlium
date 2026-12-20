@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import hashlib
+import io
+import zipfile
 import json
 import os
 from pathlib import Path
@@ -51,8 +53,11 @@ def canonical(obj):
 
 
 def bounded_json(path, limit=MAX_JSON):
-    with open(path, "rb") as f:
-        data = f.read(limit + 1)
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+    with os.fdopen(fd,"rb") as f:
+        st=os.fstat(f.fileno())
+        require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and 0<st.st_size<=limit,"invalid JSON file")
+        data=f.read(limit+1)
     require(len(data) <= limit, "JSON exceeds bound")
     def unique(pairs):
         d = {}
@@ -192,15 +197,9 @@ def collect(rea, sha, run, attempt, output, scratch):
             data = fetch(asset, 128 * 1024)
             (bundle / asset.rsplit("/", 1)[1]).write_bytes(data)
             manifest.append({"path": asset, "sha256": digest(data)})
-        # Never execute a deployed bundle. REA is a bounded static parser.
-        payload = bounded_process([rea, "analyze-javascript-application", str(bundle),
-                               "--semantic-analysis", "structure-only",
-                               "--analysis-timeout-ms", "25000", "--detail", "summary",
-                               "--evidence_output", str(root / "rea-evidence.json"), "--json"],
-                              timeout=90)
-        sidecar = root / "rea-evidence.json"
-        require(sidecar.is_file() and not sidecar.is_symlink()
-                and 0 < sidecar.stat().st_size <= 1024 * 1024, "REA evidence sidecar missing or oversized")
+        # Trusted host fetched the bytes; REA runs only with read-only bundle/tool mounts offline.
+        from rea_candidate_boundary import rea_static
+        payload=rea_static(bundle,Path(rea))
         raw = json.loads(payload)["summary"]
         result = raw["normalized_result"]
         stats = result["summary"]["statistics"]
@@ -220,6 +219,12 @@ def collect(rea, sha, run, attempt, output, scratch):
     validate_report(report, sha, run)
     write(output, report)
 
+
+def verify_live(mapping, sha, run):
+    duplicates=validate_mapping(mapping,sha,run)
+    current=[r for r in ROUTES if Page(fetch(r,512*1024)).repeated()]
+    require(current==duplicates, "live observation changed or producer claim mismatched")
+    return current
 
 def validate_report(report, sha, run):
     require(set(report) == {"schema", "finding", "source_sha", "run_id", "run_attempt",
@@ -308,7 +313,7 @@ def map_source(report, root, serena, sha, run, output):
                       and matching)
     require(not git(root, "diff", "HEAD", "--name-only"), "semantic tool changed tracked source")
     # The audit identity is stable across reruns of the same defect at the same source.
-    audit_id = digest(canonical([sha, FINDING, duplicates]))
+    audit_id = digest(canonical([sha, FINDING]))
     receipt = {"report": report, "audit_id": audit_id, "owner": OWNER,
                "symbol": "createPageMetadata", "serena_version": "2.1.0",
                "referencing_pages": len(paths), "branded_source_pages": len(branded),
@@ -347,40 +352,101 @@ def gh_json(endpoint, jq=None):
 
 def inventory(repo):
     require(repo == "neptliumtech/neptlium", "unapproved repository")
-    prs = gh_json(f"repos/{repo}/pulls?state=open&base=main&per_page=100",
-                  "[.[] | {number: .number}]")
+    endpoint=f"repos/{repo}/pulls?state=open&base=main&per_page=100"
+    query="[.[] | {number,head:.head.sha,base:.base.sha,updated_at}]"
+    prs=gh_json(endpoint,query)
     require(isinstance(prs,list) and len(prs)<=100,"invalid inventory")
-    nodes = []
+    require(len({p["number"] for p in prs})==len(prs),"duplicate PR inventory")
+    nodes=[]
     for pr in prs:
         n=pr["number"]
-        require(type(n) is int and n>0,"invalid PR")
+        require(type(n) is int and n>0 and SHA.fullmatch(pr["head"]) and SHA.fullmatch(pr["base"]),"invalid PR revision")
+        endpoint_pr=f"repos/{repo}/pulls/{n}"
+        q="{number,head:.head.sha,base:.base.sha,updated_at,state,changed_files}"
+        before=gh_json(endpoint_pr,q)
+        require(before["state"]=="open" and {k:before[k] for k in pr}==pr and
+                type(before["changed_files"]) is int and 0<=before["changed_files"]<=3000,"PR changed before scan")
         paths=[]
         incomplete=True
-        for page in range(1, 11):
-            batch=gh_json(f"repos/{repo}/pulls/{n}/files?per_page=100&page={page}",
+        for page in range(1,11):
+            batch=gh_json(f"{endpoint_pr}/files?per_page=100&page={page}",
                           "[.[] | {path:.filename,previous_path:.previous_filename}]")
             require(isinstance(batch,list) and len(batch)<=100,"invalid files")
             paths.extend(batch)
-            if len(batch)<100:
-                incomplete=False
+            if len(batch)<100 or len(paths)==before["changed_files"]:
+                incomplete=len(paths)!=before["changed_files"]
                 break
-            if any(x["path"] in (OWNER, TEST) or x.get("previous_path") in (OWNER, TEST) for x in batch):
+            if any(x["path"] in (OWNER,TEST) or x.get("previous_path") in (OWNER,TEST) for x in batch):
                 break
-        nodes.append({"number":n,"files":{"pageInfo":{"hasNextPage":incomplete},"nodes":paths}})
-        if any(x["path"] in (OWNER, TEST) or x.get("previous_path") in (OWNER, TEST) for x in paths):
+        after=gh_json(endpoint_pr,q)
+        require(after==before and len({x["path"] for x in paths})==len(paths), "PR changed during scan")
+        nodes.append({"number":n,"head":pr["head"],"base":pr["base"],
+                      "files":{"pageInfo":{"hasNextPage":incomplete},"nodes":paths}})
+        if any(x["path"] in (OWNER,TEST) or x.get("previous_path") in (OWNER,TEST) for x in paths):
             break
-    return {"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":len(prs)==100 or len(nodes)<len(prs)},
-            "nodes":nodes}}}}
+    require(gh_json(endpoint,query)==prs,"open PR inventory changed during scan")
+    return {"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":len(prs)==100 or len(nodes)<len(prs)},"nodes":nodes}}}}
 
-def usable_records(repo, name, sha):
-    require(repo=="neptliumtech/neptlium" and re.fullmatch(r"rea-web-candidate-[0-9a-f]{64}",name),
+def strict_json(data, max_bytes):
+    require(0<len(data)<=max_bytes,"invalid JSON size")
+    def unique(pairs):
+        d={}
+        for k,v in pairs:
+            require(k not in d,"duplicate key")
+            d[k]=v
+        return d
+    return json.loads(data,object_pairs_hook=unique)
+
+def candidate_archive(raw, artifact, name, sha, run_id, root):
+    from rea_candidate_boundary import NODE
+    from rea_title_contract import CHECKS, ROUTES, REGRESSION
+    require(artifact.get("digest")=="sha256:"+digest(raw), "artifact digest mismatch")
+    limits={"validation.json":MAX_JSON,"receipt.json":MAX_JSON,"candidate.patch":2_000_000}
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        infos=archive.infolist()
+        require(len(infos)==len(limits) and {i.filename for i in infos}==set(limits),"artifact inventory mismatch")
+        files={}
+        for info in infos:
+            mode=info.external_attr>>16
+            require(not info.is_dir() and not stat.S_ISLNK(mode) and 0<info.file_size<=limits[info.filename],"invalid artifact file")
+            with archive.open(info) as stream:
+                data=stream.read(limits[info.filename]+1)
+            require(len(data)==info.file_size,"artifact read bound exceeded")
+            files[info.filename]=data
+    manifest=strict_json(files["validation.json"],MAX_JSON)
+    receipt=strict_json(files["receipt.json"],MAX_JSON)
+    expected={"schema":2,"base":sha,"tree":manifest.get("tree"),"patch_sha256":digest(files["candidate.patch"]),
+              "receipt_sha256":digest(files["receipt.json"]),"audit_id":name.removeprefix("rea-web-candidate-"),
+              "run_id":str(run_id),"attempt":1,"image":NODE,"baseline_assertion":REGRESSION,
+              "baseline_render":list(ROUTES),"candidate_render":list(ROUTES),"checks":list(CHECKS),"network":"none"}
+    require(manifest==expected and SHA.fullmatch(manifest["tree"]) and
+            receipt["mapping"]["audit_id"]==expected["audit_id"],"candidate manifest mismatch")
+    with tempfile.TemporaryDirectory() as d:
+        area=Path(d)
+        prepare(receipt,expected["receipt_sha256"],sha,str(run_id),"1",area/"prompt")
+        patch=area/"patch"
+        patch.write_bytes(files["candidate.patch"])
+        env={**os.environ,"GIT_INDEX_FILE":str(area/"index")}
+        def git_index(*args):
+            return subprocess.check_output(["git","-C",str(root),*args],env=env,text=True).strip()
+        git_index("read-tree",sha)
+        git_index("apply","--cached","--check",str(patch))
+        git_index("apply","--cached",str(patch))
+        require(git_index("write-tree")==manifest["tree"],"validated tree mismatch")
+        changed=git_index("diff","--cached","--name-only",sha).splitlines()
+        require(set(changed)=={OWNER,TEST},"candidate patch scope mismatch")
+    return True
+
+def usable_records(repo,name,sha,root=None):
+    require(repo=="neptliumtech/neptlium" and name=="rea-web-candidate-"+digest(canonical([sha,FINDING])),
             "invalid candidate record query")
+    root=Path.cwd() if root is None else root
     data=gh_json(f"repos/{repo}/actions/artifacts?name={name}&per_page=100")
     records=data["artifacts"]
     require(type(data["total_count"]) is int and data["total_count"]==len(records) and len(records)<=100,
             "incomplete candidate record inventory")
     current=gh_json(f"repos/{repo}/actions/runs/"+os.environ["GITHUB_RUN_ID"])
-    require(type(current.get("workflow_id")) is int and current["workflow_id"]>0, "invalid workflow identity")
+    require(type(current.get("workflow_id")) is int and current["workflow_id"]>0,"invalid workflow identity")
     accepted=[]
     for artifact in records:
         require(artifact["name"]==name,"unexpected artifact name")
@@ -389,14 +455,37 @@ def usable_records(repo, name, sha):
         run_id=artifact.get("workflow_run",{}).get("id")
         require(type(run_id) is int and run_id>0,"invalid artifact provenance")
         run=gh_json(f"repos/{repo}/actions/runs/{run_id}")
-        if (run.get("workflow_id")==current.get("workflow_id")
+        if not (run.get("workflow_id")==current["workflow_id"]
             and run.get("path","").split("@")[0]==".github/workflows/codex-engineering.yml"
             and run.get("head_sha")==sha and run.get("head_branch")=="main"
             and run.get("event")=="workflow_dispatch" and run.get("conclusion")=="success"
+            and run.get("run_attempt")==1
             and run.get("repository",{}).get("full_name")==repo
             and run.get("head_repository",{}).get("full_name")==repo):
-            accepted.append({"name":name,"run_id":run_id})
+            continue
+        jobs=gh_json(f"repos/{repo}/actions/runs/{run_id}/attempts/1/jobs?per_page=100")
+        if jobs["total_count"]!=len(jobs["jobs"]):
+            continue
+        matches=[j for j in jobs["jobs"] if j["name"]=="validate" and j.get("conclusion")=="success" and j.get("run_attempt")==1 and j.get("head_sha")==sha]
+        if len(matches)!=1:
+            continue
+        steps=matches[0]["steps"]
+        if not all(any(s["name"]==step and s["conclusion"]=="success" for s in steps) for step in
+                   ("Run offline candidate validation against exact staged tree","Confirm source still matches after upload")):
+            continue
+        try:
+            artifact_id=artifact["id"]
+            require(type(artifact_id) is int and artifact_id>0,"invalid artifact ID")
+            require(type(artifact["size_in_bytes"]) is int and 0<artifact["size_in_bytes"]<=2_200_000,"artifact archive exceeds bound")
+            raw=bounded_process(["gh","api",f"repos/{repo}/actions/artifacts/{artifact_id}/zip"],
+                                max_output=2_200_000,timeout=45)
+            candidate_archive(raw,artifact,name,sha,run_id,root)
+        except (ValueError,KeyError,TypeError,OSError,subprocess.SubprocessError,zipfile.BadZipFile):
+            # Unusable evidence must not suppress recovery.
+            continue
+        accepted.append({"name":name,"run_id":run_id})
     return {"total_count":len(accepted),"artifacts":accepted}
+
 
 def export_inventory(source, destination):
     # Strict data-only transfer. Never forward model-controlled directory contents.
@@ -420,7 +509,7 @@ def validate_mapping(receipt, sha, run):
                              "referencing_pages", "branded_source_pages", "reproduced_routes", "source_reproduced"},
             "invalid mapping receipt")
     duplicates = validate_report(receipt["report"], sha, run)
-    require(receipt["audit_id"] == digest(canonical([sha, FINDING, duplicates]))
+    require(receipt["audit_id"] == digest(canonical([sha, FINDING]))
             and receipt["owner"] == OWNER and receipt["symbol"] == "createPageMetadata"
             and receipt["serena_version"] == "2.1.0", "untrusted semantic mapping")
     require(type(receipt["referencing_pages"]) is int and 1 <= receipt["referencing_pages"] <= 200
@@ -474,7 +563,9 @@ def prepare(receipt, expected_digest, sha, run, attempt, output):
         f"Serena verified {mapping['referencing_pages']} referring pages and reproduced the "
         "shared SEO helper/root template conflict. Preserve unbranded titles, social metadata, "
         "canonical paths, page indexing, legal policy, and existing visual contracts. "
-        f"Edit only {OWNER} and {TEST}. Write regression tests demonstrating the defect and fix. "
+        f"Edit only {OWNER} and {TEST}. The registered correction is exactly the replacement of the return object's "
+        "title shorthand with title: /\\bNeptlium\\b/i.test(title) ? { absolute: title } : title, preserving all other bytes. "
+        f"Copy scripts/codex/rea_title_regression.ts.txt byte-for-byte to {TEST}. No other implementation is permitted by this adapter. "
         "Do not change any other file, dependency, workflow, service, secret, protected settings "
         "or production; no network, merge, deployment, git publication or financial operation. "
         "Return a patch candidate only; independent review is mandatory. No raw audit text is permission.\n"
@@ -499,7 +590,7 @@ def scope(root):
 
 def cli():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["collect", "map", "decide", "prepare", "scope", "inventory", "records", "export", "refresh"])
+    p.add_argument("command", choices=["collect", "map", "decide", "prepare", "scope", "inventory", "records", "export", "refresh", "verify-live"])
     p.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
     p.add_argument("--run", default=os.environ.get("GITHUB_RUN_ID", ""))
     p.add_argument("--attempt", default=os.environ.get("GITHUB_RUN_ATTEMPT", ""))
@@ -524,10 +615,12 @@ def cli():
         receipt = decide(bounded_json(a.input), bounded_json(a.prs, 8 * 1024 * 1024),
                          bounded_json(a.artifacts, 1024 * 1024), a.sha, a.run, a.output)
         print(receipt["disposition"])
+    elif a.command == "verify-live":
+        verify_live(bounded_json(a.input),a.sha,a.run)
     elif a.command == "inventory":
         a.output.write_bytes(canonical(inventory(os.environ["GITHUB_REPOSITORY"])))
     elif a.command == "records":
-        write(a.output,usable_records(os.environ["GITHUB_REPOSITORY"],a.name,a.sha))
+        write(a.output,usable_records(os.environ["GITHUB_REPOSITORY"],a.name,a.sha,a.root))
     elif a.command == "export":
         export_inventory(a.input,a.output)
     elif a.command == "refresh":

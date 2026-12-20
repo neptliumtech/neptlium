@@ -100,20 +100,28 @@ Live deployment source SHA is not assumed: the report retains observed digests, 
 the source defect must be reproduced separately.
 
 A separate credential-free audit producer transfers bounded JSON to a fresh authenticated
-verifier. The verifier independently reproduces the title conflict with a trusted Node
-probe before CEI starts within the same run.
+verifier. REA parses only trusted-fetched bundles in a network-disabled, read-only
+container. The fresh verifier independently fetches the fixed routes and confirms the live
+symptom and static source contract before CEI starts within the same run.
 The runner fails closed on stale main, malformed receipts, incomplete PR coverage,
 replay/rerun, missing evidence or mismatched source. Existing candidate overlap prevents
 duplicate work. Only a validated candidate record from the same successful trusted-main workflow and
-source SHA suppresses retries, within GitHub's seven-day artifact retention window;
-failed runs and audit-only receipts do not suppress recovery. For an actionable finding,
-CEI can generate a patch only for the shared SEO helper and its regression test.
+source SHA and finding suppresses retries, within GitHub's seven-day artifact retention window.
+The verifier requires the exact successful first validation attempt and bounded artifact ZIP,
+checks the archive and manifest digests, and reconstructs the recorded Git tree. Failed, stale,
+malformed and audit-only receipts do not suppress recovery. PR inventory binds before/after
+revisions and rechecks main after scanning. For an actionable finding,
+CEI can generate only the registered exact metadata correction and trusted regression fixture.
+Other changes are rejected, including alternate code within those paths.
 Artifact integrity and scope are rechecked from trusted source before validation. Locked
 base dependencies are prepared without running scripts, then candidate code runs in a
 digest-pinned non-root Docker container without network, runner credentials or control
-files. A separate baseline tree must reproduce the defect and fail the candidate test;
-the clean candidate must pass the trusted title probe and regression/other checks.
-Hosted container proof is required; local unit checks alone do not certify isolation.
+files. Each command mounts immutable source, dependency executables and config with
+fresh writable output/cache locations. A trusted process reads only bounded, non-following
+prerendered HTML output and compares full titles on five affected and two unaffected routes.
+The exact named regression must fail with its registered assertion on the original baseline
+and pass on the candidate. A full hosted fixture rehearsal runs without model credentials;
+a trusted-main live handoff remains a separate acceptance obligation.
 No publication, merge, financial operation, remote database change or deployment is
 authorized. Independent NEA review and existing release gates remain authoritative.
 
