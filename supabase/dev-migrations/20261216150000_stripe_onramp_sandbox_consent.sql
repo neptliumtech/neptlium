@@ -63,8 +63,9 @@ end; $$;
 
 create function public.record_stripe_onramp_test_consent(p_owner uuid,p_intent uuid,p_notice text,p_evidence text)
 returns void language plpgsql security definer set search_path='' as $$
+declare eligibility_reference text;
 begin
-  perform 1 from public.stripe_onramp_sandbox_eligibility e join public.funding_intents i
+  select e.evidence_reference into eligibility_reference from public.stripe_onramp_sandbox_eligibility e join public.funding_intents i
     on i.id=e.funding_intent_id and i.owner_id=e.owner_id
     where e.funding_intent_id=p_intent and e.owner_id=p_owner and e.revoked_at is null
     and e.expires_at>now() and i.environment='test' and i.state='authorized'
@@ -73,6 +74,9 @@ begin
       and r.environment='test' and r.status='active' and r.asset=i.asset and r.network=i.network
       and r.memo_or_tag is null and r.deposit_address=e.wallet_address) for share of e,i;
   if not found then raise exception 'test eligibility unavailable'; end if;
+  if p_evidence is not distinct from eligibility_reference then
+    raise exception 'distinct consent evidence required';
+  end if;
   insert into public.stripe_onramp_sandbox_consent(funding_intent_id,owner_id,notice_version,evidence_reference)
     values(p_intent,p_owner,p_notice,p_evidence);
 end; $$;

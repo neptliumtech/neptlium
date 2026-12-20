@@ -215,10 +215,10 @@ test('consent migration atomically activates the runtime without granting operat
       db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [o, intent, a]);
     const bind = (o = owner, s = 'cos_fixture') =>
       db.query('select public.bind_stripe_onramp_sandbox($1,$2,$3)', [o, intent, s]);
-    const consent = () =>
+    const consent = (evidence = 'consent_ref') =>
       db.query(
-        "select public.record_stripe_onramp_test_consent($1,$2,'stripe-onramp-test-v1','consent_ref')",
-        [owner, intent],
+        "select public.record_stripe_onramp_test_consent($1,$2,'stripe-onramp-test-v1',$3)",
+        [owner, intent, evidence],
       );
     const eligibility = (o = owner) =>
       db.query(
@@ -317,6 +317,7 @@ test('consent migration atomically activates the runtime without granting operat
     await assert.rejects(eligibility(other));
     await assert.rejects(eligibility(authSubject));
     await eligibility();
+    await assert.rejects(consent('eligible_ref'), /distinct consent evidence required/);
     await assert.rejects(find(), /permission denied/);
     await assert.rejects(reserve(), /permission denied/);
     await assert.rejects(bind(), /permission denied/);

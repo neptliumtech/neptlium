@@ -541,7 +541,10 @@ test('migration grants service-role narrow append and read, denies browsers, pre
   const db = new PGlite();
   try {
     await db.exec(
-      'create role anon; create role authenticated; create role service_role bypassrls;',
+      `create role anon; create role authenticated; create role service_role bypassrls;
+       create role authenticator noinherit; grant anon,authenticated,service_role to authenticator;
+       alter default privileges grant all on tables to authenticator;
+       alter default privileges grant execute on functions to authenticator;`,
     );
     await db.exec(
       await readFile(
@@ -576,8 +579,46 @@ test('migration grants service-role narrow append and read, denies browsers, pre
       db.query('select * from public.stripe_onramp_test_event_inbox'),
       /permission denied/,
     );
-    await db.exec('reset role; set role anon');
-    await assert.rejects(db.query(call, args), /permission denied/);
+    for (const role of ['anon','authenticator']) {
+      await db.exec('reset role; set role ' + role);
+      await assert.rejects(db.query(call, args), /permission denied/);
+      await assert.rejects(db.query('select * from public.stripe_onramp_test_event_inbox'), /permission denied/);
+    }
+  } finally {
+    await db.close();
+  }
+});
+
+
+test('TEST inbox migration rejects unexpected default and inherited ACLs atomically', async () => {
+  const db = new PGlite();
+  try {
+    const migration = await readFile(new URL(
+      '../../../supabase/dev-migrations/20261216140000_stripe_onramp_test_event_inbox.sql', import.meta.url), 'utf8');
+    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+      create role authenticator noinherit; grant anon,authenticated,service_role to authenticator;
+      create role unexpected_acl; grant unexpected_acl to authenticated;`);
+    for (const [grant, revoke] of [
+      ['execute on functions', 'execute on functions'],
+      ['insert on tables', 'insert on tables'],
+    ]) {
+      await db.exec('alter default privileges grant ' + grant + ' to unexpected_acl');
+      await assert.rejects(db.exec(migration), /unsafe Onramp TEST inbox ACL/);
+      await db.exec('rollback');
+      const objects = await db.query(`select to_regclass('public.stripe_onramp_test_event_inbox') as inbox,
+        to_regprocedure('public.record_stripe_onramp_test_event(text,text,text,bigint,text)') as rpc`);
+      assert.deepEqual(objects.rows[0], { inbox: null, rpc: null });
+      await db.exec('alter default privileges revoke ' + revoke + ' from unexpected_acl');
+    }
+    // Also deny a role with no relationship to a runtime principal: a direct
+    // unexpected default grant is not acceptable on this definer function.
+    await db.exec('revoke unexpected_acl from authenticated; alter default privileges grant execute on functions to unexpected_acl');
+    await assert.rejects(db.exec(migration), /unsafe Onramp TEST inbox ACL/);
+    await db.exec('rollback');
+    await db.exec('alter default privileges revoke execute on functions from unexpected_acl');
+    await db.exec(migration);
+    const acl = await db.query("select has_function_privilege('unexpected_acl','public.record_stripe_onramp_test_event(text,text,text,bigint,text)','execute') as allowed");
+    assert.equal(acl.rows[0].allowed, false);
   } finally {
     await db.close();
   }

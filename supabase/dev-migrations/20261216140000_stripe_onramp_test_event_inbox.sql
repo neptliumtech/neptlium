@@ -9,7 +9,7 @@ create table public.stripe_onramp_test_event_inbox (
   received_at timestamptz not null default now()
 );
 alter table public.stripe_onramp_test_event_inbox enable row level security;
-revoke all on public.stripe_onramp_test_event_inbox from public, anon, authenticated, service_role;
+revoke all on public.stripe_onramp_test_event_inbox from public, anon, authenticated, service_role, authenticator;
 grant select on public.stripe_onramp_test_event_inbox to service_role;
 
 -- A narrow definer function appends once, atomically. No update/delete authority.
@@ -33,6 +33,31 @@ begin
   return 'duplicate';
 end;
 $$;
-revoke all on function public.record_stripe_onramp_test_event(text,text,text,bigint,text) from public, anon, authenticated, service_role;
+revoke all on function public.record_stripe_onramp_test_event(text,text,text,bigint,text) from public, anon, authenticated, service_role, authenticator;
 grant execute on function public.record_stripe_onramp_test_event(text,text,text,bigint,text) to service_role;
+-- Reject leaked default ACLs and effective privileges inherited by runtime roles.
+-- The only non-owner direct ACLs are service SELECT and EXECUTE, without grant options.
+do $$
+begin
+  if exists (
+    select 1 from (values ('anon'), ('authenticated'), ('authenticator')) as r(name)
+    where pg_catalog.has_function_privilege(r.name::name,
+      'public.record_stripe_onramp_test_event(text,text,text,bigint,text)','EXECUTE')
+      or pg_catalog.has_table_privilege(r.name::name,'public.stripe_onramp_test_event_inbox',
+        'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  ) or pg_catalog.has_table_privilege('service_role','public.stripe_onramp_test_event_inbox',
+      'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+    or exists (
+      select 1 from pg_catalog.pg_class c
+      cross join lateral pg_catalog.aclexplode(coalesce(c.relacl,pg_catalog.acldefault('r',c.relowner))) a
+      where c.oid='public.stripe_onramp_test_event_inbox'::regclass and a.grantee<>c.relowner
+        and (a.grantee<>'service_role'::regrole or a.privilege_type<>'SELECT' or a.is_grantable)
+    ) or exists (
+      select 1 from pg_catalog.pg_proc p
+      cross join lateral pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) a
+      where p.oid='public.record_stripe_onramp_test_event(text,text,text,bigint,text)'::regprocedure
+        and a.grantee<>p.proowner
+        and (a.grantee<>'service_role'::regrole or a.privilege_type<>'EXECUTE' or a.is_grantable)
+    ) then raise exception 'unsafe Onramp TEST inbox ACL'; end if;
+end; $$;
 commit;
