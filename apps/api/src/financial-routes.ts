@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { CapabilityState } from './funding-domain.js';
 import { governedAtomicPrecision, publicFundingDefinitions } from './asset-registry.js';
 import { executeStripeWebhook } from './stripe-serverless.js';
+import { handleSandboxOnrampRoute } from './stripe-onramp-routes.js';
 import type { ErrorCode } from './errors.js';
 import { CirclePublicKeys, verifyCircleWebhook } from './circle-webhook.js';
 import { validateAlchemyEnvelope, verifyAlchemyWebhook } from './alchemy-observation.js';
@@ -208,6 +209,8 @@ export async function handleFinancialRoute(
   },
 ): Promise<RouteResult | undefined> {
   const { method, path } = context;
+  const onramp = await handleSandboxOnrampRoute(context, deps);
+  if (onramp) return onramp;
   const investment = await handleInvestmentOrderRoute(method, path, deps.ownerId);
   if (investment) return investment;
   const capability = (code: string) => deps.capabilityResolver?.(code) ?? capabilityByCode(deps.config, code);
