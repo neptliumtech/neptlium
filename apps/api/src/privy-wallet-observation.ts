@@ -60,6 +60,47 @@ function conflict(): ApiError {
   return new ApiError(409, 'provider_wallet_conflict', 'Wallet evidence does not match the approved binding');
 }
 
+// Require a direct, server-observed association, not a connected external
+// address, a smart wallet, a cross-app account, or an identity-token default.
+// The current Privy REST model permits a nullable wallet ID; this candidate
+// deliberately requires the exact non-null ID of the independently bound
+// wallet, as well as explicit unilateral signing evidence. This is evidence
+// only; a linked account does not establish current policy or funding authority.
+function requireLinkedCustomerWallet(
+  user: Record<string, unknown>,
+  principal: AuthenticatedPrincipal,
+  binding: PrivyWalletBinding,
+) {
+  if (
+    user.id !== binding.privyUserId ||
+    user.is_guest !== false ||
+    (user.frozen_at !== undefined && user.frozen_at !== null) ||
+    !Array.isArray(user.linked_accounts) ||
+    user.linked_accounts.length > 256
+  ) throw conflict();
+  const links = Array.from(user.linked_accounts, object);
+  if (links.some(link => !link || typeof link.type !== 'string')) throw conflict();
+  const custom = links.filter(link => link?.type === 'custom_auth');
+  if (custom.length !== 1 || custom[0]?.custom_user_id !== principal.providerSubject)
+    throw conflict();
+  const matches = links.filter(link =>
+    (link?.type === 'wallet' || link?.type === 'smart_wallet') &&
+    (link.id === binding.walletId ||
+      (typeof link.address === 'string' && link.address.toLowerCase() === binding.address.toLowerCase())),
+  );
+  if (matches.length !== 1) throw conflict();
+  const linked = matches[0];
+  if (
+    !linked || linked.type !== 'wallet' || linked.id !== binding.walletId ||
+    linked.chain_type !== 'ethereum' ||
+    typeof linked.address !== 'string' ||
+    linked.address.toLowerCase() !== binding.address.toLowerCase() ||
+    linked.wallet_client !== 'privy' || linked.wallet_client_type !== 'privy' ||
+    linked.connector_type !== 'embedded' || linked.imported !== false ||
+    linked.delegated !== false || linked.user_can_sign !== true
+  ) throw conflict();
+}
+
 /**
  * Observes an existing, separately verified binding; never discovers a
  * destination from request-supplied identifiers and never activates a route.
@@ -125,7 +166,7 @@ async function readPrivyDevelopmentWalletEvidence(
     method: 'POST',
     body: JSON.stringify({ custom_user_id: principal.providerSubject }),
   });
-  if (user.id !== binding.privyUserId || user.is_guest !== false) throw conflict();
+  requireLinkedCustomerWallet(user, principal, binding);
 
   const wallet = await lookup('/v1/wallets/' + encodeURIComponent(binding.walletId), { method: 'GET' });
   if (

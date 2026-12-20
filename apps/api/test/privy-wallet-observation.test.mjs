@@ -14,7 +14,15 @@ const binding = {
   supabaseSubject: principal.providerSubject, appId: config.appId, privyUserId: 'did:privy:test-user',
   walletId: 'test-wallet', ownerQuorumId: 'test-quorum', address: '0x' + 'ab'.repeat(20),
 };
-const user = { id: binding.privyUserId, is_guest: false, linked_accounts: [{ type: 'email', address: 'unused@example.test' }] };
+const customAuth = { type: 'custom_auth', custom_user_id: principal.providerSubject };
+const embedded = {
+  type: 'wallet', id: binding.walletId, address: binding.address, chain_type: 'ethereum',
+  wallet_client: 'privy', wallet_client_type: 'privy', connector_type: 'embedded',
+  imported: false, delegated: false, user_can_sign: true,
+};
+const user = { id: binding.privyUserId, is_guest: false, linked_accounts: [
+  { type: 'email', address: 'unused@example.test' }, customAuth, embedded,
+] };
 const wallet = {
   id: binding.walletId, address: binding.address, chain_type: 'ethereum', owner_id: binding.ownerQuorumId,
   archived_at: null, exported_at: null, imported_at: null, parent_wallet_id: null, additional_signers: [],
@@ -78,9 +86,52 @@ for (const [name, patch] of [
   ['wrong user', { id: 'did:privy:other' }],
   ['guest user', { is_guest: true }],
   ['missing guest status', { is_guest: undefined }],
+  ['frozen user', { frozen_at: 123 }],
 ]) {
   test('rejects ' + name + ' before wallet lookup', async () => {
     const { calls, request } = transport({ user: { ...user, ...patch } });
+    await assert.rejects(observePrivyDevelopmentWallet(config, principal, binding, request), { code: 'provider_wallet_conflict' });
+    assert.equal(calls.length, 1);
+  });
+}
+
+test('a separately linked external wallet never overrides the approved embedded destination', async () => {
+  const external = { type: 'wallet', address: '0x' + 'ff'.repeat(20), chain_type: 'ethereum',
+    wallet_client: 'unknown', wallet_client_type: 'coinbase_wallet', connector_type: 'wallet_connect' };
+  const { calls, request } = transport({ user: { ...user, linked_accounts: [external, ...user.linked_accounts] } });
+  const observed = await observePrivyDevelopmentWallet(config, principal, binding, request);
+  assert.equal(observed.address, binding.address);
+  assert.equal(observed.fundingAuthorized, false);
+  assert.equal(calls.length, 2);
+});
+
+for (const [name, links] of [
+  ['missing custom authentication', [embedded]],
+  ['wrong Supabase subject', [{ ...customAuth, custom_user_id: principal.id }, embedded]],
+  ['duplicate custom authentication', [customAuth, customAuth, embedded]],
+  ['missing wallet link', [customAuth]],
+  ['duplicate wallet link', [customAuth, embedded, embedded]],
+  ['wrong wallet ID', [customAuth, { ...embedded, id: 'another-wallet' }]],
+  ['null wallet ID', [customAuth, { ...embedded, id: null }]],
+  ['wrong address', [customAuth, { ...embedded, address: '0x' + 'cd'.repeat(20) }]],
+  ['Phantom wallet', [customAuth, { ...embedded, wallet_client: 'unknown', wallet_client_type: 'phantom' }]],
+  ['Coinbase wallet', [customAuth, { ...embedded, connector_type: 'wallet_connect', wallet_client_type: 'coinbase_wallet' }]],
+  ['smart wallet', [customAuth, { ...embedded, type: 'smart_wallet' }]],
+  ['ambiguous same address', [customAuth, embedded, { type: 'wallet', address: binding.address, wallet_client: 'unknown' }]],
+  ['cross-app wallet', [customAuth, { ...embedded, type: 'cross_app' }]],
+  ['other chain', [customAuth, { ...embedded, chain_type: 'solana' }]],
+  ['imported wallet', [customAuth, { ...embedded, imported: true }]],
+  ['delegated wallet', [customAuth, { ...embedded, delegated: true }]],
+  ['customer cannot sign', [customAuth, { ...embedded, user_can_sign: false }]],
+  ['unknown customer control', [customAuth, { ...embedded, user_can_sign: undefined }]],
+  ['unknown delegation', [customAuth, { ...embedded, delegated: undefined }]],
+  ['unknown import state', [customAuth, { ...embedded, imported: undefined }]],
+  ['malformed link', [customAuth, embedded, null]],
+  ['absent links', undefined],
+  ['unbounded linked accounts', [customAuth, embedded, ...Array(255).fill({ type: 'email' })]],
+]) {
+  test('rejects linked-account evidence: ' + name, async () => {
+    const { calls, request } = transport({ user: { ...user, linked_accounts: links } });
     await assert.rejects(observePrivyDevelopmentWallet(config, principal, binding, request), { code: 'provider_wallet_conflict' });
     assert.equal(calls.length, 1);
   });

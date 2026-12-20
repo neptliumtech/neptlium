@@ -38,6 +38,17 @@ Account ownership and balances.
   Neptlium principal, app ID, Privy DID, wallet ID, address and owner quorum must
   all match a separately reviewed durable binding. No email matching, guest
   identities, caller-chosen recipients, or arbitrary address creation.
+- Privy-generated, customer-controlled embedded wallets are the initial
+  intended customer wallet class. Phantom, Coinbase Wallet and other external
+  wallets are distinct optional future connection paths; they cannot replace
+  the registered embedded wallet. The read-only user response must contain
+  exactly one matching custom-auth subject and one directly linked Ethereum
+  embedded wallet with the exact non-null wallet ID and address, explicitly
+  non-imported, non-delegated and customer-signable. A duplicate, smart wallet,
+  external wallet, cross-app link or unknown state cannot satisfy the check.
+  The [pinned Privy REST model](https://github.com/privy-io/node-sdk/blob/b7392fac448b5caa1f20abff1d2b98db0d62c459/src/resources/users/users.ts)
+  permits nullable IDs; a legacy/unbound ID is deliberately unsupported.
+  A provider's reported signing ability is not Neptlium signing authority.
 - The candidate calls only Privy's documented read-only user lookup and wallet
   GET, normalizes references, rejects changed wallet states or additional
   signers, and explicitly returns noncanonical, non-authorizing evidence.
@@ -52,6 +63,10 @@ Account ownership and balances.
   variables or require a frontend Privy key. No full-access secret, signing key
   or credential value belongs in source, tests, or a browser.
 - Request Custom authentication access in Privy (Integrations > Built-in).
+  Confirm the active plan includes JWT-based authentication before provisioning;
+  [Privy's documentation](https://docs.privy.io/authentication/user-authentication/jwt-based-auth/overview)
+  currently identifies Scale as a prerequisite. Do not upgrade plans without
+  explicit approval or enable a competing sign-in system to avoid it.
   After approval, configure the JWT integration for the verified Dev Supabase
   issuer/signing configuration using its public JWKS and immutable `sub`
   claim. Prefer server-side authentication; do not enable a competing login

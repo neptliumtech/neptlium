@@ -115,7 +115,15 @@ a claim that the challenge table supplies it. The coordinator uses #302 and
 #304 on the same read-only credential and wallet response, and rechecks the
 active identity and binding after observations. It cannot produce the #300
 customer-can-sign attestation or authorize funding, signatures or ledger
-activity. In particular, omitted automations and nested-quorum state fail
+activity. The user lookup now also verifies one exact Supabase custom-auth
+link and a unique directly linked Privy Ethereum embedded wallet matching
+the bound wallet ID and address. Both the embedded connector and explicit
+customer signing ability are required; imported, delegated, external, smart,
+cross-app, nullable-ID and ambiguous links fail closed. An unrelated connected
+external wallet does not alter the approved selection. Explicitly frozen users
+are rejected. The provider signing hint is not an independently verified
+signing capability or a substitute for the EIP-191 challenge.
+In particular, omitted automations and nested-quorum state fail
 closed in the composition, because absence is not presently proven by an exact
 Dev response contract. Synthetic fixtures use explicit empty lists; the real
 provider may omit optional fields, which must be resolved under reviewed

@@ -13,7 +13,13 @@ const binding = {
   privyUserId: 'did:privy:fixture', walletId: 'wallet-1', ownerQuorumId: 'quorum-1',
   address: '0x' + 'cd'.repeat(20), expectedPolicyIds: ['policy-b', 'policy-a'],
 };
-const user = { id: binding.privyUserId, is_guest: false };
+const linkedAuth = { type: 'custom_auth', custom_user_id: principal.providerSubject };
+const linkedWallet = {
+  type: 'wallet', id: binding.walletId, address: binding.address, chain_type: 'ethereum',
+  wallet_client: 'privy', wallet_client_type: 'privy', connector_type: 'embedded',
+  imported: false, delegated: false, user_can_sign: true,
+};
+const user = { id: binding.privyUserId, is_guest: false, linked_accounts: [linkedAuth, linkedWallet] };
 const wallet = {
   id: binding.walletId, address: binding.address, owner_id: binding.ownerQuorumId, chain_type: 'ethereum',
   archived_at: null, exported_at: null, imported_at: null, parent_wallet_id: null,
@@ -100,6 +106,11 @@ for (const rows of [
 }
 test('different provider user is rejected before wallet read', async () => {
   const f = fixture({ user: { ...user, id: 'did:privy:unrelated' } });
+  await assert.rejects(f.service.observe(principal), conflict);
+  assert.equal(f.calls.length, 1);
+});
+test('customer-only quorum cannot compensate for absent unilateral customer signing evidence', async () => {
+  const f = fixture({ user: { ...user, linked_accounts: [linkedAuth, { ...linkedWallet, user_can_sign: false }] } });
   await assert.rejects(f.service.observe(principal), conflict);
   assert.equal(f.calls.length, 1);
 });
