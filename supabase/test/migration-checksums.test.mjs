@@ -45,41 +45,66 @@ test('20261206120000 matches the statement recorded in Production and Dev', () =
 // against a manifest supplied by the candidate. The CI caller supplies the
 // immutable pull-request base SHA. The first manifest may not exist on base.
 const historyPath = 'supabase/migrations/';
-const manifestPath = 'supabase/migration-checksums.sha256';
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+// Only these two fixed repository-relative paths are passed to Git. No
+// filename from the trusted tree is ever used as a filesystem path or Git
+// revision expression. Use literal blob object identities to compare bytes.
 function verifyAppendOnlyHistory(root, trustedBase) {
-  assert.match(trustedBase, /^[0-9a-f]{40}$/, 'trusted base must be a full commit SHA');
-  const git = (...args) => execFileSync('git', ['-C', root, ...args], {
-    maxBuffer: 32 * 1024 * 1024,
-  });
-  assert.equal(git('rev-parse', '--verify', trustedBase + '^{commit}').toString().trim(),
-    trustedBase, 'trusted base must identify a commit');
-  const basePaths = git('ls-tree', '-r', '-z', '--name-only', trustedBase, '--', historyPath, manifestPath)
-    .toString('utf8').split('\0').filter(Boolean);
-  assert.ok(lstatSync(join(root, manifestPath)).isFile(), 'Checksum manifest must be a regular file');
-  const candidateManifest = readFileSync(join(root, manifestPath), 'utf8').trimEnd().split('\n');
-  const baseMigrations = basePaths.filter((path) => path.startsWith(historyPath) && path.endsWith('.sql'));
-  assert.ok(baseMigrations.length, 'trusted base contains no migrations');
-  for (const path of baseMigrations) {
-    const old = git('show', trustedBase + ':' + path);
-    let candidate;
-    try {
-      const candidatePath = join(root, path);
-      assert.ok(lstatSync(candidatePath).isFile(), 'Historical migration must be a regular file: ' + path);
-      candidate = readFileSync(candidatePath);
-    }
-    catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      assert.fail('Historical migration missing or renamed: ' + path);
-    }
-    assert.equal(digest(candidate), digest(old), 'Historical migration changed: ' + path);
-    assert.ok(candidateManifest.includes(digest(old) + '  ' + path.slice('supabase/'.length)),
-      'Historical checksum missing or changed: ' + path);
+  if (typeof trustedBase !== 'string' || !/^[0-9a-f]{40}$/.test(trustedBase)) {
+    throw new Error('trusted base must be a full commit SHA');
   }
-  if (basePaths.includes(manifestPath)) {
-    const oldManifest = git('show', trustedBase + ':' + manifestPath).toString('utf8').trimEnd().split('\n');
-    for (const line of oldManifest) assert.ok(candidateManifest.includes(line),
+  const options = { cwd: root, maxBuffer: 32 * 1024 * 1024 };
+  const resolved = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', trustedBase + '^{commit}'], options);
+  assert.equal(resolved.toString().trim(), trustedBase, 'trusted base must identify a commit');
+  const entries = execFileSync('git', ['ls-tree', '-r', '-z', '--full-tree', trustedBase,
+    '--', 'supabase/migrations/', 'supabase/migration-checksums.sha256'], options)
+    .toString('utf8').split('\0').filter(Boolean);
+  const baseMigrations = new Map();
+  let baseManifestBlob = null;
+  for (const entry of entries) {
+    const match = /^100644 blob ([0-9a-f]{40})\t(supabase\/migrations\/(\d{14}_[a-z0-9_]+\.sql)|supabase\/migration-checksums\.sha256)$/.exec(entry);
+    if (!match) throw new Error('Unexpected path or non-regular file in trusted history');
+    if (match[3]) baseMigrations.set(match[3], match[1]);
+    else baseManifestBlob = match[1];
+  }
+  assert.ok(baseMigrations.size, 'trusted base contains no migrations');
+
+  const supabaseDir = join(root, 'supabase');
+  const migrationDir = join(root, 'supabase', 'migrations');
+  assert.ok(lstatSync(supabaseDir).isDirectory(), 'Supabase must be a regular directory');
+  assert.ok(lstatSync(migrationDir).isDirectory(), 'Migration history must be a regular directory');
+  const currentManifestPath = join(root, 'supabase', 'migration-checksums.sha256');
+  assert.ok(lstatSync(currentManifestPath).isFile(), 'Checksum manifest must be a regular file');
+  const candidateManifest = new Set(readFileSync(currentManifestPath, 'utf8').trimEnd().split('\n'));
+
+  // Enumerate candidate files independently; never resolve a filename from a
+  // Git object or an arbitrary revision into the current checkout.
+  const candidateFiles = new Map();
+  for (const name of readdirSync(migrationDir)) {
+    if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(name)) {
+      throw new Error('Unexpected filename in migration directory');
+    }
+    const candidatePath = join(migrationDir, name);
+    assert.ok(lstatSync(candidatePath).isFile(), 'Historical migration must be a regular file: ' + name);
+    const bytes = readFileSync(candidatePath);
+    const gitBlob = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+    candidateFiles.set(name, { gitBlob, sha256: digest(bytes) });
+  }
+  for (const [name, oldBlob] of baseMigrations) {
+    const candidate = candidateFiles.get(name);
+    assert.ok(candidate, 'Historical migration missing or renamed: ' + name);
+    assert.equal(candidate.gitBlob, oldBlob, 'Historical migration changed: ' + name);
+    assert.ok(candidateManifest.has(candidate.sha256 + '  migrations/' + name),
+      'Historical checksum missing or changed: ' + name);
+  }
+  if (baseManifestBlob !== null) {
+    // The hash is parsed from an exact Git blob record and constrained again
+    // before calling the fixed cat-file subcommand.
+    if (!/^[0-9a-f]{40}$/.test(baseManifestBlob)) throw new Error('Invalid trusted manifest blob');
+    const oldManifest = execFileSync('git', ['cat-file', 'blob', baseManifestBlob], options)
+      .toString('utf8').trimEnd().split('\n');
+    for (const line of oldManifest) assert.ok(candidateManifest.has(line),
       'Historical manifest entry removed or changed: ' + line);
   }
 }
@@ -95,7 +120,7 @@ test('append-only guard rejects simultaneous migration and checksum edits, delet
   const original = '20260101000000_original.sql';
   const added = '20260102000000_forward.sql';
   const originalPath = join(root, historyPath, original);
-  const manifest = join(root, manifestPath);
+  const manifest = join(root, 'supabase', 'migration-checksums.sha256');
   const line = (sql, name) => digest(Buffer.from(sql)) + '  migrations/' + name + '\n';
   const git = (...args) => execFileSync('git', ['-C', root, ...args]).toString().trim();
   try {
@@ -123,7 +148,17 @@ test('append-only guard rejects simultaneous migration and checksum edits, delet
     assert.throws(() => verifyAppendOnlyHistory(root, base), /Historical migration missing or renamed/);
     symlinkSync(join(root, historyPath, '20260101000000_renamed.sql'), originalPath);
     assert.throws(() => verifyAppendOnlyHistory(root, base), /Historical migration must be a regular file/);
+    rmSync(originalPath);
+    writeFileSync(originalPath, 'select 1;\n');
+    writeFileSync(manifest, line('select 1;\n', original) + line('select 2;\n', added));
+    const unexpected = join(root, historyPath, 'unexpected.sql');
+    writeFileSync(unexpected, 'select 1;\n');
+    assert.throws(() => verifyAppendOnlyHistory(root, base), /Unexpected filename/);
+    rmSync(unexpected);
+    rmSync(join(root, historyPath, '20260101000000_renamed.sql'));
+    assert.throws(() => verifyAppendOnlyHistory(root, '--help'), /full commit SHA/);
     assert.throws(() => verifyAppendOnlyHistory(root, 'main'), /full commit SHA/);
+    verifyAppendOnlyHistory(root, base);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
