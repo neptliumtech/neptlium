@@ -16,6 +16,10 @@ asset/network combination. There is no HTTP route or runtime flag in this packag
   only for an active immutable principal, active Supabase subject and existing
   auth user. The subject digest is checked against the stored mapping; raw
   auth subject, signatures and provider secrets are not written to this schema.
+  Both identity locks compare the native `auth.users.id` UUID primary key to
+  a guarded conversion of the canonical lowercase Supabase subject. Malformed
+  or noncanonical subject mappings cannot alias another auth user or cause an
+  invalid UUID conversion. The locked principal, subject and user are unchanged.
   If the uniqueness check waits past expiry, the tentative insert rolls back.
 - `find_customer_wallet_test_challenge` is an internal, service-only read.
   The API must compare the complete result to fresh provider/identity evidence.
@@ -62,6 +66,13 @@ references the canonical principal with a foreign key. The
 [PostgreSQL fixture](../../supabase/test/customer-wallet-test-ownership/run.sql)
 applies that migration before the wallet migration. It tests the three fixture
 roles and confirms contention through PostgreSQL's blocking PID information.
+After the concurrency tests, the disposable fixture seeds 5,000 synthetic users,
+analyzes the actual tables, and extracts both identity-lock statements directly
+from the migrated functions for `EXPLAIN ANALYZE` without planner overrides. It
+requires the UUID primary-key lookup and rejects sequential scans of the growing
+identity tables, then exercises malformed/noncanonical denial and canonical
+issue, consume and replay. These are candidate regression assertions, not a
+hosted provider or deployment benchmark.
 The [CI workflow](../../.github/workflows/ci.yml) invokes the fixture directly
 against a disposable service. The [API test entrypoint](../../apps/api/package.json)
 builds the API and runs `test/*.mjs` with PGlite pinned as a development dependency.

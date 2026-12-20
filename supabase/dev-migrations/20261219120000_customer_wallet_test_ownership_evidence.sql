@@ -47,7 +47,11 @@ declare v_now timestamptz;
 begin
   perform 1 from public.identity_principals p
     join public.identity_provider_subjects s on s.principal_id=p.id
-    join auth.users u on u.id::text=s.provider_subject
+    -- Compare the native UUID key. Only canonical lowercase Supabase UUID
+    -- subjects can match; malformed/noncanonical mappings remain inactive.
+    join auth.users u on u.id=case
+      when s.provider_subject collate pg_catalog."C" ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then s.provider_subject::uuid else null::uuid end
     where p.id=p_principal and p.status='ACTIVE' and s.status='ACTIVE'
       and s.provider='SUPABASE_AUTH'
       and pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(s.provider_subject,'UTF8')),'hex')=p_subject_digest
@@ -97,7 +101,9 @@ begin
       is distinct from c.subject_digest then return 'INACTIVE'; end if;
   perform 1 from public.identity_principals p
     join public.identity_provider_subjects s on s.principal_id=p.id
-    join auth.users u on u.id::text=s.provider_subject
+    join auth.users u on u.id=case
+      when s.provider_subject collate pg_catalog."C" ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+      then s.provider_subject::uuid else null::uuid end
     where p.id=c.principal_id and p.status='ACTIVE' and s.status='ACTIVE'
       and s.provider='SUPABASE_AUTH' and s.provider_subject=p_authenticated_subject
     for share of p,s,u;
