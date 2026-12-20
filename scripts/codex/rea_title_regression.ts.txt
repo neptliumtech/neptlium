@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createPageMetadata } from '../lib/seo.ts';
+
+test('registered title contract: complete branded title and unchanged unbranded metadata', () => {
+  const description = 'Registered metadata regression.';
+  const title = 'Neptlium Capital — Personal investing and wealth';
+  const branded = createPageMetadata({ title, description, path: '/capital' });
+  assert.deepEqual(branded.title, { absolute: title }, 'REA_BRANDED_TITLE_MISMATCH');
+  assert.equal(branded.openGraph?.title, title);
+  assert.equal(branded.twitter?.title, title);
+  const unbranded = createPageMetadata({ title: 'Payments', description, path: '/payments', index: false });
+  assert.equal(unbranded.title, 'Payments');
+  assert.deepEqual(unbranded.robots, { index: false, follow: false });
+  assert.deepEqual(unbranded.alternates, { canonical: '/payments' });
+  assert.equal(unbranded.openGraph?.title, 'Payments');
+  assert.equal(unbranded.twitter?.title, 'Payments');
+});
