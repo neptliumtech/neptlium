@@ -7,7 +7,7 @@
  * smaller role, but individual components should not invent their own scale.
  */
 :root {
-  --np-font-display: var(--font-display, Georgia, 'Times New Roman', serif);
+  --np-font-display: var(--font-display, var(--font-sans, 'Neptlium Geist', Arial, system-ui, sans-serif));
   --np-font-sans: var(--font-sans, var(--font-geist, var(--font-inter-sans, Inter)), 'Helvetica Neue', Arial, system-ui, sans-serif);
   --np-font-mono: var(--font-geist-mono, var(--font-ibm-plex-mono, 'IBM Plex Mono')), ui-monospace, 'SFMono-Regular', monospace;
 
