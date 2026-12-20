@@ -385,6 +385,8 @@ class EvidenceBinding(unittest.TestCase):
             # Never write synthetic records into a real Actions step summary.
             "GITHUB_STEP_SUMMARY": str(self.root / "summary.md"),
             "RUN_EVIDENCE_TOKEN": "synthetic-run-evidence-token",
+            "NEA_MEMBERS_TOKEN": "synthetic-members-read-token",
+            "GITHUB_OUTPUT": str(self.root / "output.txt"),
             "NEA_MODEL": MODEL,
             "NEA_APPROVED_MODELS": MODEL
         })
@@ -461,6 +463,7 @@ class EvidenceBinding(unittest.TestCase):
         responses = [nea.encoded(pr), nea.encoded(comments)] + [
             r if isinstance(r, Exception) else nea.encoded(r) for r in memberships]
         with patch.dict(os.environ, {"GITHUB_ACTOR": actor, "GITHUB_ACTOR_ID": actor_id}), \
+                patch.object(nea, "require_unedited_comment"), \
                 patch.object(nea, "run", side_effect=responses) as mocked:
             nea.independent_adjudication(b, sha, attestation_sha)
             return mocked.call_args_list
@@ -579,6 +582,7 @@ class EvidenceBinding(unittest.TestCase):
                                      "NEA_ARTIFACT": "nea-review-123-1"}), \
                 patch.object(nea, "verify", return_value=(binding, self.report, att)), \
                 patch.object(nea, "upstream_succeeded"), \
+                patch.object(nea, "require_unedited_comment"), \
                 patch.object(nea, "run", side_effect=[nea.encoded(pr), nea.encoded([comment]), failure]), \
                 patch.object(nea, "publish_status", return_value={"state": "pending"}) as publish:
             with self.assertRaises(ValueError):
@@ -617,6 +621,7 @@ class EvidenceBinding(unittest.TestCase):
                 patch.object(nea, "independent_adjudication", return_value=None), \
                 patch.object(nea, "upstream_succeeded", return_value=None) as upstream, \
                 patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "require_current_review"), \
                 patch.object(nea, "run", side_effect=fake_run):
             nea.record()
             upstream.assert_called_once_with(self.binding)
@@ -648,6 +653,7 @@ class EvidenceBinding(unittest.TestCase):
                 patch.object(nea, "independent_adjudication", side_effect=ValueError("none")), \
                 patch.object(nea, "upstream_succeeded", return_value=None), \
                 patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "require_current_review"), \
                 patch.object(nea, "run", side_effect=fake_run):
             with self.assertRaises(ValueError):
                 nea.record()
@@ -659,6 +665,9 @@ class EvidenceBinding(unittest.TestCase):
         b, sha, pr, good, membership = self.adjudication_fixture()
         self.adjudicate(b, sha, pr, [good], [membership])
         self.adjudicate(b, sha, pr, [dict(good, body=good["body"] + "\n")], [membership])
+        self.adjudicate(b, sha, pr, [dict(good, body=good["body"].replace("\n", "\r\n") + "\r\n")], [membership])
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [dict(good, body=good["body"].replace("\n", "\r\n") + "\r\nnot approved")])
         for changed in (dict(b, run="124"), dict(b, attempt="2"), dict(b, base="c" * 40)):
             with self.subTest(binding=changed), self.assertRaises(ValueError):
                 self.adjudicate(changed, sha, pr, [good])
@@ -668,6 +677,34 @@ class EvidenceBinding(unittest.TestCase):
                      "\n".join(reversed(good["body"].splitlines()))):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 self.adjudicate(b, sha, pr, [dict(good, body=body)])
+
+    def test_edited_marker_original_member_cannot_approve(self):
+        b, sha, pr, good, membership = self.adjudication_fixture()
+        timestamp = "2026-12-20T12:00:00Z"
+        good.update(node_id="IC_test", created_at=timestamp, updated_at=timestamp)
+        node = {"__typename":"IssueComment", "id":"IC_test", "body":good["body"],
+                "createdAt":timestamp, "updatedAt":timestamp, "lastEditedAt":None,
+                "includesCreatedEdit":False, "editor":None, "userContentEdits":{"totalCount":0},
+                "author":{"__typename":"User","login":"reviewer","databaseId":303}}
+        env = {"GITHUB_ACTOR":"dispatcher", "GITHUB_ACTOR_ID":"202"}
+        for changed, allowed in ((node, True),
+            (dict(node, lastEditedAt=timestamp, editor={"login":"dispatcher"},
+                  includesCreatedEdit=True, userContentEdits={"totalCount":1}), False),
+            (dict(node, body="other"), False),
+            (dict(node, author={"__typename":"User","login":"reviewer","databaseId":404}), False),
+            ({k:v for k,v in node.items() if k != "lastEditedAt"}, False)):
+            replies = [nea.encoded(pr), nea.encoded([good]),
+                       nea.encoded({"data":{"node":changed}}), nea.encoded(membership)]
+            with self.subTest(allowed=allowed, node=changed), patch.dict(os.environ, env), \
+                    patch.object(nea, "run", side_effect=replies) as mocked:
+                if allowed:
+                    nea.independent_adjudication(b, sha, "f" * 64)
+                    self.assertEqual(mocked.call_count, 4)
+                    self.assertEqual(mocked.call_args_list[2].kwargs["token"], "synthetic-members-read-token")
+                else:
+                    with self.assertRaises(ValueError):
+                        nea.independent_adjudication(b, sha, "f" * 64)
+                    self.assertEqual(mocked.call_count, 3)
 
     def test_membership_malformed_second_response_blocks_valid_approval(self):
         b, sha, pr, good, membership = self.adjudication_fixture()
@@ -709,6 +746,15 @@ class EvidenceBinding(unittest.TestCase):
             nea.record_pending()
         publish.assert_not_called()
 
+
+    def test_nonpass_pending_step_fails_before_minting_members_token(self):
+        for outcome in ("CHANGES REQUIRED", "BLOCKED"):
+            with self.subTest(outcome=outcome), patch.object(nea, "record_evidence",
+                    return_value=(self.binding, {"outcome":outcome}, self.att)), \
+                    patch.object(nea, "publish_status") as publish, self.assertRaises(ValueError):
+                nea.record_pending()
+            publish.assert_called_once_with(self.binding, outcome, False)
+        self.assertFalse((self.root / "output.txt").exists())
 
     def test_record_diagnostic_still_posts_pending_and_fails(self):
         with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
@@ -785,6 +831,7 @@ class EvidenceBinding(unittest.TestCase):
                 patch.object(nea, "independent_adjudication", return_value=None), \
                 patch.object(nea, "upstream_succeeded", return_value=None), \
                 patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "require_current_review"), \
                 patch.object(nea, "run", side_effect=fake_run):
             with self.assertRaises(ValueError):
                 nea.record()
@@ -811,6 +858,7 @@ class EvidenceBinding(unittest.TestCase):
                 patch.object(nea, "independent_adjudication") as adjudication, \
                 patch.object(nea, "upstream_succeeded", return_value=None), \
                 patch.object(nea, "validate_pr_target", return_value=None), \
+                patch.object(nea, "require_current_review"), \
                 patch.object(nea, "run", side_effect=fake_run):
             with self.assertRaises(ValueError):
                 nea.record()
@@ -1025,7 +1073,8 @@ class StatusPublication(unittest.TestCase):
                 return b"{}"
             return nea.encoded(live)
         env = {"GITHUB_REPOSITORY": "neptliumtech/neptlium", "GITHUB_SERVER_URL": SERVER}
-        with patch.dict(os.environ, env), patch.object(nea, "run", side_effect=fake_run):
+        with patch.dict(os.environ, env), patch.object(nea, "require_current_review"), \
+                patch.object(nea, "run", side_effect=fake_run):
             try:
                 nea.publish_status(binding, outcome, adjudicated)
             finally:
@@ -1074,7 +1123,8 @@ class StatusPublication(unittest.TestCase):
                "GITHUB_STEP_SUMMARY": str(pathlib.Path(tmp.name) / "summary.md"),
                "GITHUB_RUN_ID": "456", "GITHUB_RUN_ATTEMPT": "2", "PR": "202",
                "HEAD_SHA": HEAD, "BASE_SHA": "a" * 40, "REVIEW_MODE": "open", "MERGE_SHA": ""}
-        with patch.dict(os.environ, env), patch.object(nea, "run", side_effect=fake_run):
+        with patch.dict(os.environ, env), patch.object(nea, "require_current_review"), \
+                patch.object(nea, "run", side_effect=fake_run):
             nea.report_failure()
         posts = [c for c in calls if c[:4] == ("gh", "api", "--method", "POST")]
         self.assertEqual(len(posts), 1)
@@ -1089,6 +1139,54 @@ class StatusPublication(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     nea.report_failure()
                 self.assertEqual(calls, [])
+
+class ReviewSupersession(unittest.TestCase):
+    def setUp(self):
+        self.b = dict(BINDING, run="123", attempt="1")
+        self.env = {"GITHUB_REPOSITORY":self.b["repository"], "GITHUB_SERVER_URL":SERVER,
+                    "GITHUB_SHA":self.b["base"], "GITHUB_RUN_ID":"123",
+                    "GITHUB_RUN_ATTEMPT":"2", "RUN_EVIDENCE_TOKEN":"read-only"}
+        self.source = {"id":123, "run_number":10, "run_attempt":2, "event":"workflow_dispatch",
+                       "head_branch":"main", "path":".github/workflows/codex-engineering.yml",
+                       "display_title":nea.review_run_title(self.b), "workflow_id":456,
+                       "head_sha":self.b["base"], "created_at":"2026-12-20T12:00:00Z"}
+        self.live = {"state":"open", "merged":False, "head":{"sha":self.b["head"],
+                     "repo":{"full_name":self.b["repository"]}},
+                     "base":{"sha":self.b["base"], "ref":"main"}}
+        self.rerun = {"total_count":1,"jobs":[{"name":"record-independent-review","conclusion":"success"}]}
+
+    def execute(self, rows, attempts=None, outcome="PASS", wanted=True):
+        replies = [nea.encoded(self.live), nea.encoded(self.source), nea.encoded(rows),
+                   nea.encoded(self.rerun if attempts is None else attempts), b"{}"]
+        with patch.dict(os.environ, self.env), patch.object(nea, "run", side_effect=replies) as mocked:
+            if wanted:
+                nea.publish_status(self.b, outcome, outcome == "PASS")
+            else:
+                with self.assertRaises(ValueError):
+                    nea.publish_status(self.b, outcome, outcome == "PASS")
+            posts = [call for call in mocked.call_args_list if call.args[:4] == ("gh","api","--method","POST")]
+            self.assertEqual(len(posts), int(wanted))
+            if wanted:
+                self.assertIn("state=success", posts[0].args)
+                self.assertNotIn("token", posts[0].kwargs)
+            self.assertEqual(mocked.call_args_list[1].kwargs["token"], "read-only")
+
+    def test_newer_exact_run_blocks_prior_pass_even_without_published_status(self):
+        newer = dict(self.source, id=124, run_number=11, run_attempt=1)
+        self.execute({"total_count":2,"workflow_runs":[newer,self.source]}, wanted=False)
+        self.execute({"total_count":2,"workflow_runs":[newer,self.source]}, outcome="BLOCKED", wanted=False)
+
+    def test_unrelated_run_does_not_supersede_and_later_review_attempt_does(self):
+        unrelated = dict(self.source,id=124,run_number=11,run_attempt=1,display_title="NEA:999:other")
+        self.execute({"total_count":2,"workflow_runs":[unrelated,self.source]})
+        self.execute({"total_count":1,"workflow_runs":[self.source]},
+                     {"total_count":1,"jobs":[{"name":"independent-review","conclusion":"failure"}]}, wanted=False)
+
+    def test_incomplete_inventory_prevents_publication(self):
+        self.execute({"total_count":2,"workflow_runs":[self.source]}, wanted=False)
+        self.execute({"total_count":1,"workflow_runs":[self.source]},
+                     {"total_count":2,"jobs":[{"name":"record-independent-review"}]}, wanted=False)
+
 
 class Preflight(unittest.TestCase):
     FULL = {"NEA_OPENAI_API_KEY_PRESENT": "true", "NEA_APP_PRIVATE_KEY_PRESENT": "true",
@@ -1189,8 +1287,6 @@ class WorkflowIdentity(unittest.TestCase):
                 gh_tokens = re.findall(r"GH_TOKEN:[ \t]*(.+)", text)
                 self.assertTrue(gh_tokens)
                 expected = {"${{ steps.nea-token.outputs.token }}"}
-                if job == "record-independent-review":
-                    expected.add("${{ steps.nea-members-token.outputs.token }}")
                 self.assertEqual(set(gh_tokens), expected)
                 uses = re.findall(r"uses:[ \t]*(actions/create-github-app-token@\S+)", text)
                 self.assertEqual(uses, [APP_TOKEN_ACTION] * (2 if job == "record-independent-review" else 1))
@@ -1220,6 +1316,10 @@ class WorkflowIdentity(unittest.TestCase):
         self.assertLess(record.index("permission-members: read"), record.index("--record\n"))
         self.assertNotIn("continue-on-error", record)
         self.assertNotIn("if: always()", record)
+        self.assertEqual(record.count("if: steps.pending.outputs.technical_pass == 'true'"), 2)
+        member = record.split("id: nea-members-token", 1)[1]
+        self.assertNotIn("permission-statuses", member)
+        self.assertIn("NEA_MEMBERS_TOKEN: ${{ steps.nea-members-token.outputs.token }}", member)
 
     def test_membership_read_token_only_in_record_job(self):
         for job, body in self.jobs.items():

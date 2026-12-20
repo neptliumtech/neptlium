@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path("/tmp/nea")
@@ -753,7 +754,7 @@ def account_identity(user, *, allow_bot_author=False):
     return login, account_id
 
 
-def active_organization_member(organization_identity, identity):
+def active_organization_member(organization_identity, identity, token):
     owner, organization_id = organization_identity
     login, account_id = identity
     # Only a validated GitHub user login can form the final API path segment.
@@ -762,7 +763,7 @@ def active_organization_member(organization_identity, identity):
         membership = json.loads(run(
             "gh", "api", "-H", "Accept: application/vnd.github+json",
             "-H", "X-GitHub-Api-Version: 2022-11-28",
-            "orgs/" + owner + "/memberships/" + login))
+            "orgs/" + owner + "/memberships/" + login, token=token))
     except (subprocess.SubprocessError, OSError, ValueError):
         # 404 may mean a nonmember or a hidden/inaccessible membership. A
         # permission failure must never be treated as positive evidence.
@@ -804,14 +805,46 @@ def adjudication_marker(b, report_sha256, attestation_sha256):
     ))
 
 
+def require_unedited_comment(comment, identity, token):
+    node_id = comment.get("node_id")
+    created, updated = comment.get("created_at"), comment.get("updated_at")
+    require(type(node_id) is str and re.fullmatch(r"[A-Za-z0-9_+/=-]{1,128}", node_id))
+    require(type(created) is str and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", created)
+            and created == updated)
+    # REST timestamps alone can miss same-second edits. Read immutable comment
+    # node and edit metadata independently; never fetch edit bodies.
+    query = """query($id:ID!){node(id:$id){__typename ... on IssueComment{
+      id body createdAt updatedAt lastEditedAt includesCreatedEdit editor{login}
+      author{__typename login ... on User{databaseId}} userContentEdits(first:1){totalCount}
+    }}}"""
+    result = json.loads(run("gh", "api", "graphql", "-f", "query=" + query,
+                            "-f", "id=" + node_id, token=token))
+    require(type(result) is dict and not result.get("errors"))
+    node = result.get("data", {}).get("node")
+    require(type(node) is dict and node.get("__typename") == "IssueComment" and node.get("id") == node_id)
+    require(node.get("body") == comment["body"] and node.get("createdAt") == created
+            and node.get("updatedAt") == updated)
+    require("lastEditedAt" in node and node["lastEditedAt"] is None
+            and "editor" in node and node["editor"] is None
+            and node.get("includesCreatedEdit") is False)
+    edits = node.get("userContentEdits")
+    require(type(edits) is dict and type(edits.get("totalCount")) is int and edits["totalCount"] == 0)
+    author = node.get("author")
+    require(type(author) is dict and author.get("__typename") == "User"
+            and type(author.get("login")) is str and author["login"].casefold() == identity[0].casefold()
+            and type(author.get("databaseId")) is int and author["databaseId"] == identity[1])
+
+
 def independent_adjudication(b, report_sha256, attestation_sha256):
     # A model-generated PASS is not sufficient: require an authenticated,
     # separately attributable GitHub adjudication tied to this exact target/report.
     repo = os.environ["GITHUB_REPOSITORY"]
     require(REPO_RE.fullmatch(repo) and type(b["pr"]) is int and b["pr"] > 0)
     owner = repo.split("/", 1)[0]
+    token = os.environ.get("NEA_MEMBERS_TOKEN", "")
+    require(bool(token))
     try:
-        pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
+        pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"]), token=token))
     except (subprocess.SubprocessError, OSError, ValueError):
         raise AdjudicationRejected("pull_identity_unavailable") from None
     require(type(pr) is dict)
@@ -838,7 +871,7 @@ def independent_adjudication(b, report_sha256, attestation_sha256):
     # the validated binding, never a fixed or dispatcher-selected issue.
     try:
         comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
-                                  "/comments?per_page=100"))
+                                  "/comments?per_page=100", token=token))
     except (subprocess.SubprocessError, OSError, ValueError):
         raise AdjudicationRejected("comment_evidence_unavailable") from None
     if type(comments) is not list or len(comments) >= 100:
@@ -856,7 +889,7 @@ def independent_adjudication(b, report_sha256, attestation_sha256):
             raise AdjudicationRejected("comment_user_invalid")
         # Permit at most one final newline; no quoting, extra prose, reordered
         # lines, or previous-attempt marker may be treated as an approval.
-        if body not in (marker, marker + "\n"):
+        if body.replace("\r\n", "\n") not in (marker, marker + "\n"):
             continue
         if not user["login"]:
             missing_identity = True
@@ -870,7 +903,8 @@ def independent_adjudication(b, report_sha256, attestation_sha256):
         require(type(user.get("type")) is str and "performed_via_github_app" in comment)
         if user["type"] != "User" or comment["performed_via_github_app"] is not None:
             continue
-        if active_organization_member(organization_identity, (login, account_id)):
+        require_unedited_comment(comment, (login, account_id), token)
+        if active_organization_member(organization_identity, (login, account_id), token):
             approvals.append(comment)
     if len(approvals) != 1 or missing_identity:
         raise AdjudicationRejected("independent_adjudication_unavailable")
@@ -965,6 +999,61 @@ def status_payload(b, outcome, current_head, server_url, adjudicated=False):
                   "target_url": server_url + "/" + repo + "/actions/runs/" + run_id +
                                 "/attempts/" + attempt}
 
+def review_run_title(b):
+    return "NEA:" + ":".join((str(b["pr"]), b["head"], b["base"], b["mode"], b["merge_commit"] or "-"))
+
+
+def require_current_review(b):
+    # GitHub serializes this workflow. Bind its exact dispatch title to the
+    # authoritative workflow run sequence, including newer unrecorded reviews.
+    # A refused or unavailable inventory cannot permit stale publication.
+    repo = b["repository"]
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token) and b["run"] == os.environ.get("GITHUB_RUN_ID"))
+    endpoint = "repos/" + repo + "/actions/runs/" + b["run"]
+    source = json.loads(run("gh", "api", endpoint, token=token))
+    title = review_run_title(b)
+    def valid(row):
+        return (type(row) is dict and type(row.get("id")) is int and row["id"] > 0
+                and type(row.get("run_number")) is int and row["run_number"] > 0
+                and type(row.get("run_attempt")) is int and row["run_attempt"] > 0
+                and row.get("event") == "workflow_dispatch" and row.get("head_branch") == "main"
+                and row.get("path") == ".github/workflows/codex-engineering.yml"
+                and type(row.get("display_title")) is str)
+    require(valid(source) and str(source["id"]) == b["run"] and source["display_title"] == title)
+    require(source.get("head_sha") == os.environ.get("GITHUB_SHA"))
+    workflow_id = source.get("workflow_id")
+    created = source.get("created_at")
+    require(type(workflow_id) is int and workflow_id > 0)
+    require(type(created) is str and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", created))
+    query = urllib.parse.urlencode({"branch":"main", "event":"workflow_dispatch",
+                                    "created":">=" + created, "per_page":100})
+    inventory = json.loads(run("gh", "api", "repos/" + repo + "/actions/workflows/" +
+                               str(workflow_id) + "/runs?" + query, token=token))
+    rows = inventory.get("workflow_runs")
+    require(type(rows) is list and type(inventory.get("total_count")) is int
+            and inventory["total_count"] == len(rows) and 0 < len(rows) < 100)
+    require(all(valid(row) and row.get("workflow_id") == workflow_id for row in rows))
+    same = [row for row in rows if row["id"] == source["id"]]
+    require(len(same) == 1 and same[0]["run_number"] == source["run_number"]
+            and same[0]["run_attempt"] == source["run_attempt"] and same[0]["display_title"] == title)
+    require(not any(row["run_number"] > source["run_number"] and row["display_title"] == title for row in rows))
+    attempt = int(b["attempt"])
+    require(source["run_attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"])
+            and 0 <= source["run_attempt"] - attempt <= 10)
+    # Record-only reruns can reuse earlier evidence; any later technical review
+    # attempt (even failed or queued) supersedes it. No partial job inventory.
+    for number in range(attempt + 1, source["run_attempt"] + 1):
+        result = json.loads(run("gh", "api", endpoint + "/attempts/" + str(number) +
+                                "/jobs?per_page=100", token=token))
+        jobs = result.get("jobs")
+        require(type(jobs) is list and type(result.get("total_count")) is int
+                and result["total_count"] == len(jobs) and 0 < len(jobs) < 100)
+        require(all(type(job) is dict and type(job.get("name")) is str for job in jobs))
+        require(not any(job["name"] == "independent-review" and job.get("conclusion") != "skipped"
+                        for job in jobs))
+
+
 def publish_status(b, outcome, adjudicated=False):
     # Uses the ambient GH_TOKEN, which NEA jobs set to the NEA App installation
     # token. Re-check the live PR immediately before posting; never post to a
@@ -981,6 +1070,7 @@ def publish_status(b, outcome, adjudicated=False):
     current = info.get("head", {}).get("sha") if type(info) is dict else None
     sha, payload = status_payload(b, outcome, current, os.environ["GITHUB_SERVER_URL"],
                                   adjudicated)
+    require_current_review(b)
     args = ["gh", "api", "--method", "POST", "repos/" + repo + "/statuses/" + sha]
     for key in ("state", "context", "description", "target_url"):
         args += ["-f", key + "=" + payload[key]]
@@ -1007,9 +1097,11 @@ def record_pending():
     # Only the exact verified target can be moved to pending or failure.
     b, report, att = record_evidence()
     publish_status(b, report["outcome"], False)
-    if report["outcome"] == "PASS":
-        summary(["Exact human adjudication body (review the artifact first):",
-                 "```text", adjudication_marker(b, att["report_sha256"], digest(encoded(att))), "```"])
+    require(report["outcome"] == "PASS")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        out.write("technical_pass=true\n")
+    summary(["Exact human adjudication body (review the artifact first):",
+             "```text", adjudication_marker(b, att["report_sha256"], digest(encoded(att))), "```"])
 
 
 def record():
