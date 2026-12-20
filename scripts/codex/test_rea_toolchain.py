@@ -66,10 +66,19 @@ class Boundary(unittest.TestCase):
         self.assertIn(q.REA_INTEGRITY,q.NODE_INSTALL)
         self.assertIn(q.REA_URL,q.NODE_INSTALL)
         self.assertIn("--ignore-scripts --omit=optional",q.NODE_INSTALL)
-        self.assertIn("-name frida",q.NODE_INSTALL)
+        self.assertIn("*/node_modules/frida",q.NODE_INSTALL)
         self.assertIn("--require-hashes --only-binary=:all:",q.PYTHON_INSTALL)
         self.assertIn("--require-hashes --no-build-isolation",q.PYTHON_INSTALL)
         self.assertIn("pip check",q.PYTHON_INSTALL)
+
+    def test_frida_adapter_source_is_not_native_dependency(self):
+        modules=self.root/"node_modules"
+        (modules/"rea-agents/dist/ports/frida").mkdir(parents=True)
+        self.assertFalse(q.frida_installed(modules))
+        dependency=modules/"rea-agents/node_modules/frida"
+        dependency.parent.mkdir()
+        dependency.symlink_to(self.root/"absent",target_is_directory=True)
+        self.assertTrue(q.frida_installed(modules))
 
     def test_pip_report_requires_complete_exact_hashes(self):
         lock=self.root/"lock"

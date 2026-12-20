@@ -134,7 +134,7 @@ curl --fail --silent --show-error --proto '=https' --max-time 120 \
 test "sha512-$(openssl dgst -sha512 -binary rea-agents-7.0.0.tgz | openssl base64 -A)" = \
   'sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng=='
 npm ci --ignore-scripts --omit=optional --engine-strict --no-audit --no-fund
-test -z "$(find /tools/rea/node_modules -type d -name frida -print -quit)"
+test -z "$(find /tools/rea/node_modules -path '*/node_modules/frida' -print -quit)"
 for name in lsp pnpm; do
   cd "/tools/$name"
   npm ci --ignore-scripts --omit=optional --engine-strict --no-audit --no-fund
@@ -208,6 +208,13 @@ def verify_pip_report(report, lock):
 def json_tail(data):
     # The final line is emitted by our fixture, not interpreted as a command.
     return json.loads(data.splitlines()[-1])
+
+
+def frida_installed(node_modules):
+    # REA bundles first-party adapter source directories named frida. These are
+    # not the optional native npm dependency. Reject the actual package path,
+    # including nested packages and symlinks, rather than unrelated source names.
+    return any(p.parent.name=="node_modules" for p in node_modules.rglob("frida"))
 
 
 async def serena_fixture():
@@ -310,7 +317,7 @@ def qualify(root, output, head, run, attempt):
         lock=json.loads((tools/"rea/package-lock.json").read_text())
         require(sri==REA_INTEGRITY==lock["packages"]["node_modules/rea-agents"]["integrity"],
                 "REA archive integrity mismatch")
-        require(not any(p.is_dir() for p in (tools/"rea/node_modules").rglob("frida")),
+        require(not frida_installed(tools/"rea/node_modules"),
                 "optional Frida installed")
         check(NODE,"none","node-boundary",["node","-e",NODE_PROBE])
         node=check(NODE,"none","node-version",["node","--version"])
