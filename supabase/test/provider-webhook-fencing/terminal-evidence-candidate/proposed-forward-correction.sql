@@ -46,6 +46,8 @@ declare
   event_user text;
   action_value text := p_disposition->>'action';
   reason_value text := p_disposition->>'reason';
+  event_type text;
+  expected_ignore_reason text;
 begin
   select * into strict e from public.provider_webhook_inbox
     where provider=p_provider and environment=p_environment and provider_event_id=p_provider_event_id for update;
@@ -123,6 +125,63 @@ begin
         plan=(case when status_value in ('canceled','incomplete_expired','unpaid','paused') then 'free' else b.plan end)::public.subscription_plan,
         stripe_last_event_created=(c->>'eventCreated')::bigint, stripe_last_event_id=e.provider_event_id,
         updated_at=clock_timestamp() where id=s.id;
+    end if;
+  elsif p_provider='stripe' and action_value='ignored' then
+    -- A valid lease is not permission to discard an actionable signed event.
+    -- Recompute the allowed ignore reason from the immutable inbox payload,
+    -- matching stripeIngressDisposition's supported classifications. Malformed
+    -- membership-bearing checkout/update payloads fail closed instead of being
+    -- silently acknowledged as nonactionable.
+    if e.signature_verified_at is null
+       or jsonb_typeof(e.payload->'id') is distinct from 'string'
+       or e.payload->>'id' is distinct from e.provider_event_id
+       or e.provider_event_id !~ '^evt_[A-Za-z0-9_]{1,196}$'
+       or e.payload->'livemode' is distinct from to_jsonb(p_environment='live')
+       or jsonb_typeof(e.payload->'created') is distinct from 'number'
+       or coalesce(e.payload->>'created','') !~ '^[0-9]{1,16}$'
+       or jsonb_typeof(e.payload->'type') is distinct from 'string'
+       or char_length(e.payload->>'type') not between 1 and 200 then
+      raise exception 'invalid Stripe ignore evidence';
+    end if;
+    if (e.payload->>'created')::numeric > 9007199254740991 then
+      raise exception 'invalid Stripe ignore evidence';
+    end if;
+    event_type := e.payload->>'type';
+    event_object := e.payload#>'{data,object}';
+    if event_type='checkout.session.completed' then
+      if jsonb_typeof(event_object) is distinct from 'object'
+         or jsonb_typeof(event_object->'mode') is distinct from 'string' then
+        raise exception 'invalid Stripe ignore evidence';
+      end if;
+      if event_object->>'mode' in ('payment','setup') then
+        expected_ignore_reason := 'stripe_capital_funding_not_enabled';
+      elsif event_object->>'mode'='subscription' then
+        if event_object->>'payment_status' in ('unpaid','no_payment_required') then
+          expected_ignore_reason := 'checkout_payment_unconfirmed';
+        elsif event_object->>'payment_status' is distinct from 'paid' then
+          raise exception 'invalid Stripe ignore evidence';
+        end if;
+      else
+        raise exception 'invalid Stripe ignore evidence';
+      end if;
+    elsif event_type='invoice.paid' then
+      expected_ignore_reason := 'invoice_requires_subscription_sync';
+    elsif event_type='customer.subscription.updated' then
+      if jsonb_typeof(event_object) is distinct from 'object'
+         or jsonb_typeof(event_object->'status') is distinct from 'string'
+         or nullif(btrim(event_object->>'status'),'') is null then
+        raise exception 'invalid Stripe ignore evidence';
+      end if;
+      if event_object->>'status' not in
+        ('active','canceled','past_due','trialing','incomplete','incomplete_expired','unpaid','paused') then
+        expected_ignore_reason := 'unsupported_subscription_state';
+      end if;
+    elsif event_type<>'customer.subscription.deleted' then
+      expected_ignore_reason := 'unsupported_event_type';
+    end if;
+    if expected_ignore_reason is null or reason_value is distinct from expected_ignore_reason
+       or p_disposition ? 'command' then
+      raise exception 'Stripe ignore classification mismatch';
     end if;
   elsif p_provider='stripe_v2' then
     if p_disposition->>'reason' is distinct from 'stripe_thin_event_evidence_only'

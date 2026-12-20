@@ -66,3 +66,29 @@ test('Alchemy environment fence: historical empty TEST is RED; forward distingui
     }
   }
 });
+
+// Same exact historical snapshot and disposable-only forward candidate.
+test('Stripe snapshot ignore: historical actionable cancellation is RED; forward validates stored classification', async () => {
+  const original = await read(historical);
+  const seed = await read(fixture);
+  assert.equal(hash(original), 'd79a76860a84e91489296f0adffdb276783492d20a689bbd5d8e33af63c790f9');
+  assert.equal(hash(seed), 'a4c0591d04f76b0c17a5b326239a722a7e90e186dac6236bbd9472e0cf39f8ba');
+  const forward = await read(candidate + 'proposed-forward-correction.sql');
+  const assertions = await read(candidate + 'stripe-ignore-assertions.sql');
+  for (const corrected of [false, true]) {
+    const db = new PGlite();
+    try {
+      await db.exec(seed);
+      await db.exec('begin;\n' + original + '\ncommit;');
+      if (corrected) {
+        await db.exec('begin;\n' + forward + '\ncommit;');
+        await db.exec(assertions);
+      } else {
+        await assert.rejects(db.exec(assertions), /Stripe actionable ignore was accepted/);
+        await db.exec('rollback');
+      }
+    } finally {
+      await db.close();
+    }
+  }
+});
