@@ -15,10 +15,32 @@ const otherAuthSubject = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const intent = '33333333-3333-4333-8333-333333333333';
 const route = '44444444-4444-4444-8444-444444444444';
 const addr = '0x' + '12'.repeat(20);
-test('local forward migration, ownership, idempotency and browser denial', async () => {
+test('staged migration source never grants runtime authority before consent or approval from service credentials', async () => {
+  const sessionSql = await readFile(new URL(
+    '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql', import.meta.url), 'utf8');
+  const consentSql = await readFile(new URL(
+    '../../../supabase/dev-migrations/20261216150000_stripe_onramp_sandbox_consent.sql', import.meta.url), 'utf8');
+  assert.equal((sessionSql.match(/raise exception 'onramp consent migration required'/g) ?? []).length, 2);
+  assert.doesNotMatch(sessionSql, /^\s*grant\s/im);
+  assert.doesNotMatch(consentSql, /^\s*create\s+role\s/im);
+  assert.match(consentSql, /pg_catalog\.pg_auth_members/);
+  assert.match(consentSql, /pg_catalog\.pg_shdepend/);
+  const grants = [...consentSql.matchAll(/^\s*grant\s+([\s\S]*?)\s+to\s+([a-z_]+);/gim)]
+    .map(match => [match[1].replace(/\s+/g, ' ').trim(), match[2], match.index]);
+  assert.deepEqual(grants.map(([permission, role]) => [permission, role]), [
+    ['select on public.stripe_onramp_sandbox_sessions', 'service_role'],
+    ['execute on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text), public.bind_stripe_onramp_sandbox(uuid,uuid,text), public.get_stripe_onramp_test_consent(uuid,uuid)', 'service_role'],
+    ['usage on schema public', 'neptlium_onramp_test_operator'],
+    ['execute on function public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz), public.record_stripe_onramp_test_consent(uuid,uuid,text,text), public.revoke_stripe_onramp_test_consent(uuid,uuid)', 'neptlium_onramp_test_operator'],
+  ]);
+  const lastConsentDefinition = consentSql.lastIndexOf('create or replace function public.bind_stripe_onramp_sandbox');
+  assert.ok(lastConsentDefinition > 0 && grants.every(([, , position]) => position > lastConsentDefinition));
+});
+test('first session migration is atomic and inert until consent installation', async () => {
   const db = new PGlite();
   try {
-    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
+    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+      create role authenticator noinherit; grant anon,authenticated,service_role to authenticator; create schema auth;
       create table auth.users(id uuid primary key);
       create table public.identity_principals(id uuid primary key);
       create table public.funding_intents(id uuid primary key,owner_id uuid not null references public.identity_principals(id),environment text,asset text,network text,rail text,state text);
@@ -51,40 +73,38 @@ test('local forward migration, ownership, idempotency and browser denial', async
       to_regprocedure('public.bind_stripe_onramp_sandbox(uuid,uuid,text)') as bind`);
     assert.deepEqual(rolledBack.rows[0], { sessions: null, reserve: null, bind: null });
     await db.exec(migration);
-    for (const role of ['anon', 'authenticated', 'service_role']) {
+    const reserve = () =>
+      db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, addr]);
+    const bind = () =>
+      db.query('select public.bind_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, 'cos_one']);
+    // Even a valid owner and exact authorized route cannot mint before consent.
+    await assert.rejects(reserve(), /onramp consent migration required/);
+    await assert.rejects(bind(), /onramp consent migration required/);
+    for (const role of ['anon', 'authenticated', 'service_role', 'authenticator']) {
       for (const rpc of [
         'public.reserve_stripe_onramp_sandbox(uuid,uuid,text)',
         'public.bind_stripe_onramp_sandbox(uuid,uuid,text)',
       ]) {
-        const effective = await db.query('select has_function_privilege($1::name,$2::text,\'EXECUTE\') as allowed', [role, rpc]);
-        assert.equal(effective.rows[0].allowed, role === 'service_role', `${role}: ${rpc}`);
+        const effective = await db.query(
+          "select has_function_privilege($1::name,$2::text,'EXECUTE') as allowed",
+          [role, rpc],
+        );
+        assert.equal(effective.rows[0].allowed, false, `${role}: ${rpc}`);
       }
+      const table = await db.query(
+        "select has_table_privilege($1::name,'public.stripe_onramp_sandbox_sessions','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') as allowed",
+        [role],
+      );
+      assert.equal(table.rows[0].allowed, false, role);
+      await db.exec('set role ' + role);
+      await assert.rejects(reserve(), /permission denied/);
+      await assert.rejects(bind(), /permission denied/);
+      await assert.rejects(db.query('select * from public.stripe_onramp_sandbox_sessions'), /permission denied/);
+      await db.exec('reset role');
     }
-    const reserve = (o, a) =>
-      db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [o, intent, a]);
-    const bind = (o, s) =>
-      db.query('select public.bind_stripe_onramp_sandbox($1,$2,$3)', [o, intent, s]);
-    await assert.rejects(reserve(other, addr));
-    await assert.rejects(reserve(authSubject, addr));
-    await assert.rejects(reserve(owner, '0x' + '34'.repeat(20)));
-    await reserve(owner, addr);
-    await reserve(owner, addr);
-    const stored = await db.query('select owner_id from public.stripe_onramp_sandbox_sessions');
-    assert.equal(stored.rows[0].owner_id, owner);
-    assert.notEqual(stored.rows[0].owner_id, authSubject);
-    await assert.rejects(bind(other, 'cos_bad'));
-    await bind(owner, 'cos_one');
-    await bind(owner, 'cos_one');
-    await assert.rejects(bind(owner, 'cos_two'));
-    await db.exec("update deposit_routes set status='revoked'");
-    await assert.rejects(bind(owner, 'cos_one'));
-    await db.exec('set role authenticated');
-    await assert.rejects(db.query('select * from public.stripe_onramp_sandbox_sessions'));
-    await assert.rejects(reserve(owner, addr));
-    await db.exec('reset role');
     assert.equal(
       (await db.query('select count(*)::int as n from stripe_onramp_sandbox_sessions')).rows[0].n,
-      1,
+      0,
     );
   } finally {
     await db.close();

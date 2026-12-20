@@ -1,5 +1,26 @@
 -- Dedicated TEST evidence; no financial posting, self-approval or browser grants.
 begin;
+-- This is an inert ACL target, NOT an authentication provider or operator login.
+-- It must be separately provisioned and independently reviewed before this
+-- migration can run. Do not create a role or grant role membership here.
+do $$
+declare operator_oid oid;
+begin
+  select r.oid into operator_oid from pg_catalog.pg_roles r
+    where r.rolname='neptlium_onramp_test_operator' and not r.rolcanlogin
+      and not r.rolinherit and not r.rolsuper and not r.rolcreaterole
+      and not r.rolcreatedb and not r.rolreplication and not r.rolbypassrls;
+  if operator_oid is null or exists (
+    select 1 from pg_catalog.pg_auth_members m where m.roleid=operator_oid or m.member=operator_oid
+  ) or exists (
+    select 1 from pg_catalog.pg_shdepend d
+      where d.refclassid='pg_catalog.pg_authid'::regclass and d.refobjid=operator_oid
+  ) or (select count(*) from pg_catalog.pg_roles r
+    where r.rolname in ('anon','authenticated','service_role','authenticator')
+      and not r.rolsuper and not r.rolcreaterole
+      and not pg_catalog.pg_has_role(r.oid,operator_oid,'MEMBER')) <> 4
+  then raise exception 'isolated Onramp operator ACL target is absent or unsafe'; end if;
+end; $$;
 create table public.stripe_onramp_sandbox_eligibility (
   funding_intent_id uuid primary key references public.funding_intents(id) on delete restrict,
   owner_id uuid not null references public.identity_principals(id) on delete restrict,
@@ -21,7 +42,7 @@ create table public.stripe_onramp_sandbox_consent (
 );
 alter table public.stripe_onramp_sandbox_eligibility enable row level security;
 alter table public.stripe_onramp_sandbox_consent enable row level security;
-revoke all on public.stripe_onramp_sandbox_eligibility, public.stripe_onramp_sandbox_consent from public, anon, authenticated, service_role;
+revoke all on public.stripe_onramp_sandbox_eligibility, public.stripe_onramp_sandbox_consent from public, anon, authenticated, service_role, authenticator, neptlium_onramp_test_operator;
 
 -- Only the separately governed server operator may record test eligibility/acceptance.
 -- Neither function is exposed by a customer API. No implicit grants or invented approvals.
@@ -86,11 +107,8 @@ $$;
 revoke all on function public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz),
  public.record_stripe_onramp_test_consent(uuid,uuid,text,text),
  public.revoke_stripe_onramp_test_consent(uuid,uuid),
- public.get_stripe_onramp_test_consent(uuid,uuid) from public,anon,authenticated,service_role;
-grant execute on function public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz),
- public.record_stripe_onramp_test_consent(uuid,uuid,text,text),
- public.revoke_stripe_onramp_test_consent(uuid,uuid),
- public.get_stripe_onramp_test_consent(uuid,uuid) to service_role;
+ public.get_stripe_onramp_test_consent(uuid,uuid)
+ from public,anon,authenticated,service_role,authenticator,neptlium_onramp_test_operator;
 -- Recheck the exact current receipt under shared database locks before reserving or binding.
 create or replace function public.reserve_stripe_onramp_sandbox(p_owner uuid, p_intent uuid, p_address text)
 returns public.stripe_onramp_sandbox_sessions
@@ -148,4 +166,46 @@ begin
   return result;
 end; $$;
 
+-- Revoke defaults explicitly and publish only consent-enforcing runtime RPCs.
+-- The operator ACL target has no members, login, runtime permission, or direct DML.
+revoke all on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text),
+ public.bind_stripe_onramp_sandbox(uuid,uuid,text)
+ from public,anon,authenticated,service_role,authenticator,neptlium_onramp_test_operator;
+grant select on public.stripe_onramp_sandbox_sessions to service_role;
+grant execute on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text),
+ public.bind_stripe_onramp_sandbox(uuid,uuid,text),
+ public.get_stripe_onramp_test_consent(uuid,uuid) to service_role;
+grant usage on schema public to neptlium_onramp_test_operator;
+grant execute on function public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz),
+ public.record_stripe_onramp_test_consent(uuid,uuid,text,text),
+ public.revoke_stripe_onramp_test_consent(uuid,uuid) to neptlium_onramp_test_operator;
+
+-- Reject effective ACL leakage via existing default privilege or membership
+-- configuration rather than treating explicit REVOKE as sufficient proof.
+do $$
+begin
+  if exists (
+    select 1 from (values ('anon'), ('authenticated'), ('service_role'), ('authenticator')) as r(name)
+    cross join (values ('public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz)'),
+                       ('public.record_stripe_onramp_test_consent(uuid,uuid,text,text)'),
+                       ('public.revoke_stripe_onramp_test_consent(uuid,uuid)')) as f(signature)
+    where pg_catalog.has_function_privilege(r.name::name,f.signature,'EXECUTE')
+  ) or exists (
+    select 1 from (values ('anon'), ('authenticated'), ('authenticator'), ('neptlium_onramp_test_operator')) as r(name)
+    cross join (values ('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)'),
+                       ('public.bind_stripe_onramp_sandbox(uuid,uuid,text)'),
+                       ('public.get_stripe_onramp_test_consent(uuid,uuid)')) as f(signature)
+    where pg_catalog.has_function_privilege(r.name::name,f.signature,'EXECUTE')
+  ) or exists (
+    select 1 from (values ('anon'), ('authenticated'), ('service_role'), ('authenticator'), ('neptlium_onramp_test_operator')) as r(name)
+    cross join (values ('public.stripe_onramp_sandbox_eligibility'), ('public.stripe_onramp_sandbox_consent')) as t(name)
+    where pg_catalog.has_table_privilege(r.name::name,t.name,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  ) or exists (
+    select 1 from (values ('anon'), ('authenticated'), ('authenticator'), ('neptlium_onramp_test_operator')) as r(name)
+    where pg_catalog.has_table_privilege(r.name::name,'public.stripe_onramp_sandbox_sessions',
+      'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  ) or pg_catalog.has_table_privilege('service_role','public.stripe_onramp_sandbox_sessions',
+      'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  then raise exception 'unsafe Onramp runtime or operator ACL'; end if;
+end; $$;
 commit;
