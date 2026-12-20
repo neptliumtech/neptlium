@@ -267,6 +267,26 @@ test('consent migration atomically activates the runtime without granting operat
     await rejectUnsafeOperator();
     await db.exec('revoke select on public.funding_intents from ' + operator);
 
+    // Unlisted roles have no place in the direct ACLs of newly created
+    // evidence objects or in the ACLs carried over from the inert first stage.
+    await db.exec('create role unexpected_acl');
+    const rejectUnsafeAcl = async () => {
+      await assert.rejects(db.exec(passage), /unsafe Onramp runtime or operator ACL/);
+      await db.exec('rollback');
+      await assertStillInert();
+    };
+    for (const privilege of ['execute on functions', 'select on tables']) {
+      await db.exec('alter default privileges grant ' + privilege + ' to unexpected_acl');
+      await rejectUnsafeAcl();
+      await db.exec('alter default privileges revoke ' + privilege + ' from unexpected_acl');
+    }
+    await db.exec('grant execute on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text) to unexpected_acl');
+    await rejectUnsafeAcl();
+    await db.exec('revoke execute on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text) from unexpected_acl');
+    await db.exec('grant update on public.stripe_onramp_sandbox_sessions to unexpected_acl');
+    await rejectUnsafeAcl();
+    await db.exec('revoke update on public.stripe_onramp_sandbox_sessions from unexpected_acl');
+
     // Interrupt after the new bodies and grants exist but before COMMIT. The
     // first migration must remain intact and inert, not partially activated.
     await db.exec(passage.slice(0, passage.lastIndexOf('\ncommit;')));

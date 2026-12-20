@@ -72,6 +72,18 @@ test('first session migration is atomic and inert until consent installation', a
       to_regprocedure('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)') as reserve,
       to_regprocedure('public.bind_stripe_onramp_sandbox(uuid,uuid,text)') as bind`);
     assert.deepEqual(rolledBack.rows[0], { sessions: null, reserve: null, bind: null });
+    await db.exec('create role unexpected_acl');
+    for (const privilege of ['execute on functions', 'select on tables']) {
+      await db.exec('alter default privileges grant ' + privilege + ' to unexpected_acl');
+      await assert.rejects(db.exec(migration), /unsafe pre-consent runtime ACL/);
+      await db.exec('rollback');
+      const absent = await db.query(`select
+        to_regclass('public.stripe_onramp_sandbox_sessions') as sessions,
+        to_regprocedure('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)') as reserve,
+        to_regprocedure('public.bind_stripe_onramp_sandbox(uuid,uuid,text)') as bind`);
+      assert.deepEqual(absent.rows[0], { sessions: null, reserve: null, bind: null });
+      await db.exec('alter default privileges revoke ' + privilege + ' from unexpected_acl');
+    }
     await db.exec(migration);
     const reserve = () =>
       db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, addr]);

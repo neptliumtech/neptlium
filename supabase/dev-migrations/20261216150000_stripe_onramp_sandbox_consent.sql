@@ -210,6 +210,30 @@ begin
       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
   ) or pg_catalog.has_table_privilege('service_role','public.stripe_onramp_sandbox_sessions',
       'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
-  then raise exception 'unsafe Onramp runtime or operator ACL'; end if;
+  -- Direct grants must also match the complete non-owner allowlist, including
+  -- any default privileges assigned to an unlisted role. No grant options.
+  or exists (
+    select 1 from pg_catalog.pg_class c
+    cross join lateral pg_catalog.aclexplode(coalesce(c.relacl,pg_catalog.acldefault('r',c.relowner))) a
+    where c.oid in ('public.stripe_onramp_sandbox_sessions'::regclass,
+                    'public.stripe_onramp_sandbox_eligibility'::regclass,
+                    'public.stripe_onramp_sandbox_consent'::regclass)
+      and a.grantee<>c.relowner and not (
+        c.oid='public.stripe_onramp_sandbox_sessions'::regclass
+        and a.grantee='service_role'::regrole and a.privilege_type='SELECT' and not a.is_grantable)
+  ) or exists (
+    select 1 from (values
+      ('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure,'service_role'::regrole),
+      ('public.bind_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure,'service_role'::regrole),
+      ('public.get_stripe_onramp_test_consent(uuid,uuid)'::regprocedure,'service_role'::regrole),
+      ('public.record_stripe_onramp_test_eligibility(uuid,uuid,text,timestamptz)'::regprocedure,'neptlium_onramp_test_operator'::regrole),
+      ('public.record_stripe_onramp_test_consent(uuid,uuid,text,text)'::regprocedure,'neptlium_onramp_test_operator'::regrole),
+      ('public.revoke_stripe_onramp_test_consent(uuid,uuid)'::regprocedure,'neptlium_onramp_test_operator'::regrole)
+    ) f(signature,allowed_role)
+    join pg_catalog.pg_proc p on p.oid=f.signature
+    cross join lateral pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) a
+    where a.grantee<>p.proowner and
+      (a.grantee<>f.allowed_role or a.privilege_type<>'EXECUTE' or a.is_grantable)
+  ) then raise exception 'unsafe Onramp runtime or operator ACL'; end if;
 end; $$;
 commit;

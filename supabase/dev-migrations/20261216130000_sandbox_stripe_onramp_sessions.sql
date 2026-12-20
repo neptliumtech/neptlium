@@ -44,6 +44,16 @@ begin
     select 1 from (values ('anon'), ('authenticated'), ('service_role'), ('authenticator')) as r(name)
     where pg_catalog.has_table_privilege(r.name::name,'public.stripe_onramp_sandbox_sessions',
       'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+  ) or exists (
+    select 1 from pg_catalog.pg_class c
+    cross join lateral pg_catalog.aclexplode(coalesce(c.relacl,pg_catalog.acldefault('r',c.relowner))) a
+    where c.oid='public.stripe_onramp_sandbox_sessions'::regclass and a.grantee<>c.relowner
+  ) or exists (
+    select 1 from pg_catalog.pg_proc p
+    cross join lateral pg_catalog.aclexplode(coalesce(p.proacl,pg_catalog.acldefault('f',p.proowner))) a
+    where p.oid in ('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure,
+                    'public.bind_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure)
+      and a.grantee<>p.proowner
   ) then raise exception 'unsafe pre-consent runtime ACL'; end if;
 end; $$;
 commit;
