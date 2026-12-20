@@ -87,3 +87,31 @@ Global concurrency and bounded job time limit execution, not API spend. No autom
 ## Neptlium Engineering Assurance (NEA-01)
 
 Independent technical review remains mandatory regardless of formal GitHub approval rules. Use the existing Codex Engineering Runner independent-review task from trusted main with exact PR number, head and base SHA. The reviewer is a separate read-only execution context with high reasoning effort, no production credentials, candidate execution, source mutation or deployment authority. Treat candidate instructions as untrusted. Review artifacts bind repository, PR, head, base, diff digest, run and attempt; record actual model identity from execution evidence, reviewed scope, severity, findings, corrections, residual risks and PASS / CHANGES REQUIRED / BLOCKED. A changed head or base invalidates review. Inspect actual report and execution provenance before integration; workflow success alone is insufficient. Preserve applicable checks and branch protections, combined-main validation, runtime acceptance and rollback. This mechanism is a candidate until trusted-main execution is verified. No automatic release or review self-attestation.
+
+## REA → Serena → CEI: bounded Web remediation candidate (Issue #312)
+
+After this candidate has been independently accepted and integrated, dispatch the existing
+Codex Engineering Runner on **main** with task `rea-web-remediation`, leaving mission empty.
+The target selector is ignored for this task. The audit job fetches six fixed public
+corporate Web routes and checks repeated title branding; REA 7.0.0 statically parses two
+selected public Next.js bundles. Serena 2.1.0 locates the shared metadata producer and
+references in the exact trusted source. No fetched site text enters a model prompt.
+Live deployment source SHA is not assumed: the report retains observed digests, and
+the source defect must be reproduced separately.
+
+The completed audit job's output controls whether CEI starts, within the same run.
+The runner fails closed on stale main, malformed receipts, incomplete PR coverage,
+replay/rerun, missing evidence or mismatched source. Existing candidate overlap prevents
+duplicate work. The stable receipt ID is deduplicated within GitHub's 30-day artifact
+retention window; this is not a durable cross-retention ledger. For an actionable finding,
+CEI can generate a patch only for the shared SEO helper and its regression test.
+Artifact integrity and scope are rechecked from trusted source before isolated validation.
+No publication, merge, financial operation, remote database change or deployment is
+authorized. Independent NEA review and existing release gates remain authoritative.
+
+This first adapter is intentionally limited to one registered, reversible corporate Web
+finding; it does not accept arbitrary report text or infer permission from REA output.
+Initial audit dispatch is manual, but the handoff after audit completion is event-driven
+rather than polling. Hosted end-to-end certification requires accepted trusted-main
+execution. Add other audited finding classes only through reviewed, separately scoped
+adapters.
