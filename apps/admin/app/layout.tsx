@@ -1,3 +1,4 @@
+import '@neptlium/ui/styles/nts.css';
 import React from "react";
 import type { Metadata, Viewport } from "next";
 import "./global.css";
