@@ -45,6 +45,7 @@ declare
   event_subscription text;
   event_user text;
   action_value text := p_disposition->>'action';
+  reason_value text := p_disposition->>'reason';
 begin
   select * into strict e from public.provider_webhook_inbox
     where provider=p_provider and environment=p_environment and provider_event_id=p_provider_event_id for update;
@@ -130,13 +131,19 @@ begin
        or e.payload->>'livemode' is distinct from (p_environment='live')::text
        or coalesce(e.payload->>'type','') = '' then raise exception 'invalid Stripe thin event evidence'; end if;
   elsif p_provider='alchemy' then
+    -- Environment is a property of the disposition, including zero observations.
+    if p_environment is distinct from 'live'::public.provider_environment then
+      raise exception 'invalid Alchemy environment'; end if;
     if e.payload->>'id' is distinct from p_provider_event_id or e.payload->>'type' is distinct from 'ADDRESS_ACTIVITY'
        or e.payload#>>'{event,network}' is distinct from 'BASE_MAINNET'
        or jsonb_typeof(e.payload#>'{event,activity}') is distinct from 'array' then raise exception 'invalid Alchemy payload'; end if;
     if action_value <> 'evidence_recorded' or jsonb_typeof(p_disposition->'observations') is distinct from 'array'
        or jsonb_array_length(p_disposition->'observations') > 100 then raise exception 'invalid observations'; end if;
+    if jsonb_array_length(p_disposition->'observations')=0 then
+      reason_value := 'alchemy_live_no_matching_observations';
+    end if;
     for observed in select value from jsonb_array_elements(p_disposition->'observations') loop
-      if p_environment <> 'live' or observed->'canonical' is distinct from 'false'::jsonb
+      if observed->'canonical' is distinct from 'false'::jsonb
          or observed->>'source' is distinct from 'ALCHEMY' or observed->>'environment' is distinct from 'LIVE' or observed->>'network' is distinct from 'BASE'
          or observed->>'chainId' is distinct from '8453' or observed->>'asset' is distinct from 'USDC'
          or observed->>'receiptStatus' is distinct from 'SUCCESS'
@@ -178,7 +185,7 @@ begin
   end if;
   update public.provider_webhook_inbox set processing_state='processed', processed_at=clock_timestamp(),
     lease_token=null, lease_expires_at=null, next_attempt_at=null, last_error_code=null,
-    disposition_action=action_value, disposition_reason=p_disposition->>'reason' where id=e.id;
+    disposition_action=action_value, disposition_reason=reason_value where id=e.id;
   return jsonb_build_object('state','processed');
 end $$;
 
