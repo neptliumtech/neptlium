@@ -93,7 +93,8 @@ def docker_args(image, name, network, tools, scratch, contract, fixture):
             "LANG=C.UTF-8", "CI=true", "PYTHONDONTWRITEBYTECODE=1",
             "XDG_CACHE_HOME=/scratch/home/.cache", "XDG_CONFIG_HOME=/scratch/home/.config",
             "PIP_CONFIG_FILE=/dev/null", "PIP_DISABLE_PIP_VERSION_CHECK=1",
-            "PIP_NO_INPUT=1", "NPM_CONFIG_USERCONFIG=/dev/null", "NPM_CONFIG_GLOBALCONFIG=/dev/null",
+            "PIP_NO_INPUT=1", "NPM_CONFIG_USERCONFIG=/tmp/rea-npm-userconfig",
+            "NPM_CONFIG_GLOBALCONFIG=/tmp/rea-npm-globalconfig",
             "NPM_CONFIG_IGNORE_SCRIPTS=true", "NPM_CONFIG_AUDIT=false", "NPM_CONFIG_FUND=false",
             "NPM_CONFIG_CACHE=/tmp/npm-cache", "NPM_CONFIG_REGISTRY=https://registry.npmjs.org"] + (
             ["NPM_CONFIG_OFFLINE=true", "PIP_NO_INDEX=1"] if network == "none" else [])
@@ -187,6 +188,8 @@ def lock_hashes(path):
 
 def verify_pip_report(report, lock):
     from urllib.parse import urlsplit
+    require(report.is_file() and not report.is_symlink() and report.stat().st_size <= 32*1024*1024,
+            "invalid Python acquisition report")
     entries = {}
     for item in json.loads(report.read_text())["install"]:
         name = re.sub(r"[-_.]+", "-", item["metadata"]["name"]).lower()
@@ -268,7 +271,9 @@ async def serena_fixture():
 
 def qualify(root, output, head, run, attempt):
     require(os.environ.get("GITHUB_REPOSITORY")==REPO and re.fullmatch(r"[0-9a-f]{40}",head)
-            and re.fullmatch(r"[1-9][0-9]*",run) and attempt=="1", "invalid workflow binding")
+            and re.fullmatch(r"[1-9][0-9]*",run) and attempt=="1"
+            and run==os.environ.get("GITHUB_RUN_ID") and attempt==os.environ.get("GITHUB_RUN_ATTEMPT")
+            and os.environ.get("GITHUB_EVENT_NAME")=="pull_request", "invalid workflow binding")
     require(git(root,"rev-parse","HEAD")==head and not git(root,"status","--porcelain"),
             "checkout not exact clean head")
     inputs = bound_inputs(root)

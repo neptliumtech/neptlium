@@ -48,6 +48,8 @@ class Boundary(unittest.TestCase):
         self.assertFalse(any("docker.sock" in m or "/work" in m for m in mounts))
         self.assertIn("NPM_CONFIG_IGNORE_SCRIPTS=true",a)
         self.assertIn("PIP_CONFIG_FILE=/dev/null",a)
+        self.assertIn("NPM_CONFIG_USERCONFIG=/tmp/rea-npm-userconfig",a)
+        self.assertIn("NPM_CONFIG_GLOBALCONFIG=/tmp/rea-npm-globalconfig",a)
 
     def test_unregistered_image_and_network_rejected(self):
         for image,network in (("node:latest","none"),(q.NODE,"host")):
