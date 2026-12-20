@@ -492,18 +492,38 @@ jobs:
           private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
           permission-statuses: write
           permission-pull-requests: read
-          permission-issues: read
           permission-contents: read
-          # Organization membership read is needed only for human adjudication.
-          # The installation remains scoped to this repository.
-          permission-members: read
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.independent-review.outputs.artifact }}
           path: /tmp/nea/
-      - name: Validate evidence and publish NEA commit status on exact head
+      - name: Verify evidence and publish pending or failure before Members token
         env:
           GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          RUN_EVIDENCE_TOKEN: ${{ github.token }}
+          NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          python3 scripts/codex/nea_review.py --record-pending
+      - name: Mint NEA App installation token for human adjudication
+        id: nea-members-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NEA_APP_ID }}
+          private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
+          permission-statuses: write
+          permission-pull-requests: read
+          permission-issues: read
+          permission-contents: read
+          # Request organization membership read only after the exact status
+          # has been reset with the original narrower installation token.
+          permission-members: read
+      - name: Validate evidence and publish NEA commit status on exact head
+        env:
+          GH_TOKEN: ${{ steps.nea-members-token.outputs.token }}
           RUN_EVIDENCE_TOKEN: ${{ github.token }}
           NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}

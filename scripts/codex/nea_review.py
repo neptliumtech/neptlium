@@ -778,10 +778,33 @@ def active_organization_member(organization_identity, identity):
             and member_login.casefold() == login.casefold())
     # Pending invitations, unknown roles and non-active memberships confer no
     # adjudication authority. Never retain or print the membership response.
-    return membership.get("state") == "active" and membership.get("role") in ("admin", "member")
+    state, role = membership.get("state"), membership.get("role")
+    require(type(state) is str and state in ("active", "pending"))
+    require(type(role) is str and role in ("admin", "member"))
+    return state == "active"
 
 
-def independent_adjudication(b, report_sha256):
+def adjudication_marker(b, report_sha256, attestation_sha256):
+    # A canonical, whole-comment statement bound to the source review attempt.
+    require(SHA_RE.fullmatch(b["head"]) and SHA_RE.fullmatch(b["base"]))
+    require(not b.get("merge_commit") or SHA_RE.fullmatch(b["merge_commit"]))
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) and re.fullmatch(r"[1-9][0-9]*", b["attempt"]))
+    require(re.fullmatch(r"[0-9a-f]{64}", report_sha256)
+            and re.fullmatch(r"[0-9a-f]{64}", attestation_sha256))
+    return "\n".join((
+        "NEA-INDEPENDENT-ADJUDICATION: PASS",
+        "Repository: " + b["repository"],
+        "PR: #" + str(b["pr"]),
+        "Reviewed commit: " + (b.get("merge_commit") or b["head"]),
+        "Review base: " + b["base"],
+        "Review run: " + b["run"],
+        "Review attempt: " + b["attempt"],
+        "Report SHA256: " + report_sha256,
+        "Attestation SHA256: " + attestation_sha256,
+    ))
+
+
+def independent_adjudication(b, report_sha256, attestation_sha256):
     # A model-generated PASS is not sufficient: require an authenticated,
     # separately attributable GitHub adjudication tied to this exact target/report.
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -809,7 +832,8 @@ def independent_adjudication(b, report_sha256):
     actor_id = os.environ.get("GITHUB_ACTOR_ID", "")
     require(bool(actor) and re.fullmatch(r"[1-9][0-9]*", actor_id))
     actor_id = int(actor_id)
-    target = b.get("merge_commit") or b["head"]
+    require(b["repository"] == repo)
+    marker = adjudication_marker(b, report_sha256, attestation_sha256)
     # The adjudication thread is the reviewed PR's own conversation, derived from
     # the validated binding, never a fixed or dispatcher-selected issue.
     try:
@@ -819,16 +843,8 @@ def independent_adjudication(b, report_sha256):
         raise AdjudicationRejected("comment_evidence_unavailable") from None
     if type(comments) is not list or len(comments) >= 100:
         raise AdjudicationRejected("comment_page_invalid_or_full")
-    marker = (
-        "NEA-INDEPENDENT-ADJUDICATION: PASS",
-        "Repository: " + repo,
-        "PR: #" + str(b["pr"]),
-        "Reviewed commit: " + target,
-        "Report SHA256: " + report_sha256,
-    )
     approvals = []
-    exact_markers = missing_identity = identity_conflicts = ineligible_association = 0
-    ineligible_account = ineligible_membership = 0
+    missing_identity = False
     for comment in comments:
         if type(comment) is not dict:
             raise AdjudicationRejected("comment_record_invalid")
@@ -838,41 +854,26 @@ def independent_adjudication(b, report_sha256):
             raise AdjudicationRejected("comment_body_invalid")
         if type(user) is not dict or type(user.get("login")) is not str:
             raise AdjudicationRejected("comment_user_invalid")
-        if not all(line in body.splitlines() for line in marker):
+        # Permit at most one final newline; no quoting, extra prose, reordered
+        # lines, or previous-attempt marker may be treated as an approval.
+        if body not in (marker, marker + "\n"):
             continue
-        exact_markers += 1
         if not user["login"]:
-            # Count the missing identity for diagnostics but reject the entire
-            # adjudication even if another eligible marker exists.
-            missing_identity += 1
+            missing_identity = True
             continue
         login, account_id = account_identity(user)
         if account_id in (author_id, actor_id) or login.casefold() in (
                 author.casefold(), actor.casefold()):
-            identity_conflicts += 1
             continue
-        # The association label is necessary but never sufficient.
         if comment.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
-            ineligible_association += 1
             continue
         require(type(user.get("type")) is str and "performed_via_github_app" in comment)
         if user["type"] != "User" or comment["performed_via_github_app"] is not None:
-            ineligible_account += 1
             continue
         if active_organization_member(organization_identity, (login, account_id)):
             approvals.append(comment)
-        else:
-            ineligible_membership += 1
     if len(approvals) != 1 or missing_identity:
-        raise AdjudicationRejected(
-            "comment_count=" + str(len(comments)) +
-            " exact_markers=" + str(exact_markers) +
-            " missing_identity=" + str(missing_identity) +
-            " identity_conflicts=" + str(identity_conflicts) +
-            " ineligible_association=" + str(ineligible_association) +
-            " ineligible_account=" + str(ineligible_account) +
-            " ineligible_membership=" + str(ineligible_membership) +
-            " eligible=" + str(len(approvals)))
+        raise AdjudicationRejected("independent_adjudication_unavailable")
 
 
 def verify(gate=False):
@@ -901,7 +902,7 @@ def verify(gate=False):
     require(parse_response(response, model, paths, context) == report)
     if gate:
         require(report["outcome"] == "PASS")
-        independent_adjudication(b, att["report_sha256"])
+        independent_adjudication(b, att["report_sha256"], digest(encoded(att)))
     return b, report, att
 
 def upstream_succeeded(b):
@@ -992,26 +993,39 @@ def summary(lines):
         with open(path, "a") as out:
             out.write("\n".join(lines) + "\n")
 
-def record():
-    # Integrity of the bound evidence is verified for every outcome; only an
-    # independently adjudicated PASS yields a success status and job success.
+def record_evidence():
     b, report, att = verify()
     # The downloaded artifact must be exactly the one uploaded by the bound
     # source attempt, even when only this job is rerun under a later attempt.
     require(os.environ.get("NEA_ARTIFACT") == artifact_name(b["run"], b["attempt"]))
     upstream_succeeded(b)
+    return b, report, att
+
+
+def record_pending():
+    # Use the original narrow status token before requesting Members read.
+    # Only the exact verified target can be moved to pending or failure.
+    b, report, att = record_evidence()
+    publish_status(b, report["outcome"], False)
+    if report["outcome"] == "PASS":
+        summary(["Exact human adjudication body (review the artifact first):",
+                 "```text", adjudication_marker(b, att["report_sha256"], digest(encoded(att))), "```"])
+
+
+def record():
+    # Integrity of the bound evidence is verified for every outcome; only an
+    # independently adjudicated PASS yields a success status and job success.
+    b, report, att = record_evidence()
     outcome = report["outcome"]
     adjudicated = False
     rejection_diagnostic = None
     if outcome == "PASS":
         try:
-            independent_adjudication(b, att["report_sha256"])
+            independent_adjudication(b, att["report_sha256"], digest(encoded(att)))
             adjudicated = True
-        except AdjudicationRejected as exc:
-            # Diagnostic contains only fixed labels and integer counts, not API data.
-            rejection_diagnostic = "NEA adjudication rejected: " + str(exc)
         except ValueError:
-            rejection_diagnostic = "NEA adjudication rejected: invalid_identity_or_membership_evidence"
+            # Even counts/categories can reveal a private member by correlation.
+            rejection_diagnostic = "NEA independent adjudication not verified"
     # The authoritative pending status must precede best-effort diagnostics.
     payload = publish_status(b, outcome, adjudicated)
     if rejection_diagnostic is not None:
@@ -1030,6 +1044,7 @@ def record():
              "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
              "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
              "Report SHA-256: " + att["report_sha256"],
+             "Attestation SHA-256: " + digest(encoded(att)),
              "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
              "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
              "A status is not merge, release or deployment authorization."])
@@ -1090,6 +1105,8 @@ def main(args):
             verify()
         elif args == ["--gate"]:
             verify(gate=True)
+        elif args == ["--record-pending"]:
+            record_pending()
         elif args == ["--record"]:
             record()
         elif args == ["--artifact-name"]:

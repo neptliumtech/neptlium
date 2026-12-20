@@ -436,7 +436,9 @@ class EvidenceBinding(unittest.TestCase):
             nea.verify(gate=True)
 
     def adjudication_fixture(self, number=202, merge=None, association="MEMBER"):
-        b = {"pr": number, "head": "b" * 40, "merge_commit": merge}
+        b = {"repository": "neptliumtech/neptlium", "pr": number,
+             "head": "b" * 40, "base": "a" * 40, "merge_commit": merge,
+             "run": "123", "attempt": "1"}
         sha = "d" * 64
         pr = {"user": {"login": "author", "id": 101, "type": "User"},
               "base": {"repo": {"full_name": "neptliumtech/neptlium",
@@ -447,18 +449,20 @@ class EvidenceBinding(unittest.TestCase):
             "Repository: neptliumtech/neptlium",
             "PR: #" + str(number),
             "Reviewed commit: " + (merge or b["head"]),
-            "Report SHA256: " + sha)),
+            "Review base: " + b["base"], "Review run: 123", "Review attempt: 1",
+            "Report SHA256: " + sha, "Attestation SHA256: " + "f" * 64)),
             "user": user, "author_association": association, "performed_via_github_app": None}
         membership = {"organization": {"login": "neptliumtech", "id": 9999},
                       "user": dict(user), "state": "active", "role": "member"}
         return b, sha, pr, comment, membership
 
-    def adjudicate(self, b, sha, pr, comments, memberships=(), actor="dispatcher", actor_id="202"):
+    def adjudicate(self, b, sha, pr, comments, memberships=(), actor="dispatcher", actor_id="202",
+                   attestation_sha="f" * 64):
         responses = [nea.encoded(pr), nea.encoded(comments)] + [
             r if isinstance(r, Exception) else nea.encoded(r) for r in memberships]
         with patch.dict(os.environ, {"GITHUB_ACTOR": actor, "GITHUB_ACTOR_ID": actor_id}), \
                 patch.object(nea, "run", side_effect=responses) as mocked:
-            nea.independent_adjudication(b, sha)
+            nea.independent_adjudication(b, sha, attestation_sha)
             return mocked.call_args_list
 
     def test_independent_adjudication_requires_exact_authenticated_reviewer(self):
@@ -560,7 +564,7 @@ class EvidenceBinding(unittest.TestCase):
         for bad in ("202", 0, -1, None, True):
             with self.subTest(pr=bad), patch.object(nea, "run") as mocked:
                 with self.assertRaises(ValueError):
-                    nea.independent_adjudication({"pr": bad, "head": "b" * 40}, "d" * 64)
+                    nea.independent_adjudication({"pr": bad, "head": "b" * 40}, "d" * 64, "f" * 64)
                 mocked.assert_not_called()
 
     def test_record_membership_failure_posts_pending_and_never_success(self):
@@ -569,6 +573,7 @@ class EvidenceBinding(unittest.TestCase):
         # only the artifact/provenance and status transport isolated.
         binding = dict(self.binding)
         att = dict(self.att, report_sha256=sha)
+        comment = dict(comment, body=nea.adjudication_marker(binding, sha, nea.digest(nea.encoded(att))))
         failure = subprocess.CalledProcessError(1, ["gh", "api"], output=b"403")
         with patch.dict(os.environ, {"GITHUB_ACTOR": "dispatcher", "GITHUB_ACTOR_ID": "202",
                                      "NEA_ARTIFACT": "nea-review-123-1"}), \
@@ -650,36 +655,59 @@ class EvidenceBinding(unittest.TestCase):
         self.assertIn("state=pending", calls[0])
         self.assertNotIn("state=success", calls[0])
 
-    def test_adjudication_diagnostic_counts_exclusions_without_comment_data(self):
+    def test_exact_source_attempt_and_whole_comment_binding(self):
         b, sha, pr, good, membership = self.adjudication_fixture()
-        good = dict(good, body=good["body"] + "\ndo-not-log-raw-comment")
-        comments = [
-            dict(good, user={"login": "author", "id": 101, "type": "User"}),
-            dict(good, user={"login": "dispatcher", "id": 202, "type": "User"}),
-            dict(good, user={"login": ""}),
-            dict(good, author_association="CONTRIBUTOR"),
-            dict(good, body=good["body"].replace(sha, "e" * 64)),
-            dict(good, performed_via_github_app={"id": 123}),
-            dict(good, author_association="COLLABORATOR"),
-        ]
+        self.adjudicate(b, sha, pr, [good], [membership])
+        self.adjudicate(b, sha, pr, [dict(good, body=good["body"] + "\n")], [membership])
+        for changed in (dict(b, run="124"), dict(b, attempt="2"), dict(b, base="c" * 40)):
+            with self.subTest(binding=changed), self.assertRaises(ValueError):
+                self.adjudicate(changed, sha, pr, [good])
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [good], attestation_sha="e" * 64)
+        for body in ("Not approved:\n" + good["body"], good["body"] + "\nNo approval",
+                     "\n".join(reversed(good["body"].splitlines()))):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, pr, [dict(good, body=body)])
+
+    def test_membership_malformed_second_response_blocks_valid_approval(self):
+        b, sha, pr, good, membership = self.adjudication_fixture()
+        other = dict(good, user={"login": "other-reviewer", "id": 404, "type": "User"})
+        other_membership = dict(membership, user=other["user"])
+        for key in ("state", "role"):
+            for malformed in ({k: v for k, v in other_membership.items() if k != key},
+                              dict(other_membership, **{key: None}),
+                              dict(other_membership, **{key: 1}),
+                              dict(other_membership, **{key: "unknown"})):
+                with self.subTest(key=key, response=malformed), self.assertRaises(ValueError):
+                    self.adjudicate(b, sha, pr, [good, other], [membership, malformed])
+        self.adjudicate(b, sha, pr, [good, other],
+                        [membership, dict(other_membership, state="pending")])
+
+    def test_generic_rejection_and_ambiguous_identity(self):
+        b, sha, pr, good, membership = self.adjudication_fixture()
         inactive = dict(membership, state="pending")
-        with self.assertRaises(nea.AdjudicationRejected) as raised:
-            self.adjudicate(b, sha, pr, comments, [inactive])
-        self.assertEqual(str(raised.exception),
-                         "comment_count=7 exact_markers=6 missing_identity=1 "
-                         "identity_conflicts=2 ineligible_association=1 "
-                         "ineligible_account=1 ineligible_membership=1 eligible=0")
-        self.assertNotIn("do-not-log", str(raised.exception))
+        with self.assertRaisesRegex(nea.AdjudicationRejected, "^independent_adjudication_unavailable$"):
+            self.adjudicate(b, sha, pr, [good], [inactive])
         for page in ({"not": "a list"}, [good] * 100):
-            with self.subTest(page_type=type(page)), self.assertRaisesRegex(
-                    nea.AdjudicationRejected, "comment_page_invalid_or_full"):
+            with self.assertRaisesRegex(nea.AdjudicationRejected, "comment_page_invalid_or_full"):
                 self.adjudicate(b, sha, pr, page)
-        # Exactly one eligible comment is insufficient when another exact
-        # marker has a malformed identity. This preserves #308's strict gate.
         with self.assertRaises(nea.AdjudicationRejected):
-            self.adjudicate(b, sha, pr, comments + [good], [inactive, membership])
-        self.adjudicate(b, sha, pr, comments[:2] + comments[3:] + [good],
-                        [inactive, membership])
+            self.adjudicate(b, sha, pr, [good, dict(good, user={"login": ""})], [membership])
+
+
+    def test_record_pending_resets_exact_status_before_membership_access(self):
+        env = {"NEA_ARTIFACT": "nea-review-123-1"}
+        with patch.dict(os.environ, env), patch.object(nea, "upstream_succeeded") as upstream, \
+                patch.object(nea, "publish_status") as publish, patch.object(nea, "summary"), \
+                patch.object(nea, "independent_adjudication") as adjudicate:
+            nea.record_pending()
+            upstream.assert_called_once_with(self.binding)
+            publish.assert_called_once_with(self.binding, "PASS", False)
+            adjudicate.assert_not_called()
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-2"}), \
+                patch.object(nea, "publish_status") as publish, self.assertRaises(ValueError):
+            nea.record_pending()
+        publish.assert_not_called()
 
 
     def test_record_diagnostic_still_posts_pending_and_fails(self):
@@ -692,9 +720,9 @@ class EvidenceBinding(unittest.TestCase):
             with self.assertRaises(ValueError):
                 nea.record()
         publish.assert_called_once_with(self.binding, "PASS", False)
-        output.assert_called_once_with("NEA adjudication rejected: comment_page_invalid_or_full")
+        output.assert_called_once_with("NEA independent adjudication not verified")
         self.assertEqual(summary.call_args_list[0].args[0],
-                         ["NEA adjudication rejected: comment_page_invalid_or_full"])
+                         ["NEA independent adjudication not verified"])
 
 
     def test_record_pending_precedes_unavailable_diagnostic_output(self):
@@ -1160,9 +1188,12 @@ class WorkflowIdentity(unittest.TestCase):
                 self.assertNotIn("openai/codex-action", text)
                 gh_tokens = re.findall(r"GH_TOKEN:[ \t]*(.+)", text)
                 self.assertTrue(gh_tokens)
-                self.assertEqual(set(gh_tokens), {"${{ steps.nea-token.outputs.token }}"})
+                expected = {"${{ steps.nea-token.outputs.token }}"}
+                if job == "record-independent-review":
+                    expected.add("${{ steps.nea-members-token.outputs.token }}")
+                self.assertEqual(set(gh_tokens), expected)
                 uses = re.findall(r"uses:[ \t]*(actions/create-github-app-token@\S+)", text)
-                self.assertEqual(uses, [APP_TOKEN_ACTION])
+                self.assertEqual(uses, [APP_TOKEN_ACTION] * (2 if job == "record-independent-review" else 1))
                 self.assertIn("app-id: ${{ vars.NEA_APP_ID }}", text)
                 self.assertIn("private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}", text)
                 # Preflight precedes token minting.
@@ -1181,6 +1212,14 @@ class WorkflowIdentity(unittest.TestCase):
         for job in NEA_JOBS[1:]:
             self.assertIn("permission-statuses: write", self.jobs[job])
         self.assertIn("permission-issues: read", self.jobs["record-independent-review"])
+
+    def test_pending_publication_precedes_members_token_mint(self):
+        record = self.jobs["record-independent-review"]
+        self.assertLess(record.index("--record-pending"), record.index("id: nea-members-token"))
+        self.assertLess(record.index("id: nea-members-token"), record.index("permission-members: read"))
+        self.assertLess(record.index("permission-members: read"), record.index("--record\n"))
+        self.assertNotIn("continue-on-error", record)
+        self.assertNotIn("if: always()", record)
 
     def test_membership_read_token_only_in_record_job(self):
         for job, body in self.jobs.items():
