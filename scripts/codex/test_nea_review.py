@@ -840,7 +840,7 @@ APP_TOKEN_ACTION = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25c
 NEA_JOBS = ("independent-review", "record-independent-review",
             "independent-review-failure-diagnostics")
 CEI_JOBS = ("audit", "implementation")
-OTHER_JOBS = ("validate", "publish-certification", "attest-certification")
+OTHER_JOBS = ("validate", "publish-certification", "attest-certification", "rea-web-intake")
 
 def workflow_jobs(text):
     body = text.split("\njobs:\n", 1)[1]
