@@ -10,6 +10,10 @@ on:
       - 'scripts/codex/rea_web_handoff.py'
       - 'scripts/codex/test_rea_web_handoff.py'
       - 'scripts/codex/serena-requirements.txt'
+      - 'scripts/codex/serena-build-requirements.txt'
+      - 'scripts/codex/rea_candidate_boundary.py'
+      - 'scripts/codex/rea_title_probe.mjs'
+      - 'scripts/codex/rea-tools/**'
   push:
     branches: [feat/cei-01c-governed-runner]
 permissions:
@@ -17,7 +21,7 @@ permissions:
 jobs:
   security-tests:
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         with:
@@ -30,6 +34,8 @@ jobs:
           python3 scripts/codex/nea_review.py --self-test
       - name: Test report intake and scope without network or credentials
         run: python3 -m unittest discover -s scripts/codex -p 'test_rea_web_handoff.py' -v
+      - name: Prove offline candidate container on hosted runner
+        run: python3 scripts/codex/rea_candidate_boundary.py proof
       - name: Parse workflow YAML
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml

@@ -99,13 +99,21 @@ references in the exact trusted source. No fetched site text enters a model prom
 Live deployment source SHA is not assumed: the report retains observed digests, and
 the source defect must be reproduced separately.
 
-The completed audit job's output controls whether CEI starts, within the same run.
+A separate credential-free audit producer transfers bounded JSON to a fresh authenticated
+verifier. The verifier independently reproduces the title conflict with a trusted Node
+probe before CEI starts within the same run.
 The runner fails closed on stale main, malformed receipts, incomplete PR coverage,
 replay/rerun, missing evidence or mismatched source. Existing candidate overlap prevents
-duplicate work. The stable receipt ID is deduplicated within GitHub's 30-day artifact
-retention window; this is not a durable cross-retention ledger. For an actionable finding,
+duplicate work. Only a validated candidate record from the same successful trusted-main workflow and
+source SHA suppresses retries, within GitHub's seven-day artifact retention window;
+failed runs and audit-only receipts do not suppress recovery. For an actionable finding,
 CEI can generate a patch only for the shared SEO helper and its regression test.
-Artifact integrity and scope are rechecked from trusted source before isolated validation.
+Artifact integrity and scope are rechecked from trusted source before validation. Locked
+base dependencies are prepared without running scripts, then candidate code runs in a
+digest-pinned non-root Docker container without network, runner credentials or control
+files. A separate baseline tree must reproduce the defect and fail the candidate test;
+the clean candidate must pass the trusted title probe and regression/other checks.
+Hosted container proof is required; local unit checks alone do not certify isolation.
 No publication, merge, financial operation, remote database change or deployment is
 authorized. Independent NEA review and existing release gates remain authoritative.
 

@@ -12,6 +12,11 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
+import signal
+import resource
+import time
+import stat
 import subprocess
 import tempfile
 from html.parser import HTMLParser
@@ -91,10 +96,20 @@ class Page(HTMLParser):
         self.titles = []
         self.assets = set()
         self.in_title = False
+        self.in_head = False
+        self.inert = []
         self.feed(data.decode("utf-8", errors="strict"))
+        self.close()
 
     def handle_starttag(self, tag, attrs):
-        if tag == "title":
+        if tag in {"svg", "template", "math"}:
+            self.inert.append(tag)
+            return
+        if self.inert:
+            return
+        if tag == "head":
+            self.in_head = True
+        elif tag == "title" and self.in_head:
             self.titles.append("")
             self.in_title = True
         elif tag == "script":
@@ -102,19 +117,61 @@ class Page(HTMLParser):
             if src and ASSET.fullmatch(src):
                 self.assets.add(src)
 
+    def handle_startendtag(self, tag, attrs):
+        # Self-closing inert tags cannot change the document-title context.
+        if tag not in {"svg", "template", "math"}:
+            self.handle_starttag(tag, attrs)
+
     def handle_endtag(self, tag):
+        if self.inert:
+            if tag == self.inert[-1]:
+                self.inert.pop()
+            return
         if tag == "title":
+            self.in_title = False
+        elif tag == "head":
+            self.in_head = False
             self.in_title = False
 
     def handle_data(self, data):
-        if self.in_title:
+        if self.in_title and not self.inert:
             self.titles[-1] += data
 
     def repeated(self):
         require(len(self.titles) == 1 and 0 < len(self.titles[0]) <= 500,
-                "ambiguous title")
+                "ambiguous document title")
         return len(BRAND.findall(self.titles[0])) > 1
 
+
+def bounded_process(args, *, max_output=1024 * 1024, timeout=90):
+    # Stop on overflow while reading, not after buffering arbitrary output.
+    def limit_file():
+        resource.setrlimit(resource.RLIMIT_FSIZE, (max_output, max_output))
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            start_new_session=True, preexec_fn=limit_file)
+    deadline = time.monotonic() + timeout
+    chunks = bytearray()
+    try:
+        with selectors.DefaultSelector() as sel:
+            sel.register(proc.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                require(remaining > 0 and sel.select(remaining), "REA output timeout")
+                chunk = os.read(proc.stdout.fileno(), min(65536, max_output + 1 - len(chunks)))
+                if not chunk:
+                    break
+                chunks.extend(chunk)
+                require(len(chunks) <= max_output, "REA output exceeds bound")
+        require(proc.wait(timeout=max(0.1, deadline-time.monotonic())) == 0,
+                "REA exited unsuccessfully")
+        return bytes(chunks)
+    finally:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()
+        proc.stdout.close()
 
 def collect(rea, sha, run, attempt, output, scratch):
     require(SHA.fullmatch(sha) and ID.fullmatch(run) and attempt == "1",
@@ -136,14 +193,15 @@ def collect(rea, sha, run, attempt, output, scratch):
             (bundle / asset.rsplit("/", 1)[1]).write_bytes(data)
             manifest.append({"path": asset, "sha256": digest(data)})
         # Never execute a deployed bundle. REA is a bounded static parser.
-        proc = subprocess.run([rea, "analyze-javascript-application", str(bundle),
+        payload = bounded_process([rea, "analyze-javascript-application", str(bundle),
                                "--semantic-analysis", "structure-only",
                                "--analysis-timeout-ms", "25000", "--detail", "summary",
                                "--evidence_output", str(root / "rea-evidence.json"), "--json"],
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              timeout=90, check=True)
-        require(len(proc.stdout) <= 1024 * 1024, "REA output exceeds bound")
-        raw = json.loads(proc.stdout)["summary"]
+                              timeout=90)
+        sidecar = root / "rea-evidence.json"
+        require(sidecar.is_file() and not sidecar.is_symlink()
+                and 0 < sidecar.stat().st_size <= 1024 * 1024, "REA evidence sidecar missing or oversized")
+        raw = json.loads(payload)["summary"]
         result = raw["normalized_result"]
         stats = result["summary"]["statistics"]
         require(stats["parsed_javascript_files"] == len(assets)
@@ -243,15 +301,18 @@ def map_source(report, root, serena, sha, run, output):
     branded = [p for p in paths if re.search(
         r"createPageMetadata\s*\(\s*\{[^}]{0,800}\btitle\s*:\s*['\"][^'\"]*\bNeptlium\b",
         (root / p).read_text(), re.I)]
+    audited = {"apps/web/app" + r + "/page.tsx" for r in duplicates if r != "/"}
+    matching = sorted(set(branded) & audited)
     reproduced = bool(re.search(r"return\s*\{\s*title\s*,", helper)
                       and re.search(r"template\s*:\s*['\"]%s\s*[—|-]\s*Neptlium", layout)
-                      and branded)
+                      and matching)
     require(not git(root, "diff", "HEAD", "--name-only"), "semantic tool changed tracked source")
     # The audit identity is stable across reruns of the same defect at the same source.
     audit_id = digest(canonical([sha, FINDING, duplicates]))
     receipt = {"report": report, "audit_id": audit_id, "owner": OWNER,
                "symbol": "createPageMetadata", "serena_version": "2.1.0",
                "referencing_pages": len(paths), "branded_source_pages": len(branded),
+               "reproduced_routes": [r for r in duplicates if "apps/web/app" + r + "/page.tsx" in matching] if reproduced else [],
                "source_reproduced": reproduced}
     write(output, receipt)
 
@@ -271,15 +332,92 @@ def overlap(data):
             incomplete = True
             continue
         incomplete |= files["pageInfo"]["hasNextPage"]
-        if any(x["path"] in (OWNER, TEST) for x in files["nodes"]):
+        if any(x["path"] in (OWNER, TEST) or x.get("previous_path") in (OWNER, TEST)
+               for x in files["nodes"]):
             seen.append(n)
     require(seen or not incomplete, "incomplete open-PR coverage")
     return sorted(set(seen))
 
 
+def gh_json(endpoint, jq=None):
+    command = ["gh", "api", endpoint]
+    if jq:
+        command += ["--jq", jq]
+    return json.loads(bounded_process(command, max_output=8*1024*1024, timeout=30))
+
+def inventory(repo):
+    require(repo == "neptliumtech/neptlium", "unapproved repository")
+    prs = gh_json(f"repos/{repo}/pulls?state=open&base=main&per_page=100",
+                  "[.[] | {number: .number}]")
+    require(isinstance(prs,list) and len(prs)<=100,"invalid inventory")
+    nodes = []
+    for pr in prs:
+        n=pr["number"]
+        require(type(n) is int and n>0,"invalid PR")
+        paths=[]
+        incomplete=True
+        for page in range(1, 11):
+            batch=gh_json(f"repos/{repo}/pulls/{n}/files?per_page=100&page={page}",
+                          "[.[] | {path:.filename,previous_path:.previous_filename}]")
+            require(isinstance(batch,list) and len(batch)<=100,"invalid files")
+            paths.extend(batch)
+            if len(batch)<100:
+                incomplete=False
+                break
+            if any(x["path"] in (OWNER, TEST) or x.get("previous_path") in (OWNER, TEST) for x in batch):
+                break
+        nodes.append({"number":n,"files":{"pageInfo":{"hasNextPage":incomplete},"nodes":paths}})
+        if any(x["path"] in (OWNER, TEST) or x.get("previous_path") in (OWNER, TEST) for x in paths):
+            break
+    return {"data":{"repository":{"pullRequests":{"pageInfo":{"hasNextPage":len(prs)==100 or len(nodes)<len(prs)},
+            "nodes":nodes}}}}
+
+def usable_records(repo, name, sha):
+    require(repo=="neptliumtech/neptlium" and re.fullmatch(r"rea-web-candidate-[0-9a-f]{64}",name),
+            "invalid candidate record query")
+    data=gh_json(f"repos/{repo}/actions/artifacts?name={name}&per_page=100")
+    records=data["artifacts"]
+    require(type(data["total_count"]) is int and data["total_count"]==len(records) and len(records)<=100,
+            "incomplete candidate record inventory")
+    current=gh_json(f"repos/{repo}/actions/runs/"+os.environ["GITHUB_RUN_ID"])
+    require(type(current.get("workflow_id")) is int and current["workflow_id"]>0, "invalid workflow identity")
+    accepted=[]
+    for artifact in records:
+        require(artifact["name"]==name,"unexpected artifact name")
+        if artifact.get("expired") is not False:
+            continue
+        run_id=artifact.get("workflow_run",{}).get("id")
+        require(type(run_id) is int and run_id>0,"invalid artifact provenance")
+        run=gh_json(f"repos/{repo}/actions/runs/{run_id}")
+        if (run.get("workflow_id")==current.get("workflow_id")
+            and run.get("path","").split("@")[0]==".github/workflows/codex-engineering.yml"
+            and run.get("head_sha")==sha and run.get("head_branch")=="main"
+            and run.get("event")=="workflow_dispatch" and run.get("conclusion")=="success"
+            and run.get("repository",{}).get("full_name")==repo
+            and run.get("head_repository",{}).get("full_name")==repo):
+            accepted.append({"name":name,"run_id":run_id})
+    return {"total_count":len(accepted),"artifacts":accepted}
+
+def export_inventory(source, destination):
+    # Strict data-only transfer. Never forward model-controlled directory contents.
+    limits={"base":41,"target":32,"receipt.json":MAX_JSON,"receipt.sha256":65,"candidate.patch":2000000}
+    require(not source.is_symlink() and source.is_dir(), "invalid export directory")
+    require(set(x.name for x in source.iterdir())==set(limits),"unexpected evidence inventory")
+    destination.mkdir(mode=0o700,parents=False,exist_ok=False)
+    for name,limit in limits.items():
+        path=source/name
+        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        with os.fdopen(fd,"rb") as f:
+            st=os.fstat(f.fileno())
+            require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and 0<st.st_size<=limit,"invalid evidence file")
+            data=f.read(limit+1)
+            require(0<len(data)<=limit,"oversized evidence")
+        (destination/name).write_bytes(data)
+
+
 def validate_mapping(receipt, sha, run):
     require(set(receipt) == {"report", "audit_id", "owner", "symbol", "serena_version",
-                             "referencing_pages", "branded_source_pages", "source_reproduced"},
+                             "referencing_pages", "branded_source_pages", "reproduced_routes", "source_reproduced"},
             "invalid mapping receipt")
     duplicates = validate_report(receipt["report"], sha, run)
     require(receipt["audit_id"] == digest(canonical([sha, FINDING, duplicates]))
@@ -289,6 +427,10 @@ def validate_mapping(receipt, sha, run):
             and type(receipt["branded_source_pages"]) is int
             and 0 <= receipt["branded_source_pages"] <= receipt["referencing_pages"]
             and type(receipt["source_reproduced"]) is bool
+            and isinstance(receipt["reproduced_routes"], list)
+            and len(set(receipt["reproduced_routes"])) == len(receipt["reproduced_routes"])
+            and set(receipt["reproduced_routes"]) <= set(duplicates)
+            and receipt["source_reproduced"] == bool(receipt["reproduced_routes"])
             and (not receipt["source_reproduced"] or receipt["branded_source_pages"] > 0),
             "invalid reference counts")
     return duplicates
@@ -299,10 +441,12 @@ def decide(mapping, prs, artifacts, sha, run, output):
     overlaps = overlap(prs)
     require(type(artifacts["total_count"]) is int and artifacts["total_count"] >= 0,
             "invalid replay lookup")
-    name = "rea-web-" + mapping["audit_id"]
+    name = "rea-web-candidate-" + mapping["audit_id"]
     require(isinstance(artifacts["artifacts"], list)
-            and all(a["name"] == name for a in artifacts["artifacts"]), "artifact identity mismatch")
-    disposition = ("duplicate-receipt" if artifacts["total_count"] else
+            and len(artifacts["artifacts"]) == artifacts["total_count"]
+            and all(a["name"] == name and type(a.get("run_id")) is int and a["run_id"]>0
+                    for a in artifacts["artifacts"]), "artifact identity mismatch")
+    disposition = ("usable-candidate" if artifacts["total_count"] else
                    "existing-candidate" if overlaps else
                    "no-live-finding" if not duplicates else
                    "source-not-reproduced" if not mapping["source_reproduced"] else "actionable")
@@ -355,7 +499,7 @@ def scope(root):
 
 def cli():
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["collect", "map", "decide", "prepare", "scope"])
+    p.add_argument("command", choices=["collect", "map", "decide", "prepare", "scope", "inventory", "records", "export", "refresh"])
     p.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
     p.add_argument("--run", default=os.environ.get("GITHUB_RUN_ID", ""))
     p.add_argument("--attempt", default=os.environ.get("GITHUB_RUN_ATTEMPT", ""))
@@ -368,6 +512,7 @@ def cli():
     p.add_argument("--prs", type=Path)
     p.add_argument("--artifacts", type=Path)
     p.add_argument("--digest")
+    p.add_argument("--name")
     a = p.parse_args()
     if a.command == "collect":
         collect(a.rea, a.sha, a.run, a.attempt, a.output, a.scratch)
@@ -379,6 +524,14 @@ def cli():
         receipt = decide(bounded_json(a.input), bounded_json(a.prs, 8 * 1024 * 1024),
                          bounded_json(a.artifacts, 1024 * 1024), a.sha, a.run, a.output)
         print(receipt["disposition"])
+    elif a.command == "inventory":
+        a.output.write_bytes(canonical(inventory(os.environ["GITHUB_REPOSITORY"])))
+    elif a.command == "records":
+        write(a.output,usable_records(os.environ["GITHUB_REPOSITORY"],a.name,a.sha))
+    elif a.command == "export":
+        export_inventory(a.input,a.output)
+    elif a.command == "refresh":
+        require(not overlap(inventory(os.environ["GITHUB_REPOSITORY"])), "new overlapping candidate")
     elif a.command == "prepare":
         prepare(bounded_json(a.input), a.digest, a.sha, a.run, a.attempt, a.output)
     else:

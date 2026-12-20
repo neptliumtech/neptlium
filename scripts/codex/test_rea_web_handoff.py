@@ -6,6 +6,9 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+import sys
+import rea_candidate_boundary as boundary
 
 import rea_web_handoff as h
 
@@ -27,7 +30,7 @@ def mapping():
     r = report()
     return {"report": r, "audit_id": h.digest(h.canonical([SHA, h.FINDING, ["/capital"]])),
             "owner": h.OWNER, "symbol": "createPageMetadata", "serena_version": "2.1.0",
-            "referencing_pages": 18, "branded_source_pages": 5, "source_reproduced": True}
+            "referencing_pages": 18, "branded_source_pages": 5, "reproduced_routes": ["/capital"], "source_reproduced": True}
 
 
 def prs(paths=(), more=False, files_more=False):
@@ -38,7 +41,7 @@ def prs(paths=(), more=False, files_more=False):
 
 
 def artifacts(n=0):
-    return {"total_count": n, "artifacts": [{"name": "rea-web-" + mapping()["audit_id"]}]*n}
+    return {"total_count": n, "artifacts": [{"name": "rea-web-candidate-" + mapping()["audit_id"], "run_id": 123}]*n}
 
 
 class Intake(unittest.TestCase):
@@ -84,13 +87,14 @@ class Intake(unittest.TestCase):
 
     def test_receipt_replay_prevents_model(self):
         r = self.decide(a=artifacts(1))
-        self.assertEqual(r["disposition"], "duplicate-receipt")
+        self.assertEqual(r["disposition"], "usable-candidate")
         with self.assertRaises(ValueError):
             self.prepare(r)
 
     def test_source_not_reproduced_prevents_model(self):
         m = mapping()
         m["source_reproduced"] = False
+        m["reproduced_routes"] = []
         r = self.decide(m=m)
         self.assertEqual(r["disposition"], "source-not-reproduced")
         with self.assertRaises(ValueError):
@@ -100,6 +104,8 @@ class Intake(unittest.TestCase):
         m = mapping()
         m["report"]["pages"][1]["repeated_brand"] = False
         m["audit_id"] = h.digest(h.canonical([SHA, h.FINDING, []]))
+        m["source_reproduced"] = False
+        m["reproduced_routes"] = []
         r = self.decide(m=m)
         self.assertEqual(r["disposition"], "no-live-finding")
         with self.assertRaises(ValueError):
@@ -151,13 +157,73 @@ class Intake(unittest.TestCase):
             h.bounded_json(self.out)
 
     def test_html_inert_title_and_allowed_resources(self):
-        p = h.Page(b'<title>Neptlium -- Neptlium</title><script src="/_next/static/chunks/app/page-abcdef123456.js"></script><script src="https://evil.invalid/x.js"></script>')
+        p = h.Page(b'<html><head><title>Neptlium -- Neptlium</title><script src="/_next/static/chunks/app/page-abcdef123456.js"></script><script src="https://evil.invalid/x.js"></script></head></html>')
         self.assertTrue(p.repeated())
         self.assertEqual(p.assets, {"/_next/static/chunks/app/page-abcdef123456.js"})
         with self.assertRaises(ValueError):
-            h.Page(b"<title>one</title><title>two</title>").repeated()
+            h.Page(b"<head><title>one</title><title>two</title></head>").repeated()
         with self.assertRaises(ValueError):
             h.fetch("https://evil.invalid/x", 10)
+
+    def test_svg_template_titles_are_inert(self):
+        self.assertFalse(h.Page(b'<head><title>Neptlium</title><template><title>Neptlium Neptlium</title></template></head><body><svg><title>Neptlium Neptlium</title></svg></body>').repeated())
+
+    def test_bounded_output_and_timeout(self):
+        self.assertEqual(h.bounded_process([sys.executable,"-c","print('ok')"],max_output=10),b"ok\n")
+        with self.assertRaises(ValueError):
+            h.bounded_process([sys.executable,"-c","print('x'*1000000)"],max_output=1024)
+        with self.assertRaises(ValueError):
+            h.bounded_process([sys.executable,"-c","import time; time.sleep(2)"],timeout=0.05)
+
+    def test_rename_away_and_overlap_refresh(self):
+        p=prs(["apps/web/new.ts"])
+        p["data"]["repository"]["pullRequests"]["nodes"][0]["files"]["nodes"][0]["previous_path"]=h.OWNER
+        self.assertEqual(h.overlap(p),[311])
+        self.assertEqual(self.decide()["disposition"],"actionable")
+        self.assertEqual(self.decide(p=p)["disposition"],"existing-candidate")
+
+    def test_large_pr_pagination(self):
+        first=[{"path":f"file-{i}","previous_path":None} for i in range(100)]
+        second=[{"path":"new.ts","previous_path":h.OWNER}]
+        with patch.object(h,"gh_json",side_effect=[[{"number":311}],first,second]):
+            self.assertEqual(h.overlap(h.inventory("neptliumtech/neptlium")),[311])
+
+    def test_only_usable_validation_record_suppresses_retry(self):
+        repo="neptliumtech/neptlium"
+        name="rea-web-candidate-"+mapping()["audit_id"]
+        run={"workflow_id":12,"path":".github/workflows/codex-engineering.yml","head_sha":SHA,
+             "head_branch":"main","event":"workflow_dispatch","conclusion":"success",
+             "repository":{"full_name":repo},"head_repository":{"full_name":repo}}
+        artifact={"name":name,"workflow_run":{"id":99},"expired":False}
+        for changes,expected in [({},1),({"conclusion":"failure"},0),({"head_sha":"b"*40},0),({"workflow_id":13},0)]:
+            with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[artifact]},{"workflow_id":12},{**run,**changes}]):
+                result=h.usable_records(repo,name,SHA)
+                self.assertEqual(result["total_count"],expected)
+                self.assertEqual(self.decide(a=result)["disposition"],"usable-candidate" if expected else "actionable")
+        with patch.dict(h.os.environ,{"GITHUB_RUN_ID":"100"}), patch.object(h,"gh_json",side_effect=[{"total_count":1,"artifacts":[{**artifact,"expired":True}]},{"workflow_id":12}]):
+            self.assertEqual(h.usable_records(repo,name,SHA)["total_count"],0)
+
+    def test_export_exact_inventory_and_symlinks(self):
+        source=self.root/"source"; source.mkdir()
+        for name in ("base","target","receipt.json","receipt.sha256","candidate.patch"):
+            (source/name).write_text("ok")
+        dest=self.root/"export"
+        h.export_inventory(source,dest)
+        self.assertEqual(set(x.name for x in source.iterdir()),set(x.name for x in dest.iterdir()))
+        (source/"extra").write_text("unexpected")
+        with self.assertRaises(ValueError): h.export_inventory(source,self.root/"bad")
+        (source/"extra").unlink(); (source/"base").unlink(); (source/"base").symlink_to(source/"target")
+        with self.assertRaises(OSError): h.export_inventory(source,self.root/"bad-link")
+
+    def test_candidate_argv_has_no_host_environment_or_control_mounts(self):
+        work=self.root/"work"; tools=self.root/"tools"; work.mkdir(); tools.mkdir()
+        with patch.object(boundary.os,"getuid",return_value=1000), patch.object(boundary.os,"getgid",return_value=1000):
+            args=boundary.docker_args("fixture",work,tools,"none")
+        self.assertEqual(args[args.index("--network")+1],"none")
+        self.assertIn("--read-only",args); self.assertIn("--cap-drop",args)
+        self.assertIn("-i",args)
+        self.assertEqual(args.count("--mount"),2)
+        self.assertNotIn("--privileged",args); self.assertNotIn("-e",args)
 
     def test_replay_rejected_before_fetch(self):
         with self.assertRaises(ValueError):
@@ -192,6 +258,14 @@ class Scope(unittest.TestCase):
     def test_exact_source_and_regression_pass(self):
         self.candidate()
         h.scope(self.root)
+
+    def test_exact_tree_verification_rejects_mutated_source(self):
+        self.candidate()
+        tree=subprocess.check_output(["git","-C",str(self.root),"write-tree"],text=True).strip()
+        boundary.tracked_snapshot(self.root,tree,self.root)
+        (self.root/"apps/web/unrelated.ts").write_text("unexpected")
+        with self.assertRaises(ValueError):
+            boundary.tracked_snapshot(self.root,tree,self.root)
 
     def test_no_test_fails(self):
         (self.root / h.OWNER).write_text("changed\n")
@@ -240,6 +314,10 @@ class WorkflowBoundary(unittest.TestCase):
         w = (Path(__file__).resolve().parents[2] / ".github/workflows/codex-engineering.yml").read_text()
         intake = w.split("\n  rea-web-intake:\n", 1)[1].split("\n  implementation:\n", 1)[0]
         impl = w.split("\n  implementation:\n", 1)[1].split("\n  validate:\n", 1)[0]
+        producer = w.split("\n  rea-web-producer:\n",1)[1].split("\n  rea-web-intake:\n",1)[0]
+        self.assertNotIn("secrets.", producer)
+        self.assertNotIn("GH_TOKEN", producer)
+        self.assertIn("needs: rea-web-producer", intake)
         self.assertNotIn("secrets.", intake)
         self.assertIn("github.ref == 'refs/heads/main'", intake)
         self.assertIn("needs: rea-web-intake", impl)
