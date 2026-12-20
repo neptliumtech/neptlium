@@ -10,6 +10,7 @@ on:
           - smoke
           - release-gate-01
           - implementation
+          - rea-web-remediation
           - independent-review
         default: smoke
       review_pr:
@@ -126,8 +127,113 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  rea-web-intake:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.task == 'rea-web-remediation'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      disposition: ${{ steps.receipt.outputs.disposition }}
+      receipt_digest: ${{ steps.receipt.outputs.digest }}
+      receipt_name: ${{ steps.receipt.outputs.name }}
+    steps:
+      - name: Reject replay and unbounded input
+        env:
+          MISSION: ${{ inputs.mission }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test -z "$MISSION"
+          test "$GITHUB_REPOSITORY" = neptliumtech/neptlium
+      - uses: useblacksmith/checkout@v1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify current source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.1'
+      - name: Install pinned isolated audit tool
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/rea-web-tool" "$RUNNER_TEMP/rea-web-home" "$RUNNER_TEMP/rea-web-receipt"
+          export HOME="$RUNNER_TEMP/rea-web-home"
+          cd "$RUNNER_TEMP/rea-web-tool"
+          VERSION=7.0.0
+          INTEGRITY='sha512-aIQx6EVG94lYF0B6CR9LZY0Su+rfhekljIgEdCrAvB/YwIeL9heJYgDDXvKn/2XIbuggNLAs512JmWmAodGMng=='
+          test "$(npm view "rea-agents@$VERSION" dist.integrity)" = "$INTEGRITY"
+          test "$(npm view "rea-agents@$VERSION" repository.url)" = 'git+https://github.com/morluto/rea.git'
+          curl --fail --silent --show-error --location "https://registry.npmjs.org/rea-agents/-/rea-agents-$VERSION.tgz" -o rea.tgz
+          test "sha512-$(openssl dgst -sha512 -binary rea.tgz | openssl base64 -A)" = "$INTEGRITY"
+          npm install --ignore-scripts --omit=optional --no-audit --no-fund --engine-strict ./rea.tgz
+      - name: Produce bounded live audit
+        run: |
+          set -euo pipefail
+          export HOME="$RUNNER_TEMP/rea-web-home"
+          python3 scripts/codex/rea_web_handoff.py collect \
+            --rea "$RUNNER_TEMP/rea-web-tool/node_modules/.bin/rea-agents" \
+            --scratch "$RUNNER_TEMP" --output "$RUNNER_TEMP/rea-web-report.json"
+      - name: Install hash-locked semantic tool (no engineering secrets)
+        run: |
+          set -euo pipefail
+          python3 -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+          python3 -m venv "$RUNNER_TEMP/rea-serena-venv"
+          "$RUNNER_TEMP/rea-serena-venv/bin/python" -m pip install --disable-pip-version-check \
+            --require-hashes --index-url https://pypi.org/simple -r scripts/codex/serena-requirements.txt
+          "$RUNNER_TEMP/rea-serena-venv/bin/serena" --version
+      - name: Map source ownership using live semantic tools
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/rea-serena-home"
+          export HOME="$RUNNER_TEMP/rea-serena-home"
+          export XDG_CACHE_HOME="$HOME/.cache" XDG_CONFIG_HOME="$HOME/.config"
+          "$RUNNER_TEMP/rea-serena-venv/bin/serena" init
+          "$RUNNER_TEMP/rea-serena-venv/bin/serena" project create "$GITHUB_WORKSPACE" --language typescript
+          "$RUNNER_TEMP/rea-serena-venv/bin/python" scripts/codex/rea_web_handoff.py map \
+            --serena "$RUNNER_TEMP/rea-serena-venv/bin/serena" \
+            --input "$RUNNER_TEMP/rea-web-report.json" --output "$RUNNER_TEMP/rea-web-mapping.json"
+      - name: Verify provenance, overlap and replay before handing off
+        id: receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api graphql -f query='query { repository(owner:"neptliumtech",name:"neptlium") { pullRequests(states:OPEN,baseRefName:"main",first:100,orderBy:{field:CREATED_AT,direction:DESC}) { pageInfo { hasNextPage } nodes { number files(first:100) { pageInfo { hasNextPage } nodes { path } } } } } }' > "$RUNNER_TEMP/rea-open-prs.json"
+          audit_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["audit_id"])' "$RUNNER_TEMP/rea-web-mapping.json")"
+          [[ "$audit_id" =~ ^[0-9a-f]{64}$ ]]
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" -f name="rea-web-$audit_id" -F per_page=100 > "$RUNNER_TEMP/rea-existing.json"
+          disposition="$(python3 scripts/codex/rea_web_handoff.py decide \
+            --input "$RUNNER_TEMP/rea-web-mapping.json" --prs "$RUNNER_TEMP/rea-open-prs.json" \
+            --artifacts "$RUNNER_TEMP/rea-existing.json" --output "$RUNNER_TEMP/rea-web-receipt/receipt.json")"
+          case "$disposition" in
+            actionable|existing-candidate|duplicate-receipt|no-live-finding|source-not-reproduced) ;;
+            *) exit 1 ;;
+          esac
+          echo "disposition=$disposition" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/rea-web-receipt/receipt.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "name=rea-web-$audit_id" >> "$GITHUB_OUTPUT"
+          echo "REA Web handoff disposition: $disposition. No production authority." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.receipt.outputs.disposition != 'duplicate-receipt'
+        with:
+          name: ${{ steps.receipt.outputs.name }}
+          path: ${{ runner.temp }}/rea-web-receipt/receipt.json
+          retention-days: 30
+          if-no-files-found: error
+
   implementation:
-    if: github.ref == 'refs/heads/main' && inputs.task == 'implementation'
+    needs: rea-web-intake
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.task == 'implementation' || (inputs.task == 'rea-web-remediation' && needs.rea-web-intake.result == 'success' && needs.rea-web-intake.outputs.disposition == 'actionable')) }}
     environment: cei-implementation
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: ${{ fromJSON(inputs.minutes) }}
@@ -144,22 +250,50 @@ jobs:
           fi
       - name: Verify dispatch scope
         env:
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ inputs.task == 'rea-web-remediation' && 'rea-web-metadata' || inputs.target }}
           MISSION: ${{ inputs.mission }}
         run: |
           case "$TARGET" in
             feat/cei-01c-certification|feat/cap-ux-03-signature-experience|feat/web-institutional-reconciliation) ;;
+            rea-web-metadata) test -z "$MISSION"; test "$GITHUB_RUN_ATTEMPT" = 1 ;;
             *) exit 1 ;;
           esac
-          test -n "$MISSION"
+          if [ "$TARGET" != rea-web-metadata ]; then test -n "$MISSION"; fi
       - uses: useblacksmith/checkout@v1
         with:
-          ref: ${{ inputs.target }}
+          ref: ${{ inputs.task == 'rea-web-remediation' && github.sha || inputs.target }}
           persist-credentials: false
+      - name: Check current source before model
+        if: inputs.task == 'rea-web-remediation'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: inputs.task == 'rea-web-remediation'
+        with:
+          name: ${{ needs.rea-web-intake.outputs.receipt_name }}
+          path: ${{ runner.temp }}/rea-received
+      - name: Prepare verified report mission
+        if: inputs.task == 'rea-web-remediation'
+        env:
+          RECEIPT_DIGEST: ${{ needs.rea-web-intake.outputs.receipt_digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cei-evidence
+          git rev-parse HEAD > /tmp/cei-evidence/base
+          printf '%s\n' rea-web-metadata > /tmp/cei-evidence/target
+          python3 scripts/codex/rea_web_handoff.py prepare \
+            --input "$RUNNER_TEMP/rea-received/receipt.json" --digest "$RECEIPT_DIGEST" --output /tmp/cei-prompt
+          cp "$RUNNER_TEMP/rea-received/receipt.json" /tmp/cei-evidence/receipt.json
+          printf '%s\n' "$RECEIPT_DIGEST" > /tmp/cei-evidence/receipt.sha256
       - name: Prepare bounded mission
+        if: inputs.task == 'implementation'
         env:
           MISSION: ${{ inputs.mission }}
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ inputs.task == 'rea-web-remediation' && 'rea-web-metadata' || inputs.target }}
         run: |
           mkdir -p /tmp/cei-evidence
           git rev-parse HEAD > /tmp/cei-evidence/base
@@ -174,12 +308,25 @@ jobs:
           safety-strategy: drop-sudo
           effort: ${{ inputs.effort }}
       - name: Export candidate patch
+        env:
+          REPORT_TASK: ${{ inputs.task == 'rea-web-remediation' }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(cat /tmp/cei-evidence/base)"
-          git add -N -- .
+          if [ "$REPORT_TASK" = true ]; then
+            git add -A -- .
+            git show "$GITHUB_SHA:scripts/codex/rea_web_handoff.py" | python3 -I - scope
+            git diff --cached --check
+            git diff --quiet
+          else
+            git add -N -- .
+          fi
           git diff --check
-          git diff --binary HEAD > /tmp/cei-evidence/candidate.patch
+          if [ "$REPORT_TASK" = true ]; then
+            git diff --cached --binary HEAD > /tmp/cei-evidence/candidate.patch
+          else
+            git diff --binary HEAD > /tmp/cei-evidence/candidate.patch
+          fi
           test -s /tmp/cei-evidence/candidate.patch
           test "$(wc -c < /tmp/cei-evidence/candidate.patch)" -le 2000000
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -190,7 +337,8 @@ jobs:
           if-no-files-found: error
 
   validate:
-    needs: implementation
+    needs: [implementation, rea-web-intake]
+    if: ${{ !cancelled() && needs.implementation.result == 'success' }}
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 30
     permissions:
@@ -198,15 +346,24 @@ jobs:
     steps:
       - uses: useblacksmith/checkout@v1
         with:
-          ref: ${{ inputs.target }}
+          ref: ${{ inputs.task == 'rea-web-remediation' && github.sha || inputs.target }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: cei-candidate
           path: /tmp/cei-candidate
+      - name: Recheck current source
+        if: inputs.task == 'rea-web-remediation'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
       - name: Check candidate scope
         env:
-          TARGET: ${{ inputs.target }}
+          RECEIPT_DIGEST: ${{ needs.rea-web-intake.outputs.receipt_digest }}
+          TARGET: ${{ inputs.task == 'rea-web-remediation' && 'rea-web-metadata' || inputs.target }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(cat /tmp/cei-candidate/base)"
@@ -214,6 +371,12 @@ jobs:
           git apply --check --index /tmp/cei-candidate/candidate.patch
           git apply --index /tmp/cei-candidate/candidate.patch
           git diff --cached --check
+          if [ "$TARGET" = rea-web-metadata ]; then
+            test "$RECEIPT_DIGEST" = "$(cat /tmp/cei-candidate/receipt.sha256)"
+            git show "$GITHUB_SHA:scripts/codex/rea_web_handoff.py" | python3 -I - prepare \
+              --input /tmp/cei-candidate/receipt.json --digest "$RECEIPT_DIGEST" --output /tmp/verified-rea-mission
+            git show "$GITHUB_SHA:scripts/codex/rea_web_handoff.py" | python3 -I - scope
+          fi
           python3 - <<'PY'
           import os, subprocess, re
           target = os.environ['TARGET']
@@ -226,27 +389,27 @@ jobs:
               if entry and entry.split('\t',1)[-1] in paths:
                   assert entry.startswith('100644 '), 'Unexpected file mode'
           PY
-      - if: inputs.target != 'feat/cei-01c-certification'
+      - if: inputs.task == 'rea-web-remediation' || inputs.target != 'feat/cei-01c-certification'
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
-      - if: inputs.target != 'feat/cei-01c-certification'
+      - if: inputs.task == 'rea-web-remediation' || inputs.target != 'feat/cei-01c-certification'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - if: inputs.target != 'feat/cei-01c-certification'
+      - if: inputs.task == 'rea-web-remediation' || inputs.target != 'feat/cei-01c-certification'
         run: pnpm install --frozen-lockfile
       - name: Validate owning application
         env:
-          TARGET: ${{ inputs.target }}
+          TARGET: ${{ inputs.task == 'rea-web-remediation' && 'rea-web-metadata' || inputs.target }}
         run: |
           set -euo pipefail
           case "$TARGET" in
             feat/cei-01c-certification) test -s docs/engineering/cei-certification.md ;;
             feat/cap-ux-03-signature-experience) pnpm --filter @neptlium/app typecheck; pnpm --filter @neptlium/app lint; pnpm --filter @neptlium/app test; pnpm --filter @neptlium/app build ;;
-            feat/web-institutional-reconciliation) pnpm --filter @neptlium/web typecheck; pnpm --filter @neptlium/web lint; pnpm --filter @neptlium/web test:node; pnpm --filter @neptlium/web test:unit; pnpm --filter @neptlium/web build ;;
+            feat/web-institutional-reconciliation|rea-web-metadata) pnpm --filter @neptlium/web typecheck; pnpm --filter @neptlium/web lint; pnpm --filter @neptlium/web test:node; pnpm --filter @neptlium/web test:unit; pnpm --filter @neptlium/web build ;;
             *) exit 1 ;;
           esac
       - name: Validate cross-platform consumers
-        if: inputs.target != 'feat/cei-01c-certification'
+        if: inputs.task == 'rea-web-remediation' || inputs.target != 'feat/cei-01c-certification'
         run: |
           set -euo pipefail
           pnpm exec turbo run typecheck --filter='./apps/*'
@@ -257,7 +420,7 @@ jobs:
 
   publish-certification:
     needs: [validate, attest-certification]
-    if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
+    if: github.ref == 'refs/heads/main' && inputs.task == 'implementation' && inputs.target == 'feat/cei-01c-certification'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     permissions:
@@ -323,7 +486,7 @@ jobs:
 
   attest-certification:
     needs: validate
-    if: github.ref == 'refs/heads/main' && inputs.target == 'feat/cei-01c-certification'
+    if: github.ref == 'refs/heads/main' && inputs.task == 'implementation' && inputs.target == 'feat/cei-01c-certification'
     runs-on: blacksmith-4vcpu-ubuntu-2404
     timeout-minutes: 5
     permissions:
