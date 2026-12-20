@@ -27,15 +27,39 @@ test('local forward migration, ownership, idempotency and browser denial', async
       insert into public.identity_principals values ('${owner}'),('${other}');
       insert into funding_intents values ('${intent}','${owner}','test','USDC','BASE','USDC_BASE','authorized');
       insert into deposit_routes values ('${route}','${owner}','${intent}','test','USDC','BASE','${addr}','active',null);`);
-    await db.exec(
-      await readFile(
-        new URL(
-          '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
-          import.meta.url,
-        ),
-        'utf8',
+    const migration = await readFile(
+      new URL(
+        '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
+        import.meta.url,
       ),
+      'utf8',
     );
+    // Reproduce an interrupted statement-by-statement migration after the
+    // SECURITY DEFINER functions exist but before privileges are revoked.
+    // Separate database calls prevent implicit single-query atomicity from
+    // hiding a missing explicit outer transaction.
+    assert.match(migration, /^(?:--[^\n]*\n)*begin;\n/i);
+    assert.match(migration, /\ncommit;\s*$/i);
+    const revokeMarker = 'revoke all on function public.reserve_stripe_onramp_sandbox';
+    assert.equal(migration.split(revokeMarker).length, 2);
+    await db.exec(migration.slice(0, migration.indexOf(revokeMarker)));
+    await assert.rejects(db.exec('select 1/0'), /division by zero/i);
+    await db.exec('rollback');
+    const rolledBack = await db.query(`select
+      to_regclass('public.stripe_onramp_sandbox_sessions') as sessions,
+      to_regprocedure('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)') as reserve,
+      to_regprocedure('public.bind_stripe_onramp_sandbox(uuid,uuid,text)') as bind`);
+    assert.deepEqual(rolledBack.rows[0], { sessions: null, reserve: null, bind: null });
+    await db.exec(migration);
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      for (const rpc of [
+        'public.reserve_stripe_onramp_sandbox(uuid,uuid,text)',
+        'public.bind_stripe_onramp_sandbox(uuid,uuid,text)',
+      ]) {
+        const effective = await db.query('select has_function_privilege($1::name,$2::text,\'EXECUTE\') as allowed', [role, rpc]);
+        assert.equal(effective.rows[0].allowed, role === 'service_role', `${role}: ${rpc}`);
+      }
+    }
     const reserve = (o, a) =>
       db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [o, intent, a]);
     const bind = (o, s) =>

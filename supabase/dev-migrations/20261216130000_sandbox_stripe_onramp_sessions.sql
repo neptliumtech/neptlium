@@ -1,4 +1,6 @@
 -- Forward candidate: isolated local validation only. No hosted application or live execution authorized.
+-- Keep SECURITY DEFINER creation and privilege fencing in one transaction.
+begin;
 create table public.stripe_onramp_sandbox_sessions (
   funding_intent_id uuid primary key references public.funding_intents(id) on delete restrict,
   owner_id uuid not null references public.identity_principals(id) on delete restrict,
@@ -57,7 +59,8 @@ begin
   if not found then raise exception 'onramp binding conflict'; end if;
   return result;
 end; $$;
-revoke all on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text) from public, anon, authenticated;
-revoke all on function public.bind_stripe_onramp_sandbox(uuid,uuid,text) from public, anon, authenticated;
+revoke all on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text) from public, anon, authenticated, service_role;
+revoke all on function public.bind_stripe_onramp_sandbox(uuid,uuid,text) from public, anon, authenticated, service_role;
 grant execute on function public.reserve_stripe_onramp_sandbox(uuid,uuid,text) to service_role;
 grant execute on function public.bind_stripe_onramp_sandbox(uuid,uuid,text) to service_role;
+commit;
