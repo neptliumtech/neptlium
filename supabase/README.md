@@ -21,6 +21,10 @@ node --test supabase/test/migration-checksums.test.mjs
 ```
 Manual CI runs without a previous revision prove manifest consistency and the
 guard's negative regressions, not append-only history against another revision.
+Checksum inputs are opened without following final-component symlinks, checked
+as regular files using their open descriptors, and read through those same
+descriptors. The checksum test requires platforms supporting no-follow and
+nonblocking file opens; it fails closed when those flags are unavailable.
 The recovered 20261206120000 migration is historical evidence only: checksum
 parity does not demonstrate safe runtime cutover, provider event ordering, TEST
 and LIVE isolation, Alchemy transfer identity, or effective database grants.

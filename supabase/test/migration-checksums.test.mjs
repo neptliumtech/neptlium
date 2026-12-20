@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, lstatSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, renameSync } from 'node:fs';
+import { readdirSync, readFileSync, lstatSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync, renameSync, constants, openSync, fstatSync, closeSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -12,14 +12,27 @@ const migrations = new URL('migrations/', supabase);
 const manifest = new URL('migration-checksums.sha256', supabase);
 assert.ok(lstatSync(resolve(fileURLToPath(supabase))).isDirectory(), 'Supabase must be a regular directory');
 assert.ok(lstatSync(resolve(fileURLToPath(migrations))).isDirectory(), 'Migrations must be a regular directory');
-assert.ok(lstatSync(manifest).isFile(), 'Checksum manifest must be a regular file');
+
+// Open once without following a final-component symlink, validate the opened
+// object and read that same descriptor. Never check one path and reopen it to
+// consume bytes from a potentially different object.
+function readRegularFile(path) {
+  assert.ok(constants.O_NOFOLLOW && constants.O_NONBLOCK, 'Migration checks require no-follow and nonblocking file opens');
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    assert.ok(fstatSync(fd).isFile(), 'Migration evidence must be a regular file');
+    return readFileSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+}
 
 // SHA-256 of the single statement Production (udghxwlhztwxvkjaefjh) and Dev
 // (ntbaoylcrwkowqqvzkno) record for 20261206120000 in
 // supabase_migrations.schema_migrations, read on 2026-12-10.
 const HOSTED_20261206120000 = 'd79a76860a84e91489296f0adffdb276783492d20a689bbd5d8e33af63c790f9';
 
-const recorded = readFileSync(manifest, 'utf8')
+const recorded = readRegularFile(manifest).toString('utf8')
   .trimEnd()
   .split('\n')
   .map((line) => {
@@ -31,9 +44,25 @@ const recorded = readFileSync(manifest, 'utf8')
 const sha256 = (file) => {
   if (!/^\d{14}_[a-z0-9_]+\.sql$/.test(file)) throw new Error('Unexpected migration filename');
   const path = new URL(file, migrations);
-  assert.ok(lstatSync(path).isFile(), 'Migration must be a regular file');
-  return createHash('sha256').update(readFileSync(path)).digest('hex');
+  return createHash('sha256').update(readRegularFile(path)).digest('hex');
 };
+
+test('checksum inputs accept ordinary files and reject identical-byte symlinks and directories', () => {
+  const root = mkdtempSync(join(tmpdir(), 'neptlium-checksum-input-'));
+  try {
+    const source = join(root, 'regular');
+    const link = join(root, 'linked');
+    writeFileSync(source, 'select 1;\n');
+    symlinkSync(source, link);
+    assert.equal(readRegularFile(source).toString('utf8'), 'select 1;\n');
+    assert.throws(() => readRegularFile(link), { code: 'ELOOP' });
+    assert.throws(() => readRegularFile(root), /must be a regular file/);
+    rmSync(source);
+    assert.throws(() => readRegularFile(source), { code: 'ENOENT' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 test('recorded migrations are byte-identical to their recorded checksums', () => {
   for (const { sha256: expected, file } of recorded) assert.equal(sha256(file), expected, file);
