@@ -1,0 +1,339 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { PGlite } from '@electric-sql/pglite';
+import { loadConfig } from '../dist/config.js';
+import { handleSandboxOnrampRoute } from '../dist/stripe-onramp-routes.js';
+import { SupabaseSandboxOnrampConsentStore } from '../dist/stripe-onramp-consent.js';
+
+const owner = '11111111-1111-4111-8111-111111111111';
+const other = '22222222-2222-4222-8222-222222222222';
+const intent = '33333333-3333-4333-8333-333333333333';
+const route = '44444444-4444-4444-8444-444444444444';
+const address = '0x' + '12'.repeat(20);
+const config = {
+  NODE_ENV: 'production',
+  VERCEL_ENV: 'preview',
+  VERCEL_TARGET_ENV: 'preview',
+  STRIPE_WEBHOOK_ENVIRONMENT: 'test',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+  API_ALLOWED_ORIGINS: 'https://neptlium-app-fixture.vercel.app',
+  SUPABASE_URL: 'https://ntbaoylcrwkowqqvzkno.supabase.co',
+  SUPABASE_SECRET_KEY: 'sb_secret_fixture',
+  STRIPE_ONRAMP_SECRET_KEY: 'rk_test_fixture',
+  ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS: 'true',
+};
+const context = {
+  method: 'POST',
+  path: '/v1/funding/intents/' + intent + '/onramp',
+  body: {},
+  query: new URLSearchParams(),
+};
+const receipt = {
+  owner_id: owner,
+  funding_intent_id: intent,
+  notice_version: 'stripe-onramp-test-v1',
+  accepted_at: '2026-01-01T00:00:00Z',
+  revoked_at: null,
+};
+const repository = {
+  getFundingIntent: async (o, i) => ({
+    ownerId: o,
+    id: i,
+    environment: 'TEST',
+    asset: 'USDC',
+    network: 'BASE',
+    rail: 'USDC_BASE',
+    state: 'AUTHORIZED',
+  }),
+  getDepositRoute: async (o, i) => ({
+    ownerId: o,
+    fundingIntentId: i,
+    asset: 'USDC',
+    network: 'BASE',
+    depositAddress: address,
+    status: 'active',
+    memoOrTag: null,
+  }),
+};
+const deny = async () => assert.fail('unexpected storage/provider request');
+async function invoke(ctx = context, override = {}, request = deny, ownerId = async () => owner) {
+  return handleSandboxOnrampRoute(ctx, {
+    config: loadConfig({ ...config, ...override }),
+    repository,
+    ownerId,
+    request,
+  });
+}
+test('session endpoint requires authenticated owner and isolated TEST configuration', async () => {
+  await assert.rejects(
+    invoke(context, {}, deny, async () => {
+      throw new Error('auth required');
+    }),
+    /auth required/,
+  );
+  for (const override of [
+    { VERCEL_ENV: 'production', VERCEL_TARGET_ENV: 'production' },
+    { VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined, NODE_ENV: 'test' },
+    { VERCEL_ENV: undefined, VERCEL_TARGET_ENV: undefined, NODE_ENV: 'preview' },
+    { VERCEL_TARGET_ENV: undefined },
+    { VERCEL_TARGET_ENV: 'development' },
+    { VERCEL_TARGET_ENV: 'custom-staging' },
+    { STRIPE_WEBHOOK_ENVIRONMENT: undefined },
+    { ENABLE_STRIPE_ONRAMP_SANDBOX_SESSIONS: 'false' },
+    { STRIPE_ONRAMP_SECRET_KEY: 'rk_live_fixture' },
+  ])
+    await assert.rejects(invoke(context, override), (err) => err.status === 503);
+  await assert.rejects(
+    invoke(context, { SUPABASE_URL: 'https://production.example' }),
+    /Vercel Preview requires the Dev Supabase URL/,
+  );
+  await assert.rejects(
+    invoke(context, { STRIPE_WEBHOOK_ENVIRONMENT: 'live' }),
+    /Vercel Preview cannot enable live financial providers/,
+  );
+});
+test('rejects client overrides and absent or foreign durable receipts without provider calls', async () => {
+  await assert.rejects(
+    invoke({ ...context, body: { owner_id: other } }),
+    (err) => err.status === 422,
+  );
+  await assert.rejects(
+    invoke({ ...context, query: new URLSearchParams('wallet_address=evil') }),
+    (err) => err.status === 422,
+  );
+  for (const rows of [[], [{ ...receipt, owner_id: other }]]) {
+    await assert.rejects(
+      invoke(context, {}, async (url) => {
+        assert.equal(url.pathname, '/rest/v1/rpc/get_stripe_onramp_test_consent');
+        return Response.json(rows);
+      }),
+      (err) => err.status === 503,
+    );
+  }
+});
+test('valid owner-bound session created only after receipt and durable binding; no raw provider error leaks', async () => {
+  const calls = [];
+  const result = await invoke(context, {}, async (raw, options) => {
+    const url = new URL(raw);
+    assert.equal(options.redirect, 'error');
+    calls.push(url.pathname);
+    if (url.pathname.endsWith('/get_stripe_onramp_test_consent')) {
+      assert.deepEqual(JSON.parse(options.body), { p_owner: owner, p_intent: intent });
+      return Response.json([receipt]);
+    }
+    if (url.pathname.endsWith('/reserve_stripe_onramp_sandbox'))
+      return Response.json({ stripe_session_id: null, created_at: new Date().toISOString() });
+    if (url.hostname === 'api.stripe.com') {
+      assert.equal(options.body.get('wallet_addresses[base]'), address);
+      assert.equal(options.body.get('lock_wallet_address'), 'true');
+      return Response.json({
+        id: 'cos_fixture',
+        object: 'crypto.onramp_session',
+        livemode: false,
+        status: 'initialized',
+        client_secret: 'cos_fixture_secret_fixture',
+        transaction_details: {
+          destination_currency: 'usdc',
+          destination_network: 'base',
+          wallet_addresses: { base: address },
+          lock_wallet_address: true,
+        },
+      });
+    }
+    if (url.pathname.endsWith('/bind_stripe_onramp_sandbox'))
+      return Response.json({ stripe_session_id: 'cos_fixture' });
+    assert.fail('unexpected request');
+  });
+  assert.equal(result.data.sessionId, 'cos_fixture');
+  assert.equal(result.data.clientSecret, 'cos_fixture_secret_fixture');
+  assert.ok(
+    calls.indexOf('/v1/crypto/onramp_sessions') >
+      calls.indexOf('/rest/v1/rpc/reserve_stripe_onramp_sandbox'),
+  );
+  assert.equal(calls.at(-1), '/rest/v1/rpc/get_stripe_onramp_test_consent');
+  await assert.rejects(
+    invoke(context, {}, async () => {
+      throw new Error('private provider payload');
+    }),
+    (err) => err.status === 503 && !err.message.includes('private'),
+  );
+});
+test('consent store rejects wrong owner even when persistence response claims success', async () => {
+  const store = new SupabaseSandboxOnrampConsentStore(
+    config.SUPABASE_URL,
+    config.SUPABASE_SECRET_KEY,
+    async () => Response.json([{ ...receipt, owner_id: other }]),
+  );
+  await assert.rejects(store.find(owner, intent), /Invalid Onramp consent receipt/);
+});
+test('unapplied TEST session and receipt SQL is excluded from canonical migrations', async () => {
+  for (const name of [
+    '20261216130000_sandbox_stripe_onramp_sessions.sql',
+    '20261216150000_stripe_onramp_sandbox_consent.sql',
+  ]) {
+    const dev = new URL('../../../supabase/dev-migrations/' + name, import.meta.url);
+    const canonical = new URL('../../../supabase/migrations/' + name, import.meta.url);
+    assert.ok((await readFile(dev, 'utf8')).length > 0);
+    await assert.rejects(readFile(canonical), (err) => err.code === 'ENOENT');
+  }
+});
+test('durable TEST eligibility and consent remain distinct, route-bound, revocable and browser-inaccessible', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
+    create table auth.users(id uuid primary key);
+    create table public.funding_intents(id uuid primary key,owner_id uuid,environment text,asset text,network text,rail text,state text);
+    create table public.deposit_routes(id uuid primary key,owner_id uuid,funding_intent_id uuid,environment text,asset text,network text,deposit_address text,status text,memo_or_tag text);
+    insert into auth.users values ('${owner}'),('${other}');
+    insert into funding_intents values ('${intent}','${owner}','test','USDC','BASE','USDC_BASE','authorized');
+    insert into deposit_routes values ('${route}','${owner}','${intent}','test','USDC','BASE','${address}','active',null);`);
+    await db.exec(
+      await readFile(
+        new URL(
+          '../../../supabase/dev-migrations/20261216130000_sandbox_stripe_onramp_sessions.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
+    await db.exec(
+      await readFile(
+        new URL(
+          '../../../supabase/dev-migrations/20261216150000_stripe_onramp_sandbox_consent.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    );
+    const consent = () =>
+      db.query(
+        "select public.record_stripe_onramp_test_consent($1,$2,'stripe-onramp-test-v1','consent_ref')",
+        [owner, intent],
+      );
+    const eligibility = (o = owner) =>
+      db.query(
+        "select public.record_stripe_onramp_test_eligibility($1,$2,'eligible_ref',now()+interval '1 hour')",
+        [o, intent],
+      );
+    const find = (o = owner) =>
+      db.query('select * from public.get_stripe_onramp_test_consent($1,$2)', [o, intent]);
+    await db.exec('set role service_role');
+    await assert.rejects(consent(), /eligibility unavailable/);
+    const reserve = () =>
+      db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, address]);
+    const bind = () =>
+      db.query('select public.bind_stripe_onramp_sandbox($1,$2,$3)', [
+        owner,
+        intent,
+        'cos_fixture',
+      ]);
+    await assert.rejects(reserve(), /consent or eligibility unavailable/);
+    await assert.rejects(eligibility(other));
+    await eligibility();
+    assert.equal((await find()).rows.length, 0);
+    await consent();
+    assert.equal((await find()).rows.length, 1);
+    await reserve();
+    await bind();
+    assert.equal((await find(other)).rows.length, 0);
+    await assert.rejects(eligibility());
+    await assert.rejects(consent());
+    await assert.rejects(
+      db.query('select * from public.stripe_onramp_sandbox_consent'),
+      /permission denied/,
+    );
+    await db.exec('reset role');
+    await db.query('update deposit_routes set deposit_address=$1 where id=$2', [
+      '0x' + '33'.repeat(20),
+      route,
+    ]);
+    await db.exec('set role service_role');
+    assert.equal((await find()).rows.length, 0);
+    await db.exec('reset role');
+    await db.query('update deposit_routes set deposit_address=$1 where id=$2', [address, route]);
+    await db.exec('set role service_role');
+    await db.query('select public.revoke_stripe_onramp_test_consent($1,$2)', [owner, intent]);
+    assert.equal((await find()).rows.length, 0);
+    await assert.rejects(reserve());
+    await assert.rejects(bind());
+    await assert.rejects(consent());
+    await db.exec('reset role; set role authenticated');
+    await assert.rejects(find(), /permission denied/);
+    await assert.rejects(eligibility(), /permission denied/);
+    await assert.rejects(consent(), /permission denied/);
+    await db.exec('reset role; set role anon');
+    await assert.rejects(find(), /permission denied/);
+  } finally {
+    await db.close();
+  }
+});
+
+test('status endpoint returns noncanonical state only and strips provider credentials', async () => {
+  const result = await invoke({ ...context, method: 'GET' }, {}, async (raw) => {
+    const url = new URL(raw);
+    if (url.pathname.endsWith('/get_stripe_onramp_test_consent')) return Response.json([receipt]);
+    if (url.pathname.endsWith('/stripe_onramp_sandbox_sessions'))
+      return Response.json([
+        {
+          owner_id: owner,
+          funding_intent_id: intent,
+          wallet_address: address,
+          environment: 'test',
+          stripe_session_id: 'cos_fixture',
+        },
+      ]);
+    if (url.hostname === 'api.stripe.com')
+      return Response.json({
+        id: 'cos_fixture',
+        object: 'crypto.onramp_session',
+        livemode: false,
+        status: 'requires_payment',
+        client_secret: 'cos_fixture_secret_fixture',
+        transaction_details: {
+          destination_currency: 'usdc',
+          destination_network: 'base',
+          wallet_addresses: { base: address },
+          lock_wallet_address: true,
+        },
+      });
+    assert.fail('unexpected request');
+  });
+  assert.equal(result.data.state, 'AWAITING_PAYMENT');
+  assert.equal(result.data.canonical, false);
+  assert.equal(result.data.reconciled, false);
+  assert.equal(Object.hasOwn(result.data, 'clientSecret'), false);
+});
+
+test('bound pending-payment session resumes via GET without creating a second purchase', async () => {
+  const result = await invoke(context, {}, async (raw, options) => {
+    const url = new URL(raw);
+    if (url.pathname.endsWith('/get_stripe_onramp_test_consent')) return Response.json([receipt]);
+    if (url.pathname.endsWith('/reserve_stripe_onramp_sandbox'))
+      return Response.json({
+        stripe_session_id: 'cos_fixture',
+        created_at: new Date().toISOString(),
+      });
+    if (url.hostname === 'api.stripe.com') {
+      assert.equal(options.method, 'GET');
+      assert.equal(url.pathname, '/v1/crypto/onramp_sessions/cos_fixture');
+      return Response.json({
+        id: 'cos_fixture',
+        object: 'crypto.onramp_session',
+        livemode: false,
+        status: 'requires_payment',
+        client_secret: 'cos_fixture_secret_fixture',
+        transaction_details: {
+          destination_currency: 'usdc',
+          destination_network: 'base',
+          wallet_addresses: { base: address },
+          lock_wallet_address: true,
+        },
+      });
+    }
+    if (url.pathname.endsWith('/bind_stripe_onramp_sandbox'))
+      return Response.json({ stripe_session_id: 'cos_fixture' });
+    assert.fail('unexpected request');
+  });
+  assert.equal(result.data.sessionId, 'cos_fixture');
+});
