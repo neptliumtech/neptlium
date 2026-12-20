@@ -48,18 +48,25 @@ class AssuranceContract(unittest.TestCase):
                 "head": {"sha": "b" * 40, "repo": {"full_name": "neptliumtech/neptlium"}},
                 "base": {"sha": "a" * 40, "ref": "main"},
                 "merge_commit_sha": "c" * 40}
-        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]}
+        tree = {"tree": {"sha": "e" * 40}}
+        commit = {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}], "commit": tree}
+        head = {"sha": "b" * 40, "commit": tree}
         nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
-                               "merged", "c" * 40, commit)
+                               "merged", "c" * 40, commit, head)
         for bad in (
             {"sha": "c" * 40, "parents": [{"sha": "x" * 40}, {"sha": "b" * 40}]},
             {"sha": "c" * 40, "parents": [{"sha": "a" * 40}, {"sha": "x" * 40}]},
             {"sha": "c" * 40, "parents": [{"sha": "a" * 40}]},
             {"sha": "d" * 40, "parents": [{"sha": "a" * 40}, {"sha": "b" * 40}]},
+            dict(commit, commit={"tree": {"sha": "f" * 40}}),
+            dict(commit, commit={}),
         ):
             with self.subTest(commit=bad), self.assertRaises(ValueError):
                 nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
-                                       "merged", "c" * 40, bad)
+                                       "merged", "c" * 40, bad, head)
+        with self.assertRaises(ValueError):
+            nea.validate_pr_target(info, "neptliumtech/neptlium", "a" * 40, "b" * 40,
+                                   "merged", "c" * 40, commit, None)
 
     def test_merged_pr_rejects_open_or_wrong_repository(self):
         info = {"state": "open", "merged": False,
@@ -507,6 +514,13 @@ class EvidenceBinding(unittest.TestCase):
                         {"login": "other[bot]", "id": 404, "type": "Bot"}):
             with self.subTest(account=account), self.assertRaises(ValueError):
                 self.adjudicate(b, sha, bot_pr, [dict(comment, user=account)])
+        # A normal bot or app-authored marker cannot veto a valid human.
+        for other in (dict(comment, user={"login": "other[bot]", "id": 404, "type": "Bot"}),
+                      dict(comment, performed_via_github_app={"id": 52})):
+            calls = self.adjudicate(b, sha, pr, [other, comment], [membership])
+            self.assertEqual(len(calls), 3)
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [dict(comment, user={"login": "other[bot]", "id": 404, "type": "User"}), comment], [membership])
         for author in (dict(bot, type="User"), dict(bot, login="../app[bot]"),
                        dict(bot, id=True), dict(bot, type="Organization")):
             with self.subTest(author=author), self.assertRaises(ValueError):

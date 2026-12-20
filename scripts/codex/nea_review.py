@@ -273,13 +273,23 @@ def git_blob(sha, path):
     except subprocess.CalledProcessError as exc:
         raise ValueError("Unusable candidate context") from exc
 
-def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None):
+def commit_tree(commit, sha):
+    require(type(commit) is dict and commit.get("sha") == sha)
+    metadata = commit.get("commit")
+    require(type(metadata) is dict and type(metadata.get("tree")) is dict)
+    tree = metadata["tree"].get("sha")
+    require(type(tree) is str and SHA_RE.fullmatch(tree))
+    return tree
+
+
+def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None,
+                       head_commit=None):
     require(type(info) is dict and info.get("head", {}).get("sha") == head)
     require(info.get("base", {}).get("sha") == base and info.get("base", {}).get("ref") == "main")
     require(info.get("head", {}).get("repo", {}).get("full_name") == repo)
     if mode == "open":
         require(info.get("state") == "open" and info.get("merged") is False)
-        require(not merge_sha and not merge_commit)
+        require(not merge_sha and not merge_commit and not head_commit)
     elif mode == "merged":
         require(info.get("state") == "closed" and info.get("merged") is True)
         require(SHA_RE.fullmatch(merge_sha or "") and info.get("merge_commit_sha") == merge_sha)
@@ -287,6 +297,8 @@ def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commi
         parents = merge_commit.get("parents")
         require(type(parents) is list and len(parents) == 2)
         require(parents[0].get("sha") == base and parents[1].get("sha") == head)
+        # Parent identity does not prove the merge result had no extra changes.
+        require(commit_tree(merge_commit, merge_sha) == commit_tree(head_commit, head))
     else:
         raise ValueError("Unsupported NEA review mode")
 
@@ -303,15 +315,19 @@ def collect():
     require(SHA_RE.fullmatch(trusted_revision))
     require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + pr))
-    merge_commit = None
+    merge_commit = head_commit = None
     if mode == "merged":
         require(SHA_RE.fullmatch(merge_sha))
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + merge_sha))
-    validate_pr_target(info, repo, base, head, mode, merge_sha, merge_commit)
+        head_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + head))
+    validate_pr_target(info, repo, base, head, mode, merge_sha, merge_commit, head_commit)
     run("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
         "-c", "core.hooksPath=/dev/null", "fetch", "--no-tags", "origin", "refs/pull/" + pr + "/head")
     require(run("git", "rev-parse", "FETCH_HEAD").decode().strip() == head)
     require(run("git", "merge-base", base, head).decode().strip() == base)
+    if mode == "merged":
+        require(run("git", "rev-parse", head + "^{tree}").decode().strip() ==
+                commit_tree(head_commit, head))
     diff = run("git", "-c", "core.hooksPath=/dev/null", "diff",
                "--no-ext-diff", "--no-textconv", "--binary", base, head)
     require(0 < len(diff) <= MAX_DIFF)
@@ -894,14 +910,17 @@ def independent_adjudication(b, report_sha256, attestation_sha256):
         if not user["login"]:
             missing_identity = True
             continue
+        require(type(user.get("type")) is str and "performed_via_github_app" in comment)
+        # Known non-human or app-authored comments cannot adjudicate. Exclude
+        # them before human login validation (GitHub bot logins end in [bot]).
+        if user["type"] == "Bot" or comment["performed_via_github_app"] is not None:
+            continue
+        require(user["type"] == "User")
         login, account_id = account_identity(user)
         if account_id in (author_id, actor_id) or login.casefold() in (
                 author.casefold(), actor.casefold()):
             continue
         if comment.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
-            continue
-        require(type(user.get("type")) is str and "performed_via_github_app" in comment)
-        if user["type"] != "User" or comment["performed_via_github_app"] is not None:
             continue
         require_unedited_comment(comment, (login, account_id), token)
         if active_organization_member(organization_identity, (login, account_id), token):
@@ -1062,11 +1081,12 @@ def publish_status(b, outcome, adjudicated=False):
     require(b.get("repository") == repo)
     require(type(b.get("pr")) is int and b["pr"] > 0)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
-    merge_commit = None
+    merge_commit = head_commit = None
     if b["mode"] == "merged":
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["merge_commit"]))
+        head_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["head"]))
     validate_pr_target(info, repo, b["base"], b["head"], b["mode"],
-                       b["merge_commit"], merge_commit)
+                       b["merge_commit"], merge_commit, head_commit)
     current = info.get("head", {}).get("sha") if type(info) is dict else None
     sha, payload = status_payload(b, outcome, current, os.environ["GITHUB_SERVER_URL"],
                                   adjudicated)
