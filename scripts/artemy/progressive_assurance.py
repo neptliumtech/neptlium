@@ -48,12 +48,20 @@ class Receipt:
     review_packet_digest: str = ""
 
 
+def identity_key(value):
+    """Conservatively compare verified identity labels; never prove identity."""
+    if not isinstance(value, str) or not value or value.strip() != value:
+        return None
+    return value.casefold()
+
+
 def assess(candidate: Candidate, receipts: list[Receipt]) -> dict:
     """Classify only previously verified evidence; never authorize an action."""
     result = {"completed": [], "blocked_at": "SOURCE_REVIEW", "missing": [],
               "production": "NOT_AUTHORIZED", "authority": "ADVISORY_ONLY"}
+    author = identity_key(candidate.author)
     if (candidate.repository != "neptliumtech/neptlium" or type(candidate.pr) is not int
-            or candidate.pr < 1 or not candidate.author
+            or candidate.pr < 1 or author is None
             or not all(isinstance(s, str) and SHA.fullmatch(s)
                        for s in (candidate.base, candidate.head, candidate.tree))):
         result["missing"] = ["invalid_candidate"]
@@ -70,17 +78,18 @@ def assess(candidate: Candidate, receipts: list[Receipt]) -> dict:
                 continue
             r = matches[0]
             source = phase == "SOURCE_REVIEW"
-            if (r.outcome != "PASS" or not r.issuer
+            issuer = identity_key(r.issuer)
+            if (r.outcome != "PASS" or issuer is None
                     or not isinstance(r.evidence_digest, str) or not DIGEST.fullmatch(r.evidence_digest)
                     or (r.environment, r.project) != (("SOURCE", "") if source else ("TEST", DEV_PROJECT))):
                 missing.append(kind)
                 continue
-            if kind in ("independent_review", "eligible_human_approval") and r.issuer == candidate.author:
+            if kind in ("independent_review", "eligible_human_approval") and issuer == author:
                 missing.append(kind)
                 continue
             if kind == "eligible_human_approval":
                 review = accepted.get("independent_review")
-                if (review is None or r.issuer == review.issuer
+                if (review is None or issuer == identity_key(review.issuer)
                         or r.review_packet_digest != review.evidence_digest):
                     missing.append(kind)
                     continue

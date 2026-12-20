@@ -36,6 +36,29 @@ class ProgressiveAssuranceTests(unittest.TestCase):
             receipts = [replace(r, **change) if r.kind == "eligible_human_approval" else r for r in fixtures()]
             self.assertIn("eligible_human_approval", assess(CANDIDATE, receipts)["missing"])
 
+    def test_case_variant_issuer_cannot_establish_independence(self):
+        for kind, issuer in (
+            ("independent_review", "AUTHOR"),
+            ("eligible_human_approval", "AUTHOR"),
+            ("eligible_human_approval", "INDEPENDENT_REVIEW-ISSUER"),
+        ):
+            with self.subTest(kind=kind, issuer=issuer):
+                receipts = [replace(r, issuer=issuer) if r.kind == kind else r for r in fixtures()]
+                result = assess(CANDIDATE, receipts)
+                self.assertEqual(result["blocked_at"], "SOURCE_REVIEW")
+                self.assertIn(kind, result["missing"])
+
+    def test_malformed_identity_is_not_evidence_of_independence(self):
+        for issuer in (" ", " author", "author ", 1, None):
+            with self.subTest(issuer=issuer):
+                receipts = [replace(r, issuer=issuer) if r.kind == "eligible_human_approval" else r for r in fixtures()]
+                self.assertIn("eligible_human_approval", assess(CANDIDATE, receipts)["missing"])
+        for author in (" ", " author", 1, None):
+            with self.subTest(author=author):
+                candidate = replace(CANDIDATE, author=author)
+                receipts = [replace(r, candidate=candidate) for r in fixtures()]
+                self.assertEqual(assess(candidate, receipts)["missing"], ["invalid_candidate"])
+
     def test_exact_source_identity_changes_invalidate_every_receipt(self):
         for change in ({"base": "f"*40}, {"head": "f"*40}, {"tree": "f"*40}, {"pr": 299}):
             self.assertEqual(assess(replace(CANDIDATE, **change), fixtures())["completed"], [])

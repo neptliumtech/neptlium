@@ -24,8 +24,14 @@ A future implementation must verify genuine trusted GitHub run/attempt and
 artifact digests, exact packet and eligible human reviewer identity, stale and
 dismissed reviews, immutable candidate identity, code owner and branch protection,
 isolated Dev project and Preview build, and runtime receipt provenance. These
-are not proven by strings in the model. The current stricter gates remain
-authoritative until this is independently implemented, reviewed and activated.
+are not proven by strings in the model. The local model compares identity
+labels case-insensitively and rejects empty, non-string or surrounding-whitespace
+labels; this only rejects ambiguous separation and does not prove identity. The
+trusted collector must additionally bind the author's, dispatcher's and eligible
+reviewer's immutable GitHub account IDs (not mutable login spelling), active
+membership and the separate review-engine identity to exact receipts. The
+current stricter gates remain authoritative until this is independently
+implemented, reviewed and activated.
 A workflow definition change requires a separately reviewed trusted-policy
 transition; never accept candidate-controlled workflow receipts as independent
 proof. Review source disclosure and bounded evidence collection before widening
