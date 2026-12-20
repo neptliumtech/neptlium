@@ -8,6 +8,8 @@ import { SupabaseSandboxOnrampConsentStore } from '../dist/stripe-onramp-consent
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
+const authSubject = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const otherAuthSubject = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const intent = '33333333-3333-4333-8333-333333333333';
 const route = '44444444-4444-4444-8444-444444444444';
 const address = '0x' + '12'.repeat(20);
@@ -185,9 +187,11 @@ test('durable TEST eligibility and consent remain distinct, route-bound, revocab
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
     create table auth.users(id uuid primary key);
-    create table public.funding_intents(id uuid primary key,owner_id uuid,environment text,asset text,network text,rail text,state text);
-    create table public.deposit_routes(id uuid primary key,owner_id uuid,funding_intent_id uuid,environment text,asset text,network text,deposit_address text,status text,memo_or_tag text);
-    insert into auth.users values ('${owner}'),('${other}');
+    create table public.identity_principals(id uuid primary key);
+    create table public.funding_intents(id uuid primary key,owner_id uuid not null references public.identity_principals(id),environment text,asset text,network text,rail text,state text);
+    create table public.deposit_routes(id uuid primary key,owner_id uuid not null references public.identity_principals(id),funding_intent_id uuid,environment text,asset text,network text,deposit_address text,status text,memo_or_tag text);
+    insert into auth.users values ('${authSubject}'),('${otherAuthSubject}');
+    insert into public.identity_principals values ('${owner}'),('${other}');
     insert into funding_intents values ('${intent}','${owner}','test','USDC','BASE','USDC_BASE','authorized');
     insert into deposit_routes values ('${route}','${owner}','${intent}','test','USDC','BASE','${address}','active',null);`);
     await db.exec(
@@ -232,6 +236,7 @@ test('durable TEST eligibility and consent remain distinct, route-bound, revocab
       ]);
     await assert.rejects(reserve(), /consent or eligibility unavailable/);
     await assert.rejects(eligibility(other));
+    await assert.rejects(eligibility(authSubject));
     await eligibility();
     assert.equal((await find()).rows.length, 0);
     await consent();
@@ -239,6 +244,8 @@ test('durable TEST eligibility and consent remain distinct, route-bound, revocab
     await reserve();
     await bind();
     assert.equal((await find(other)).rows.length, 0);
+    assert.equal((await find(authSubject)).rows.length, 0);
+    assert.equal((await find()).rows[0].owner_id, owner);
     await assert.rejects(eligibility());
     await assert.rejects(consent());
     await assert.rejects(

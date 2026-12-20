@@ -10,6 +10,8 @@ import {
 } from '../dist/stripe-onramp-sandbox.js';
 const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
+const authSubject = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const otherAuthSubject = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const intent = '33333333-3333-4333-8333-333333333333';
 const route = '44444444-4444-4444-8444-444444444444';
 const addr = '0x' + '12'.repeat(20);
@@ -18,9 +20,11 @@ test('local forward migration, ownership, idempotency and browser denial', async
   try {
     await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
       create table auth.users(id uuid primary key);
-      create table public.funding_intents(id uuid primary key,owner_id uuid,environment text,asset text,network text,rail text,state text);
-      create table public.deposit_routes(id uuid primary key,owner_id uuid,funding_intent_id uuid,environment text,asset text,network text,deposit_address text,status text,memo_or_tag text);
-      insert into auth.users values ('${owner}'),('${other}');
+      create table public.identity_principals(id uuid primary key);
+      create table public.funding_intents(id uuid primary key,owner_id uuid not null references public.identity_principals(id),environment text,asset text,network text,rail text,state text);
+      create table public.deposit_routes(id uuid primary key,owner_id uuid not null references public.identity_principals(id),funding_intent_id uuid,environment text,asset text,network text,deposit_address text,status text,memo_or_tag text);
+      insert into auth.users values ('${authSubject}'),('${otherAuthSubject}');
+      insert into public.identity_principals values ('${owner}'),('${other}');
       insert into funding_intents values ('${intent}','${owner}','test','USDC','BASE','USDC_BASE','authorized');
       insert into deposit_routes values ('${route}','${owner}','${intent}','test','USDC','BASE','${addr}','active',null);`);
     await db.exec(
@@ -37,9 +41,13 @@ test('local forward migration, ownership, idempotency and browser denial', async
     const bind = (o, s) =>
       db.query('select public.bind_stripe_onramp_sandbox($1,$2,$3)', [o, intent, s]);
     await assert.rejects(reserve(other, addr));
+    await assert.rejects(reserve(authSubject, addr));
     await assert.rejects(reserve(owner, '0x' + '34'.repeat(20)));
     await reserve(owner, addr);
     await reserve(owner, addr);
+    const stored = await db.query('select owner_id from public.stripe_onramp_sandbox_sessions');
+    assert.equal(stored.rows[0].owner_id, owner);
+    assert.notEqual(stored.rows[0].owner_id, authSubject);
     await assert.rejects(bind(other, 'cos_bad'));
     await bind(owner, 'cos_one');
     await bind(owner, 'cos_one');

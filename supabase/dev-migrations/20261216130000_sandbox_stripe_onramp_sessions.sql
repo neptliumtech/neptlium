@@ -1,7 +1,7 @@
 -- Forward candidate: isolated local validation only. No hosted application or live execution authorized.
 create table public.stripe_onramp_sandbox_sessions (
   funding_intent_id uuid primary key references public.funding_intents(id) on delete restrict,
-  owner_id uuid not null references auth.users(id) on delete restrict,
+  owner_id uuid not null references public.identity_principals(id) on delete restrict,
   deposit_route_id uuid not null references public.deposit_routes(id) on delete restrict,
   wallet_address text not null check (wallet_address ~ '^0x[0-9a-fA-F]{40}$' and wallet_address !~* '^0x0{40}$'),
   environment text not null default 'test' check (environment = 'test'),

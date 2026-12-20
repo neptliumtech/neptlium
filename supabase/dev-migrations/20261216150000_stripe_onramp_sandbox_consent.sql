@@ -2,7 +2,7 @@
 begin;
 create table public.stripe_onramp_sandbox_eligibility (
   funding_intent_id uuid primary key references public.funding_intents(id) on delete restrict,
-  owner_id uuid not null references auth.users(id) on delete restrict,
+  owner_id uuid not null references public.identity_principals(id) on delete restrict,
   deposit_route_id uuid not null references public.deposit_routes(id) on delete restrict,
   wallet_address text not null check (wallet_address ~ '^0x[0-9a-fA-F]{40}$' and wallet_address !~* '^0x0{40}$'),
   evidence_reference text not null check (evidence_reference ~ '^[A-Za-z0-9_-]{8,128}$'),
@@ -12,7 +12,7 @@ create table public.stripe_onramp_sandbox_eligibility (
 );
 create table public.stripe_onramp_sandbox_consent (
   funding_intent_id uuid primary key references public.stripe_onramp_sandbox_eligibility(funding_intent_id) on delete restrict,
-  owner_id uuid not null references auth.users(id) on delete restrict,
+  owner_id uuid not null references public.identity_principals(id) on delete restrict,
   notice_version text not null check (notice_version = 'stripe-onramp-test-v1'),
   -- Reference to separately collected consent evidence. Never card, KYC or personal data.
   evidence_reference text not null check (evidence_reference ~ '^[A-Za-z0-9_-]{8,128}$'),
