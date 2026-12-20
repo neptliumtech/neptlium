@@ -40,6 +40,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "push" ]; then
             test -n "$MIGRATION_TRUSTED_BASE"
           fi
+          if [ -n "$MIGRATION_TRUSTED_BASE" ]; then
+            bash supabase/test/verify-migration-history.sh
+          fi
           node --test supabase/test/migration-checksums.test.mjs
       - run: node --test supabase/test/stripe-webhook-retirement.test.mjs
       - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs

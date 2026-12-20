@@ -16,7 +16,8 @@ The migration checksum suite additionally compares every historical SQL file and
 checksum entry with the trusted pull-request base (or previous main revision on
 push). Run it locally with the full trusted revision:
 ```sh
-MIGRATION_TRUSTED_BASE="$(git rev-parse origin/main)" node --test supabase/test/migration-checksums.test.mjs
+MIGRATION_TRUSTED_BASE="$(git rev-parse origin/main)" bash supabase/test/verify-migration-history.sh
+node --test supabase/test/migration-checksums.test.mjs
 ```
 Manual CI runs without a previous revision prove manifest consistency and the
 guard's negative regressions, not append-only history against another revision.
