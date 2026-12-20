@@ -1202,6 +1202,48 @@ class ReviewSupersession(unittest.TestCase):
                      {"total_count":2,"jobs":[{"name":"record-independent-review"}]}, wanted=False)
 
 
+    def test_merge_entry_rechecks_pr_binding_and_newer_attempts(self):
+        self.b["trusted_revision"] = self.b["base"]
+        self.source.update(status="completed", conclusion="success")
+        self.live.update(number=202, draft=False)
+        self.live["base"]["repo"] = {"full_name":self.b["repository"]}
+        self.b["pr"] = 202
+        self.source["display_title"] = nea.review_run_title(self.b)
+        main = {"commit":{"sha":self.b["base"]}}
+        for status, conclusion in ((None,None),("queued",None),("completed","failure"),
+                                   ("completed","cancelled"),("in_progress",None)):
+            newer = dict(self.source,id=124,run_number=11,status=status,conclusion=conclusion)
+            rows = [self.source] if status is None else [self.source,newer]
+            replies = [nea.encoded(x) for x in (self.live,main,self.source,
+                {"total_count":len(rows),"workflow_runs":rows},self.rerun)]
+            with patch.dict(os.environ, dict(self.env,GITHUB_RUN_ID="999")), \
+                    patch.object(nea,"run",side_effect=replies) as mocked:
+                args = dict(pr=202,base=self.b["base"],head=self.b["head"])
+                if status is None:
+                    nea.require_merge_target_and_freshness(self.b, **args)
+                else:
+                    with self.assertRaises(ValueError):
+                        nea.require_merge_target_and_freshness(self.b, **args)
+                self.assertTrue(all(call.args[:2] == ("gh","api") and "--method" not in call.args
+                                    for call in mocked.call_args_list))
+        with patch.dict(os.environ,self.env), patch.object(nea,"run") as mocked:
+            with self.assertRaises(ValueError):
+                nea.require_merge_target_and_freshness(self.b,pr=203,
+                    base=self.b["base"],head=self.b["head"])
+            mocked.assert_not_called()
+        for target, current, source, attempt in (
+            (dict(self.live,draft=True),main,self.source,self.rerun),
+            (self.live,{"commit":{"sha":"f"*40}},self.source,self.rerun),
+            (self.live,main,dict(self.source,conclusion="failure"),self.rerun),
+            (self.live,main,dict(self.source,display_title="NEA:203:other"),self.rerun),
+            (self.live,main,self.source,{"total_count":1,"jobs":[{"name":"independent-review","conclusion":"cancelled"}]}),
+        ):
+            rows = {"total_count":1,"workflow_runs":[source]}
+            with patch.dict(os.environ,self.env), patch.object(nea,"run",side_effect=[
+                    nea.encoded(x) for x in (target,current,source,rows,attempt)]), self.assertRaises(ValueError):
+                nea.require_merge_target_and_freshness(self.b,pr=202,base=self.b["base"],head=self.b["head"])
+
+
 class Preflight(unittest.TestCase):
     FULL = {"NEA_OPENAI_API_KEY_PRESENT": "true", "NEA_APP_PRIVATE_KEY_PRESENT": "true",
             "NEA_APP_ID": "123456", "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL}

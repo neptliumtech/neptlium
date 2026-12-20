@@ -1022,13 +1022,14 @@ def review_run_title(b):
     return "NEA:" + ":".join((str(b["pr"]), b["head"], b["base"], b["mode"], b["merge_commit"] or "-"))
 
 
-def require_current_review(b):
+def require_current_review(b, *, merge_entry=False):
     # GitHub serializes this workflow. Bind its exact dispatch title to the
     # authoritative workflow run sequence, including newer unrecorded reviews.
     # A refused or unavailable inventory cannot permit stale publication.
     repo = b["repository"]
     token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
-    require(bool(token) and b["run"] == os.environ.get("GITHUB_RUN_ID"))
+    require(bool(token) and (merge_entry or b["run"] == os.environ.get("GITHUB_RUN_ID")))
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) and re.fullmatch(r"[1-9][0-9]*", b["attempt"]))
     endpoint = "repos/" + repo + "/actions/runs/" + b["run"]
     source = json.loads(run("gh", "api", endpoint, token=token))
     title = review_run_title(b)
@@ -1041,6 +1042,9 @@ def require_current_review(b):
                 and type(row.get("display_title")) is str)
     require(valid(source) and str(source["id"]) == b["run"] and source["display_title"] == title)
     require(source.get("head_sha") == os.environ.get("GITHUB_SHA"))
+    if merge_entry:
+        require(source["head_sha"] == b["base"] == b["trusted_revision"])
+        require(source.get("status") == "completed" and source.get("conclusion") == "success")
     workflow_id = source.get("workflow_id")
     created = source.get("created_at")
     require(type(workflow_id) is int and workflow_id > 0)
@@ -1057,8 +1061,12 @@ def require_current_review(b):
     require(len(same) == 1 and same[0]["run_number"] == source["run_number"]
             and same[0]["run_attempt"] == source["run_attempt"] and same[0]["display_title"] == title)
     require(not any(row["run_number"] > source["run_number"] and row["display_title"] == title for row in rows))
+    if merge_entry:
+        require(len({row["id"] for row in rows}) == len(rows)
+                == len({row["run_number"] for row in rows}))
+        require(all(same[0].get(k) == source.get(k) for k in ("status", "conclusion", "head_sha")))
     attempt = int(b["attempt"])
-    require(source["run_attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"])
+    require((merge_entry or source["run_attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"]))
             and 0 <= source["run_attempt"] - attempt <= 10)
     # Record-only reruns can reuse earlier evidence; any later technical review
     # attempt (even failed or queued) supersedes it. No partial job inventory.
@@ -1071,6 +1079,28 @@ def require_current_review(b):
         require(all(type(job) is dict and type(job.get("name")) is str for job in jobs))
         require(not any(job["name"] == "independent-review" and job.get("conclusion") != "skipped"
                         for job in jobs))
+
+
+def require_merge_target_and_freshness(b, *, pr, base, head):
+    """Read-only subcheck, not merge authorization. A trusted caller supplies
+    an authenticated artifact binding and independently resolved merge target.
+    The caller must also enforce human approval, CI, artifact verification and
+    serialization through the protected update; this function does not merge.
+    """
+    repo = os.environ["GITHUB_REPOSITORY"]
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token) and type(pr) is int and pr > 0)
+    require(type(base) is str and SHA_RE.fullmatch(base) and type(head) is str and SHA_RE.fullmatch(head))
+    require(type(b["pr"]) is int)
+    require((b["repository"], b["pr"], b["base"], b["head"], b["mode"], b["merge_commit"])
+            == (repo, pr, base, head, "open", None))
+    target = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(pr), token=token))
+    require(type(target.get("number")) is int and target["number"] == pr and target.get("draft") is False
+            and target.get("base", {}).get("repo", {}).get("full_name") == repo)
+    validate_pr_target(target, repo, base, head, "open")
+    main = json.loads(run("gh", "api", "repos/" + repo + "/branches/main", token=token))
+    require(main.get("commit", {}).get("sha") == base)
+    require_current_review(b, merge_entry=True)
 
 
 def publish_status(b, outcome, adjudicated=False):
