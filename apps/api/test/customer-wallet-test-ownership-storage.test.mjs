@@ -3,12 +3,101 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, access } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { CustomerWalletOwnership } from '../dist/customer-wallet-ownership.js';
+import { SupabaseCustomerWalletTestOwnershipStore } from '../dist/customer-wallet-test-ownership-store.js';
 
 const owner = '11111111-1111-4111-8111-111111111111';
 const other = '22222222-2222-4222-8222-222222222222';
 const digest = (s) => createHash('sha256').update(s).digest('hex');
 const address = (n) => '0x' + n.toString(16).padStart(40, '0');
 const migration = '20261219120000_customer_wallet_test_ownership_evidence.sql';
+
+test('unmounted ownership caller verifies signature before actual disposable SQL and requires commit acknowledgment', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
+      create schema auth; create table auth.users(id uuid primary key);
+      create table public.profiles(id uuid primary key,created_at timestamptz);
+      insert into auth.users values ('${owner}');
+      insert into public.profiles values ('${owner}',now());`);
+    await db.exec(await readFile(new URL('../../../supabase/migrations/20260825051902_identity_principal_provider_subject_foundation.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../../../supabase/dev-migrations/' + migration, import.meta.url), 'utf8'));
+    const issued = new Date((await db.query("select date_trunc('milliseconds',clock_timestamp()) - interval '1 second' as issued")).rows[0].issued);
+    const origin = 'https://ntbaoylcrwkowqqvzkno.supabase.co';
+    const fields = ['p_id', 'p_principal', 'p_provider', 'p_wallet', 'p_address', 'p_chain',
+      'p_environment', 'p_subject_digest', 'p_nonce', 'p_issued', 'p_expires'];
+    const response = value => new Response(JSON.stringify(value), { status: 200 });
+    let consumeCalls = 0;
+    let loseAcknowledgment = false;
+    // No network or provider calls: the injected transport maps the exact RPC
+    // payload to the actual migrated disposable PostgreSQL functions under
+    // service_role. This deliberately does not simulate Privy signing policy.
+    const store = new SupabaseCustomerWalletTestOwnershipStore({
+      environment: 'TEST', devProjectUrl: origin, serverKey: 'sb_secret_test-fixture',
+    }, async (url, init) => {
+      assert.equal(init.method, 'POST');
+      assert.equal(init.redirect, 'error');
+      assert.equal(init.headers.apikey, 'sb_secret_test-fixture');
+      const payload = JSON.parse(init.body);
+      await db.exec('set role service_role');
+      try {
+        if (url === origin + '/rest/v1/rpc/issue_customer_wallet_test_challenge') {
+          assert.deepEqual(Object.keys(payload).sort(), [...fields].sort());
+          await db.query('select public.issue_customer_wallet_test_challenge($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)', fields.map(key => payload[key]));
+          return new Response(null, { status: 204 });
+        }
+        if (url === origin + '/rest/v1/rpc/find_customer_wallet_test_challenge') {
+          assert.deepEqual(Object.keys(payload), ['p_id']);
+          return response((await db.query('select * from public.find_customer_wallet_test_challenge($1)', [payload.p_id])).rows);
+        }
+        assert.equal(url, origin + '/rest/v1/rpc/consume_customer_wallet_test_challenge');
+        const consumeFields = [...fields, 'p_authenticated_subject', 'p_proof_digest'];
+        assert.deepEqual(Object.keys(payload).sort(), [...consumeFields].sort());
+        consumeCalls++;
+        const result = (await db.query('select public.consume_customer_wallet_test_challenge($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) as result', consumeFields.map(key => payload[key]))).rows[0].result;
+        if (loseAcknowledgment) throw new Error('simulated lost response after disposable commit');
+        return response(result);
+      } finally {
+        await db.exec('reset role');
+      }
+    });
+    const signer = privateKeyToAccount(generatePrivateKey());
+    const wrongSigner = privateKeyToAccount(generatePrivateKey());
+    const attestation = { provider: 'fixture-provider', providerWalletId: 'wallet-first',
+      supabaseSubject: owner, environment: 'TEST', chainId: 84532, address: signer.address,
+      accountType: 'EOA', customerCanSign: true, delegated: false, imported: false };
+    const resolver = { async resolveActivePrincipal(provider, subject) {
+      return subject === owner ? { provider, providerSubject: owner, principal: { id: owner, status: 'ACTIVE' } } : null;
+    } };
+    const provider = { id: 'fixture-provider', async findCustomerWallet() { return { ...attestation }; } };
+    const service = new CustomerWalletOwnership(resolver, provider, store, () => new Date(issued));
+    const challenge = await service.issue(owner);
+    const proof = await signer.signMessage({ message: challenge.message });
+    await assert.rejects(service.confirm(owner, challenge.id, await wrongSigner.signMessage({ message: challenge.message })));
+    attestation.customerCanSign = false;
+    await assert.rejects(service.confirm(owner, challenge.id, proof));
+    assert.equal(consumeCalls, 0);
+    attestation.customerCanSign = true;
+    assert.deepEqual(await service.confirm(owner, challenge.id, proof), {
+      address: signer.address.toLowerCase(), chainId: 84532, environment: 'TEST', ownershipVerified: true,
+    });
+    await assert.rejects(service.confirm(owner, challenge.id, proof), /not committed/);
+    assert.equal(consumeCalls, 2);
+    const recorded = (await db.query('select proof_digest from public.customer_wallet_test_ownership_proofs where challenge_id=$1', [challenge.id])).rows;
+    assert.deepEqual(recorded, [{ proof_digest: digest(challenge.message + '\n' + proof.toLowerCase()) }]);
+
+    const second = privateKeyToAccount(generatePrivateKey());
+    Object.assign(attestation, { address: second.address, providerWalletId: 'wallet-second' });
+    const next = await service.issue(owner);
+    loseAcknowledgment = true;
+    await assert.rejects(service.confirm(owner, next.id, await second.signMessage({ message: next.message })), /unavailable/);
+    assert.equal(consumeCalls, 3, 'ambiguous commitment must not retry automatically');
+    assert.equal((await db.query('select count(*)::int as n from public.customer_wallet_test_ownership_proofs')).rows[0].n, 2);
+  } finally {
+    await db.close();
+  }
+});
 
 test('TEST wallet ownership evidence has no canonical migration entry', async () => {
   await assert.rejects(

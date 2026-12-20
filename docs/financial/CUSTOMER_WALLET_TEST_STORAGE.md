@@ -47,8 +47,12 @@ foundation migration and exercises issue/consume, cross-owner and exact-record
 denial, expiry, revocation, uniqueness and role permissions. It is a disposable
 database. Combined-main CI also runs the actual Dev migration in disposable
 PostgreSQL 17 and uses separate backend sessions to test expiry after a uniqueness
-wait, concurrent consumption, and subject revocation. These fixtures cover
-database behavior only and do not establish hosted Dev privileges or provider
+wait, concurrent consumption, and subject revocation. A separate composed disposable fixture injects the same RPC adapter into the
+EIP-191 ownership caller and invokes the actual migrated functions as service_role.
+It verifies wrong-signer and revoked-attestation denial before consume, exact proof
+digest and replay, and a lost response after commit without blind retry. The fixture
+uses synthetic provider attestation and an in-process RPC transport, not actual Privy
+or hosted PostgREST. These fixtures do not establish hosted Dev privileges or provider
 readiness.
 
 The [identity foundation migration](../../supabase/migrations/20260825051902_identity_principal_provider_subject_foundation.sql)
@@ -79,8 +83,48 @@ untouched. If an isolated migration fails, its transaction must roll back; do
 not drop evidence or rewrite a previously applied migration. An accepted forward
 correction or reviewed Dev-only restoration is required for subsequent repair.
 
-The next integration milestone combines accepted #300 ownership, #302 read-only
-Privy observation, #304 customer-only quorum evidence, this proof store and a
-reviewed adapter. No provider object is provisioned by this SQL. Stripe #295 and
+This consolidated candidate recovers the #300 ownership foundation, #302 read-only
+Privy observation, #304 customer-only quorum evidence, this proof store and an
+unmounted adapter. None of the predecessor reviews substitute for independent
+acceptance of this exact combined candidate. No provider object is provisioned by this SQL. Stripe #295 and
 #298 remain downstream and must verify a distinct, authorized destination and
 signed fulfillment plus blockchain evidence; test status alone cannot settle.
+
+## Proposed local integration bridge (not mounted or deployed)
+
+The candidate-only
+[service RPC adapter](../../apps/api/src/customer-wallet-test-ownership-store.ts)
+maps the existing #300 store interface to the exact #306 functions. It requires
+explicit TEST configuration, the exact canonical Dev Supabase origin, a
+modern server-only secret key and an injected server transport. Runtime
+assembly must still verify deployment identity, credential roles and hosted
+migration state. It normalizes
+PostgreSQL timestamps to the millisecond UTC signed-message format, rejects
+malformed or ambiguous rows and results, and acknowledges BOUND only on the
+exact successful RPC result. An ambiguous transport failure does not certify
+commit and must not trigger blind retry. No browser access or new table is
+created by the adapter.
+
+The candidate-only
+[Privy evidence coordinator](../../apps/api/src/privy-customer-binding-evidence.ts)
+requires the existing active identity resolver and one exact server-owned
+verified binding (principal, Supabase subject, development app, Privy user DID,
+wallet/address, owner quorum and expected policy IDs). There is no implemented
+store for this binding; it is complementary to the challenge/proof table, not
+a claim that the challenge table supplies it. The coordinator uses #302 and
+#304 on the same read-only credential and wallet response, and rechecks the
+active identity and binding after observations. It cannot produce the #300
+customer-can-sign attestation or authorize funding, signatures or ledger
+activity. In particular, omitted automations and nested-quorum state fail
+closed in the composition, because absence is not presently proven by an exact
+Dev response contract. Synthetic fixtures use explicit empty lists; the real
+provider may omit optional fields, which must be resolved under reviewed
+provider-specific evidence before mounting.
+
+These bridge source files and tests are a source-only integration proposal. Before
+admission, obtain independent acceptance of the consolidated candidate, implement an exact
+durable binding/revocation contract in existing Supabase authority, verify
+actual Dev-only project and app configuration, app-scoped responses, customer
+control, consent/recovery and policy contents, and execute separately authorized
+Dev-only runtime tests. An isolated test or proof record is not financial
+authority or Stripe destination eligibility.
