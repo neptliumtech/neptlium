@@ -58,8 +58,9 @@ def expectations(root: Path):
         require(len(matches)==1 and matches[0][6] == route, "unsupported title source")
         title=matches[0][2]
         require(len(BRAND.findall(title)) == (1 if route in AFFECTED else 0), "unexpected source branding")
-        result[route]={"baseline":title+" — Neptlium",
-                       "candidate":title if route in AFFECTED else title+" — Neptlium"}
+        # Next.js applies templates only to child segments, not the homepage in the root segment.
+        baseline=title if route=="/" else title+" — Neptlium"
+        result[route]={"baseline":baseline,"candidate":title if route in AFFECTED else baseline}
     return result
 
 def verify_render(output: Path, expected, phase):
@@ -67,7 +68,12 @@ def verify_render(output: Path, expected, phase):
     for route in ROUTES:
         name = "server/app/" + ("index" if route == "/" else route[1:]) + ".html"
         page = Page(read_regular(output,name,MAX_HTML))
-        require(len(page.titles)==1 and page.titles[0]==expected[route][phase], "rendered full title mismatch")
+        if len(page.titles)!=1 or page.titles[0]!=expected[route][phase]:
+            # Log only bounded title strings, not markup or executable workflow commands.
+            observed=page.titles[0][:250] if len(page.titles)==1 else "ambiguous document title"
+            print("REA rendered title mismatch:",phase,route,"expected",ascii(expected[route][phase]),"observed",ascii(observed),flush=True)
+            raise ValueError("rendered full title mismatch")
+        print("REA full rendered title verified:",phase,route,flush=True)
     return tuple(ROUTES)
 
 def exact_helper(original: bytes) -> bytes:

@@ -242,6 +242,21 @@ class Intake(unittest.TestCase):
         with self.assertRaises(ValueError):
             h.candidate_archive(data,{"digest":"sha256:"+"0"*64},"rea-web-candidate-"+mapping()["audit_id"],SHA,99,self.root)
 
+    def test_static_title_expectations_preserve_homepage_same_segment(self):
+        app=self.root/"apps/web/app"; app.mkdir(parents=True)
+        lib=self.root/"apps/web/lib";lib.mkdir()
+        (app/"layout.tsx").write_text("title: { default: 'Neptlium', template: '%s — Neptlium' }")
+        (lib/"seo.ts").write_text("return {\n    title,\n")
+        for route in titles.ROUTES:
+            folder=app if route=="/" else app/route[1:];folder.mkdir(exist_ok=True)
+            title="Neptlium Page" if route in titles.AFFECTED else "Page"
+            (folder/"page.tsx").write_text("import { createPageMetadata } from '@/lib/seo';\n"+
+                "export const metadata = createPageMetadata({ title: '"+title+"', description: 'description', path: '"+route+"', });")
+        expected=titles.expectations(self.root)
+        self.assertEqual(expected["/"],{"baseline":"Page","candidate":"Page"})
+        self.assertEqual(expected["/payments"],{"baseline":"Page — Neptlium","candidate":"Page — Neptlium"})
+        self.assertEqual(expected["/capital"],{"baseline":"Neptlium Page — Neptlium","candidate":"Neptlium Page"})
+
     def test_render_checker_rejects_brand_only_and_symlink(self):
         output=self.root/"output"; (output/"server/app").mkdir(parents=True)
         expected={r:{"baseline":"Page — Neptlium — Neptlium","candidate":"Page — Neptlium"} for r in titles.ROUTES}
