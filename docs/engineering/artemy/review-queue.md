@@ -11,8 +11,14 @@ replace NEA, change its inputs or invoke the engineering runner.
 
 ## Operation after independent review and authorized merge
 
-The new workflow `Artemis NEA review queue` runs every six hours or manually
-from trusted main, checks out the exact workflow revision, and calls
+The new workflow `Artemis NEA review queue` runs when a named CI or Codex Engineering Runner workflow completes, or
+manually from trusted main. It has no periodic schedule. Successful, failed and
+cancelled runs are wake-ups only: the queue does not infer an acceptance verdict
+from the triggering run. Same-repository completions are coalesced by the
+advisory concurrency group; each admitted execution re-reads current state,
+rather than treating the event payload as an exact-head result. The advisory
+checks out only the trusted default-branch workflow revision (never the
+triggering PR head), downloads no upstream artifacts or caches, and calls
 read-only GitHub APIs. The compare endpoint can also return commit messages
 and file patches: the shared API client bounds each response, the queue
 uses only ancestry fields, and neither commit messages nor patches are logged.
@@ -47,6 +53,13 @@ API credentials, candidate execution in the advisory job, or review
 dispatch capability. The PR-only contract job runs synthetic tests
 without workflow/environment secrets or write permissions. It is
 path-filtered and must not become a required always-on branch check.
+
+The completion trigger cannot run until this reviewed workflow is present on
+the default branch. Pull-request contract tests do not activate the advisory.
+This change does not guarantee automatic execution of successor stages: the
+existing advisory has no dispatch authority. A trusted dispatcher must be a
+separately reviewed transition. Do not use the completion trigger to
+automatically merge or promote a deployment.
 
 ## Future activation gate
 

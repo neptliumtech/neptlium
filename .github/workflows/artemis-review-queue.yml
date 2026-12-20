@@ -5,8 +5,17 @@ on:
     paths:
       - 'scripts/artemy/**'
       - '.github/workflows/artemis-review-queue.yml'
-  schedule:
-    - cron: '47 */6 * * *'
+  workflow_run:
+    workflows:
+      - CI
+      - Neptlium Product Family Validation
+      - Platform Core Validation
+      - Authentication Cutover Guard Contract
+      - Vercel CI — Integration Quality Gate
+      - Web Production Browser QA
+      - CodeQL Advanced
+      - Codex Engineering Runner
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +33,17 @@ jobs:
       - run: python3 -m unittest discover -s scripts/artemy -p 'test_*.py' -v
 
   advisory:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    # Completion events are wake-ups, not evidence of acceptance.
+    # Never check out the triggering run's code, artifacts, or caches.
+    if: >-
+      github.repository == 'neptliumtech/neptlium' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
+    concurrency:
+      group: artemis-advisory-main
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
