@@ -93,7 +93,7 @@ test('section anchors are unique and URL-safe within each document', () => {
 
 test('unresolved legal facts are recorded rather than invented', () => {
   const pendingFor = (slug) => pendingFacts(docs.find((doc) => doc.slug === slug)).join('\n');
-  assert.match(pendingFor('terms'), /Registered legal name/);
+  assert.match(pendingFor('terms'), /registered legal name/i);
   assert.match(pendingFor('terms'), /Governing law/);
   assert.match(pendingFor('terms'), /Regulatory status/);
   assert.match(pendingFor('privacy'), /Data controller/);
@@ -135,4 +135,35 @@ test('provider descriptions are conditional and match provider doctrine', () => 
   assert.match(doctrine, /\| Resend \| Communication Infrastructure \| Unsupported; no current integration \|/);
   assert.match(doctrine, /\| Mercury \| Banking Infrastructure \| Unsupported; no current integration \|/);
   assert.match(doctrine, /\| Stripe \| .* not live Capital funding \|/);
+});
+
+test('onramp and commercial terms are explicit proposals, not effective financial access', () => {
+  const terms = docs.find((doc) => doc.slug === 'terms');
+  const privacy = docs.find((doc) => doc.slug === 'privacy');
+  assert.equal(terms.status, 'draft');
+  assert.equal(terms.effectiveDate, null);
+  const onramp = terms.sections.find((section) => section.id === 'crypto-onramp');
+  const billing = terms.sections.find((section) => section.id === 'membership-billing');
+  assert.match(onramp.paragraphs.join(' '), /separately accept the applicable Stripe and ramp partner terms/);
+  assert.match(onramp.paragraphs.join(' '), /pre-filled and locked/);
+  assert.match(onramp.paragraphs.join(' '), /not evidence that your Neptlium balance is available/);
+  assert.match(billing.paragraphs.join(' '), /Paid memberships are not currently offered/);
+  assert.match(billing.paragraphs.join(' '), /cancel future renewals/);
+  assert.ok(privacy.sections.some((section) => section.id === 'onramp-privacy'));
+  assert.equal(privacy.effectiveDate, null);
+});
+
+
+test('draft legal texts identify the reported sole owner without claiming legal approval', () => {
+  for (const slug of ['terms', 'privacy']) {
+    const doc = docs.find((item) => item.slug === slug);
+    assert.match(allText(doc), /Henry Osokogu/);
+    assert.match(allText(doc), /sole proprietor and 100% owner/);
+    assert.doesNotMatch(allText(doc), /jointly owned|co-owner|equal shares/i);
+    assert.equal(doc.version, '0.5 (draft)');
+    assert.equal(doc.status, 'draft');
+    assert.match(pendingFacts(doc).join(' '), /reported sole proprietorship and sole ownership/);
+    assert.match(allText(doc), /13428 1st Place West, Everett, Washington State 98208/);
+    assert.equal(doc.effectiveDate, null);
+  }
 });
