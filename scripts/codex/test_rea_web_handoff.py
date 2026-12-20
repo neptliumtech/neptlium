@@ -1,6 +1,7 @@
 """Network- and credential-free boundary tests for NPT-ENG-REA-001."""
 import copy
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -226,6 +227,15 @@ class Scope(unittest.TestCase):
 
 
 class WorkflowBoundary(unittest.TestCase):
+    def test_reviewed_workflow_actions_are_immutable(self):
+        root = Path(__file__).resolve().parents[2] / ".github/workflows"
+        for name in ("codex-engineering.yml", "cei-security-tests.yml"):
+            workflow = (root / name).read_text()
+            references = re.findall(r"^\s*(?:-\s+)?uses:\s+([^\s#]+)", workflow, re.M)
+            self.assertTrue(references, name)
+            for ref in references:
+                with self.subTest(workflow=name, action=ref):
+                    self.assertRegex(ref, r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$")
     def test_completion_driven_main_only_and_no_publish(self):
         w = (Path(__file__).resolve().parents[2] / ".github/workflows/codex-engineering.yml").read_text()
         intake = w.split("\n  rea-web-intake:\n", 1)[1].split("\n  implementation:\n", 1)[0]
