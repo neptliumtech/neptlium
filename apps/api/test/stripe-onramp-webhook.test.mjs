@@ -624,6 +624,17 @@ test('TEST inbox migration rejects unexpected default and inherited ACLs atomica
     const absentAfterRoleGrant = await db.query("select to_regclass('public.stripe_onramp_test_event_inbox') as inbox");
     assert.equal(absentAfterRoleGrant.rows[0].inbox, null);
     await db.exec('revoke service_role from authenticated');
+    // The append RPC must not be bypassed by assuming the inbox owner.
+    await db.exec('grant postgres to service_role with inherit false, set true');
+    const ownerPath = await db.query("select pg_has_role('service_role','postgres','USAGE') as inherited, pg_has_role('service_role','postgres','SET') as assumable");
+    assert.deepEqual(ownerPath.rows[0], { inherited: false, assumable: true });
+    await assert.rejects(db.exec(migration), /unsafe Onramp TEST inbox ACL/);
+    await db.exec('rollback');
+    const absentAfterOwnerGrant = await db.query(`select
+      to_regclass('public.stripe_onramp_test_event_inbox') as inbox,
+      to_regprocedure('public.record_stripe_onramp_test_event(text,text,text,bigint,text)') as rpc`);
+    assert.deepEqual(absentAfterOwnerGrant.rows[0], { inbox: null, rpc: null });
+    await db.exec('revoke postgres from service_role');
     await db.exec(migration);
     const acl = await db.query("select has_function_privilege('unexpected_acl','public.record_stripe_onramp_test_event(text,text,text,bigint,text)','execute') as allowed");
     assert.equal(acl.rows[0].allowed, false);

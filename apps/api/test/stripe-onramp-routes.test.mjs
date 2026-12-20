@@ -294,6 +294,24 @@ test('consent migration atomically activates the runtime without granting operat
     await db.exec('grant service_role to anon with inherit false, set true');
     await rejectUnsafeAcl();
     await db.exec('revoke service_role from anon');
+    // A service role with no starting-context access must not be able to
+    // switch into the owner context or an intermediate role inheriting it.
+    await db.exec('grant postgres to service_role with inherit false, set true');
+    const ownerPath = await db.query("select pg_has_role('service_role','postgres','USAGE') as inherited, pg_has_role('service_role','postgres','SET') as assumable");
+    assert.deepEqual(ownerPath.rows[0], { inherited: false, assumable: true });
+    await rejectUnsafeAcl();
+    await db.exec('revoke postgres from service_role');
+    await db.exec('create role intermediate_owner_acl; grant postgres to intermediate_owner_acl with inherit true, set false; grant intermediate_owner_acl to service_role with inherit false, set true');
+    const intermediate = await db.query(`select
+      pg_has_role('service_role','postgres','USAGE') as owner_inherited,
+      pg_has_role('service_role','postgres','SET') as owner_assumable,
+      pg_has_role('service_role','intermediate_owner_acl','SET') as intermediate_assumable,
+      has_table_privilege('intermediate_owner_acl','public.stripe_onramp_sandbox_sessions','UPDATE') as intermediate_write`);
+    assert.deepEqual(intermediate.rows[0], {
+      owner_inherited: false, owner_assumable: false, intermediate_assumable: true, intermediate_write: true,
+    });
+    await rejectUnsafeAcl();
+    await db.exec('revoke intermediate_owner_acl from service_role; revoke postgres from intermediate_owner_acl');
 
     // Interrupt after the new bodies and grants exist but before COMMIT. The
     // first migration must remain intact and inert, not partially activated.

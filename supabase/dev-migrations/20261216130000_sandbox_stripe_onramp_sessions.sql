@@ -55,12 +55,35 @@ begin
                     'public.bind_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure)
       and a.grantee<>p.proowner
   ) or exists (
-    -- Effective object privileges do not include non-inheriting SET ROLE paths.
-    -- The gateway's intended SET ROLE memberships are preserved; browser roles
-    -- must never assume the service role or the gateway itself.
-    select 1 from (values ('anon'), ('authenticated')) as r(name)
-    cross join (values ('service_role'), ('authenticator')) as t(name)
-    where pg_catalog.pg_has_role(r.name::name,t.name,'SET')
+    -- Inspect the complete transitive role graph, not just known-role pairs.
+    -- No restricted principal may assume or inherit from any other role,
+    -- including intermediate roles that inherit an owner's privileges. The
+    -- sole exception is the non-inheriting, non-admin PostgREST transition
+    -- to a runtime role already checked individually above.
+    select 1 from pg_catalog.pg_roles p
+    cross join pg_catalog.pg_roles t
+    where p.rolname in ('anon','authenticated','service_role','authenticator')
+      and p.oid<>t.oid
+      and (pg_catalog.pg_has_role(p.oid,t.oid,'MEMBER')
+        or pg_catalog.pg_has_role(p.oid,t.oid,'SET')
+        or pg_catalog.pg_has_role(p.oid,t.oid,'USAGE'))
+      and not (p.rolname='authenticator' and t.rolname in ('anon','authenticated','service_role')
+        and pg_catalog.pg_has_role(p.oid,t.oid,'SET')
+        and not pg_catalog.pg_has_role(p.oid,t.oid,'USAGE')
+        and not pg_catalog.pg_has_role(p.oid,t.oid,'MEMBER WITH ADMIN OPTION'))
+  ) or exists (
+    select 1 from pg_catalog.pg_roles p where p.rolname in ('anon','authenticated','service_role','authenticator')
+      and (p.rolsuper or p.rolcreaterole or p.rolcreatedb or p.rolreplication
+        or (p.rolbypassrls and p.rolname<>'service_role'))
+  ) or exists (
+    -- Even implicit object-owner authority must be outside the runtime lanes.
+    select 1 from pg_catalog.pg_roles p
+    where p.rolname in ('anon','authenticated','service_role','authenticator')
+      and (exists (select 1 from pg_catalog.pg_class c
+        where c.oid in ('public.stripe_onramp_sandbox_sessions'::regclass) and c.relowner=p.oid)
+        or exists (select 1 from pg_catalog.pg_proc f
+          where f.oid in ('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure,
+                    'public.bind_stripe_onramp_sandbox(uuid,uuid,text)'::regprocedure) and f.proowner=p.oid))
   ) or exists (
     -- No column ACL is needed: the reviewed table-level ACL is the only grant.
     select 1 from pg_catalog.pg_attribute a

@@ -92,6 +92,18 @@ test('first session migration is atomic and inert until consent installation', a
     const absentAfterRoleGrant = await db.query("select to_regclass('public.stripe_onramp_sandbox_sessions') as sessions");
     assert.equal(absentAfterRoleGrant.rows[0].sessions, null);
     await db.exec('revoke service_role from anon');
+    // Non-inherited owner access must also roll back the otherwise inert stage.
+    await db.exec('grant postgres to service_role with inherit false, set true');
+    const ownerPath = await db.query("select pg_has_role('service_role','postgres','USAGE') as inherited, pg_has_role('service_role','postgres','SET') as assumable");
+    assert.deepEqual(ownerPath.rows[0], { inherited: false, assumable: true });
+    await assert.rejects(db.exec(migration), /unsafe pre-consent runtime ACL/);
+    await db.exec('rollback');
+    const absentAfterOwnerGrant = await db.query(`select
+      to_regclass('public.stripe_onramp_sandbox_sessions') as sessions,
+      to_regprocedure('public.reserve_stripe_onramp_sandbox(uuid,uuid,text)') as reserve,
+      to_regprocedure('public.bind_stripe_onramp_sandbox(uuid,uuid,text)') as bind`);
+    assert.deepEqual(absentAfterOwnerGrant.rows[0], { sessions: null, reserve: null, bind: null });
+    await db.exec('revoke postgres from service_role');
     await db.exec(migration);
     const reserve = () =>
       db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, addr]);
