@@ -349,6 +349,27 @@ class Scope(unittest.TestCase):
         with self.assertRaises(ValueError):
             boundary.tracked_snapshot(self.root,tree,self.root)
 
+    def test_git_aware_validation_gets_only_exact_tree(self):
+        stage=self.root/"isolated";stage.mkdir()
+        self.git("remote","add","origin","https://invalid.example/private")
+        base=subprocess.check_output(["git","-C",str(self.root),"rev-parse","HEAD^{tree}"],text=True).strip()
+        self.candidate()
+        # Do not include the isolated fixture directory in the staged tree.
+        candidate=subprocess.check_output(["git","-C",str(self.root),"write-tree"],text=True).strip()
+        def query(*args):
+            return subprocess.check_output(["git","-C",str(stage),*args],text=True).strip()
+        boundary.synthetic_git(self.root,stage,base)
+        self.assertEqual(query("rev-parse","HEAD^{tree}"),base)
+        self.assertNotIn(h.TEST,query("ls-files"))
+        self.assertEqual(query("remote"),"")
+        self.assertEqual(query("rev-list","--count","HEAD"),"1")
+        self.assertFalse((stage/".git/objects/info/alternates").exists())
+        boundary.synthetic_git(self.root,stage,candidate)
+        self.assertEqual(query("rev-parse","HEAD^{tree}"),candidate)
+        self.assertIn(h.TEST,query("ls-files"))
+        self.assertEqual(query("remote"),"")
+        self.assertEqual(query("rev-list","--count","HEAD"),"1")
+
     def test_validated_archive_reconstructs_exact_git_tree(self):
         base=subprocess.check_output(["git","-C",str(self.root),"rev-parse","HEAD"],text=True).strip()
         self.candidate()

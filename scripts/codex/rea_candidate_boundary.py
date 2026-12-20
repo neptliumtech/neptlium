@@ -58,6 +58,33 @@ def tracked_snapshot(root, tree, work):
             computed=digest.hexdigest()
         require(computed==oid,"tracked source diverged from exact tree")
 
+def synthetic_git(root, work, tree):
+    """Provide only the exact tree for Git-aware tests, without runner history or config."""
+    require(re.fullmatch(r"[0-9a-f]{40}",tree), "invalid Git tree identity")
+    meta=work/".git"
+    require(not meta.is_symlink(), "symlinked Git metadata")
+    if meta.exists():
+        require(meta.is_dir(), "invalid Git metadata")
+        shutil.rmtree(meta)
+    env={"PATH":os.defpath,"HOME":str(work),"GIT_CONFIG_NOSYSTEM":"1",
+         "GIT_CONFIG_GLOBAL":"/dev/null","GIT_AUTHOR_NAME":"REA fixture",
+         "GIT_AUTHOR_EMAIL":"fixture@invalid.example","GIT_COMMITTER_NAME":"REA fixture",
+         "GIT_COMMITTER_EMAIL":"fixture@invalid.example"}
+    def git(*args, **kwargs):
+        return subprocess.run(["git","-C",str(work),*args],env=env,check=True,**kwargs)
+    git("init","--quiet","--template=","--initial-branch=fixture")
+    with tempfile.TemporaryFile() as pack:
+        subprocess.run(["git","-C",str(root),"pack-objects","--stdout","--revs","--no-reuse-delta"],
+                       input=(tree+"\n").encode(),stdout=pack,check=True,timeout=180)
+        pack.seek(0)
+        git("index-pack","--stdin",stdin=pack,stdout=subprocess.DEVNULL,timeout=180)
+    git("read-tree",tree)
+    commit=git("commit-tree",tree,"-m","Isolated exact-tree fixture",stdout=subprocess.PIPE).stdout.decode().strip()
+    git("update-ref","refs/heads/fixture",commit)
+    require(git("rev-parse","HEAD^{tree}",stdout=subprocess.PIPE).stdout.decode().strip()==tree,
+            "isolated Git tree diverged")
+    require(not git("remote",stdout=subprocess.PIPE).stdout, "isolated Git remote exists")
+
 def mount(path, target, readonly=False):
     require(not path.is_symlink(), "symlinked mount")
     p = str(path.resolve(strict=True))
@@ -75,7 +102,8 @@ def docker_args(name, work, tools, network, tools_readonly=True, work_readonly=T
             "--workdir", "/work"] + mount(work, "/work", work_readonly) + mount(tools, "/tools", tools_readonly) + [arg for path, target in outputs for arg in mount(path,target)] + (["--ulimit", f"fsize={file_limit}:{file_limit}"] if file_limit else []) + [
             "--entrypoint", "/usr/bin/env", NODE, "-i", "HOME=/tmp",
             "PATH=/tools/node_modules/.bin:/usr/local/bin:/usr/bin:/bin",
-            "CI=true", "NEXT_TELEMETRY_DISABLED=1", "NPM_CONFIG_AUDIT=false",
+            "CI=true", "GIT_OPTIONAL_LOCKS=0", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+            "NEXT_TELEMETRY_DISABLED=1", "NPM_CONFIG_AUDIT=false",
             "NPM_CONFIG_FUND=false", "NPM_CONFIG_REGISTRY=https://registry.npmjs.org"]
 
 def box_result(work, tools, args, *, network="none", tools_readonly=True,
@@ -171,6 +199,9 @@ def generated_paths(work):
         for app in sorted((work/parent).iterdir()):
             if app.is_dir() and not app.is_symlink() and (app/"package.json").is_file():
                 paths += [str(app.relative_to(work)/".next"), str(app.relative_to(work)/".turbo")]
+                dependencies=app/"node_modules"
+                if dependencies.is_dir() and not dependencies.is_symlink():
+                    paths += [str(dependencies.relative_to(work)/cache) for cache in (".cache", ".vite", ".vite-temp")]
     for rel in paths:
         p=work/rel
         require(not p.is_symlink() and p.parent.resolve().is_relative_to(work.resolve()), "output path escaped stage")
@@ -234,6 +265,7 @@ def candidate(root, patch, receipt, out, base, *, fixture=False):
                         network="bridge",work_readonly=False)==0,"locked base dependencies failed")
         require(run_box(work,tools,[PNPM,"rebuild"],work_readonly=False,timeout=300)==0,"offline dependency preparation failed")
         tracked_snapshot(root,base,work)
+        synthetic_git(root,work,command("git","-C",str(root),"rev-parse",base+"^{tree}"))
         generated=generated_paths(work)
         nextenv=work/"apps/web/next-env.d.ts"
         if not nextenv.exists():
@@ -249,6 +281,7 @@ def candidate(root, patch, receipt, out, base, *, fixture=False):
         # No container can change the mounted source/dependency inputs or any prior output.
         (work/OWNER).write_bytes(new_helper)
         tracked_snapshot(root,tree,work)
+        synthetic_git(root,work,tree)
         steps = [
             ["node","--test","--test-reporter=tap",TEST],
             [PNPM,"--filter","@neptlium/web","typecheck"],

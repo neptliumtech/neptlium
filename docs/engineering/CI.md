@@ -117,7 +117,9 @@ Artifact integrity and scope are rechecked from trusted source before validation
 base dependencies are prepared without running scripts, then candidate code runs in a
 digest-pinned non-root Docker container without network, runner credentials or control
 files. Each command mounts immutable source, dependency executables and config with
-fresh writable output/cache locations. A trusted process reads only bounded, non-following
+fresh writable output/cache locations. Git-aware tests receive separate synthetic root
+commits containing exactly the baseline or candidate tree, without runner history,
+remotes, hooks, credentials or writable Git metadata. A trusted process reads only bounded, non-following
 prerendered HTML output and compares full titles on five affected and two unaffected routes.
 The exact named regression must fail with its registered assertion on the original baseline
 and pass on the candidate. A full hosted fixture rehearsal runs without model credentials;
