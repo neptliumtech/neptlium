@@ -370,6 +370,21 @@ class Scope(unittest.TestCase):
         self.assertEqual(query("remote"),"")
         self.assertEqual(query("rev-list","--count","HEAD"),"1")
 
+    def test_generated_cache_mounts_cannot_shadow_source(self):
+        (self.root/"apps/api").mkdir()
+        (self.root/"packages").mkdir()
+        paths=boundary.generated_paths(self.root)
+        self.assertIn("packages/types/dist",paths)
+        self.assertIn("packages/lib/dist",paths)
+        self.assertIn("apps/api/tsconfig.tsbuildinfo",boundary.generated_files(self.root))
+        (self.root/"packages/lib/dist/source.ts").write_text("tracked source")
+        self.git("add","-f","packages/lib/dist/source.ts")
+        with self.assertRaises(ValueError):
+            boundary.generated_paths(self.root)
+        self.git("add","-f","apps/api/tsconfig.tsbuildinfo")
+        with self.assertRaises(ValueError):
+            boundary.generated_files(self.root)
+
     def test_validated_archive_reconstructs_exact_git_tree(self):
         base=subprocess.check_output(["git","-C",str(self.root),"rev-parse","HEAD"],text=True).strip()
         self.candidate()

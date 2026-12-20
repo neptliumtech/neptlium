@@ -126,7 +126,9 @@ def box_result(work, tools, args, *, network="none", tools_readonly=True,
 
 def safe_failure(log):
     # Diagnostic output is never executed or interpreted as workflow commands.
-    for line in log.decode("utf-8",errors="replace").splitlines()[-12:]:
+    lines=log.decode("utf-8",errors="replace").splitlines()
+    errors=[line for line in lines if re.search(r"error TS\d+|EROFS|EACCES|EPERM|read-only file system|permission denied",line,re.I)]
+    for line in list(dict.fromkeys(errors[:8]+lines[-12:])):
         print("REA container diagnostic:",ascii(line[:250]))
 
 def run_box(work, tools, args, **kwargs):
@@ -194,7 +196,8 @@ def named_regression(code, output, success):
 
 def generated_paths(work):
     # Only known output/cache paths are writable; never mount source or dependency executables writable.
-    paths=[".turbo", "node_modules/.cache", "node_modules/.vite", "node_modules/.vite-temp"]
+    paths=[".turbo", "node_modules/.cache", "node_modules/.vite", "node_modules/.vite-temp",
+           "packages/types/dist", "packages/lib/dist"]
     for parent in ("apps","packages"):
         for app in sorted((work/parent).iterdir()):
             if app.is_dir() and not app.is_symlink() and (app/"package.json").is_file():
@@ -203,11 +206,27 @@ def generated_paths(work):
                 if dependencies.is_dir() and not dependencies.is_symlink():
                     paths += [str(dependencies.relative_to(work)/cache) for cache in (".cache", ".vite", ".vite-temp")]
     for rel in paths:
+        require(not command("git","-C",str(work),"ls-files","--",rel), "output path contains tracked source")
         p=work/rel
         require(not p.is_symlink() and p.parent.resolve().is_relative_to(work.resolve()), "output path escaped stage")
         p.mkdir(parents=True,exist_ok=True)
         require(p.resolve().is_relative_to(work.resolve()), "output path escaped stage")
     return paths
+
+def generated_files(work):
+    # Exact files emitted by the checked-in TypeScript configuration. The tracked
+    # Next-generated declaration stub is copied byte-for-byte per check; only that
+    # declared generated stub may shadow a tracked file. Never shadow source/config.
+    files=["apps/web/next-env.d.ts", "apps/api/tsconfig.tsbuildinfo"]
+    for rel in files:
+        if rel!="apps/web/next-env.d.ts":
+            require(not command("git","-C",str(work),"ls-files","--",rel), "generated file is tracked")
+        path=work/rel
+        require(not path.is_symlink() and path.parent.resolve().is_relative_to(work.resolve()), "generated file escaped stage")
+        if not path.exists():
+            path.touch()
+        require(stat.S_ISREG(path.lstat().st_mode), "not a regular generated file")
+    return files
 
 def isolated_check(work, tools, area, name, args, outputs, timeout=600):
     # All checks get the same immutable prepared tree and distinct output directories.
@@ -219,12 +238,11 @@ def isolated_check(work, tools, area, name, args, outputs, timeout=600):
         child=d/str(i)
         child.mkdir()
         mounts.append((child,"/work/"+rel))
-    # Next may create the ignored next-env file. Only this generated file, never its tsconfig, is writable.
-    nextenv=work/"apps/web/next-env.d.ts"
-    if nextenv.is_file() and not nextenv.is_symlink():
-        gen=d/"next-env.d.ts"
-        gen.write_bytes(read_regular(work,"apps/web/next-env.d.ts",65536,allow_empty=True))
-        mounts.append((gen,"/work/apps/web/next-env.d.ts"))
+    # Only exact generated files are writable, never their TypeScript configuration.
+    for i, rel in enumerate(generated_files(work)):
+        gen=d/("generated-"+str(i))
+        gen.write_bytes(read_regular(work,rel,65536,allow_empty=True))
+        mounts.append((gen,"/work/"+rel))
     code, log=box_result(work,tools,args, outputs=mounts, timeout=timeout, merge_stderr=True)
     if code!=0 and name!="baseline-regression":
         safe_failure(log)
@@ -267,9 +285,6 @@ def candidate(root, patch, receipt, out, base, *, fixture=False):
         tracked_snapshot(root,base,work)
         synthetic_git(root,work,command("git","-C",str(root),"rev-parse",base+"^{tree}"))
         generated=generated_paths(work)
-        nextenv=work/"apps/web/next-env.d.ts"
-        if not nextenv.exists():
-            nextenv.touch()
         # Baseline and candidate share no writable state. Baseline has trusted fixture only.
         (work/TEST).parent.mkdir(parents=True,exist_ok=True)
         (work/TEST).write_bytes(original_test)
