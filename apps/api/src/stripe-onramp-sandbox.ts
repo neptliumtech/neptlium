@@ -115,6 +115,19 @@ async function assertSandboxConsent(deps: SandboxOnrampDependencies, input: Onra
     throw new Error('Onramp consent or eligibility unavailable');
 }
 
+async function assertCurrentSandboxRoute(
+  deps: SandboxOnrampDependencies,
+  input: OnrampInput,
+  address: string,
+) {
+  const current = await prepareStripeOnrampPrefill(deps.repository, {
+    ...input,
+    environment: 'TEST',
+  });
+  if (current.get('wallet_addresses[base]')?.toLowerCase() !== address.toLowerCase())
+    throw new Error('Onramp route changed');
+}
+
 /** A default selection is not a restriction: Stripe must preserve both singleton allowlists. */
 function isExactSingleton(value: unknown, expected: string): boolean {
   return Array.isArray(value) && value.length === 1 && value[0] === expected;
@@ -122,9 +135,13 @@ function isExactSingleton(value: unknown, expected: string): boolean {
 
 /** Explicitly isolated test adapter, never wired into live HTTP or ledger posting. */
 export async function createSandboxOnrampSession(
-  deps: SandboxOnrampDependencies,
-  input: OnrampInput,
+  dependencies: SandboxOnrampDependencies,
+  requestedInput: OnrampInput,
 ) {
+  // Pin the server-selected credential, transport, and principal for this invocation.
+  // Consent itself is deliberately read fresh at every authorization boundary.
+  const deps = { ...dependencies, request: dependencies.request ?? fetch };
+  const input = { ownerId: requestedInput.ownerId, fundingIntentId: requestedInput.fundingIntentId };
   await assertSandboxConsent(deps, input);
   const form = await prepareStripeOnrampPrefill(deps.repository, { ...input, environment: 'TEST' });
   const address = form.get('wallet_addresses[base]')!;
@@ -134,7 +151,9 @@ export async function createSandboxOnrampSession(
   const age = Date.now() - Date.parse(reservation.created_at);
   if (!existing && (!Number.isFinite(age) || age < -60000 || age > 23 * 3600000))
     throw new Error('Onramp reservation expired; reconciliation required');
-  const response = await (deps.request ?? fetch)(
+  // The preceding reservation or binding lookup can outlive consent.
+  await assertSandboxConsent(deps, input);
+  const response = await deps.request(
     'https://api.stripe.com/v1/crypto/onramp_sessions' + (existing ? '/' + existing : ''),
     {
       method: existing ? 'GET' : 'POST',
@@ -175,6 +194,7 @@ export async function createSandboxOnrampSession(
   await assertSandboxConsent(deps, input);
   const bound = await deps.store.bind(input.ownerId, input.fundingIntentId, session.id);
   if (bound.stripe_session_id !== session.id) throw new Error('Onramp binding invalid');
+  await assertCurrentSandboxRoute(deps, input, address);
   await assertSandboxConsent(deps, input);
   // No client secret or payment credential is returned before durable association and a final consent check.
   return { sessionId: session.id, clientSecret: session.client_secret, state: 'reserved' as const };
@@ -199,9 +219,13 @@ const providerStates = {
 
 /** Read-only provider claim; neither finality nor canonical settlement can be inferred. */
 export async function observeSandboxOnrampSession(
-  deps: SandboxOnrampDependencies,
-  input: OnrampInput,
+  dependencies: SandboxOnrampDependencies,
+  requestedInput: OnrampInput,
 ) {
+  // Pin the server-selected credential, transport, and principal for this invocation.
+  // Consent itself is deliberately read fresh at every authorization boundary.
+  const deps = { ...dependencies, request: dependencies.request ?? fetch };
+  const input = { ownerId: requestedInput.ownerId, fundingIntentId: requestedInput.fundingIntentId };
   await assertSandboxConsent(deps, input);
   const form = await prepareStripeOnrampPrefill(deps.repository, { ...input, environment: 'TEST' });
   const address = form.get('wallet_addresses[base]')!;
@@ -217,8 +241,11 @@ export async function observeSandboxOnrampSession(
     !/^cos_[A-Za-z0-9_]+$/.test(binding.stripe_session_id)
   )
     throw new Error('Onramp binding unavailable');
-  const response = await (deps.request ?? fetch)(
-    'https://api.stripe.com/v1/crypto/onramp_sessions/' + binding.stripe_session_id,
+  const sessionId = binding.stripe_session_id;
+  // The preceding reservation or binding lookup can outlive consent.
+  await assertSandboxConsent(deps, input);
+  const response = await deps.request(
+    'https://api.stripe.com/v1/crypto/onramp_sessions/' + sessionId,
     {
       method: 'GET',
       headers: { authorization: 'Bearer ' + deps.stripeTestKey },
@@ -232,7 +259,7 @@ export async function observeSandboxOnrampSession(
   if (
     session?.object !== 'crypto.onramp_session' ||
     session?.livemode !== false ||
-    session.id !== binding.stripe_session_id ||
+    session.id !== sessionId ||
     details?.destination_network !== 'base' ||
     details?.destination_currency !== 'usdc' ||
     !isExactSingleton(details.destination_networks, 'base') ||
@@ -249,12 +276,9 @@ export async function observeSandboxOnrampSession(
     throw new Error('Onramp provider response invalid');
   // Recheck consent and route after the provider read before revealing any evidence.
   await assertSandboxConsent(deps, input);
-  const current = await prepareStripeOnrampPrefill(deps.repository, {
-    ...input,
-    environment: 'TEST',
-  });
-  if (current.get('wallet_addresses[base]')?.toLowerCase() !== address.toLowerCase())
-    throw new Error('Onramp route changed');
+  await assertCurrentSandboxRoute(deps, input, address);
+  // A route read is asynchronous; consent may have expired or been revoked during it.
+  await assertSandboxConsent(deps, input);
   const providerStatus = session.status as keyof typeof providerStates;
   const amountAtomic =
     providerStatus === 'fulfillment_complete' ? exactUsdcAtomic(details.destination_amount) : null;
@@ -266,7 +290,7 @@ export async function observeSandboxOnrampSession(
       ? details.transaction_id.toLowerCase()
       : null;
   return {
-    sessionId: binding.stripe_session_id,
+    sessionId,
     providerStatus,
     state: providerStates[providerStatus],
     asset: 'USDC' as const,

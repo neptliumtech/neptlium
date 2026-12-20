@@ -349,8 +349,7 @@ test('server consent is owner and intent bound, current, test-only and eligibili
 test('consent revoked while creating prevents binding and disclosure', async () => {
   const { deps, calls } = fixture();
   const receipt = await deps.consent.find(owner, intent);
-  let checks = 0;
-  deps.consent.find = async () => (++checks === 1 ? receipt : null);
+  deps.consent.find = async () => (calls.includes('provider') ? null : receipt);
   await assert.rejects(createSandboxOnrampSession(deps, input), /consent or eligibility/);
   assert.deepEqual(calls, ['reserve', 'provider']);
 });
@@ -474,13 +473,141 @@ test('unresolved expired reservation prevents provider creation, while bound ses
 test('observation denies disclosure after consent revocation or route change', async () => {
   const revoked = observation('fulfillment_complete');
   const receipt = await revoked.deps.consent.find(owner, intent);
-  let checks = 0;
-  revoked.deps.consent.find = async () => (++checks === 1 ? receipt : null);
+  revoked.deps.consent.find = async () => (revoked.calls.includes('provider-read') ? null : receipt);
   await assert.rejects(observeSandboxOnrampSession(revoked.deps, input), /consent/);
+  assert.deepEqual(revoked.calls, ['provider-read']);
   const changed = observation('fulfillment_complete');
   const current = await changed.deps.repository.getDepositRoute(owner, intent);
   let reads = 0;
   changed.deps.repository.getDepositRoute = async () =>
     ++reads === 1 ? current : { ...current, depositAddress: '0x' + '34'.repeat(20) };
   await assert.rejects(observeSandboxOnrampSession(changed.deps, input), /route changed/);
+});
+
+test('revocation after reservation denies provider creation and resumption', async () => {
+  for (const existing of [null, 'cos_test']) {
+    const { deps, calls } = existing ? observation('requires_payment') : fixture();
+    const receipt = await deps.consent.find(owner, intent);
+    let revoked = false;
+    deps.consent.find = async () => (revoked ? null : receipt);
+    deps.store.reserve = async () => {
+      calls.push('reserve');
+      revoked = true;
+      return { stripe_session_id: existing, created_at: new Date().toISOString() };
+    };
+    await assert.rejects(createSandboxOnrampSession(deps, input), /consent or eligibility/);
+    assert.deepEqual(calls, ['reserve']);
+  }
+});
+
+test('revocation during bound session lookup denies the provider read', async () => {
+  const { deps, calls } = observation('fulfillment_complete');
+  const receipt = await deps.consent.find(owner, intent);
+  const binding = await deps.store.findBound(owner, intent);
+  let revoked = false;
+  deps.consent.find = async () => (revoked ? null : receipt);
+  deps.store.findBound = async () => {
+    revoked = true;
+    return binding;
+  };
+  await assert.rejects(observeSandboxOnrampSession(deps, input), /consent or eligibility/);
+  assert.deepEqual(calls, []);
+});
+
+for (const mode of ['create', 'observe']) {
+  test(`${mode} snapshots the TEST credential and principal before awaiting dependencies`, async () => {
+    const { deps, calls } = mode === 'create' ? fixture() : observation('fulfillment_complete');
+    const requested = { ...input };
+    const request = deps.request;
+    const seen = [];
+    deps.request = async (url, options) => {
+      seen.push(options.headers.authorization);
+      assert.equal(options.headers.authorization, 'Bearer sk_test_fixture');
+      if (mode === 'create')
+        assert.equal(options.headers['idempotency-key'], `nxn-onramp-test-${intent}`);
+      return request(url, options);
+    };
+    const mutate = () => {
+      requested.ownerId = other;
+      requested.fundingIntentId = other;
+      deps.stripeTestKey = 'sk_live_fixture';
+      deps.request = async () => assert.fail('replacement transport used');
+    };
+    const originalFind = deps.consent.find;
+    deps.consent.find = async (o, i) => {
+      assert.deepEqual([o, i], [owner, intent]);
+      return originalFind(o, i);
+    };
+    if (mode === 'create') {
+      const reserve = deps.store.reserve;
+      const bind = deps.store.bind;
+      deps.store.reserve = async (...args) => {
+        assert.deepEqual(args, [owner, intent, addr]);
+        const result = await reserve(...args);
+        mutate();
+        return result;
+      };
+      deps.store.bind = async (...args) => {
+        assert.deepEqual(args, [owner, intent, 'cos_test']);
+        return bind(...args);
+      };
+    } else {
+      const findBound = deps.store.findBound;
+      deps.store.findBound = async (...args) => {
+        assert.deepEqual(args, [owner, intent]);
+        const result = await findBound(...args);
+        mutate();
+        return result;
+      };
+    }
+    const run = mode === 'create' ? createSandboxOnrampSession : observeSandboxOnrampSession;
+    const result = await run(deps, requested);
+    assert.equal(result.sessionId, 'cos_test');
+    assert.deepEqual(seen, ['Bearer sk_test_fixture']);
+    assert.deepEqual(calls, mode === 'create' ? ['reserve', 'provider', 'bind'] : ['provider-read']);
+  });
+}
+
+test('observation denies disclosure if consent is revoked during final route verification', async () => {
+  const { deps, calls } = observation('fulfillment_complete');
+  const receipt = await deps.consent.find(owner, intent);
+  const current = await deps.repository.getDepositRoute(owner, intent);
+  let reads = 0;
+  let revoked = false;
+  deps.consent.find = async () => (revoked ? null : receipt);
+  deps.repository.getDepositRoute = async () => {
+    if (++reads === 2) revoked = true;
+    return current;
+  };
+  await assert.rejects(observeSandboxOnrampSession(deps, input), /consent or eligibility/);
+  assert.deepEqual(calls, ['provider-read']);
+});
+
+test('route replaced after binding denies secret disclosure and leaves the binding for recovery', async () => {
+  const { deps, calls } = fixture();
+  const current = await deps.repository.getDepositRoute(owner, intent);
+  deps.repository.getDepositRoute = async () =>
+    calls.includes('bind')
+      ? { ...current, depositAddress: '0x' + '34'.repeat(20) }
+      : current;
+  await assert.rejects(createSandboxOnrampSession(deps, input), /route changed/);
+  assert.deepEqual(calls, ['reserve', 'provider', 'bind']);
+});
+
+test('observation pins the validated session ID across later consent reads', async () => {
+  const { deps, calls } = observation('fulfillment_complete');
+  const receipt = await deps.consent.find(owner, intent);
+  const binding = await deps.store.findBound(owner, intent);
+  let lookedUp = false;
+  deps.store.findBound = async () => {
+    lookedUp = true;
+    return binding;
+  };
+  deps.consent.find = async () => {
+    if (lookedUp) binding.stripe_session_id = 'cos_replaced';
+    return receipt;
+  };
+  const result = await observeSandboxOnrampSession(deps, input);
+  assert.equal(result.sessionId, 'cos_test');
+  assert.deepEqual(calls, ['provider-read']);
 });
