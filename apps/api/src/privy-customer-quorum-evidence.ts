@@ -62,9 +62,6 @@ function identifiers(value: unknown): value is string[] {
 function empty(value: unknown): boolean {
   return Array.isArray(value) && value.length === 0;
 }
-function absentOrEmpty(value: unknown): boolean {
-  return value === undefined || empty(value);
-}
 function absentOrNull(value: unknown): boolean {
   return value === undefined || value === null;
 }
@@ -74,8 +71,9 @@ function conflict(): ApiError {
 
 /**
  * Accept only a single user-only 1-of-1 quorum with no external keys, nested
- * quorums, delegated signers, or automations. Optional response fields may be
- * omitted by the documented API; if present, they must be unambiguous.
+ * quorums, delegated signers, or automations. Explicit empty automation and
+ * nested-quorum lists are required even when the provider documents omission
+ * as possible. An omitted list is not evidence that no authority exists.
  * An ID match does not verify policy contents nor prove on-chain settlement.
  */
 export function verifyPrivyCustomerQuorumEvidence(
@@ -110,7 +108,7 @@ export function verifyPrivyCustomerQuorumEvidence(
     wallet.address.toLowerCase() !== binding.address.toLowerCase() ||
     wallet.archived_at !== null || wallet.exported_at !== null || wallet.imported_at !== null ||
     wallet.parent_wallet_id !== null ||
-    !empty(wallet.additional_signers) || !absentOrEmpty(wallet.automations) ||
+    !empty(wallet.additional_signers) || !Object.hasOwn(wallet, 'automations') || !empty(wallet.automations) ||
     !absentOrNull(wallet.custody) || !absentOrNull(wallet.chain) ||
     (wallet.authorization_threshold !== undefined && wallet.authorization_threshold !== 1) ||
     !identifiers(wallet.policy_ids) ||
@@ -130,7 +128,7 @@ export function verifyPrivyCustomerQuorumEvidence(
     quorum.authorization_threshold !== 1 ||
     !Array.isArray(quorum.user_ids) || quorum.user_ids.length !== 1 ||
     quorum.user_ids[0] !== binding.privyUserId ||
-    !empty(quorum.authorization_keys) || !absentOrEmpty(quorum.key_quorum_ids)
+    !empty(quorum.authorization_keys) || !Object.hasOwn(quorum, 'key_quorum_ids') || !empty(quorum.key_quorum_ids)
   ) throw conflict();
 
   return {

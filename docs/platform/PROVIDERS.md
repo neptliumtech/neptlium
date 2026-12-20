@@ -49,12 +49,18 @@ Account ownership and balances.
   The [pinned Privy REST model](https://github.com/privy-io/node-sdk/blob/b7392fac448b5caa1f20abff1d2b98db0d62c459/src/resources/users/users.ts)
   permits nullable IDs; a legacy/unbound ID is deliberately unsupported.
   A provider's reported signing ability is not Neptlium signing authority.
-- The candidate calls only Privy's documented read-only user lookup and wallet
-  GET, normalizes references, rejects changed wallet states or additional
-  signers, and explicitly returns noncanonical, non-authorizing evidence.
-  A matching owner quorum ID is not proof of its current membership or of
-  self-custody: verify the actual user-controlled quorum and policies separately
-  before permitting any financial use.
+- The wallet-only helper calls Privy's documented read-only custom-auth user
+  lookup and wallet GET. The composed binding evidence helper additionally
+  performs one read-only key-quorum GET using the same scoped development-app
+  credential; its full outbound scope is these three observations, not wallet
+  creation, signing, policy mutation or an on-chain transaction. Both normalize
+  references and produce noncanonical, non-authorizing evidence. Explicit empty
+  automation and nested-quorum lists are required before a customer-only quorum
+  observation can be asserted; omitted fields fail closed, not as empty lists.
+  A matching quorum ID and reported membership do not establish self-custody,
+  policy contents, recovery or the user's actual ability to sign. Verify the
+  provider-specific Dev contract and customer control separately before any
+  financial use.
 - Privy Dashboard development mode and a provider TEST chain are distinct.
   A separate confirmed development app ID, a dedicated read-only app secret,
   and the Dev Supabase binding are prerequisites. Proposed server-only names:

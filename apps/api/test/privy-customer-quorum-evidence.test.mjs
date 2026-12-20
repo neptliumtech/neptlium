@@ -43,15 +43,25 @@ test('observes exactly one customer-only quorum with matched policy identifiers,
     signingAuthorized: false, fundingAuthorized: false, canonical: false,
   });
 });
-test('accepts documented optional fields omitted; empty matched policies do not grant authority', () => {
+test('accepts non-ownership optional fields omitted; explicit empty automations, nested quorums and policies convey no authority', () => {
   const optional = { ...wallet };
-  for (const key of ['entity', 'chain', 'custody', 'authorization_threshold', 'automations']) delete optional[key];
-  const minimal = { ...quorum };
-  delete minimal.key_quorum_ids;
-  const evidence = check({ wallet: { ...optional, policy_ids: [] }, quorum: minimal,
+  for (const key of ['entity', 'chain', 'custody', 'authorization_threshold']) delete optional[key];
+  const evidence = check({ wallet: { ...optional, policy_ids: [] }, quorum,
     binding: { ...binding, expectedPolicyIds: [] } });
   assert.equal(evidence.policyContentVerified, false);
   assert.equal(evidence.fundingAuthorized, false);
+});
+test('omitted automation state is unknown, not evidence of absence', () => {
+  const { automations, ...omitted } = wallet;
+  rejected({ wallet: omitted });
+  rejected({ wallet: { ...wallet, automations: undefined } });
+  rejected({ wallet: Object.assign(Object.create({ automations: [] }), omitted) });
+});
+test('omitted nested-quorum state is unknown, not evidence of absence', () => {
+  const { key_quorum_ids, ...omitted } = quorum;
+  rejected({ quorum: omitted });
+  rejected({ quorum: { ...quorum, key_quorum_ids: undefined } });
+  rejected({ quorum: Object.assign(Object.create({ key_quorum_ids: [] }), omitted) });
 });
 test('compares EVM hex case without changing the bound address', () => {
   assert.equal(check({ wallet: { ...wallet, address: '0x' + 'AB'.repeat(20) } }).customerOnlyQuorumObserved, true);

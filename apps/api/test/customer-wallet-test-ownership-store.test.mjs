@@ -145,3 +145,103 @@ test('only canonical Dev origin and modern server-only key can configure the sen
     }), unavailable, JSON.stringify(patch));
   }
 });
+
+function controlledResponse(chunks, status = 200) {
+  let pulls = 0;
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      const chunk = chunks[pulls++];
+      if (chunk === undefined) controller.close();
+      else controller.enqueue(chunk);
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  return {
+    response: new Response(body, { status }),
+    get pulls() { return pulls; },
+    get cancelled() { return cancelled; },
+  };
+}
+
+function sanitizedUnavailable(error) {
+  assert.equal(error.code, unavailable.code);
+  assert.equal(error.status, 503);
+  assert.doesNotMatch(String(error), /private-provider-detail|test-fixture/);
+  assert.equal(error.details, undefined);
+  return true;
+}
+
+test('oversized streamed acknowledgment cancels at the byte boundary before reading the tail', async () => {
+  const controlled = controlledResponse([
+    Buffer.from('"BOUND"'),
+    Buffer.alloc(32_768, ' '),
+    Buffer.from('private-provider-detail'),
+  ]);
+  const { calls, store } = fixture(() => controlled.response);
+  await assert.rejects(store.consumeAndBind(consumeInput), sanitizedUnavailable);
+  assert.equal(controlled.cancelled, true);
+  assert.equal(controlled.pulls, 2, 'must not read bytes after the oversized chunk');
+  assert.equal(controlled.response.body.locked, false);
+  assert.equal(calls.length, 1, 'unknown commit acknowledgment must never be retried');
+});
+
+test('RPC response bound is UTF-8 bytes, not decoded characters', async () => {
+  // This otherwise valid row exceeds the byte cap while staying below the
+  // character cap. The optional provider detail cannot become accepted data.
+  const encoded = Buffer.from(JSON.stringify([{ ...row, note: 'é'.repeat(17_000) }]));
+  assert.ok(encoded.byteLength > 32_768);
+  assert.ok(encoded.toString('utf8').length < 32_768);
+  const controlled = controlledResponse([encoded, Buffer.from('private-provider-detail')]);
+  const { calls, store } = fixture(() => controlled.response);
+  await assert.rejects(store.find(challenge.id), sanitizedUnavailable);
+  assert.equal(controlled.cancelled, true);
+  assert.equal(controlled.pulls, 1);
+  assert.equal(calls.length, 1);
+});
+
+test('valid chunked acknowledgment at the exact byte limit remains accepted', async () => {
+  const result = Buffer.from('"BOUND"');
+  const controlled = controlledResponse([result, Buffer.alloc(32_768 - result.byteLength, ' ')]);
+  assert.equal(await fixture(() => controlled.response).store.consumeAndBind(consumeInput), 'BOUND');
+  assert.equal(controlled.cancelled, false);
+  assert.equal(controlled.response.body.locked, false);
+});
+
+test('valid multibyte UTF-8 split across chunks is decoded after full bounded read', async () => {
+  const encoded = Buffer.from(JSON.stringify([{ ...row, note: 'é' }]));
+  const split = encoded.indexOf(Buffer.from('é')) + 1;
+  const controlled = controlledResponse([encoded.subarray(0, split), encoded.subarray(split)]);
+  assert.deepEqual(await fixture(() => controlled.response).store.find(challenge.id), challenge);
+  assert.equal(controlled.cancelled, false);
+});
+
+test('malformed JSON, malformed UTF-8, and an interrupted response fail closed without leaking details', async () => {
+  const invalidUtf8 = Buffer.from(JSON.stringify([{ ...row, note: 'private-provider-detail' }]));
+  invalidUtf8[invalidUtf8.indexOf('private-provider-detail')] = 0xff;
+  const interrupted = new ReadableStream({
+    start(controller) {
+      controller.enqueue(Buffer.from('[{"'));
+      controller.error(new Error('private-provider-detail'));
+    },
+  });
+  for (const response of [
+    new Response('[{"private-provider-detail"', { status: 200 }),
+    new Response(invalidUtf8, { status: 200 }),
+    new Response(interrupted, { status: 200 }),
+  ]) {
+    const { calls, store } = fixture(() => response);
+    await assert.rejects(store.find(challenge.id), sanitizedUnavailable);
+    assert.equal(calls.length, 1);
+    assert.equal(response.body.locked, false);
+  }
+});
+
+test('denied RPC status cancels the unread body and cannot expose upstream details', async () => {
+  const controlled = controlledResponse([Buffer.from('private-provider-detail')], 500);
+  const { calls, store } = fixture(() => controlled.response);
+  await assert.rejects(store.consumeAndBind(consumeInput), sanitizedUnavailable);
+  assert.equal(controlled.cancelled, true);
+  assert.equal(controlled.pulls, 0);
+  assert.equal(calls.length, 1);
+});

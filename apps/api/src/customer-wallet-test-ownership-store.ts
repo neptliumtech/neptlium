@@ -11,6 +11,7 @@ const ID = /^[A-Za-z0-9:_-]{1,255}$/;
 const ADDRESS = /^0x[0-9a-f]{40}$/;
 const ZERO = /^0x0{40}$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.(\d{1,6}))?(?:Z|[+-]\d\d:\d\d)$/;
+const MAX_RPC_RESPONSE_BYTES = 32_768;
 const results = ['BOUND', 'CONFLICT', 'EXPIRED', 'CONSUMED', 'INACTIVE'] as const;
 type Result = (typeof results)[number];
 
@@ -80,6 +81,34 @@ function challengeFromRow(value: unknown, id: string): WalletChallenge {
   return c;
 }
 
+async function readBoundedRpcResponse(response: Response): Promise<string> {
+  if (response.body === null) return '';
+  const reader = response.body.getReader();
+  // Bound application buffering by bytes, not decoded characters or an
+  // untrusted Content-Length header. Do not decode or parse a partial body.
+  const buffer = new Uint8Array(MAX_RPC_RESPONSE_BYTES);
+  let size = 0;
+  let exhausted = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        exhausted = true;
+        break;
+      }
+      if (value.byteLength > MAX_RPC_RESPONSE_BYTES - size) throw unavailable();
+      buffer.set(value, size);
+      size += value.byteLength;
+    }
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size));
+  } finally {
+    // Initiate cancellation before rejecting without waiting indefinitely for
+    // upstream cleanup; a failed cancellation cannot certify a commit.
+    if (!exhausted) void reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
 type TestStorageConfig = { environment: 'TEST'; devProjectUrl: string; serverKey: string };
 type Rpc = 'issue_customer_wallet_test_challenge' | 'find_customer_wallet_test_challenge' |
   'consume_customer_wallet_test_challenge';
@@ -119,10 +148,11 @@ export class SupabaseCustomerWalletTestOwnershipStore implements CustomerWalletO
         redirect: 'error',
         signal: AbortSignal.timeout(8_000),
       });
-      if (response.status !== 200 && response.status !== 204) throw unavailable();
-      const text = await response.text();
-      // Avoid accepting overly large/unexpected response content as evidence.
-      if (text.length > 32_768) throw unavailable();
+      if (response.status !== 200 && response.status !== 204) {
+        void response.body?.cancel().catch(() => undefined);
+        throw unavailable();
+      }
+      const text = await readBoundedRpcResponse(response);
       return { status: response.status, value: text === '' ? undefined : JSON.parse(text) as unknown };
     } catch {
       throw unavailable();

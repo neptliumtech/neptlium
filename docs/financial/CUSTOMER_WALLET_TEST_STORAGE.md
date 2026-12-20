@@ -115,6 +115,9 @@ malformed or ambiguous rows and results, and acknowledges BOUND only on the
 exact successful RPC result. An ambiguous transport failure does not certify
 commit and must not trigger blind retry. No browser access or new table is
 created by the adapter.
+The server response is read incrementally with a 32,768-byte limit and fatal
+UTF-8 decoding. Excess bytes or an interrupted/malformed response are denied
+before a result can be accepted; cancellation does not certify a commit.
 
 The candidate-only
 [Privy evidence coordinator](../../apps/api/src/privy-customer-binding-evidence.ts)
@@ -134,11 +137,13 @@ cross-app, nullable-ID and ambiguous links fail closed. An unrelated connected
 external wallet does not alter the approved selection. Explicitly frozen users
 are rejected. The provider signing hint is not an independently verified
 signing capability or a substitute for the EIP-191 challenge.
-In particular, omitted automations and nested-quorum state fail
-closed in the composition, because absence is not presently proven by an exact
-Dev response contract. Synthetic fixtures use explicit empty lists; the real
-provider may omit optional fields, which must be resolved under reviewed
-provider-specific evidence before mounting.
+In particular, omitted automations and nested-quorum state fail closed in both
+the standalone quorum validator and the composition, because absence is not
+presently proven by an exact Dev response contract. Synthetic fixtures use
+explicit empty lists; the real provider may omit optional fields, which must be
+resolved under reviewed provider-specific evidence before mounting. The exported
+observation snapshots one credential/principal/binding before asynchronous reads
+and caps each provider response at 256 KiB before decoding and JSON parsing.
 
 These bridge source files and tests are a source-only integration proposal. Before
 admission, obtain independent acceptance of the consolidated candidate, implement an exact

@@ -49,6 +49,8 @@ const PROVIDER_ID = /^[a-zA-Z0-9_-]{1,128}$/;
 const PRIVY_DID = /^did:privy:[a-zA-Z0-9_-]{1,128}$/;
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 const ORIGIN = 'https://api.privy.io';
+// A bounded Dev evidence response, not an unrestricted provider data import.
+const MAX_PRIVY_EVIDENCE_BYTES = 256 * 1024;
 
 function object(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -58,6 +60,38 @@ function object(value: unknown): Record<string, unknown> | null {
 
 function conflict(): ApiError {
   return new ApiError(409, 'provider_wallet_conflict', 'Wallet evidence does not match the approved binding');
+}
+
+// Bound actual decoded response-body bytes for every lookup, regardless of
+// Content-Length or transfer encoding. Do not buffer or parse a larger payload.
+async function readBoundedEvidence(response: Response): Promise<Record<string, unknown>> {
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+  try {
+    reader = response.body?.getReader();
+    if (!reader) throw new Error();
+    const length = response.headers.get('content-length');
+    if (length !== null && /^\d+$/.test(length) && Number(length) > MAX_PRIVY_EVIDENCE_BYTES)
+      throw new Error();
+    const bytes = new Uint8Array(MAX_PRIVY_EVIDENCE_BYTES);
+    let used = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array) || value.byteLength > MAX_PRIVY_EVIDENCE_BYTES - used) throw new Error();
+      bytes.set(value, used);
+      used += value.byteLength;
+    }
+    const result = object(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, used))));
+    if (!result) throw new Error();
+    return result;
+  } catch {
+    // Do not wait indefinitely on a provider's cancellation callback or expose
+    // its raw error/payload. The request timeout also bounds real fetch reads.
+    if (reader) void reader.cancel().catch(() => {});
+    throw new ApiError(502, 'provider_response_invalid', 'Privy wallet evidence is invalid');
+  } finally {
+    reader?.releaseLock();
+  }
 }
 
 // Require a direct, server-observed association, not a connected external
@@ -133,13 +167,14 @@ async function readPrivyDevelopmentWalletEvidence(
     /^0x0{40}$/i.test(binding.address)
   ) throw conflict();
 
+  const authorization = 'Basic ' + Buffer.from(config.appId + ':' + config.readOnlyAppSecret).toString('base64');
   async function lookup(path: string, init: RequestInit): Promise<Record<string, unknown>> {
     let response: Response;
     try {
       response = await request(ORIGIN + path, {
         ...init,
         headers: {
-          authorization: 'Basic ' + Buffer.from(config.appId + ':' + config.readOnlyAppSecret).toString('base64'),
+          authorization,
           'privy-app-id': config.appId,
           'content-type': 'application/json',
           accept: 'application/json',
@@ -150,15 +185,13 @@ async function readPrivyDevelopmentWalletEvidence(
     } catch {
       throw new ApiError(503, 'provider_unavailable', 'Privy wallet observation is unavailable');
     }
-    if (response.status === 404)
-      throw new ApiError(409, 'provider_wallet_not_linked', 'Privy evidence for this binding was not found');
-    if (response.status !== 200)
+    if (response.status !== 200) {
+      void response.body?.cancel().catch(() => {});
+      if (response.status === 404)
+        throw new ApiError(409, 'provider_wallet_not_linked', 'Privy evidence for this binding was not found');
       throw new ApiError(503, 'provider_unavailable', 'Privy wallet observation is unavailable');
-
-    const result = object(await response.json().catch(() => null));
-    if (!result)
-      throw new ApiError(502, 'provider_response_invalid', 'Privy wallet evidence is invalid');
-    return result;
+    }
+    return readBoundedEvidence(response);
   }
 
   // This POST is explicitly a read-only lookup, not account creation.
@@ -209,7 +242,11 @@ export async function observePrivyDevelopmentWallet(
   binding: PrivyWalletBinding,
   request: typeof fetch = fetch,
 ): Promise<PrivyWalletObservation> {
-  return (await readPrivyDevelopmentWalletEvidence(config, principal, binding, request)).observation;
+  // Snapshot caller-owned references synchronously, before the first await.
+  const credential = { ...config };
+  const authenticated = { ...principal };
+  const expected = { ...binding };
+  return (await readPrivyDevelopmentWalletEvidence(credential, authenticated, expected, request)).observation;
 }
 
 /**
@@ -224,12 +261,16 @@ export async function observePrivyDevelopmentWalletQuorum(
   binding: PrivyQuorumExpectedBinding,
   request: typeof fetch,
 ): Promise<PrivyCustomerQuorumEvidence> {
-  const evidence = await readPrivyDevelopmentWalletEvidence(config, principal, binding, request);
-  const quorum = await evidence.lookup('/v1/key_quorums/' + encodeURIComponent(binding.ownerQuorumId), { method: 'GET' });
-  if (!Array.isArray(evidence.wallet.automations) || !Array.isArray(quorum.key_quorum_ids))
-    throw conflict();
+  // The policy-ID array must also be copied, not just its containing binding.
+  const credential = { ...config };
+  const authenticated = { ...principal };
+  const bound = { ...binding };
+  if (!Array.isArray(bound.expectedPolicyIds)) throw conflict();
+  const expected = { ...bound, expectedPolicyIds: Array.from(bound.expectedPolicyIds) };
+  const evidence = await readPrivyDevelopmentWalletEvidence(credential, authenticated, expected, request);
+  const quorum = await evidence.lookup('/v1/key_quorums/' + encodeURIComponent(expected.ownerQuorumId), { method: 'GET' });
   return verifyPrivyCustomerQuorumEvidence(
-    { environment: config.environment, appId: config.appId },
-    principal, binding, evidence.wallet, quorum,
+    { environment: credential.environment, appId: credential.appId },
+    authenticated, expected, evidence.wallet, quorum,
   );
 }
