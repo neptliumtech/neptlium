@@ -56,3 +56,39 @@ No qualification result is assumed in advance. After qualification succeeds and
 is independently accepted, reconcile the dependent #313 implementation to use
 the reviewed installer/launcher contract and repeat its full functional,
 security, exact-head independent and live trusted-main acceptance checks.
+
+### Verified qualification checkpoint — 20 December 2026
+
+The first successful qualification was run
+[50628151235/1](https://github.com/neptliumtech/neptlium/actions/runs/50628151235)
+on exact head `1e5905310d5c8cd4ac07714ca1c649ac1c2bf8a9`. The qualification
+job and artifact upload succeeded. GitHub artifact ID 17366584064, ZIP SHA-256
+`c017e1c0d380942f23ef0f60e5652034b9a8bb6e684cd615ca9b45201d69d038`.
+The archive was downloaded and hashed against the GitHub artifact metadata;
+the single report inside has SHA-256
+`271ae744f00d8d89a30c7c68bb6d2f300ac4a5f04edf0bcacaa2fe33e2b421a5`.
+The original report bytes are attached as
+[REA-TOOLCHAIN-EVIDENCE.json](REA-TOOLCHAIN-EVIDENCE.json).
+
+The report binds all eleven executable/workflow/test/lock inputs to their
+Git blob IDs and SHA-256 values. Every bound input was checked against the
+local candidate source bytes. The proof recorded Node v24.22.1, npm 11.19.1,
+Python 3.12.16, pip 25.0.1, pnpm 11.9.0, TypeScript 5.9.3, TypeScript
+language server 5.1.3, REA 7.0.0 and Serena 2.1.0. Three build-distribution
+and 74 runtime-distribution Python hashes were reconciled, plus the REA archive
+integrity, omission of optional native Frida, and disabled npm lifecycle
+scripts. Actual network-disabled REA parsing and Serena navigation succeeded.
+The synthetic TypeScript definition and reference were resolved and source
+bytes remained unchanged.
+
+This attachment documents an earlier exact proof head, not a self-referential
+claim about the commit adding the report. Only this documentation and the
+unchanged report bytes are added after the proof; every executable and lock
+input named in the attachment remains identical. The PR's exact new head must
+also pass the qualification workflow. Independent acceptance, integration
+into the live remediation workflow, and production release are not implied.
+
+The prior lock-only review's pnpm hunk discrepancy was checked against the
+actual bound review archive (run 50620713152/1): the diff declared 31 added
+lines, had 31 added lines, and reconstructed the 31-line lockfile exactly.
+The lock has not been altered to accommodate that unreproduced claim.
