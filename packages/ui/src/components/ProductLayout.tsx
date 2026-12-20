@@ -58,8 +58,8 @@ export function Section({
 /** One semantic page-heading primitive for editorial and operational surfaces. */
 export interface ExperienceHeadingProps {
   readonly title: string;
-  readonly description?: string;
-  readonly eyebrow?: string;
+  readonly description?: string | undefined;
+  readonly eyebrow?: string | undefined;
   readonly actions?: ReactNode;
   readonly badge?: ReactNode;
   readonly titleId?: string;
