@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ import platform
 import re
 import resource
 import shutil
+import socket
 import subprocess
 import tempfile
 import uuid
@@ -217,12 +219,23 @@ def frida_installed(node_modules):
     return any(p.parent.name=="node_modules" for p in node_modules.rglob("frida"))
 
 
+def verify_offline_socket():
+    # Socket interfaces describe the actual network namespace; sysfs may expose
+    # host device names. Also require an immediate denial of an external route.
+    require({name for _,name in socket.if_nameindex()}=={"lo"},"semantic network interface available")
+    with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as connection:
+        connection.settimeout(2)
+        require(connection.connect_ex(("192.0.2.1",80)) in
+                (errno.ENETUNREACH,errno.EHOSTUNREACH,errno.EACCES,errno.EPERM),
+                "semantic external network not denied")
+
+
 async def serena_fixture():
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     require(os.getuid() > 0 and not os.environ.get("GITHUB_TOKEN") and not os.environ.get("GITHUB_ENV")
             and not Path("/var/run/docker.sock").exists(), "unsafe semantic environment")
-    require(set(os.listdir("/sys/class/net")) <= {"lo"}, "semantic runtime network available")
+    verify_offline_socket()
     for path in (Path("/tools/write"), Path("/fixture/write"), Path("/contract/write")):
         try:
             path.write_text("deny")
@@ -241,8 +254,12 @@ async def serena_fixture():
     before = {name: digest(project / name) for name in FIXTURE}
     serena = "/tools/venv/bin/serena"
     for args in (["init"], ["project", "create", str(project), "--language", "typescript"]):
-        subprocess.run([serena] + args, check=True, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, timeout=60)
+        proc=subprocess.run([serena] + args, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT,timeout=60)
+        if proc.returncode:
+            for line in proc.stdout.decode("utf-8",errors="replace").splitlines()[-10:]:
+                print("Serena setup diagnostic:",ascii(line[:250]))
+            raise ValueError("Serena fixture setup failed")
     env = {k:v for k,v in os.environ.items() if k in (
         "PATH","HOME","LANG","XDG_CACHE_HOME","XDG_CONFIG_HOME","NPM_CONFIG_OFFLINE",
         "NPM_CONFIG_USERCONFIG","NPM_CONFIG_GLOBALCONFIG","NPM_CONFIG_IGNORE_SCRIPTS",

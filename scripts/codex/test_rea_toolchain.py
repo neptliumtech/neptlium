@@ -80,6 +80,18 @@ class Boundary(unittest.TestCase):
         dependency.symlink_to(self.root/"absent",target_is_directory=True)
         self.assertTrue(q.frida_installed(modules))
 
+    def test_semantic_network_requires_namespace_and_denied_route(self):
+        with patch.object(q.socket,"if_nameindex",return_value=[(1,"lo"),(2,"eth0")]):
+            with self.assertRaises(ValueError):
+                q.verify_offline_socket()
+        with patch.object(q.socket,"if_nameindex",return_value=[(1,"lo")]), patch.object(q.socket,"socket") as sock:
+            connection=sock.return_value.__enter__.return_value
+            connection.connect_ex.return_value=q.errno.ENETUNREACH
+            q.verify_offline_socket()
+            connection.connect_ex.return_value=0
+            with self.assertRaises(ValueError):
+                q.verify_offline_socket()
+
     def test_pip_report_requires_complete_exact_hashes(self):
         lock=self.root/"lock"
         lock.write_text("example==1.0 --hash=sha256:"+"a"*64+"\n")
