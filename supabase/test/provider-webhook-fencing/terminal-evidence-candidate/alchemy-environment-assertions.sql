@@ -7,7 +7,13 @@ values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaa
 insert into public.provider_webhook_inbox(provider,environment,provider_event_id,payload,payload_digest,signature_verified_at)
 select 'alchemy',env::public.provider_environment,event_id,
   jsonb_build_object('id',event_id,'type','ADDRESS_ACTIVITY','createdAt','2026-12-20T00:00:00Z',
-    'event',jsonb_build_object('network',network,'activity',jsonb_build_array(jsonb_build_object('hash','0x'||repeat('ab',32))))),
+    'event',jsonb_build_object('network',network,'activity',jsonb_build_array(jsonb_build_object(
+      'hash','0x'||repeat('ab',32),'log',jsonb_build_object(
+        'transactionHash','0x'||repeat('ab',32),'address','0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
+        'blockHash','0x'||repeat('cd',32),'blockNumber','0x123','logIndex','0x1','removed',false,
+        'topics',jsonb_build_array('0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+          '0x'||repeat('0',24)||repeat('34',20),'0x'||repeat('0',24)||repeat('12',20)),
+        'data','0x'||lpad('f4240',64,'0')))))),
   'synthetic-digest-'||event_id,clock_timestamp()
 from (values ('test','fixture_alchemy_test_empty','BASE_MAINNET'),
              ('test','fixture_alchemy_test_nonempty','BASE_MAINNET'),

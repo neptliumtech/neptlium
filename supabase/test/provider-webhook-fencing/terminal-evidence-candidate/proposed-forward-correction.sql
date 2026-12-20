@@ -48,6 +48,9 @@ declare
   reason_value text := p_disposition->>'reason';
   event_type text;
   expected_ignore_reason text;
+  remaining_amount numeric;
+  signed_amount_hex text;
+  digit_index integer;
 begin
   select * into strict e from public.provider_webhook_inbox
     where provider=p_provider and environment=p_environment and provider_event_id=p_provider_event_id for update;
@@ -233,6 +236,39 @@ begin
            and r.funding_intent_id::text=observed->>'fundingIntentId' and r.treasury_destination_id::text=observed->>'treasuryDestinationId'
            and lower(r.deposit_address)=observed->>'recipient' and r.environment=p_environment and r.asset='USDC' and r.network='BASE' and r.status='active')
          then raise exception 'observation binding mismatch'; end if;
+      -- Bind each normalized observation to one exact signed ADDRESS_ACTIVITY
+      -- token log, not merely a transaction hash. The RPC consumer still owns
+      -- successful receipt/block verification; the database cannot infer it
+      -- from a caller-supplied status. Convert decimal uint256 exactly with
+      -- integer numeric division; no float or 64-bit amount conversion.
+      remaining_amount := (observed->>'rawAtomicAmount')::numeric;
+      signed_amount_hex := '';
+      for digit_index in 1..64 loop
+        signed_amount_hex := to_hex(mod(remaining_amount,16)::integer)||signed_amount_hex;
+        remaining_amount := div(remaining_amount,16);
+      end loop;
+      if remaining_amount <> 0 then raise exception 'observation signed log mismatch'; end if;
+      if not exists (
+        select 1 from jsonb_array_elements(e.payload#>'{event,activity}') a(activity)
+        where lower(activity->>'hash')=observed->>'transactionHash'
+          and jsonb_typeof(activity->'log')='object'
+          and lower(activity#>>'{log,transactionHash}')=observed->>'transactionHash'
+          and lower(activity#>>'{log,address}')=observed->>'tokenContract'
+          and lower(activity#>>'{log,blockHash}')=observed->>'blockHash'
+          and lower(activity#>>'{log,blockNumber}') ~ '^0x[0-9a-f]+$'
+          and regexp_replace(lower(activity#>>'{log,blockNumber}'),'^0x0*','') =
+              regexp_replace(lower(observed->>'blockNumber'),'^0x0*','')
+          and lower(activity#>>'{log,logIndex}') ~ '^0x[0-9a-f]+$'
+          and regexp_replace(lower(activity#>>'{log,logIndex}'),'^0x0*','') =
+              regexp_replace('0x'||to_hex((observed->>'logIndex')::integer),'^0x0*','')
+          and activity#>'{log,removed}'='false'::jsonb
+          and (case when jsonb_typeof(activity#>'{log,topics}')='array'
+              then jsonb_array_length(activity#>'{log,topics}')=3 else false end)
+          and lower(activity#>>'{log,topics,0}')='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+          and lower(activity#>>'{log,topics,1}')=('0x'||repeat('0',24)||substr(observed->>'sender',3))
+          and lower(activity#>>'{log,topics,2}')=('0x'||repeat('0',24)||substr(observed->>'recipient',3))
+          and lower(activity#>>'{log,data}')=('0x'||signed_amount_hex)
+      ) then raise exception 'observation signed log mismatch'; end if;
       if not isfinite((observed->>'observedAt')::timestamptz) then raise exception 'invalid observation timestamp'; end if;
       select evidence into previous from public.provider_observation_evidence_v2
         where inbox_id=e.id and tx_hash=observed->>'transactionHash' and log_index=(observed->>'logIndex')::integer;
