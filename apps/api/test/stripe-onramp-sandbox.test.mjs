@@ -84,6 +84,14 @@ test('first session migration is atomic and inert until consent installation', a
       assert.deepEqual(absent.rows[0], { sessions: null, reserve: null, bind: null });
       await db.exec('alter default privileges revoke ' + privilege + ' from unexpected_acl');
     }
+    await db.exec('grant service_role to anon with inherit false, set true');
+    const assumption = await db.query("select pg_has_role('anon','service_role','USAGE') as inherited, pg_has_role('anon','service_role','SET') as assumable");
+    assert.deepEqual(assumption.rows[0], { inherited: false, assumable: true });
+    await assert.rejects(db.exec(migration), /unsafe pre-consent runtime ACL/);
+    await db.exec('rollback');
+    const absentAfterRoleGrant = await db.query("select to_regclass('public.stripe_onramp_sandbox_sessions') as sessions");
+    assert.equal(absentAfterRoleGrant.rows[0].sessions, null);
+    await db.exec('revoke service_role from anon');
     await db.exec(migration);
     const reserve = () =>
       db.query('select public.reserve_stripe_onramp_sandbox($1,$2,$3)', [owner, intent, addr]);

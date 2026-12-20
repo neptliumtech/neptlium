@@ -58,6 +58,20 @@ begin
       where p.oid='public.record_stripe_onramp_test_event(text,text,text,bigint,text)'::regprocedure
         and a.grantee<>p.proowner
         and (a.grantee<>'service_role'::regrole or a.privilege_type<>'EXECUTE' or a.is_grantable)
-    ) then raise exception 'unsafe Onramp TEST inbox ACL'; end if;
+    ) or exists (
+    -- Effective object privileges do not include non-inheriting SET ROLE paths.
+    -- The gateway's intended SET ROLE memberships are preserved; browser roles
+    -- must never assume the service role or the gateway itself.
+    select 1 from (values ('anon'), ('authenticated')) as r(name)
+    cross join (values ('service_role'), ('authenticator')) as t(name)
+    where pg_catalog.pg_has_role(r.name::name,t.name,'SET')
+  ) or exists (
+    -- No column ACL is needed: the reviewed table-level ACL is the only grant.
+    select 1 from pg_catalog.pg_attribute a
+    join pg_catalog.pg_class c on c.oid=a.attrelid
+    cross join lateral pg_catalog.aclexplode(a.attacl) acl
+    where c.oid in ('public.stripe_onramp_test_event_inbox'::regclass) and a.attnum>0 and not a.attisdropped
+      and acl.grantee<>c.relowner
+  ) then raise exception 'unsafe Onramp TEST inbox ACL'; end if;
 end; $$;
 commit;

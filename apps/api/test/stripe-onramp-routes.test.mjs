@@ -286,6 +286,14 @@ test('consent migration atomically activates the runtime without granting operat
     await db.exec('grant update on public.stripe_onramp_sandbox_sessions to unexpected_acl');
     await rejectUnsafeAcl();
     await db.exec('revoke update on public.stripe_onramp_sandbox_sessions from unexpected_acl');
+    await db.exec('grant update(stripe_session_id) on public.stripe_onramp_sandbox_sessions to service_role');
+    const column = await db.query("select has_column_privilege('service_role','public.stripe_onramp_sandbox_sessions','stripe_session_id','UPDATE') as col, has_table_privilege('service_role','public.stripe_onramp_sandbox_sessions','UPDATE') as relation");
+    assert.deepEqual(column.rows[0], { col: true, relation: false });
+    await rejectUnsafeAcl();
+    await db.exec('revoke update(stripe_session_id) on public.stripe_onramp_sandbox_sessions from service_role');
+    await db.exec('grant service_role to anon with inherit false, set true');
+    await rejectUnsafeAcl();
+    await db.exec('revoke service_role from anon');
 
     // Interrupt after the new bodies and grants exist but before COMMIT. The
     // first migration must remain intact and inert, not partially activated.

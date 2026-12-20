@@ -616,6 +616,14 @@ test('TEST inbox migration rejects unexpected default and inherited ACLs atomica
     await assert.rejects(db.exec(migration), /unsafe Onramp TEST inbox ACL/);
     await db.exec('rollback');
     await db.exec('alter default privileges revoke execute on functions from unexpected_acl');
+    await db.exec('grant service_role to authenticated with inherit false, set true');
+    const assumption = await db.query("select pg_has_role('authenticated','service_role','USAGE') as inherited, pg_has_role('authenticated','service_role','SET') as assumable");
+    assert.deepEqual(assumption.rows[0], { inherited: false, assumable: true });
+    await assert.rejects(db.exec(migration), /unsafe Onramp TEST inbox ACL/);
+    await db.exec('rollback');
+    const absentAfterRoleGrant = await db.query("select to_regclass('public.stripe_onramp_test_event_inbox') as inbox");
+    assert.equal(absentAfterRoleGrant.rows[0].inbox, null);
+    await db.exec('revoke service_role from authenticated');
     await db.exec(migration);
     const acl = await db.query("select has_function_privilege('unexpected_acl','public.record_stripe_onramp_test_event(text,text,text,bigint,text)','execute') as allowed");
     assert.equal(acl.rows[0].allowed, false);
