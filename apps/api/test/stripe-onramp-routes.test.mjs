@@ -136,6 +136,8 @@ test('valid owner-bound session created only after receipt and durable binding; 
         transaction_details: {
           destination_currency: 'usdc',
           destination_network: 'base',
+          destination_currencies: ['usdc'],
+          destination_networks: ['base'],
           wallet_addresses: { base: address },
           lock_wallet_address: true,
         },
@@ -293,6 +295,8 @@ test('status endpoint returns noncanonical state only and strips provider creden
         transaction_details: {
           destination_currency: 'usdc',
           destination_network: 'base',
+          destination_currencies: ['usdc'],
+          destination_networks: ['base'],
           wallet_addresses: { base: address },
           lock_wallet_address: true,
         },
@@ -326,6 +330,8 @@ test('bound pending-payment session resumes via GET without creating a second pu
         transaction_details: {
           destination_currency: 'usdc',
           destination_network: 'base',
+          destination_currencies: ['usdc'],
+          destination_networks: ['base'],
           wallet_addresses: { base: address },
           lock_wallet_address: true,
         },

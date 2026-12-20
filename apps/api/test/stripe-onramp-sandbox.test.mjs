@@ -69,6 +69,8 @@ function fixture(changes = {}) {
     transaction_details: {
       destination_currency: 'usdc',
       destination_network: 'base',
+      destination_currencies: ['usdc'],
+      destination_networks: ['base'],
       wallet_addresses: { base: addr },
       lock_wallet_address: true,
     },
@@ -162,6 +164,53 @@ test('session secret only released after durable binding; mode, consent and wall
 
 const input = { ownerId: owner, fundingIntentId: intent };
 const hash = '0x' + 'ab'.repeat(32);
+const destinationAllowlistCases = [
+  ['expanded networks', { destination_networks: ['base', 'ethereum'] }],
+  ['expanded currencies', { destination_currencies: ['usdc', 'eth'] }],
+  ['missing networks', { destination_networks: undefined }],
+  ['missing currencies', { destination_currencies: undefined }],
+  ['malformed currencies', { destination_currencies: 'usdc' }],
+  ['malformed networks', { destination_networks: 'base' }],
+  ['duplicate network', { destination_networks: ['base', 'base'] }],
+  ['duplicate currency', { destination_currencies: ['usdc', 'usdc'] }],
+  ['wrong singleton network', { destination_networks: ['ethereum'] }],
+  ['wrong singleton currency', { destination_currencies: ['eth'] }],
+  ['empty networks', { destination_networks: [] }],
+  ['empty currencies', { destination_currencies: [] }],
+];
+
+for (const [label, overrides] of destinationAllowlistCases) {
+  test(`creation rejects ${label} without binding a session`, async () => {
+    const { deps, calls } = fixture({
+      transaction_details: {
+        destination_currency: 'usdc',
+        destination_network: 'base',
+        destination_currencies: ['usdc'],
+        destination_networks: ['base'],
+        wallet_addresses: { base: addr },
+        lock_wallet_address: true,
+        ...overrides,
+      },
+    });
+    await assert.rejects(createSandboxOnrampSession(deps, input), /provider response invalid/);
+    assert.deepEqual(calls, ['reserve', 'provider']);
+  });
+  test(`resumption rejects ${label} without binding or disclosing a secret`, async () => {
+    const { deps, calls } = observation('requires_payment', overrides);
+    deps.store.reserve = async () => ({
+      stripe_session_id: 'cos_test',
+      created_at: new Date().toISOString(),
+    });
+    await assert.rejects(createSandboxOnrampSession(deps, input), /provider response invalid/);
+    assert.deepEqual(calls, ['provider-read']);
+  });
+  test(`observation rejects ${label} without disclosing delivery evidence`, async () => {
+    const { deps, calls } = observation('fulfillment_complete', overrides);
+    await assert.rejects(observeSandboxOnrampSession(deps, input), /provider response invalid/);
+    assert.deepEqual(calls, ['provider-read']);
+  });
+}
+
 function observation(status, extra = {}, sessionExtra = {}) {
   const { deps, calls } = fixture();
   deps.request = async (url, options) => {
@@ -180,6 +229,8 @@ function observation(status, extra = {}, sessionExtra = {}) {
         transaction_details: {
           destination_currency: 'usdc',
           destination_network: 'base',
+          destination_currencies: ['usdc'],
+          destination_networks: ['base'],
           wallet_addresses: { base: addr },
           lock_wallet_address: true,
           destination_amount: '12.345678000000000000',

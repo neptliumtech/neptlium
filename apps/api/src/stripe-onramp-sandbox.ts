@@ -115,6 +115,11 @@ async function assertSandboxConsent(deps: SandboxOnrampDependencies, input: Onra
     throw new Error('Onramp consent or eligibility unavailable');
 }
 
+/** A default selection is not a restriction: Stripe must preserve both singleton allowlists. */
+function isExactSingleton(value: unknown, expected: string): boolean {
+  return Array.isArray(value) && value.length === 1 && value[0] === expected;
+}
+
 /** Explicitly isolated test adapter, never wired into live HTTP or ledger posting. */
 export async function createSandboxOnrampSession(
   deps: SandboxOnrampDependencies,
@@ -153,6 +158,8 @@ export async function createSandboxOnrampSession(
     !/^cos_[A-Za-z0-9_]+$/.test(session.id) ||
     details?.destination_network !== 'base' ||
     details?.destination_currency !== 'usdc' ||
+    !isExactSingleton(details.destination_networks, 'base') ||
+    !isExactSingleton(details.destination_currencies, 'usdc') ||
     typeof details?.wallet_addresses?.base !== 'string' ||
     details.wallet_addresses.base.toLowerCase() !== address.toLowerCase() ||
     (details.wallet_address != null &&
@@ -228,6 +235,8 @@ export async function observeSandboxOnrampSession(
     session.id !== binding.stripe_session_id ||
     details?.destination_network !== 'base' ||
     details?.destination_currency !== 'usdc' ||
+    !isExactSingleton(details.destination_networks, 'base') ||
+    !isExactSingleton(details.destination_currencies, 'usdc') ||
     typeof details?.wallet_addresses?.base !== 'string' ||
     details.wallet_addresses.base.toLowerCase() !== address.toLowerCase() ||
     (details.wallet_address != null &&
