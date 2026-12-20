@@ -376,6 +376,7 @@ class Scope(unittest.TestCase):
         paths=boundary.generated_paths(self.root)
         self.assertIn("packages/types/dist",paths)
         self.assertIn("packages/lib/dist",paths)
+        self.assertIn("packages/ui/dist",paths)
         self.assertIn("apps/api/tsconfig.tsbuildinfo",boundary.generated_files(self.root))
         (self.root/"packages/lib/dist/source.ts").write_text("tracked source")
         self.git("add","-f","packages/lib/dist/source.ts")

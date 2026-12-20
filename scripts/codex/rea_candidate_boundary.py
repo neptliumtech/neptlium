@@ -197,7 +197,7 @@ def named_regression(code, output, success):
 def generated_paths(work):
     # Only known output/cache paths are writable; never mount source or dependency executables writable.
     paths=[".turbo", "node_modules/.cache", "node_modules/.vite", "node_modules/.vite-temp",
-           "packages/types/dist", "packages/lib/dist"]
+           "packages/types/dist", "packages/lib/dist", "packages/ui/dist"]
     for parent in ("apps","packages"):
         for app in sorted((work/parent).iterdir()):
             if app.is_dir() and not app.is_symlink() and (app/"package.json").is_file():
