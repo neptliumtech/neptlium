@@ -739,11 +739,16 @@ class AdjudicationRejected(ValueError):
     """Fixed, non-sensitive diagnostic for the existing one-approval gate."""
 
 
-def account_identity(user):
+def account_identity(user, *, allow_bot_author=False):
     # GitHub account IDs survive renames and cannot be supplied by comment text.
     require(type(user) is dict)
     login, account_id = user.get("login"), user.get("id")
-    require(type(login) is str and re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", login)
+    pattern = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
+    if allow_bot_author and user.get("type") == "Bot":
+        # App authors may have a [bot] suffix. This exception is used only
+        # for author exclusion, never for a membership path or adjudicator.
+        pattern += r"(?:\[bot\])?"
+    require(type(login) is str and re.fullmatch(pattern, login)
             and type(account_id) is int and account_id > 0)
     return login, account_id
 
@@ -795,7 +800,9 @@ def independent_adjudication(b, report_sha256):
     organization_identity = account_identity(organization_account)
     require(organization_account.get("type") == "Organization"
             and organization_identity[0].casefold() == owner.casefold())
-    author, author_id = account_identity(pr.get("user"))
+    author_account = pr.get("user")
+    require(type(author_account) is dict and author_account.get("type") in ("User", "Bot"))
+    author, author_id = account_identity(author_account, allow_bot_author=True)
     # Use the original workflow actor, including on record-only reruns. IDs
     # prevent a rename or case variation from defeating identity separation.
     actor = os.environ.get("GITHUB_ACTOR", "")

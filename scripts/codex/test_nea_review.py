@@ -489,6 +489,22 @@ class EvidenceBinding(unittest.TestCase):
             with self.subTest(actor_id=actor_id), self.assertRaises(ValueError):
                 self.adjudicate(b, sha, pr, [comment], actor_id=actor_id)
 
+    def test_bot_pr_author_allows_distinct_human_adjudicator_only(self):
+        b, sha, pr, comment, membership = self.adjudication_fixture()
+        bot = {"login": "dependabot[bot]", "id": 101, "type": "Bot"}
+        bot_pr = dict(pr, user=bot)
+        calls = self.adjudicate(b, sha, bot_pr, [comment], [membership])
+        self.assertEqual(calls[2].args[-1], "orgs/neptliumtech/memberships/reviewer")
+        for account in (bot, {"login": "renamed-author", "id": 101, "type": "User"},
+                        {"login": "review-bot", "id": 404, "type": "Bot"},
+                        {"login": "other[bot]", "id": 404, "type": "Bot"}):
+            with self.subTest(account=account), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, bot_pr, [dict(comment, user=account)])
+        for author in (dict(bot, type="User"), dict(bot, login="../app[bot]"),
+                       dict(bot, id=True), dict(bot, type="Organization")):
+            with self.subTest(author=author), self.assertRaises(ValueError):
+                self.adjudicate(b, sha, dict(pr, user=author), [comment], [membership])
+
     def test_author_association_never_substitutes_for_active_membership(self):
         b, sha, pr, comment, membership = self.adjudication_fixture()
         for association in ("OWNER", "MEMBER", "COLLABORATOR"):
