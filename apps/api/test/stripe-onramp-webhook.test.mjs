@@ -395,6 +395,65 @@ test('real HTTP adapter bounds a stalled request body without verifying or stori
     await server.close();
   }
 });
+test('stalled HTTP body releases the server request after flushing the deadline response without client abort', async () => {
+  let storageCalls = 0;
+  let requestClosed;
+  let receivedRequest;
+  const closed = new Promise((resolve) => {
+    requestClosed = resolve;
+  });
+  const handler = createStripeOnrampServerlessHandler({
+    config: loadConfig(base),
+    bodyReadTimeoutMs: 40,
+    fetch: async () => { storageCalls++; return Response.json('inserted'); },
+  });
+  const server = await listenLocally((req, res) => {
+    receivedRequest = req;
+    req.once('close', requestClosed);
+    return handler(req, res);
+  });
+  let client;
+  try {
+    const response = await new Promise((resolve, reject) => {
+      client = httpRequest(
+        server.url,
+        { method: 'POST', headers: { ...request().headers, 'transfer-encoding': 'chunked' } },
+        (res) => {
+          const chunks = [];
+          res.on('data', (chunk) => chunks.push(chunk));
+          res.on('end', () => resolve({
+            status: res.statusCode,
+            body: JSON.parse(Buffer.concat(chunks)),
+            connection: res.headers.connection,
+          }));
+          res.on('error', reject);
+        },
+      );
+      client.on('error', reject);
+      client.setTimeout(3000, () => client.destroy(new Error('deadline did not respond')));
+      client.write('partial body'); // Deliberately leave it open; do not destroy on response.
+    });
+    assert.equal(response.status, 408);
+    assert.equal(response.body.error.code, 'invalid_webhook');
+    assert.equal(response.connection, 'close');
+    let timer;
+    try {
+      await Promise.race([
+        closed,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('server request did not close')), 1000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+    assert.equal(receivedRequest.destroyed, true);
+    assert.equal(storageCalls, 0);
+  } finally {
+    client?.destroy();
+    await server.close();
+  }
+});
 test('disabled, production target, conflicting signing secrets, wrong database and missing TEST mode fail closed', async () => {
   for (const config of [
     { ENABLE_STRIPE_ONRAMP_SANDBOX_WEBHOOK: 'false' },

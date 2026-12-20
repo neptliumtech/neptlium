@@ -159,7 +159,15 @@ export function createStripeOnrampServerlessHandler(dependencies: OnrampDependen
         response.statusCode,
         close ? { ...response.headers, connection: 'close' } : response.headers,
       );
-      res.end(response.body);
+      // Flush the bounded response before ending admission. Connection: close
+      // alone can leave a pending iterator waiting for an unfinished request.
+      if (close) {
+        res.end(response.body, () => {
+          if (!req.destroyed) req.destroy();
+        });
+      } else {
+        res.end(response.body);
+      }
     };
     // A rejected method must not read, buffer or verify the request body.
     if (req.method?.toUpperCase() !== 'POST') {
