@@ -7,6 +7,9 @@ on:
       - 'scripts/test-cei-publication.py'
       - 'scripts/codex/nea_review.py'
       - 'scripts/codex/test_nea_review.py'
+      - 'scripts/codex/rea_web_handoff.py'
+      - 'scripts/codex/test_rea_web_handoff.py'
+      - 'scripts/codex/serena-requirements.txt'
   push:
     branches: [feat/cei-01c-governed-runner]
 permissions:
@@ -25,6 +28,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/codex -p 'test_nea_review.py' -v
           python3 scripts/codex/nea_review.py --self-test
+      - name: Test report intake and scope without network or credentials
+        run: python3 -m unittest discover -s scripts/codex -p 'test_rea_web_handoff.py' -v
       - name: Parse workflow YAML
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml
