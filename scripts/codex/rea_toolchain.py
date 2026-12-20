@@ -11,6 +11,7 @@ import argparse
 import asyncio
 import errno
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -220,9 +221,17 @@ def frida_installed(node_modules):
 
 
 def verify_offline_socket():
-    # Socket interfaces describe the actual network namespace; sysfs may expose
-    # host device names. Also require an immediate denial of an external route.
-    require({name for _,name in socket.if_nameindex()}=={"lo"},"semantic network interface available")
+    # Device names may appear without an active interface or an assigned IP.
+    # Check real interface state, assigned IP addresses and denied external TCP.
+    import psutil
+    stats=psutil.net_if_stats()
+    addresses=psutil.net_if_addrs()
+    require(not any(name!="lo" and state.isup for name,state in stats.items()),
+            "semantic non-loopback interface is active")
+    require(all(ipaddress.ip_address(addr.address.split("%")[0]).is_loopback
+                for records in addresses.values() for addr in records
+                if addr.family in (socket.AF_INET,socket.AF_INET6)),
+            "semantic non-loopback IP address available")
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as connection:
         connection.settimeout(2)
         require(connection.connect_ex(("192.0.2.1",80)) in

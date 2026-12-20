@@ -2,7 +2,9 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
+import sys
 from unittest.mock import patch
 
 import rea_toolchain as q
@@ -81,10 +83,17 @@ class Boundary(unittest.TestCase):
         self.assertTrue(q.frida_installed(modules))
 
     def test_semantic_network_requires_namespace_and_denied_route(self):
-        with patch.object(q.socket,"if_nameindex",return_value=[(1,"lo"),(2,"eth0")]):
+        fake=SimpleNamespace(net_if_stats=lambda:{"eth0":SimpleNamespace(isup=True)},net_if_addrs=lambda:{})
+        with patch.dict(sys.modules,{"psutil":fake}):
             with self.assertRaises(ValueError):
                 q.verify_offline_socket()
-        with patch.object(q.socket,"if_nameindex",return_value=[(1,"lo")]), patch.object(q.socket,"socket") as sock:
+        fake.net_if_stats=lambda:{"eth0":SimpleNamespace(isup=False)}
+        fake.net_if_addrs=lambda:{"eth0":[SimpleNamespace(family=q.socket.AF_INET,address="192.0.2.2")]}
+        with patch.dict(sys.modules,{"psutil":fake}):
+            with self.assertRaises(ValueError):
+                q.verify_offline_socket()
+        fake.net_if_addrs=lambda:{"lo":[SimpleNamespace(family=q.socket.AF_INET,address="127.0.0.1")]}
+        with patch.dict(sys.modules,{"psutil":fake}), patch.object(q.socket,"socket") as sock:
             connection=sock.return_value.__enter__.return_value
             connection.connect_ex.return_value=q.errno.ENETUNREACH
             q.verify_offline_socket()
