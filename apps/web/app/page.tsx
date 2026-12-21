@@ -10,7 +10,7 @@ import { createPageMetadata } from '@/lib/seo';
 import styles from './home-elite.module.css';
 
 export const metadata = createPageMetadata({
-  title: 'Financial technology for a clearer way forward',
+  title: 'Financial technology for a clearer way forward — Neptlium',
   description: 'Explore Neptlium Capital for personal investing and Neptlium Treasury for business finances, with a developing institutional direction.',
   path: '/',
 });

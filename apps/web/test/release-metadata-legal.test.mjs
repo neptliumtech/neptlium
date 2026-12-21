@@ -4,6 +4,11 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
+test('homepage metadata explicitly includes the brand because the root template does not apply to its same-segment page', () => {
+  const page = read('app/page.tsx');
+  assert.match(page, /createPageMetadata\(\{[\s\S]*?title: 'Financial technology for a clearer way forward — Neptlium',[\s\S]*?path: '\/'/);
+});
+
 test('pricing metadata uses the shared page helper without changing the robots policy', () => {
   const page = read('app/pricing/page.tsx');
   assert.match(page, /\.\.\.createPageMetadata\(\{[\s\S]*?path: '\/pricing',[\s\S]*?index: false/);
