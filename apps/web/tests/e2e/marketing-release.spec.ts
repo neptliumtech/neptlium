@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ROUTE_POLICY } from '../../lib/content/public-architecture';
 
 const releaseRoutes = [
   '/',
@@ -107,6 +108,32 @@ test.describe('Neptlium unified marketing release', () => {
       expect(response!.headers()['x-frame-options']).toBe('DENY');
       const directives = response!.headers()['content-security-policy'].split(';').map(value => value.trim());
       expect(directives).toEqual(expect.arrayContaining(["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'"]));
+    }
+  });
+
+  for (const [route, policy] of Object.entries(ROUTE_POLICY)) {
+    if (policy !== 'public-supporting-noindex') continue;
+    test(`${route} renders an effective noindex directive`, async ({ page }) => {
+      const response = await page.goto(route);
+      expect(response?.status(), route).toBe(200);
+      await expect(page.locator('meta[name="robots"]'), route).toHaveAttribute(
+        'content',
+        /(?:^|,\s*)noindex(?:\s*,|$)/i,
+      );
+    });
+  }
+
+  test('legacy marketing routes return their canonical redirect before following it', async ({ request }) => {
+    for (const [route, destination] of [
+      ['/about', '/company'],
+      ['/performance', '/products/performance'],
+      ['/capital-universe', '/products/capital-universe'],
+    ]) {
+      const response = await request.get(route, { maxRedirects: 0 });
+      expect(response.status(), route).toBe(308);
+      expect(new URL(response.headers().location, response.url()).href, route).toBe(
+        new URL(destination, response.url()).href,
+      );
     }
   });
 

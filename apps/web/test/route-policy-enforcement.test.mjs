@@ -11,7 +11,8 @@ const routesWith = (policy) =>
     .filter(([, value]) => value === policy)
     .map(([route]) => route);
 
-test('every supporting noindex route declares noindex in its own metadata', () => {
+// Source lint only: the production-build marketing E2E suite checks rendered robots.
+test('source declares noindex metadata for every supporting route', () => {
   for (const route of routesWith('public-supporting-noindex')) {
     const page = pageFor(route);
     assert.ok(existsSync(new URL(`../${page}`, import.meta.url)), `${route} has no page`);
