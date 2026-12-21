@@ -654,3 +654,54 @@
   .artHeroCopy, .artStory .storyCopy { width: 100%; }
   .artStory { padding-bottom: var(--artwork-reveal); }
 }
+
+/* Phone-first acquisition: short reading chapters, direct audience paths, and
+   artwork that remains a background rather than occupying a separate frame. */
+.audienceEntry { border-bottom: 1px solid var(--color-border-hairline); }
+.audienceEntry > .shell { display: grid; grid-template-columns: minmax(0, 1fr); }
+.audienceEntry .textLink {
+  justify-content: space-between;
+  color: var(--color-text-primary);
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  margin: 0;
+  min-height: 64px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+.audienceEntry .textLink:last-child { border-bottom: 0; }
+.audienceEntry strong, .audienceEntry small { display: block; }
+.audienceEntry strong { font-weight: 600; font-size: var(--text-body-lg); }
+.audienceEntry small { color: var(--color-text-secondary); margin-top: var(--space-1); font-size: var(--text-body-sm); }
+@media (min-width: 761px) {
+  .audienceEntry > .shell { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
+  .audienceEntry .textLink { border-bottom: 0; }
+}
+@media (max-width: 760px) {
+  .hero { padding-top: var(--space-8); }
+  .sovereignHeroGrid { padding-bottom: clamp(7rem, 30vw, 12rem); min-height: 0; }
+  .sovereignHero h1 { max-width: 13ch; }
+  .page .lead { font-size: var(--text-body-lg); }
+  .page .eyebrow { margin-bottom: var(--space-3); }
+  .signature { margin-top: var(--space-5); }
+  .section { padding-block: var(--space-8); }
+  .split, .solutionStories, .capitalDiscovery, .treasuryDiscovery { gap: var(--space-5); }
+  .alignEnd { margin-bottom: var(--space-6); }
+  .artHero { --artwork-reveal: clamp(8rem, 30vw, 13rem); padding-bottom: calc(var(--space-5) + var(--artwork-reveal)); }
+  .artStory { min-height: 0; padding-bottom: var(--artwork-reveal); }
+  .artStory .storyCopy { padding: var(--space-5); }
+  .artTile { --artwork-reveal: clamp(7rem, 29vw, 10rem); }
+  .page .artHeroCopy, .page .storyCopy { overflow-wrap: break-word; }
+  .capitalDiscoveryCopy, .collectionBody { padding: var(--space-5); }
+  .page .actions > a { min-width: 0; flex: 1 1 auto; }
+  .page .actions > .primary { flex-grow: 2; }
+  .steps { gap: var(--space-5); }
+  .stepNumber { margin-bottom: var(--space-3); }
+  .collectionNav { gap: var(--space-2) var(--space-4); }
+  .journeyQuestions summary { padding-block: var(--space-5); }
+  .relatedLinks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .relatedLinks .textLink { margin-top: 0; }
+  .page .artHeroCopy > .textLink { margin-top: var(--space-2); }
+}
+@media (max-width: 360px) {
+  .page .actions > a { flex-basis: 100%; }
+}

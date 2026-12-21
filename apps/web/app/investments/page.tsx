@@ -38,6 +38,7 @@ export default function InvestmentsPage() {
               </Link>
             ))}
           </nav>
+          <Link className={styles.textLink} href="#plans">Compare proposed investment objectives →</Link>
           <p className={styles.note}>
             Research is available to read here. Collections are educational, not purchasable
             products. Account creation does not guarantee investment access.

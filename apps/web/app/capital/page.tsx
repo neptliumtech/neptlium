@@ -15,7 +15,7 @@ export default function CapitalPage() {
       plane="capital"
       eyebrow="Neptlium Capital / For individuals"
       title="Invest with a clearer perspective."
-      intro="Make sense of your investment objectives, portfolio and personal capital. Start with information that helps you understand the choices in front of you."
+      intro="Explore investment themes, understand your portfolio and consider how your capital could support your goals."
       art="capital"
       objectiveTitle="Build understanding around your own financial goals."
       objectives={[
@@ -32,6 +32,7 @@ export default function CapitalPage() {
       questions={[
         { question: 'Can I read research without opening an account?', answer: 'Yes. The public investment collections and learning resources are available to explore without registering.' },
         { question: 'Does opening an account mean I can invest immediately?', answer: 'No. Account access is separate from investment eligibility, available instruments, funding and transaction permissions.' },
+        { question: 'What are the fees and investment minimums?', answer: 'Public pricing and allocation minimums have not been established. Review the applicable terms, costs and eligibility before committing capital.' },
         { question: 'Is the research a personal recommendation?', answer: 'No. The public material is educational and does not consider your individual circumstances.' },
       ]}
       closing="Get started with Capital."

@@ -31,6 +31,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
         <div className={styles.artHeroCopy}><p className={styles.eyebrow}>{eyebrow}</p><h1 id="journey-title">{title}</h1><p className={styles.lead}>{intro}</p>
           <div className={styles.actions}><MarketingLink variant="primary" href={action.href}>{action.label}<MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={secondary.href}>{secondary.label}</MarketingLink></div>
           <ArtworkNote />
+          <MarketingLink variant="textLink" href="#journey-availability">Access requirements and terms <MarketingIcon name="forward" /></MarketingLink>
         </div>
       </div>
     </section>
@@ -59,7 +60,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
     <section className={styles.section} aria-labelledby="journey-availability">
       <div className={`${styles.shell} ${styles.split}`}>
         <div><p className={styles.eyebrow}>Availability and responsibility</p><h2 id="journey-availability">Know the conditions before you proceed.</h2></div>
-        <div><p className={styles.lead}>{availability}</p><nav aria-label="Relevant terms and disclosures" className={styles.relatedLinks}>{disclosures.map(({ label, href }) => <MarketingLink variant="textLink" href={href} key={href}>{label}<MarketingIcon name="forward" /></MarketingLink>)}</nav></div>
+        <div><p className={styles.lead}>{availability}</p><nav aria-label="Relevant terms and disclosures" className={styles.relatedLinks}><MarketingLink variant="textLink" href="/pricing">Access and pricing <MarketingIcon name="forward" /></MarketingLink>{disclosures.map(({ label, href }) => <MarketingLink variant="textLink" href={href} key={href}>{label}<MarketingIcon name="forward" /></MarketingLink>)}</nav></div>
       </div>
     </section>
     <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="journey-close">

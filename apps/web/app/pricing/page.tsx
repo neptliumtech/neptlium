@@ -16,11 +16,11 @@ export const metadata = {
 function PageContent() {
   return <EditorialPage
     eyebrow="Access"
-    title="Access and pricing."
+    title="Access, costs and terms."
     lead="Review the applicable access requirements and commercial terms before using a Neptlium service. Public pricing and allocation minimums have not been established."
     primary={{ label: 'Get started', href: SITE.personalSignUpUrl }}
     secondary={{ label: 'Contact us', href: '/contact' }}
-    aside={{ label: 'Product truth', body: 'Terms and availability are published only when they are established.' }}
+    aside={{ label: 'Before you begin', body: 'Confirm the services, eligibility and applicable terms for your needs before making a financial commitment.' }}
     blocks={[
       { kind: 'grid', eyebrow: 'Ways in', title: 'Choose how you begin.', items: [
         { title: 'Individuals', body: 'Account creation is available through the Neptlium application.', href: SITE.personalSignUpUrl, link: 'Create an account' },
@@ -29,7 +29,9 @@ function PageContent() {
       ] },
       { kind: 'rows', eyebrow: 'Boundaries', title: 'What an account does and does not mean.', tonal: true, items: [
         { title: 'Capability boundaries', body: 'An account does not imply custody, execution or production asset availability.' },
-        { title: 'Product truth', body: 'Terms and availability are published only when they are established.' },
+        { title: 'Memberships, offers and concessions', body: 'No public membership price, introductory discount, cashback or promotional reward is offered on this page. Review the actual applicable terms before accepting any offer.' },
+        { title: 'Investment costs and risks', body: 'Investment research is educational. Proposed investment families are not purchasable products, and their pricing, minimums and liquidity terms have not been established.', href: '/investments#plans', link: 'Explore investment objectives' },
+        { title: 'Terms and eligibility', body: 'Confirm jurisdiction, available services and any fees before committing capital or initiating a payment.', href: '/terms', link: 'Read terms' },
       ] },
     ]}
   />;

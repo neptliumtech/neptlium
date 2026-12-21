@@ -22,6 +22,7 @@ const companyLinks = [
   ['Leadership and partnerships', 'The responsibilities, principles and collaboration priorities behind our direction.', '/company/leadership'],
   ['Trust and responsibility', 'Our approach to privacy, security, financial risk and the limits of available services.', '/trust'],
   ['Press and media', 'Company information and a direct route for media inquiries.', '/press'],
+  ['Access, costs and terms', 'Understand account paths, eligibility and the applicable commercial conditions.', '/pricing'],
   ['Brand assets', 'The Neptlium identity, including official logos, wordmarks and digital assets.', '/company/brand'],
 ] as const;
 
@@ -30,7 +31,7 @@ export default function CompanyPage() {
     <section className={`${styles.section} ${styles.editorialHero} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane="paper" aria-labelledby="company-title">
       <SolutionArt kind="company" />
       <div className={styles.shell}>
-        <div className={styles.artHeroCopy}><p className={styles.eyebrow}>Neptlium / Our company</p><h1 id="company-title">Financial technology with a clearer purpose.</h1><p className={styles.lead}>We are building a financial technology company around a simple idea: meaningful financial objectives should guide the technology that serves them.</p><div className={styles.actions}><MarketingLink href="/solutions" variant="primary">Explore our solutions <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="#our-approach" variant="secondary">Our approach</MarketingLink></div><ArtworkNote /></div>
+        <div className={styles.artHeroCopy}><p className={styles.eyebrow}>Neptlium / Our company</p><h1 id="company-title">Financial technology with a clearer purpose.</h1><p className={styles.lead}>Neptlium brings personal capital and business financial operations together through one disciplined financial technology philosophy: better context for the decisions that matter.</p><div className={styles.actions}><MarketingLink href="/solutions" variant="primary">Explore our solutions <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="#our-approach" variant="secondary">Our approach</MarketingLink></div><ArtworkNote /></div>
       </div>
     </section>
     <section className={styles.section} data-sovereign-plane="obsidian" aria-labelledby="purpose-title">
