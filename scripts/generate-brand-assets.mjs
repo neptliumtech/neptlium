@@ -51,8 +51,41 @@ for (const [path, content] of [...outputs]) {
   outputs.set(publicDir + pngName, png);
   publicAssets.push({ id: name, svg: svgName, png: pngName, width: metadata.width, height: metadata.height, sha256: createHash('sha256').update(png).digest('hex') });
 }
+// Use the byte-verified 1024px primary icon as the source for tiny icons.
+// Explicit alpha-weighted area sampling avoids platform-specific SVG/resizer
+// rounding at 16px and 32px while preserving the original silhouette.
+const master = await sharp(outputs.get(publicDir + 'neptlium-app-icon.png'))
+  .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+async function smallIcon(size) {
+  const width = master.info.width;
+  if (width !== master.info.height || width % size !== 0 || master.info.channels !== 4)
+    throw new Error('Unexpected canonical icon dimensions');
+  const block = width / size;
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    let alpha = 0, red = 0, green = 0, blue = 0;
+    for (let dy = 0; dy < block; dy++) for (let dx = 0; dx < block; dx++) {
+      const i = ((y * block + dy) * width + x * block + dx) * 4;
+      const a = master.data[i + 3];
+      alpha += a;
+      red += master.data[i] * a;
+      green += master.data[i + 1] * a;
+      blue += master.data[i + 2] * a;
+    }
+    const i = (y * size + x) * 4;
+    if (alpha) {
+      pixels[i] = Math.round(red / alpha);
+      pixels[i + 1] = Math.round(green / alpha);
+      pixels[i + 2] = Math.round(blue / alpha);
+    }
+    pixels[i + 3] = Math.round(alpha / (block * block));
+  }
+  return sharp(pixels, { raw: { width: size, height: size, channels: 4 } })
+    .png({ compressionLevel: 0, adaptiveFiltering: false }).toBuffer();
+}
 for (const size of [16, 32, 64, 128, 180, 192, 512]) {
-  const png = await sharp(Buffer.from(icon), { density: 288 }).resize(size, size).png().toBuffer();
+  const png = size <= 32 ? await smallIcon(size) :
+    await sharp(Buffer.from(icon), { density: 288 }).resize(size, size).png().toBuffer();
   outputs.set(publicDir + `neptlium-icon-${size}.png`, png);
 }
 outputs.set(publicDir + 'manifest.json', JSON.stringify({ identity: 'NXN Sovereign Titanium', release: '2026-12-21', source: 'packages/ui/src/shell/brandGeometry.ts', assets: publicAssets, iconSizes: [16,32,64,128,180,192,512] }, null, 2) + '\n');

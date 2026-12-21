@@ -17,8 +17,8 @@ test('authenticated application enforces neutral operating authority', () => {
   assert.doesNotMatch(global, /--color-sidebar:\s*#[0-9a-f]/i);
   assert.doesNotMatch(global, /#258BE5|#319EED/);
   assert.match(uiPackage, /"\.\/styles\/brand\.css"/);
-  assert.match(icon, /#101214/);
-  assert.match(icon, /#BFC5CB/);
+  assert.match(icon, /#18191C/);
+  assert.match(icon, /#C4C8CE/);
   assert.equal(icon, read('../../packages/ui/assets/brand/neptlium-app-icon.svg'));
   assert.doesNotMatch(global, /gradient|radial|crystalline|glow/i);
 });
