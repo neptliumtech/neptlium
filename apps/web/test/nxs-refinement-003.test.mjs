@@ -43,4 +43,3 @@ test('public NXN lockups use existing canonical geometry and retain unavailable 
   assert.doesNotMatch(pay, /<button|\$0\.00/);
   assert.match(read('apps/status/app/page.tsx'), /Status data unavailable/);
 });
-
