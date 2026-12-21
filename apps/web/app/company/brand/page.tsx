@@ -19,8 +19,8 @@ const groups = [
     ['neptlium-lockup-stacked-dark', 'Stacked / dark background', 'obsidian'],
   ] },
   { title: 'Standalone emblem', detail: 'Use where the Neptlium identity is already established or space is limited.', assets: [
-    ['neptlium-mark-teal', 'Deep Teal', 'paper'],
-    ['neptlium-mark-platinum', 'Brushed Platinum', 'obsidian'],
+    ['neptlium-mark-teal', 'Bronze', 'paper'],
+    ['neptlium-mark-platinum', 'Titanium', 'obsidian'],
     ['neptlium-mark-obsidian', 'Obsidian', 'paper'],
     ['neptlium-mark-white', 'Pure White', 'obsidian'],
   ] },
@@ -33,28 +33,30 @@ const groups = [
     ['neptlium-wordmark-white', 'Wordmark / White', 'obsidian'],
   ] },
   { title: 'App icons', detail: 'The primary app icon and an alternative for brand communications.', assets: [
-    ['neptlium-app-icon', 'Primary / Obsidian and Platinum', 'paper'],
-    ['neptlium-app-icon-teal', 'Alternative / Deep Teal and White', 'paper'],
+    ['neptlium-app-icon', 'Primary / Obsidian and Titanium', 'paper'],
+    ['neptlium-app-icon-teal', 'Alternative / Bronze and White', 'paper'],
   ] },
 ] as const;
 
 const palette = [
-  ['Obsidian', '#101214', 'obsidian'],
+  ['Obsidian', '#18191C', 'obsidian'],
+  ['Graphite', '#34363B', 'capital'],
+  ['Titanium', '#C4C8CE', 'platinum'],
+  ['Champagne', '#D8BFA0', 'obsidian'],
+  ['Porcelain', '#F4F1EB', 'paper'],
   ['Pure White', '#FFFFFF', 'paper'],
-  ['Brushed Platinum', '#BFC5CB', 'platinum'],
-  ['Deep Teal', '#005C57', 'capital'],
 ] as const;
 
 export default function BrandAssetsPage() {
   return <div className={styles.page}>
     <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="obsidian" aria-labelledby="brand-title">
       <div className={`${styles.shell} ${styles.split}`}>
-        <div><p className={styles.eyebrow}>Company / Brand assets</p><h1 id="brand-title">The Neptlium identity.</h1><p className={styles.lead}>One geometric emblem, one custom wordmark, four defining colours. Downloads for appropriate editorial, corporate and digital use.</p><div className={styles.actions}><MarketingLink variant="primary" href="#lockups">Explore assets <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/press">Media inquiries</MarketingLink></div></div>
+        <div><p className={styles.eyebrow}>Company / Brand assets</p><h1 id="brand-title">The Neptlium identity.</h1><p className={styles.lead}>One geometric emblem, one custom wordmark, six defining colours. Downloads for appropriate editorial, corporate and digital use.</p><div className={styles.actions}><MarketingLink variant="primary" href="#lockups">Explore assets <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/press">Media inquiries</MarketingLink></div></div>
         <div className={styles.brandHeroPreview}><Image src="/brand/neptlium-lockup-horizontal-dark.svg" alt="NEPTLIUM brand lockup" width={664} height={160} unoptimized priority /></div>
       </div>
     </section>
     <section className={styles.section} aria-labelledby="palette-title">
-      <div className={styles.shell}><p className={styles.eyebrow}>Sovereign chromatic architecture</p><h2 id="palette-title">Four colours. One identity.</h2><p className={styles.sectionLead}>Use Deep Teal and Obsidian on light surfaces; pair Platinum and White with Obsidian. Keep the emblem solid and use contrast, not effects, to create recognition.</p><div className={styles.brandPalette}>{palette.map(([name, hex, plane]) => <div className={styles.brandSwatch} data-sovereign-plane={plane} key={name}><div className={styles.brandSwatchColor} style={{ backgroundColor: hex }} aria-hidden="true" /><strong>{name}</strong><code>{hex}</code></div>)}</div></div>
+      <div className={styles.shell}><p className={styles.eyebrow}>Sovereign chromatic architecture</p><h2 id="palette-title">Six colours. One identity.</h2><p className={styles.sectionLead}>Use contrast-adjusted Bronze and Obsidian on light surfaces; reserve Champagne for restrained emphasis on dark surfaces. Pair Titanium and White with Obsidian. Keep the emblem solid and use contrast, not effects, to create recognition.</p><div className={styles.brandPalette}>{palette.map(([name, hex, plane]) => <div className={styles.brandSwatch} data-sovereign-plane={plane} key={name}><div className={styles.brandSwatchColor} style={{ backgroundColor: hex }} aria-hidden="true" /><strong>{name}</strong><code>{hex}</code></div>)}</div></div>
     </section>
     {groups.map((group, idx) => <section id={idx === 0 ? 'lockups' : undefined} className={`${styles.section} ${idx % 2 === 0 ? styles.tonal : ''}`} aria-labelledby={`assets-${idx}`} key={group.title}>
       <div className={styles.shell}><p className={styles.eyebrow}>Downloadable identity</p><h2 id={`assets-${idx}`}>{group.title}</h2><p className={styles.sectionLead}>{group.detail}</p><div className={styles.brandAssetGrid}>{group.assets.map(([id, label, plane]) => <article className={styles.brandAsset} key={id}>

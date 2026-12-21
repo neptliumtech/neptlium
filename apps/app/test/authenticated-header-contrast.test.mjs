@@ -15,7 +15,7 @@ function declarations(source) {
 }
 
 function themeColors(theme) {
-  const colors = declarations(tokens.match(/@theme\s*\{([\s\S]*?)\n\}/)[1]);
+  const colors = declarations(tokens.match(/@theme(?:\s+static)?\s*\{([\s\S]*?)\n\}/)[1]);
   if (theme === 'light') {
     for (const match of tokens.matchAll(/html\[data-theme='light'\]\s*\{([^}]+)\}/g)) {
       Object.assign(colors, declarations(match[1]));

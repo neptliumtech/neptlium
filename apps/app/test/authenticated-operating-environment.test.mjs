@@ -87,9 +87,9 @@ test('Capital funding discovery is reachable while movement stays gated', () => 
 });
 
 test('authenticated product keeps the canonical Sovereign system', () => {
-  assert.match(tokens, /--n-canvas:\s*#090c11/);
-  assert.match(tokens, /--n-warm-white:\s*#eef0f3/);
-  assert.match(tokens, /--n-teal-primary:\s*#70c9b9/);
+  assert.match(tokens, /--n-canvas:\s*#18191c/);
+  assert.match(tokens, /--n-warm-white:\s*#f4f1eb/);
+  assert.match(tokens, /--n-teal-primary:\s*var\(--nxn-champagne\)/);
   assert.match(css, /var\(--color-accent-primary\)/);
   assert.match(css, /\.neptlium-environment main\{background:var\(--color-canvas\)\}/);
   assert.doesNotMatch(css, /--color-canvas:|--color-surface-2:|--color-text-secondary:#/);

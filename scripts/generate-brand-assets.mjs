@@ -55,7 +55,7 @@ for (const size of [16, 32, 64, 128, 180, 192, 512]) {
   const png = await sharp(Buffer.from(icon), { density: 288 }).resize(size, size).png().toBuffer();
   outputs.set(publicDir + `neptlium-icon-${size}.png`, png);
 }
-outputs.set(publicDir + 'manifest.json', JSON.stringify({ identity: 'NXN Sovereign', release: '2026-12-06', source: 'packages/ui/src/shell/brandGeometry.ts', assets: publicAssets, iconSizes: [16,32,64,128,180,192,512] }, null, 2) + '\n');
+outputs.set(publicDir + 'manifest.json', JSON.stringify({ identity: 'NXN Sovereign Titanium', release: '2026-12-21', source: 'packages/ui/src/shell/brandGeometry.ts', assets: publicAssets, iconSizes: [16,32,64,128,180,192,512] }, null, 2) + '\n');
 let failures = 0;
 for (const [relative, content] of outputs) {
   const path = resolve(root, relative);
