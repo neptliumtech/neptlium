@@ -9,7 +9,7 @@ const appCss = readFileSync(resolve(root, 'apps/app/app/global.css'), 'utf8');
 const treasuryCss = readFileSync(resolve(root, 'apps/treasury/app/global.css'), 'utf8');
 
 test('canonical token authority contains approved Neptlium palette and semantics', () => {
-  for (const value of ['#090c11', '#0c1625', '#10151e', '#eef0f3', '#9ca8b8', '#006e65', '#70c9b9', '#f1f2f3']) {
+  for (const value of ['#18191c', '#34363b', '#c4c8ce', '#d8bfa0', '#f4f1eb', '#ffffff']) {
     assert.match(tokens.toLowerCase(), new RegExp(value));
   }
   for (const token of [
@@ -41,7 +41,7 @@ test('canonical token authority supports deliberate light and dark appearances',
 
 test('Capital and Treasury consume the shared token authority', () => {
   assert.match(appCss, /@neptlium\/ui\/styles\/tokens\.css/);
-  assert.match(treasuryCss, /@neptlium\/ui\/styles\/tokens\.css/);
+  assert.match(treasuryCss, /@neptlium\/ui\/styles\/tokens\.runtime\.css/);
   assert.doesNotMatch(treasuryCss, /--app-teal:\s*#[0-9a-f]/i);
   assert.doesNotMatch(treasuryCss, /--app-black:\s*#[0-9a-f]/i);
 });

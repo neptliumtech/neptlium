@@ -1,5 +1,6 @@
 @import '@neptlium/ui/styles/brand.css';
-@import '@neptlium/ui/styles/tokens.css';
+@import '@neptlium/ui/styles/tokens.runtime.css';
+
 
 :root {
   --app-black: var(--color-canvas);

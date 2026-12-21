@@ -6,7 +6,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 test('public Web opts into the shared Sovereign palette alongside Wealth without changing editorial planes', () => {
   const tokens = read('../../packages/ui/src/styles/tokens.css');
   assert.match(read('app/layout.tsx'), /data-neptlium-surface="web"/);
-  for (const [role, value] of [['obsidian','#101214'],['platinum','#bfc5cb'],['deep-teal','#005c57'],['paper','#ffffff']]) {
+  for (const [role, value] of [['obsidian','#18191c'],['titanium','#c4c8ce'],['champagne','#d8bfa0'],['graphite','#34363b'],['porcelain','#f4f1eb'],['paper','#ffffff']]) {
     assert.ok(tokens.includes(`--nxn-${role}: ${value}`));
   }
   assert.match(tokens, /html\[data-neptlium-surface='web'\] \[data-sovereign-plane='capital'\]/);
