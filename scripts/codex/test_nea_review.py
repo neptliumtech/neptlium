@@ -521,6 +521,8 @@ class EvidenceBinding(unittest.TestCase):
             self.assertEqual(len(calls), 3)
         with self.assertRaises(ValueError):
             self.adjudicate(b, sha, pr, [dict(comment, user={"login": "other[bot]", "id": 404, "type": "User"}), comment], [membership])
+        with self.assertRaises(ValueError):
+            self.adjudicate(b, sha, pr, [{k:v for k,v in comment.items() if k != "performed_via_github_app"}])
         for author in (dict(bot, type="User"), dict(bot, login="../app[bot]"),
                        dict(bot, id=True), dict(bot, type="Organization")):
             with self.subTest(author=author), self.assertRaises(ValueError):
@@ -810,6 +812,14 @@ class EvidenceBinding(unittest.TestCase):
         self.assertEqual(events[2][0], "summary")
         self.assertTrue(all(e[0] != "publish" for e in events[1:]))
 
+
+    def test_record_success_survives_summary_io_failure(self):
+        with patch.dict(os.environ, {"NEA_ARTIFACT": "nea-review-123-1"}), \
+                patch.object(nea, "upstream_succeeded"), patch.object(nea, "independent_adjudication"), \
+                patch.object(nea, "publish_status", return_value={"state":"success"}) as publish, \
+                patch.object(nea, "summary", side_effect=OSError):
+            nea.record()
+        publish.assert_called_once_with(self.binding, "PASS", True)
 
     def test_adjudication_rejects_wrong_repository_owner_and_private_api_errors(self):
         b, sha, pr, comment, membership = self.adjudication_fixture()
@@ -1154,6 +1164,29 @@ class StatusPublication(unittest.TestCase):
                     nea.report_failure()
                 self.assertEqual(calls, [])
 
+    def test_merged_tree_mismatch_posts_only_failure(self):
+        merge = "c"*40
+        live = dict(self.live_pr(), state="closed", merged=True, merge_commit_sha=merge)
+        mc = {"sha":merge,"parents":[{"sha":BINDING["base"]},{"sha":HEAD}],"commit":{"tree":{"sha":"d"*40}}}
+        hc = {"sha":HEAD,"commit":{"tree":{"sha":"e"*40}}}
+        env = {"GITHUB_REPOSITORY":BINDING["repository"],"GITHUB_SERVER_URL":SERVER,
+               "GITHUB_RUN_ID":"123","GITHUB_RUN_ATTEMPT":"1","PR":"202","HEAD_SHA":HEAD,
+               "BASE_SHA":BINDING["base"],"REVIEW_MODE":"merged","MERGE_SHA":merge}
+        for outcome in ("BLOCKED","PASS"):
+            with patch.dict(os.environ,env), patch.object(nea,"require_current_review"), \
+                    patch.object(nea,"summary"), patch.object(nea,"run",side_effect=[
+                    nea.encoded(x) for x in (live,mc,hc,{})]) as mocked:
+                if outcome == "BLOCKED":
+                    nea.report_failure()
+                    self.assertIn("state=failure",mocked.call_args.args)
+                else:
+                    with self.assertRaises(ValueError):
+                        nea.publish_status(dict(BINDING,mode="merged",merge_commit=merge),"PASS",True)
+                    self.assertFalse(any("POST" in c.args for c in mocked.call_args_list))
+        with patch.object(nea,"run") as mocked, self.assertRaises(ValueError):
+            nea.publish_status(BINDING,"PASS",True,allow_tree_mismatch=True)
+        mocked.assert_not_called()
+
 class ReviewSupersession(unittest.TestCase):
     def setUp(self):
         self.b = dict(BINDING, run="123", attempt="1")
@@ -1195,6 +1228,15 @@ class ReviewSupersession(unittest.TestCase):
         self.execute({"total_count":2,"workflow_runs":[unrelated,self.source]})
         self.execute({"total_count":1,"workflow_runs":[self.source]},
                      {"total_count":1,"jobs":[{"name":"independent-review","conclusion":"failure"}]}, wanted=False)
+
+    def test_later_attempt_needs_positive_record_job_evidence(self):
+        for jobs in ([{"name":"audit","conclusion":"skipped"}],
+                     [{"name":"record-independent-review","conclusion":"skipped"}],
+                     [{"name":"record-independent-review","conclusion":"success"},
+                      {"name":"audit","conclusion":"success"}],
+                     [{"name":"record-independent-review"}]*2):
+            self.execute({"total_count":1,"workflow_runs":[self.source]},
+                         {"total_count":len(jobs),"jobs":jobs}, wanted=False)
 
     def test_incomplete_inventory_prevents_publication(self):
         self.execute({"total_count":2,"workflow_runs":[self.source]}, wanted=False)

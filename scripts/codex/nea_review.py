@@ -283,7 +283,7 @@ def commit_tree(commit, sha):
 
 
 def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None,
-                       head_commit=None):
+                       head_commit=None, *, allow_tree_mismatch=False):
     require(type(info) is dict and info.get("head", {}).get("sha") == head)
     require(info.get("base", {}).get("sha") == base and info.get("base", {}).get("ref") == "main")
     require(info.get("head", {}).get("repo", {}).get("full_name") == repo)
@@ -298,7 +298,8 @@ def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commi
         require(type(parents) is list and len(parents) == 2)
         require(parents[0].get("sha") == base and parents[1].get("sha") == head)
         # Parent identity does not prove the merge result had no extra changes.
-        require(commit_tree(merge_commit, merge_sha) == commit_tree(head_commit, head))
+        same_tree = commit_tree(merge_commit, merge_sha) == commit_tree(head_commit, head)
+        require(same_tree or allow_tree_mismatch)
     else:
         raise ValueError("Unsupported NEA review mode")
 
@@ -1077,8 +1078,11 @@ def require_current_review(b, *, merge_entry=False):
         require(type(jobs) is list and type(result.get("total_count")) is int
                 and result["total_count"] == len(jobs) and 0 < len(jobs) < 100)
         require(all(type(job) is dict and type(job.get("name")) is str for job in jobs))
-        require(not any(job["name"] == "independent-review" and job.get("conclusion") != "skipped"
-                        for job in jobs))
+        records = [job for job in jobs if job["name"] == "record-independent-review"]
+        require(len(records) == 1 and (records[0].get("status") == "in_progress" or
+                records[0].get("conclusion") in ("success", "failure", "cancelled", "timed_out")))
+        require(all(job["name"] == "record-independent-review" or job.get("conclusion") == "skipped"
+                    for job in jobs))
 
 
 def require_merge_target_and_freshness(b, *, pr, base, head):
@@ -1103,7 +1107,8 @@ def require_merge_target_and_freshness(b, *, pr, base, head):
     require_current_review(b, merge_entry=True)
 
 
-def publish_status(b, outcome, adjudicated=False):
+def publish_status(b, outcome, adjudicated=False, *, allow_tree_mismatch=False):
+    require(not allow_tree_mismatch or (outcome == "BLOCKED" and not adjudicated))
     # Uses the ambient GH_TOKEN, which NEA jobs set to the NEA App installation
     # token. Re-check the live PR immediately before posting; never post to a
     # head that is no longer the PR's exact bound head.
@@ -1116,7 +1121,8 @@ def publish_status(b, outcome, adjudicated=False):
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["merge_commit"]))
         head_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["head"]))
     validate_pr_target(info, repo, b["base"], b["head"], b["mode"],
-                       b["merge_commit"], merge_commit, head_commit)
+                        b["merge_commit"], merge_commit, head_commit,
+                        allow_tree_mismatch=allow_tree_mismatch)
     current = info.get("head", {}).get("sha") if type(info) is dict else None
     sha, payload = status_payload(b, outcome, current, os.environ["GITHUB_SERVER_URL"],
                                   adjudicated)
@@ -1179,17 +1185,20 @@ def record():
             summary([rejection_diagnostic])
         except OSError:
             pass
-    # No untrusted model prose is published, only validated fixed-format metadata.
-    summary(["NEA automated static review evidence record",
-             "Outcome: " + outcome, "Repository: " + b["repository"],
-             "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
-             "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
-             "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
-             "Report SHA-256: " + att["report_sha256"],
-             "Attestation SHA-256: " + digest(encoded(att)),
-             "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
-             "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
-             "A status is not merge, release or deployment authorization."])
+    # The verified artifact and status are authoritative; summary I/O is best-effort.
+    try:
+        summary(["NEA automated static review evidence record",
+                 "Outcome: " + outcome, "Repository: " + b["repository"],
+                 "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
+                 "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
+                 "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
+                 "Report SHA-256: " + att["report_sha256"],
+                 "Attestation SHA-256: " + digest(encoded(att)),
+                 "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
+                 "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
+                 "A status is not merge, release or deployment authorization."])
+    except OSError:
+        pass
     require(adjudicated)
 
 def report_failure():
@@ -1206,7 +1215,7 @@ def report_failure():
     b = {"repository": repo, "pr": int(pr), "head": head, "base": base, "mode": mode,
          "merge_commit": merge_sha or None,
          "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
-    payload = publish_status(b, "BLOCKED")
+    payload = publish_status(b, "BLOCKED", allow_tree_mismatch=True)
     summary(["NEA NOT CERTIFIED: commit status " + STATUS_CONTEXT + ": " + payload["state"] +
              " on " + head])
 
