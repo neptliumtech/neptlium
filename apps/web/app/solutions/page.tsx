@@ -1,5 +1,6 @@
 import { MarketingLink } from '@/components/marketing-link';
 import { PageContext } from '@/components/page-context';
+import { SolutionDirectory } from '@/components/solution-directory';
 import { SolutionStories } from '@/components/solution-stories';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { createPageMetadata } from '@/lib/seo';
@@ -18,6 +19,7 @@ export default function SolutionsPage() {
           <SolutionStories headingLevel={2} />
         </div>
       </section>
+      <SolutionDirectory />
       <section className={`${styles.section} ${styles.tonal}`}>
         <div className={`${styles.shell} ${styles.split}`}>
           <h2>Let's understand what you need.</h2>

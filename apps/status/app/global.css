@@ -1,5 +1,6 @@
 @import '@neptlium/ui/styles/brand.css';
 @import '@neptlium/ui/styles/tokens.runtime.css';
+@import "@neptlium/ui/styles/fonts.css";
 
 :root {
   color-scheme: dark;

@@ -38,18 +38,22 @@ jobs:
       - run: pnpm --filter @neptlium/treasury lint
       - run: pnpm --filter @neptlium/treasury test
       - run: pnpm --filter @neptlium/treasury build
+      - run: node scripts/verify-nxs-built-css.mjs treasury
       - run: pnpm --filter @neptlium/pay typecheck
       - run: pnpm --filter @neptlium/pay lint
       - run: pnpm --filter @neptlium/pay test
       - run: pnpm --filter @neptlium/pay build
+      - run: node scripts/verify-nxs-built-css.mjs pay
       - run: pnpm --filter @neptlium/docs typecheck
       - run: pnpm --filter @neptlium/docs lint
       - run: pnpm --filter @neptlium/docs test
       - run: pnpm --filter @neptlium/docs build
+      - run: node scripts/verify-nxs-built-css.mjs docs
       - run: pnpm --filter @neptlium/status typecheck
       - run: pnpm --filter @neptlium/status lint
       - run: pnpm --filter @neptlium/status test
       - run: pnpm --filter @neptlium/status build
+      - run: node scripts/verify-nxs-built-css.mjs status
       - run: pnpm --filter @neptlium/web typecheck
       - run: pnpm --filter @neptlium/web lint
       - name: Web Node architecture and source contracts
@@ -57,3 +61,4 @@ jobs:
       - name: Web Vitest executable unit tests
         run: pnpm --filter @neptlium/web test:unit
       - run: pnpm --filter @neptlium/web build
+      - run: node scripts/verify-nxs-built-css.mjs web

@@ -1,43 +1,115 @@
+/* Backgrounds occupy the content surface itself, not a layout column or image frame. */
 .field {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  isolation: isolate;
-  background: var(--color-canvas);
-}
-/* The architectural image spans the entire hero, including the copy zone. */
-.art {
-  position: absolute;
-  inset: 0;
+  z-index: 0;
   display: block;
-}
-.art img {
-  object-fit: cover;
+  pointer-events: none;
   filter: saturate(0.2);
-  object-position: right center;
+  background-color: var(--color-canvas);
+  background-image: var(--artwork-wash, linear-gradient(90deg,
+    var(--color-canvas) 0%, var(--color-canvas) 57%,
+    color-mix(in srgb, var(--color-canvas) 70%, transparent) 68%,
+    transparent 100%)), var(--artwork-resource, var(--artwork-large));
+  background-size: cover;
+  background-position: var(--artwork-position, right center);
+  background-repeat: no-repeat;
 }
-/* Protect the copy while leaving the architectural planes visible at the right. */
-.field::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg,
+/* A 640px derivative is enough for narrow layouts and small desktop tiles;
+   high-density tiles may use the bounded 1280px derivative. */
+@media (max-width: 760px) {
+  .field { background-image: var(--artwork-wash, linear-gradient(180deg, var(--color-canvas) 0%, var(--color-canvas) 60%, transparent 100%)), var(--artwork-resource, var(--artwork-small)); }
+}
+.field[data-artwork-tile="true"] {
+  --artwork-resource: image-set(var(--artwork-small) 1x, var(--artwork-large) 2x);
+}
+.field[data-hero-artwork="true"] {
+  --artwork-wash: linear-gradient(90deg,
     var(--color-canvas) 0%,
     color-mix(in srgb, var(--color-canvas) 98%, transparent) 26%,
     color-mix(in srgb, var(--color-canvas) 92%, transparent) 48%,
     color-mix(in srgb, var(--color-canvas) 64%, transparent) 61%,
-    color-mix(in srgb, var(--color-canvas) 12%, transparent) 80%,
-    transparent 100%);
+    color-mix(in srgb, var(--color-canvas) 12%, transparent) 80%, transparent 100%);
 }
 @media (max-width: 760px) {
-  .art img { object-position: center bottom; }
-  .field::after {
-    background: linear-gradient(180deg,
-      color-mix(in srgb, var(--color-canvas) 94%, transparent) 0%,
-      color-mix(in srgb, var(--color-canvas) 94%, transparent) 54%,
-      color-mix(in srgb, var(--color-canvas) 80%, transparent) 65%,
-      color-mix(in srgb, var(--color-canvas) 18%, transparent) 87%,
-      transparent 100%);
+  .field[data-hero-artwork="true"] {
+    --artwork-position: center bottom;
+    --artwork-wash: linear-gradient(180deg,
+      var(--color-canvas) 0%,
+      var(--color-canvas) calc(100% - clamp(7rem, 30vw, 12rem)),
+      color-mix(in srgb, var(--color-canvas) 20%, transparent) 93%, transparent 100%);
   }
+}
+.note {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-caption) !important;
+}
+.field[data-kind="home-architecture"] {
+  --artwork-small: url("/marketing/sovereign/home-architecture-640.webp");
+  --artwork-large: url("/marketing/sovereign/home-architecture-1280.webp");
+}
+.field[data-kind="capital"] {
+  --artwork-small: url("/marketing/sovereign/capital-640.webp");
+  --artwork-large: url("/marketing/sovereign/capital-1280.webp");
+}
+.field[data-kind="treasury"] {
+  --artwork-small: url("/marketing/sovereign/treasury-640.webp");
+  --artwork-large: url("/marketing/sovereign/treasury-1280.webp");
+}
+.field[data-kind="institutional"] {
+  --artwork-small: url("/marketing/sovereign/institutional-640.webp");
+  --artwork-large: url("/marketing/sovereign/institutional-1280.webp");
+}
+.field[data-kind="company"] {
+  --artwork-small: url("/marketing/sovereign/company-640.webp");
+  --artwork-large: url("/marketing/sovereign/company-1280.webp");
+}
+.field[data-kind="capital-investments"] {
+  --artwork-small: url("/marketing/sovereign/capital-investments-640.webp");
+  --artwork-large: url("/marketing/sovereign/capital-investments-1280.webp");
+}
+.field[data-kind="capital-portfolio"] {
+  --artwork-small: url("/marketing/sovereign/capital-portfolio-640.webp");
+  --artwork-large: url("/marketing/sovereign/capital-portfolio-1280.webp");
+}
+.field[data-kind="capital-allocation"] {
+  --artwork-small: url("/marketing/sovereign/capital-allocation-640.webp");
+  --artwork-large: url("/marketing/sovereign/capital-allocation-1280.webp");
+}
+.field[data-kind="capital-intelligence"] {
+  --artwork-small: url("/marketing/sovereign/capital-intelligence-640.webp");
+  --artwork-large: url("/marketing/sovereign/capital-intelligence-1280.webp");
+}
+.field[data-kind="treasury-payments"] {
+  --artwork-small: url("/marketing/sovereign/treasury-payments-640.webp");
+  --artwork-large: url("/marketing/sovereign/treasury-payments-1280.webp");
+}
+.field[data-kind="treasury-operations"] {
+  --artwork-small: url("/marketing/sovereign/treasury-operations-640.webp");
+  --artwork-large: url("/marketing/sovereign/treasury-operations-1280.webp");
+}
+.field[data-kind="treasury-visibility"] {
+  --artwork-small: url("/marketing/sovereign/treasury-visibility-640.webp");
+  --artwork-large: url("/marketing/sovereign/treasury-visibility-1280.webp");
+}
+.field[data-kind="ai-compute"] {
+  --artwork-small: url("/marketing/sovereign/ai-compute-640.webp");
+  --artwork-large: url("/marketing/sovereign/ai-compute-1280.webp");
+}
+.field[data-kind="cloud-software"] {
+  --artwork-small: url("/marketing/sovereign/cloud-software-640.webp");
+  --artwork-large: url("/marketing/sovereign/cloud-software-1280.webp");
+}
+.field[data-kind="digital-infrastructure"] {
+  --artwork-small: url("/marketing/sovereign/digital-infrastructure-640.webp");
+  --artwork-large: url("/marketing/sovereign/digital-infrastructure-1280.webp");
+}
+.field[data-kind="energy-power"] {
+  --artwork-small: url("/marketing/sovereign/energy-power-640.webp");
+  --artwork-large: url("/marketing/sovereign/energy-power-1280.webp");
+}
+.field[data-kind="global-innovation"] {
+  --artwork-small: url("/marketing/sovereign/global-innovation-640.webp");
+  --artwork-large: url("/marketing/sovereign/global-innovation-1280.webp");
 }

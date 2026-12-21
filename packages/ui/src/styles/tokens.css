@@ -135,7 +135,9 @@
   --color-sidebar-border-strong: var(--color-border-strong);
   --color-topnav: rgb(24 25 28 / 94%);
 
-  /* Typography */
+  /* Typography — shared local Geist */
+  --font-geist: 'Neptlium Geist';
+  --font-geist-mono: 'Neptlium Geist Mono';
   --font-sans: var(--font-geist, var(--font-inter-sans, Inter)), "Helvetica Neue", Arial, system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-mono: var(--font-geist-mono, var(--font-ibm-plex-mono, "IBM Plex Mono")), ui-monospace, "SFMono-Regular", monospace;

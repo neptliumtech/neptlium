@@ -37,8 +37,13 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     expect(await contrast(page, '#home-title', '[data-sovereign-plane="obsidian"]')).toBeGreaterThan(7);
     expect(await contrast(page, '.site-header .brand', '.site-header')).toBeGreaterThan(7);
     expect(await contrast(page, '[class*="hero"] [class*="lead"]', 'section[data-sovereign-plane="obsidian"]')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] h3', '#main-content > div')).toBeGreaterThan(4.5);
-    expect(await contrast(page, 'section[aria-labelledby="solutions-title"] [class*="storyCopy"] p', '#main-content > div')).toBeGreaterThan(4.5);
+    // The artwork chapters now own their own fixed editorial planes; compare
+    // the title and body against the actual opaque copy-zone background.
+    for (const plane of ['capital', 'platinum']) {
+      const surface = `section[aria-labelledby="solutions-title"] article[data-sovereign-plane="${plane}"]`;
+      expect(await contrast(page, `${surface} h3`, surface)).toBeGreaterThan(4.5);
+      expect(await contrast(page, `${surface} [class*="storyCopy"] [class*="lead"]`, surface)).toBeGreaterThan(4.5);
+    }
 
     const primary = hero.getByRole('link', { name: 'Explore solutions' });
     const secondary = hero.getByRole('link', { name: 'About Neptlium' });
@@ -118,4 +123,32 @@ test('approved editorial planes survive appearance changes and Geist is loaded',
       })).toBe(true);
     }
   }
+});
+
+test('mobile-first direct audience paths and protected content at narrow phone widths', async ({ page }, info) => {
+  if (info.project.use.viewport!.width > 400) test.skip();
+  await page.setViewportSize({ width: info.project.use.viewport!.width, height: 800 });
+  await page.goto('/');
+  const entry = page.getByRole('navigation', { name: 'Find your Neptlium experience' });
+  const paths = [['Individuals', '/capital'], ['Businesses', '/treasury'], ['Institutions', '/institutional']] as const;
+  for (const [name, href] of paths) {
+    const link = entry.getByRole('link', { name: new RegExp(name) });
+    await expect(link).toHaveAttribute('href', href);
+    const bounds = await link.boundingBox();
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    expect(bounds!.width).toBeLessThanOrEqual(info.project.use.viewport!.width);
+  }
+  await expect(entry).toContainText('Planned direction and inquiries');
+  const primary = page.locator('section[aria-labelledby="home-title"]').getByRole('link', { name: 'Explore solutions' });
+  const box = await primary.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(800);
+  for (const route of ['/capital', '/treasury', '/investments', '/pricing']) {
+    await page.goto(route);
+    await expect(page.locator('h1')).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2)).toBe(true);
+  }
+  await expect(page.getByRole('heading', { name: 'Memberships, offers and concessions' })).toBeVisible();
+  await expect(page.getByText('No public membership price, introductory discount, cashback or promotional reward is offered on this page.', { exact: false })).toBeVisible();
 });

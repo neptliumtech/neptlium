@@ -12,9 +12,12 @@ test('Capital, Treasury and Institutional preserve their own conversion and avai
     const hero = page.locator('[aria-labelledby="journey-title"]');
     const closing = page.locator('[aria-labelledby="journey-close"]');
     for (const section of [hero, closing]) {
-      await expect(section.locator('a').first()).toHaveAttribute('href', item.href);
-      await expect(section.locator('a').last()).toHaveAttribute('href', item.secondary);
+      await expect(section.locator(`a[href="${item.href}"]`)).toBeVisible();
+      await expect(section.locator(`a[href="${item.secondary}"]`)).toBeVisible();
     }
+    await expect(hero.getByRole('link', { name: 'Access requirements and terms' })).toHaveAttribute('href', '#journey-availability');
+    await hero.getByRole('link', { name: 'Access requirements and terms' }).click();
+    await expect(page.locator('#journey-availability')).toBeVisible();
     const question = page.locator('summary').filter({ hasText: item.question });
     await question.click();
     await expect(question.locator('..')).toHaveAttribute('open', '');

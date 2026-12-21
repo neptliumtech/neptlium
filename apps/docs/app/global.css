@@ -1,5 +1,6 @@
 @import '@neptlium/ui/styles/brand.css';
 @import '@neptlium/ui/styles/tokens.runtime.css';
+@import "@neptlium/ui/styles/fonts.css";
 :root {
   color-scheme: dark;
   --canvas: var(--color-canvas);
@@ -221,7 +222,7 @@ a:focus-visible {
 }
 code,
 pre {
-  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .authority-flow {
   display: grid;

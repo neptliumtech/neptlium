@@ -71,3 +71,5 @@ The editorial expansion introduces five research-specific industry scenes and fo
 
 
 NXS-SOVEREIGN-003: the approved Titanium palette replaces previous teal brand tones. The legacy `teal` and `ion` export names and corresponding distribution paths are retained for existing links, but resolve to contrast-safe bronze and Champagne respectively. The emblem outline, wordmark paths, viewboxes and icon geometry remain unchanged. Generated asset acceptance does not certify a deployed surface.
+
+Architectural art is a decorative, full-bleed CSS background, not a foreground image or dashboard evidence. Use responsive 640/1280 derivatives, a canvas wash to protect copy, and neutral Titanium treatment; distinguish schematic workflows from authenticated product screenshots.
