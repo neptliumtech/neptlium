@@ -705,3 +705,61 @@
 @media (max-width: 360px) {
   .page .actions > a { flex-basis: 100%; }
 }
+
+/* Commercial comparisons and illustrative workflows: mobile first, no new brand tokens. */
+.accessPaths, .commercialTerms, .workflowStages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--web-grid-gap);
+  margin-block: var(--space-6) 0;
+}
+.accessPaths article, .commercialTerms article, .workflowStages li {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--color-border-default);
+}
+.accessPaths article .textLink { margin-top: 0; min-height: 44px; }
+.accessPaths article .textLink:first-of-type { margin-top: var(--space-3); }
+.accessPaths article > p:not(.eyebrow) { flex: 1; }
+.commercialTerms article .commercialStatus {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  font-size: var(--text-body-sm);
+  margin: 0 0 var(--space-3);
+}
+.commercialTerms article p, .workflowStages li p { margin-block: 0 var(--space-3); }
+.workflowStages { list-style: none; padding: 0; }
+.workflowStages li h3 { margin-top: 0; }
+.planFacts { display: grid; gap: var(--space-2); margin: var(--space-4) 0 0; }
+.planFacts dt { color: var(--color-text-primary); font-weight: 500; }
+.planFacts dd { color: var(--color-text-secondary); margin: 0 0 var(--space-3); }
+@media (min-width: 601px) {
+  .commercialTerms, .workflowStages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 981px) {
+  .accessPaths { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workflowStages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Small screens: comparison fields stay in one reading column. */
+@media (max-width: 760px) {
+  .plans { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+  .accessPaths article, .commercialTerms article, .workflowStages li { padding-block: var(--space-4); }
+}
+/* Restrained progressive chapter reveal: only decorative movement, with
+   content and keyboard targets visible and available in every state. */
+@keyframes editorialChapterEntry {
+  from { transform: translateY(var(--space-2)); }
+  to { transform: translateY(0); }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .workflowStages li, .commercialTerms article {
+      animation: editorialChapterEntry var(--motion-duration-slow) var(--motion-ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}

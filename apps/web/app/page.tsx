@@ -3,6 +3,7 @@ import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
 import { SolutionStories } from '@/components/solution-stories';
 import { CapabilityDiscovery } from '@/components/capability-discovery';
+import { CommercialAccessSummary } from '@/components/commercial-access';
 import { InvestCollections } from '@/components/invest-collections';
 import { LEARNING_RESOURCES } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -86,6 +87,7 @@ export default function HomePage() {
           <CapabilityDiscovery audience="treasury" />
         </div>
       </section>
+      <CommercialAccessSummary />
       <section className={styles.section} aria-labelledby="works-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>

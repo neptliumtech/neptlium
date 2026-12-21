@@ -24,6 +24,8 @@ const companyLinks = [
   ['Press and media', 'Company information and a direct route for media inquiries.', '/press'],
   ['Access, costs and terms', 'Understand account paths, eligibility and the applicable commercial conditions.', '/pricing'],
   ['Brand assets', 'The Neptlium identity, including official logos, wordmarks and digital assets.', '/company/brand'],
+  ['Infrastructure and developers', 'Explore payment experiences, technical documentation and the platform boundary.', '/infrastructure'],
+  ['Customer support', 'Find the appropriate contact and account-access route.', '/contact#support'],
 ] as const;
 
 export default function CompanyPage() {

@@ -32,7 +32,7 @@ export default function CapitalPage() {
       questions={[
         { question: 'Can I read research without opening an account?', answer: 'Yes. The public investment collections and learning resources are available to explore without registering.' },
         { question: 'Does opening an account mean I can invest immediately?', answer: 'No. Account access is separate from investment eligibility, available instruments, funding and transaction permissions.' },
-        { question: 'What are the fees and investment minimums?', answer: 'Public pricing and allocation minimums have not been established. Review the applicable terms, costs and eligibility before committing capital.' },
+        { question: 'What are the fees and investment minimums?', answer: 'The public investment research does not include purchase prices or allocation minimums. Review the applicable terms, costs and eligibility before committing capital.' },
         { question: 'Is the research a personal recommendation?', answer: 'No. The public material is educational and does not consider your individual circumstances.' },
       ]}
       closing="Get started with Capital."

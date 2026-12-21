@@ -1,6 +1,7 @@
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SolutionArt, ArtworkNote } from './solution-art';
+import { WorkflowIllustration } from './workflow-illustration';
 import { CapabilityDiscovery } from './capability-discovery';
 import styles from '@/app/home-elite.module.css';
 
@@ -46,6 +47,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
     {art !== 'institutional' && <section className={styles.section} data-sovereign-plane={plane} aria-labelledby="journey-discovery">
       <div className={styles.shell}><p className={styles.eyebrow}>Discover the experience</p><h2 id="journey-discovery">{art === 'capital' ? 'Explore your financial world.' : 'Explore your business finances.'}</h2><CapabilityDiscovery audience={art} /></div>
     </section>}
+    {art !== 'institutional' && <WorkflowIllustration audience={art} />}
     <section className={styles.section} aria-labelledby="journey-steps">
       <div className={styles.shell}><p className={styles.eyebrow}>Your next steps</p><h2 id="journey-steps">A considered way to begin.</h2>
         <ol className={styles.steps}>{steps.map((step, index) => <li key={step.title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>

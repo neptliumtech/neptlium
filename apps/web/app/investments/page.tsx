@@ -73,10 +73,11 @@ export default function InvestmentsPage() {
                 <span>Proposed · Not available</span>
                 <h3>{plan.name}</h3>
                 <p>{plan.objective}</p>
-                <p>{plan.considerations}</p>
+                <dl className={styles.planFacts}><dt>Objective context</dt><dd>{plan.context}</dd><dt>Key considerations</dt><dd>{plan.considerations}</dd><dt>Costs and liquidity</dt><dd>Not established for this proposed concept.</dd></dl>
               </article>
             ))}
           </div>
+          <nav aria-label="Investment objective resources" className={styles.relatedLinks}><Link className={styles.textLink} href="/allocation">Understand allocation →</Link><Link className={styles.textLink} href="/pricing#investments">Understand costs and terms →</Link></nav>
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`}>

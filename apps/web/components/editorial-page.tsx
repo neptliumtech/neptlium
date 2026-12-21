@@ -30,6 +30,8 @@ type EditorialPageProps = {
   aside?: { label: string; body: string };
   blocks: readonly EditorialBlock[];
   disclosure?: string;
+  /** Page-specific semantic sections that use the same editorial composition. */
+  children?: React.ReactNode;
 };
 
 function ItemLink({ item }: { item: EditorialItem }) {
@@ -83,7 +85,7 @@ function Block({ block, id }: { block: EditorialBlock; id: string }) {
 }
 
 /** Shared Sovereign editorial composition for supporting public routes: hero, chapters, disclosure. */
-export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane = 'obsidian', art, aside, blocks, disclosure }: EditorialPageProps) {
+export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane = 'obsidian', art, aside, blocks, disclosure, children }: EditorialPageProps) {
   return <div className={styles.page}>
     <section className={`${styles.section} ${styles.editorialHero}${art ? ` ${styles.artSurface} ${styles.artHero}` : ''}`} data-sovereign-plane={plane} aria-labelledby="editorial-title">
       {art ? <SolutionArt kind={art} /> : null}
@@ -102,6 +104,7 @@ export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane 
       </div>
     </section>
     {blocks.map((block, index) => <Block block={block} id={`editorial-section-${index + 1}`} key={block.title} />)}
+    {children}
     {disclosure ? <div className={`${styles.shell} ${styles.disclosure}`}><p>{disclosure}</p></div> : null}
   </div>;
 }
