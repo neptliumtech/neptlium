@@ -1,4 +1,5 @@
 import { membershipCatalog } from './membership-catalog.js';
+import { authenticateAlchemyAddressActivity } from './alchemy-ingress-contract.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { loadConfig, type Config } from './config.js';
@@ -566,8 +567,28 @@ export async function buildApp(deps: Dependencies = {}) {
       );
     }
     if (method === 'POST' && path === '/v1/webhooks/alchemy') {
-      if (config.NODE_ENV !== 'test')
-        throw new ApiError(503, 'provider_not_configured', 'Alchemy production evidence ingress is not configured');
+      if (config.NODE_ENV !== 'test') {
+        // Deliberately disabled unless a separate, explicit deployment setting
+        // is enabled after provider schema and production release approval.
+        if (process.env.ENABLE_ALCHEMY_ADDRESS_ACTIVITY_INGRESS !== 'true' ||
+            config.ALCHEMY_ENVIRONMENT !== 'production' ||
+            !config.ALCHEMY_WEBHOOK_SIGNING_KEY ||
+            !config.ALCHEMY_WEBHOOK_ID)
+          throw new ApiError(503, 'provider_not_configured', 'Alchemy production evidence ingress is not configured');
+        const verified = authenticateAlchemyAddressActivity({
+          rawBody: context.rawBody,
+          signatureHeader: context.headers['x-alchemy-signature'],
+          signingKey: config.ALCHEMY_WEBHOOK_SIGNING_KEY,
+          webhookId: config.ALCHEMY_WEBHOOK_ID,
+          environment: 'production',
+        });
+        const insertion = await repository.recordWebhook(
+          { provider: 'alchemy', eventId: verified.eventId, digest: digest(context.rawBody), state: 'verified' },
+          context.requestId,
+        );
+        if (insertion === 'duplicate') return { data: { received: true, duplicate: true } };
+        return { status: 202, data: { received: true, duplicate: false } };
+      }
       const provider = 'alchemy';
       const verifier = deps.webhookVerifiers?.[provider];
       if (!verifier)
