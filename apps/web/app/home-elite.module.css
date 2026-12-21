@@ -145,8 +145,7 @@
   min-height: 640px;
 }
 .heroImage img,
-.featureImage img,
-.collectionImage img {
+.featureImage img {
   object-fit: cover;
 }
 .heroImage img {
@@ -236,19 +235,8 @@
   text-decoration: none;
   border-bottom: 1px solid var(--color-border-default);
 }
-.collectionImage {
-  position: relative;
-  aspect-ratio: 4/3;
-  overflow: hidden;
-}
-.collectionImage img {
-  transition: transform var(--motion-duration-normal) var(--motion-ease-out);
-}
-.collection:hover img {
-  transform: scale(1.025);
-}
 .collectionBody {
-  padding-block: var(--space-5);
+  padding: var(--space-5);
 }
 .collectionBody h3 {
   display: flex;
@@ -470,14 +458,6 @@
     grid-template-columns: 1fr;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .collectionImage img {
-    transition: none;
-  }
-  .collection:hover img {
-    transform: none;
-  }
-}
 
 /* Keep long editorial copy and anchor destinations usable at narrow widths. */
 .heroGrid > *,
@@ -525,15 +505,7 @@
 
 /* Customer-led editorial family, shared by Home and Solutions. */
 .solutionStories { display: grid; gap: clamp(2.5rem, 6vw, 5rem); margin-top: var(--space-8); }
-.solutionStory { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(1.5rem, 5vw, 5rem); }
-.solutionStory:nth-child(2) .solutionArt { order: 2; }
-.solutionArt { min-width: 0; margin: 0; }
-.solutionArt picture { display: block; overflow: hidden; background: var(--color-surface-2); aspect-ratio: 3 / 2; }
-.solutionArt img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.page .solutionArt figcaption { position: static; padding: var(--space-2) 0 0; background: transparent; color: var(--color-text-secondary); text-transform: none; letter-spacing: normal; }
-.wideArt { margin-top: var(--space-8); }
-.wideArt picture { aspect-ratio: 2 / 1; }
-@media(max-width: 760px) { .wideArt picture { aspect-ratio: 3 / 2; } }
+.solutionStory { min-width: 0; }
 .storyCopy h3 { font-size: var(--text-h2); }
 /* Same visual weight when the stories sit directly under a page h1. */
 .page .storyCopy h2, .page .plannedStory h2 { max-width: none; margin: 0 0 var(--space-3); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
@@ -541,8 +513,7 @@
 .page .plannedStory h2 { font-size: var(--text-h3); }
 .plannedStory { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-7); padding-block: var(--space-7); border-block: 1px solid var(--color-border-default); }
 @media (max-width: 760px) {
-  .solutionStory, .plannedStory { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-  .solutionStory:nth-child(2) .solutionArt { order: initial; }
+  .plannedStory { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
 }
 
 .editorialStatement { background: var(--color-surface-2); border-inline-start: 2px solid var(--color-brand); padding: clamp(1.5rem, 4vw, 3.5rem); font-size: var(--text-body-xl); }
@@ -587,7 +558,7 @@
 /* Capital discovery: sector-specific imagery, open editorial rhythm. */
 .capitalDiscovery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-6); margin-top: var(--space-8); }
 .capitalDiscovery article { min-width: 0; display: flex; flex-direction: column; }
-.capitalDiscoveryCopy { display: flex; flex-direction: column; flex: 1; padding-top: var(--space-4); }
+.capitalDiscoveryCopy { display: flex; flex-direction: column; flex: 1; padding: var(--space-5); }
 .capitalDiscoveryCopy p { flex: 1; }
 .capitalDiscoveryCopy .textLink { margin-top: var(--space-3); }
 @media (max-width: 1080px) { .capitalDiscovery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -635,3 +606,51 @@
 .contactTopic:target h3 { color: var(--color-brand-emphasis); }
 /* Informational anchor destinations remain visible below the opaque masthead. */
 .page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+
+/* Sovereign editorial template: atmospheric backgrounds are subordinate to copy.
+   No image element contributes a grid column, card height, or reading order. */
+.artSurface {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  background-color: var(--color-canvas);
+}
+.artSurface > :not([data-artwork-backdrop]) { position: relative; z-index: 1; }
+.artHero {
+  display: grid;
+  align-items: center;
+  min-height: clamp(28rem, 42vw, 40rem);
+  --artwork-wash: linear-gradient(90deg, var(--color-canvas) 0%,
+    var(--color-canvas) 60%,
+    color-mix(in srgb, var(--color-canvas) 68%, transparent) 72%, transparent 100%);
+}
+.artHeroCopy { width: min(52%, 40rem); min-width: 0; overflow-wrap: anywhere; }
+.artStory { min-height: clamp(24rem, 33vw, 34rem); }
+.artStory .storyCopy { padding: clamp(1.5rem, 4vw, 4rem); width: 55%; }
+.artTile {
+  --artwork-reveal: clamp(8rem, 12vw, 11rem);
+  --artwork-position: center top;
+  --artwork-wash: linear-gradient(180deg, transparent 0,
+    color-mix(in srgb, var(--color-canvas) 38%, transparent) calc(var(--artwork-reveal) * .45),
+    var(--color-canvas) var(--artwork-reveal), var(--color-canvas) 100%);
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--artwork-reveal);
+  border-bottom: 1px solid var(--color-border-default);
+}
+.artTile .collectionBody { flex: 1; display: flex; flex-direction: column; }
+.artTile .collectionBody .readLink { margin-top: auto; }
+@media (max-width: 980px) {
+  .artHero {
+    --artwork-reveal: clamp(11rem, 36vw, 17rem);
+    --artwork-position: center bottom;
+    --artwork-wash: linear-gradient(180deg, var(--color-canvas) 0,
+      var(--color-canvas) calc(100% - var(--artwork-reveal)),
+      transparent 100%);
+    min-height: 0;
+    padding-bottom: calc(var(--web-section-space) + var(--artwork-reveal));
+  }
+  .artHeroCopy, .artStory .storyCopy { width: 100%; }
+  .artStory { padding-bottom: var(--artwork-reveal); }
+}

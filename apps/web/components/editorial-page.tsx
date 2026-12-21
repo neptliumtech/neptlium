@@ -1,6 +1,6 @@
 import { MarketingLink } from './marketing-link';
 import { MarketingIcon } from './marketing-icon';
-import { SolutionArt, type EditorialArtKind } from './solution-art';
+import { SolutionArt, ArtworkNote, type EditorialArtKind } from './solution-art';
 import styles from '@/app/home-elite.module.css';
 
 export type EditorialAction = { readonly label: string; readonly href: string };
@@ -85,9 +85,10 @@ function Block({ block, id }: { block: EditorialBlock; id: string }) {
 /** Shared Sovereign editorial composition for supporting public routes: hero, chapters, disclosure. */
 export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane = 'obsidian', art, aside, blocks, disclosure }: EditorialPageProps) {
   return <div className={styles.page}>
-    <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane={plane} aria-labelledby="editorial-title">
-      <div className={`${styles.shell} ${styles.split}`}>
-        <div>
+    <section className={`${styles.section} ${styles.editorialHero}${art ? ` ${styles.artSurface} ${styles.artHero}` : ''}`} data-sovereign-plane={plane} aria-labelledby="editorial-title">
+      {art ? <SolutionArt kind={art} /> : null}
+      <div className={`${styles.shell}${art ? '' : ` ${styles.split}`}`}>
+        <div className={art ? styles.artHeroCopy : undefined}>
           <p className={styles.eyebrow}>{eyebrow}</p>
           <h1 id="editorial-title">{title}</h1>
           <p className={styles.lead}>{lead}</p>
@@ -95,8 +96,9 @@ export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane 
             <MarketingLink variant="primary" href={primary.href}>{primary.label}<MarketingIcon name="forward" /></MarketingLink>
             {secondary ? <MarketingLink variant="secondary" href={secondary.href}>{secondary.label}</MarketingLink> : null}
           </div>
+          {art ? <ArtworkNote /> : null}
         </div>
-        {art ? <SolutionArt kind={art} priority /> : aside ? <div className={styles.editorialStatement}><p className={styles.eyebrow}>{aside.label}</p><p>{aside.body}</p></div> : null}
+        {!art && aside ? <div className={styles.editorialStatement}><p className={styles.eyebrow}>{aside.label}</p><p>{aside.body}</p></div> : null}
       </div>
     </section>
     {blocks.map((block, index) => <Block block={block} id={`editorial-section-${index + 1}`} key={block.title} />)}

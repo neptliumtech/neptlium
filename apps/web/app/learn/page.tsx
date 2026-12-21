@@ -1,7 +1,7 @@
 import { PageContext } from '@/components/page-context';
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
-import { SolutionArt } from '@/components/solution-art';
+import { SolutionArt, ArtworkNote } from '@/components/solution-art';
 import { createPageMetadata } from '@/lib/seo';
 import styles from '../home-elite.module.css';
 
@@ -28,10 +28,10 @@ const guides = [
 export default function LearnPage() {
   return <>
     <div className={styles.page}>
-      <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="paper" aria-labelledby="learn-title">
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>Neptlium / Learn</p><h1 id="learn-title">Understand more before you decide.</h1><p className={styles.lead}>Practical questions for exploring investments, understanding portfolios and making sense of business finances.</p><div className={styles.actions}><MarketingLink href="#investing" variant="primary">Start learning <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="/investments" variant="secondary">Explore investment research</MarketingLink></div></div>
-          <SolutionArt kind="capital-intelligence" priority />
+      <section className={`${styles.section} ${styles.editorialHero} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane="paper" aria-labelledby="learn-title">
+        <SolutionArt kind="capital-intelligence" />
+        <div className={styles.shell}>
+          <div className={styles.artHeroCopy}><p className={styles.eyebrow}>Neptlium / Learn</p><h1 id="learn-title">Understand more before you decide.</h1><p className={styles.lead}>Practical questions for exploring investments, understanding portfolios and making sense of business finances.</p><div className={styles.actions}><MarketingLink href="#investing" variant="primary">Start learning <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="/investments" variant="secondary">Explore investment research</MarketingLink></div><ArtworkNote /></div>
         </div>
       </section>
       <section className={styles.section} aria-labelledby="learn-guides">

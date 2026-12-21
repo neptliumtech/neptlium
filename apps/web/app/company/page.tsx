@@ -1,6 +1,6 @@
 import { MarketingLink } from '@/components/marketing-link';
 import { PageContext } from '@/components/page-context';
-import { SolutionArt } from '@/components/solution-art';
+import { SolutionArt, ArtworkNote } from '@/components/solution-art';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { createPageMetadata } from '@/lib/seo';
 import styles from '../home-elite.module.css';
@@ -27,12 +27,11 @@ const companyLinks = [
 
 export default function CompanyPage() {
   return <div className={styles.page}>
-    <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="paper" aria-labelledby="company-title">
-      <div className={`${styles.shell} ${styles.split}`}>
-        <div><p className={styles.eyebrow}>Neptlium / Our company</p><h1 id="company-title">Financial technology with a clearer purpose.</h1></div>
-        <div><p className={styles.lead}>We are building a financial technology company around a simple idea: meaningful financial objectives should guide the technology that serves them.</p><div className={styles.actions}><MarketingLink href="/solutions" variant="primary">Explore our solutions <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="#our-approach" variant="secondary">Our approach</MarketingLink></div></div>
+    <section className={`${styles.section} ${styles.editorialHero} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane="paper" aria-labelledby="company-title">
+      <SolutionArt kind="company" />
+      <div className={styles.shell}>
+        <div className={styles.artHeroCopy}><p className={styles.eyebrow}>Neptlium / Our company</p><h1 id="company-title">Financial technology with a clearer purpose.</h1><p className={styles.lead}>We are building a financial technology company around a simple idea: meaningful financial objectives should guide the technology that serves them.</p><div className={styles.actions}><MarketingLink href="/solutions" variant="primary">Explore our solutions <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="#our-approach" variant="secondary">Our approach</MarketingLink></div><ArtworkNote /></div>
       </div>
-      <div className={styles.shell}><SolutionArt kind="company" wide priority /></div>
     </section>
     <section className={styles.section} data-sovereign-plane="obsidian" aria-labelledby="purpose-title">
       <div className={`${styles.shell} ${styles.split}`}><div><p className={styles.eyebrow}>Why we exist</p><h2 id="purpose-title">Greater clarity around capital.</h2></div><div><p className={styles.lead}>Finance connects personal ambition, productive businesses and long-term opportunity. Our focus is on experiences that make financial information clearer, help people understand the decisions in front of them and keep responsibilities visible.</p><p>Neptlium brings that perspective to personal capital and business finances, with a developing institutional direction.</p></div></div>
