@@ -1,12 +1,12 @@
 -- Disposable PostgreSQL 17 only. Never run on hosted Supabase.
 \set ON_ERROR_STOP on
 set statement_timeout='25s';
-do $
+do $fixture$
 begin
   if not exists (select 1 from pg_roles where rolname='anon') then create role anon; end if;
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated; end if;
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role bypassrls; end if;
-end $;
+end $fixture$;
 create schema auth;
 create table auth.users(id uuid primary key);
 create table public.profiles(id uuid primary key, created_at timestamptz);
