@@ -735,6 +735,10 @@ def review():
            "certification_ready": report["outcome"] == "PASS"}
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
+class AdjudicationRejected(ValueError):
+    """Fixed, non-sensitive diagnostic for the existing one-approval gate."""
+
+
 def independent_adjudication(b, report_sha256):
     # A model-generated PASS is not sufficient: require an authenticated,
     # separately attributable GitHub adjudication tied to this exact target/report.
@@ -748,7 +752,8 @@ def independent_adjudication(b, report_sha256):
     require(type(b["pr"]) is int and b["pr"] > 0)
     comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
                               "/comments?per_page=100"))
-    require(type(comments) is list and len(comments) < 100)
+    if type(comments) is not list or len(comments) >= 100:
+        raise AdjudicationRejected("comment_page_invalid_or_full")
     marker = (
         "NEA-INDEPENDENT-ADJUDICATION: PASS",
         "Repository: " + repo,
@@ -757,15 +762,37 @@ def independent_adjudication(b, report_sha256):
         "Report SHA256: " + report_sha256,
     )
     approvals = []
+    exact_markers = missing_identity = identity_conflicts = ineligible_association = 0
     for comment in comments:
+        if type(comment) is not dict:
+            raise AdjudicationRejected("comment_record_invalid")
         body = comment.get("body", "")
-        user = comment.get("user", {}).get("login", "")
+        identity = comment.get("user", {})
+        if type(body) is not str:
+            raise AdjudicationRejected("comment_body_invalid")
+        if type(identity) is not dict or type(identity.get("login", "")) is not str:
+            raise AdjudicationRejected("comment_user_invalid")
+        user = identity.get("login", "")
         association = comment.get("author_association", "")
-        if (all(line in body.splitlines() for line in marker)
-                and user and user not in (author, actor)
-                and association in ("OWNER", "MEMBER")):
+        if not all(line in body.splitlines() for line in marker):
+            continue
+        exact_markers += 1
+        if not user:
+            missing_identity += 1
+        elif user in (author, actor):
+            identity_conflicts += 1
+        elif association not in ("OWNER", "MEMBER"):
+            ineligible_association += 1
+        else:
             approvals.append(comment)
-    require(len(approvals) == 1)
+    if len(approvals) != 1:
+        raise AdjudicationRejected(
+            "comment_count=" + str(len(comments)) +
+            " exact_markers=" + str(exact_markers) +
+            " missing_identity=" + str(missing_identity) +
+            " identity_conflicts=" + str(identity_conflicts) +
+            " ineligible_association=" + str(ineligible_association) +
+            " eligible=" + str(len(approvals)))
 
 
 def verify(gate=False):
@@ -895,13 +922,27 @@ def record():
     upstream_succeeded(b)
     outcome = report["outcome"]
     adjudicated = False
+    rejection_diagnostic = None
     if outcome == "PASS":
         try:
             independent_adjudication(b, att["report_sha256"])
             adjudicated = True
+        except AdjudicationRejected as exc:
+            # Diagnostic contains only fixed labels and integer counts, not API data.
+            rejection_diagnostic = "NEA adjudication rejected: " + str(exc)
         except ValueError:
             adjudicated = False
+    # The authoritative pending status must precede best-effort diagnostics.
     payload = publish_status(b, outcome, adjudicated)
+    if rejection_diagnostic is not None:
+        try:
+            print(rejection_diagnostic)
+        except OSError:
+            pass
+        try:
+            summary([rejection_diagnostic])
+        except OSError:
+            pass
     # No untrusted model prose is published, only validated fixed-format metadata.
     summary(["NEA automated static review evidence record",
              "Outcome: " + outcome, "Repository: " + b["repository"],
