@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path("/tmp/nea")
@@ -272,13 +273,23 @@ def git_blob(sha, path):
     except subprocess.CalledProcessError as exc:
         raise ValueError("Unusable candidate context") from exc
 
-def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None):
+def commit_tree(commit, sha):
+    require(type(commit) is dict and commit.get("sha") == sha)
+    metadata = commit.get("commit")
+    require(type(metadata) is dict and type(metadata.get("tree")) is dict)
+    tree = metadata["tree"].get("sha")
+    require(type(tree) is str and SHA_RE.fullmatch(tree))
+    return tree
+
+
+def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commit=None,
+                       head_commit=None, *, allow_tree_mismatch=False):
     require(type(info) is dict and info.get("head", {}).get("sha") == head)
     require(info.get("base", {}).get("sha") == base and info.get("base", {}).get("ref") == "main")
     require(info.get("head", {}).get("repo", {}).get("full_name") == repo)
     if mode == "open":
         require(info.get("state") == "open" and info.get("merged") is False)
-        require(not merge_sha and not merge_commit)
+        require(not merge_sha and not merge_commit and not head_commit)
     elif mode == "merged":
         require(info.get("state") == "closed" and info.get("merged") is True)
         require(SHA_RE.fullmatch(merge_sha or "") and info.get("merge_commit_sha") == merge_sha)
@@ -286,6 +297,9 @@ def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commi
         parents = merge_commit.get("parents")
         require(type(parents) is list and len(parents) == 2)
         require(parents[0].get("sha") == base and parents[1].get("sha") == head)
+        # Parent identity does not prove the merge result had no extra changes.
+        same_tree = commit_tree(merge_commit, merge_sha) == commit_tree(head_commit, head)
+        require(same_tree or allow_tree_mismatch)
     else:
         raise ValueError("Unsupported NEA review mode")
 
@@ -302,15 +316,19 @@ def collect():
     require(SHA_RE.fullmatch(trusted_revision))
     require(run("git", "rev-parse", "HEAD").decode().strip() == trusted_revision)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + pr))
-    merge_commit = None
+    merge_commit = head_commit = None
     if mode == "merged":
         require(SHA_RE.fullmatch(merge_sha))
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + merge_sha))
-    validate_pr_target(info, repo, base, head, mode, merge_sha, merge_commit)
+        head_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + head))
+    validate_pr_target(info, repo, base, head, mode, merge_sha, merge_commit, head_commit)
     run("git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
         "-c", "core.hooksPath=/dev/null", "fetch", "--no-tags", "origin", "refs/pull/" + pr + "/head")
     require(run("git", "rev-parse", "FETCH_HEAD").decode().strip() == head)
     require(run("git", "merge-base", base, head).decode().strip() == base)
+    if mode == "merged":
+        require(run("git", "rev-parse", head + "^{tree}").decode().strip() ==
+                commit_tree(head_commit, head))
     diff = run("git", "-c", "core.hooksPath=/dev/null", "diff",
                "--no-ext-diff", "--no-textconv", "--binary", base, head)
     require(0 < len(diff) <= MAX_DIFF)
@@ -735,37 +753,181 @@ def review():
            "certification_ready": report["outcome"] == "PASS"}
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
-def independent_adjudication(b, report_sha256):
+class AdjudicationRejected(ValueError):
+    """Fixed, non-sensitive diagnostic for the existing one-approval gate."""
+
+
+def account_identity(user, *, allow_bot_author=False):
+    # GitHub account IDs survive renames and cannot be supplied by comment text.
+    require(type(user) is dict)
+    login, account_id = user.get("login"), user.get("id")
+    pattern = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
+    if allow_bot_author and user.get("type") == "Bot":
+        # App authors may have a [bot] suffix. This exception is used only
+        # for author exclusion, never for a membership path or adjudicator.
+        pattern += r"(?:\[bot\])?"
+    require(type(login) is str and re.fullmatch(pattern, login)
+            and type(account_id) is int and account_id > 0)
+    return login, account_id
+
+
+def active_organization_member(organization_identity, identity, token):
+    owner, organization_id = organization_identity
+    login, account_id = identity
+    # Only a validated GitHub user login can form the final API path segment.
+    require(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", login))
+    try:
+        membership = json.loads(run(
+            "gh", "api", "-H", "Accept: application/vnd.github+json",
+            "-H", "X-GitHub-Api-Version: 2022-11-28",
+            "orgs/" + owner + "/memberships/" + login, token=token))
+    except (subprocess.SubprocessError, OSError, ValueError):
+        # 404 may mean a nonmember or a hidden/inaccessible membership. A
+        # permission failure must never be treated as positive evidence.
+        raise AdjudicationRejected("organization_membership_unavailable") from None
+    require(type(membership) is dict)
+    organization = membership.get("organization")
+    member = membership.get("user")
+    organization_login, response_org_id = account_identity(organization)
+    require(organization_login.casefold() == owner.casefold()
+            and response_org_id == organization_id)
+    member_login, member_id = account_identity(member)
+    require(member.get("type") == "User" and member_id == account_id
+            and member_login.casefold() == login.casefold())
+    # Pending invitations, unknown roles and non-active memberships confer no
+    # adjudication authority. Never retain or print the membership response.
+    state, role = membership.get("state"), membership.get("role")
+    require(type(state) is str and state in ("active", "pending"))
+    require(type(role) is str and role in ("admin", "member"))
+    return state == "active"
+
+
+def adjudication_marker(b, report_sha256, attestation_sha256):
+    # A canonical, whole-comment statement bound to the source review attempt.
+    require(SHA_RE.fullmatch(b["head"]) and SHA_RE.fullmatch(b["base"]))
+    require(not b.get("merge_commit") or SHA_RE.fullmatch(b["merge_commit"]))
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) and re.fullmatch(r"[1-9][0-9]*", b["attempt"]))
+    require(re.fullmatch(r"[0-9a-f]{64}", report_sha256)
+            and re.fullmatch(r"[0-9a-f]{64}", attestation_sha256))
+    return "\n".join((
+        "NEA-INDEPENDENT-ADJUDICATION: PASS",
+        "Repository: " + b["repository"],
+        "PR: #" + str(b["pr"]),
+        "Reviewed commit: " + (b.get("merge_commit") or b["head"]),
+        "Review base: " + b["base"],
+        "Review run: " + b["run"],
+        "Review attempt: " + b["attempt"],
+        "Report SHA256: " + report_sha256,
+        "Attestation SHA256: " + attestation_sha256,
+    ))
+
+
+def require_unedited_comment(comment, identity, token):
+    node_id = comment.get("node_id")
+    created, updated = comment.get("created_at"), comment.get("updated_at")
+    require(type(node_id) is str and re.fullmatch(r"[A-Za-z0-9_+/=-]{1,128}", node_id))
+    require(type(created) is str and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", created)
+            and created == updated)
+    # REST timestamps alone can miss same-second edits. Read immutable comment
+    # node and edit metadata independently; never fetch edit bodies.
+    query = """query($id:ID!){node(id:$id){__typename ... on IssueComment{
+      id body createdAt updatedAt lastEditedAt includesCreatedEdit editor{login}
+      author{__typename login ... on User{databaseId}} userContentEdits(first:1){totalCount}
+    }}}"""
+    result = json.loads(run("gh", "api", "graphql", "-f", "query=" + query,
+                            "-f", "id=" + node_id, token=token))
+    require(type(result) is dict and not result.get("errors"))
+    node = result.get("data", {}).get("node")
+    require(type(node) is dict and node.get("__typename") == "IssueComment" and node.get("id") == node_id)
+    require(node.get("body") == comment["body"] and node.get("createdAt") == created
+            and node.get("updatedAt") == updated)
+    require("lastEditedAt" in node and node["lastEditedAt"] is None
+            and "editor" in node and node["editor"] is None
+            and node.get("includesCreatedEdit") is False)
+    edits = node.get("userContentEdits")
+    require(type(edits) is dict and type(edits.get("totalCount")) is int and edits["totalCount"] == 0)
+    author = node.get("author")
+    require(type(author) is dict and author.get("__typename") == "User"
+            and type(author.get("login")) is str and author["login"].casefold() == identity[0].casefold()
+            and type(author.get("databaseId")) is int and author["databaseId"] == identity[1])
+
+
+def independent_adjudication(b, report_sha256, attestation_sha256):
     # A model-generated PASS is not sufficient: require an authenticated,
     # separately attributable GitHub adjudication tied to this exact target/report.
     repo = os.environ["GITHUB_REPOSITORY"]
-    pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
-    author = pr.get("user", {}).get("login")
+    require(REPO_RE.fullmatch(repo) and type(b["pr"]) is int and b["pr"] > 0)
+    owner = repo.split("/", 1)[0]
+    token = os.environ.get("NEA_MEMBERS_TOKEN", "")
+    require(bool(token))
+    try:
+        pr = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"]), token=token))
+    except (subprocess.SubprocessError, OSError, ValueError):
+        raise AdjudicationRejected("pull_identity_unavailable") from None
+    require(type(pr) is dict)
+    base = pr.get("base")
+    require(type(base) is dict)
+    base_repo = base.get("repo")
+    require(type(base_repo) is dict and base_repo.get("full_name") == repo)
+    organization_account = base_repo.get("owner")
+    organization_identity = account_identity(organization_account)
+    require(organization_account.get("type") == "Organization"
+            and organization_identity[0].casefold() == owner.casefold())
+    author_account = pr.get("user")
+    require(type(author_account) is dict and author_account.get("type") in ("User", "Bot"))
+    author, author_id = account_identity(author_account, allow_bot_author=True)
+    # Use the original workflow actor, including on record-only reruns. IDs
+    # prevent a rename or case variation from defeating identity separation.
     actor = os.environ.get("GITHUB_ACTOR", "")
-    target = b.get("merge_commit") or b["head"]
+    actor_id = os.environ.get("GITHUB_ACTOR_ID", "")
+    require(bool(actor) and re.fullmatch(r"[1-9][0-9]*", actor_id))
+    actor_id = int(actor_id)
+    require(b["repository"] == repo)
+    marker = adjudication_marker(b, report_sha256, attestation_sha256)
     # The adjudication thread is the reviewed PR's own conversation, derived from
     # the validated binding, never a fixed or dispatcher-selected issue.
-    require(type(b["pr"]) is int and b["pr"] > 0)
-    comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
-                              "/comments?per_page=100"))
-    require(type(comments) is list and len(comments) < 100)
-    marker = (
-        "NEA-INDEPENDENT-ADJUDICATION: PASS",
-        "Repository: " + repo,
-        "PR: #" + str(b["pr"]),
-        "Reviewed commit: " + target,
-        "Report SHA256: " + report_sha256,
-    )
+    try:
+        comments = json.loads(run("gh", "api", "repos/" + repo + "/issues/" + str(b["pr"]) +
+                                  "/comments?per_page=100", token=token))
+    except (subprocess.SubprocessError, OSError, ValueError):
+        raise AdjudicationRejected("comment_evidence_unavailable") from None
+    if type(comments) is not list or len(comments) >= 100:
+        raise AdjudicationRejected("comment_page_invalid_or_full")
     approvals = []
+    missing_identity = False
     for comment in comments:
-        body = comment.get("body", "")
-        user = comment.get("user", {}).get("login", "")
-        association = comment.get("author_association", "")
-        if (all(line in body.splitlines() for line in marker)
-                and user and user not in (author, actor)
-                and association in ("OWNER", "MEMBER")):
+        if type(comment) is not dict:
+            raise AdjudicationRejected("comment_record_invalid")
+        body = comment.get("body")
+        user = comment.get("user")
+        if type(body) is not str:
+            raise AdjudicationRejected("comment_body_invalid")
+        if type(user) is not dict or type(user.get("login")) is not str:
+            raise AdjudicationRejected("comment_user_invalid")
+        # Permit at most one final newline; no quoting, extra prose, reordered
+        # lines, or previous-attempt marker may be treated as an approval.
+        if body.replace("\r\n", "\n") not in (marker, marker + "\n"):
+            continue
+        if not user["login"]:
+            missing_identity = True
+            continue
+        require(type(user.get("type")) is str and "performed_via_github_app" in comment)
+        # Known non-human or app-authored comments cannot adjudicate. Exclude
+        # them before human login validation (GitHub bot logins end in [bot]).
+        if user["type"] == "Bot" or comment["performed_via_github_app"] is not None:
+            continue
+        require(user["type"] == "User")
+        login, account_id = account_identity(user)
+        if account_id in (author_id, actor_id) or login.casefold() in (
+                author.casefold(), actor.casefold()):
+            continue
+        if comment.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR"):
+            continue
+        require_unedited_comment(comment, (login, account_id), token)
+        if active_organization_member(organization_identity, (login, account_id), token):
             approvals.append(comment)
-    require(len(approvals) == 1)
+    if len(approvals) != 1 or missing_identity:
+        raise AdjudicationRejected("independent_adjudication_unavailable")
 
 
 def verify(gate=False):
@@ -794,7 +956,7 @@ def verify(gate=False):
     require(parse_response(response, model, paths, context) == report)
     if gate:
         require(report["outcome"] == "PASS")
-        independent_adjudication(b, att["report_sha256"])
+        independent_adjudication(b, att["report_sha256"], digest(encoded(att)))
     return b, report, att
 
 def upstream_succeeded(b):
@@ -857,7 +1019,96 @@ def status_payload(b, outcome, current_head, server_url, adjudicated=False):
                   "target_url": server_url + "/" + repo + "/actions/runs/" + run_id +
                                 "/attempts/" + attempt}
 
-def publish_status(b, outcome, adjudicated=False):
+def review_run_title(b):
+    return "NEA:" + ":".join((str(b["pr"]), b["head"], b["base"], b["mode"], b["merge_commit"] or "-"))
+
+
+def require_current_review(b, *, merge_entry=False):
+    # GitHub serializes this workflow. Bind its exact dispatch title to the
+    # authoritative workflow run sequence, including newer unrecorded reviews.
+    # A refused or unavailable inventory cannot permit stale publication.
+    repo = b["repository"]
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token) and (merge_entry or b["run"] == os.environ.get("GITHUB_RUN_ID")))
+    require(re.fullmatch(r"[1-9][0-9]*", b["run"]) and re.fullmatch(r"[1-9][0-9]*", b["attempt"]))
+    endpoint = "repos/" + repo + "/actions/runs/" + b["run"]
+    source = json.loads(run("gh", "api", endpoint, token=token))
+    title = review_run_title(b)
+    def valid(row):
+        return (type(row) is dict and type(row.get("id")) is int and row["id"] > 0
+                and type(row.get("run_number")) is int and row["run_number"] > 0
+                and type(row.get("run_attempt")) is int and row["run_attempt"] > 0
+                and row.get("event") == "workflow_dispatch" and row.get("head_branch") == "main"
+                and row.get("path") == ".github/workflows/codex-engineering.yml"
+                and type(row.get("display_title")) is str)
+    require(valid(source) and str(source["id"]) == b["run"] and source["display_title"] == title)
+    require(source.get("head_sha") == os.environ.get("GITHUB_SHA"))
+    if merge_entry:
+        require(source["head_sha"] == b["base"] == b["trusted_revision"])
+        require(source.get("status") == "completed" and source.get("conclusion") == "success")
+    workflow_id = source.get("workflow_id")
+    created = source.get("created_at")
+    require(type(workflow_id) is int and workflow_id > 0)
+    require(type(created) is str and re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", created))
+    query = urllib.parse.urlencode({"branch":"main", "event":"workflow_dispatch",
+                                    "created":">=" + created, "per_page":100})
+    inventory = json.loads(run("gh", "api", "repos/" + repo + "/actions/workflows/" +
+                               str(workflow_id) + "/runs?" + query, token=token))
+    rows = inventory.get("workflow_runs")
+    require(type(rows) is list and type(inventory.get("total_count")) is int
+            and inventory["total_count"] == len(rows) and 0 < len(rows) < 100)
+    require(all(valid(row) and row.get("workflow_id") == workflow_id for row in rows))
+    same = [row for row in rows if row["id"] == source["id"]]
+    require(len(same) == 1 and same[0]["run_number"] == source["run_number"]
+            and same[0]["run_attempt"] == source["run_attempt"] and same[0]["display_title"] == title)
+    require(not any(row["run_number"] > source["run_number"] and row["display_title"] == title for row in rows))
+    if merge_entry:
+        require(len({row["id"] for row in rows}) == len(rows)
+                == len({row["run_number"] for row in rows}))
+        require(all(same[0].get(k) == source.get(k) for k in ("status", "conclusion", "head_sha")))
+    attempt = int(b["attempt"])
+    require((merge_entry or source["run_attempt"] == int(os.environ["GITHUB_RUN_ATTEMPT"]))
+            and 0 <= source["run_attempt"] - attempt <= 10)
+    # Record-only reruns can reuse earlier evidence; any later technical review
+    # attempt (even failed or queued) supersedes it. No partial job inventory.
+    for number in range(attempt + 1, source["run_attempt"] + 1):
+        result = json.loads(run("gh", "api", endpoint + "/attempts/" + str(number) +
+                                "/jobs?per_page=100", token=token))
+        jobs = result.get("jobs")
+        require(type(jobs) is list and type(result.get("total_count")) is int
+                and result["total_count"] == len(jobs) and 0 < len(jobs) < 100)
+        require(all(type(job) is dict and type(job.get("name")) is str for job in jobs))
+        records = [job for job in jobs if job["name"] == "record-independent-review"]
+        require(len(records) == 1 and (records[0].get("status") == "in_progress" or
+                records[0].get("conclusion") in ("success", "failure", "cancelled", "timed_out")))
+        require(all(job["name"] == "record-independent-review" or job.get("conclusion") == "skipped"
+                    for job in jobs))
+
+
+def require_merge_target_and_freshness(b, *, pr, base, head):
+    """Read-only subcheck, not merge authorization. A trusted caller supplies
+    an authenticated artifact binding and independently resolved merge target.
+    The caller must also enforce human approval, CI, artifact verification and
+    serialization through the protected update; this function does not merge.
+    """
+    repo = os.environ["GITHUB_REPOSITORY"]
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token) and type(pr) is int and pr > 0)
+    require(type(base) is str and SHA_RE.fullmatch(base) and type(head) is str and SHA_RE.fullmatch(head))
+    require(type(b["pr"]) is int)
+    require((b["repository"], b["pr"], b["base"], b["head"], b["mode"], b["merge_commit"])
+            == (repo, pr, base, head, "open", None))
+    target = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(pr), token=token))
+    require(type(target.get("number")) is int and target["number"] == pr and target.get("draft") is False
+            and target.get("base", {}).get("repo", {}).get("full_name") == repo)
+    validate_pr_target(target, repo, base, head, "open")
+    main = json.loads(run("gh", "api", "repos/" + repo + "/branches/main", token=token))
+    require(main.get("commit", {}).get("sha") == base)
+    require_current_review(b, merge_entry=True)
+
+
+def publish_status(b, outcome, adjudicated=False, *, allow_tree_mismatch=False):
+    require(not allow_tree_mismatch or (outcome == "BLOCKED" and not adjudicated))
     # Uses the ambient GH_TOKEN, which NEA jobs set to the NEA App installation
     # token. Re-check the live PR immediately before posting; never post to a
     # head that is no longer the PR's exact bound head.
@@ -865,14 +1116,17 @@ def publish_status(b, outcome, adjudicated=False):
     require(b.get("repository") == repo)
     require(type(b.get("pr")) is int and b["pr"] > 0)
     info = json.loads(run("gh", "api", "repos/" + repo + "/pulls/" + str(b["pr"])))
-    merge_commit = None
+    merge_commit = head_commit = None
     if b["mode"] == "merged":
         merge_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["merge_commit"]))
+        head_commit = json.loads(run("gh", "api", "repos/" + repo + "/commits/" + b["head"]))
     validate_pr_target(info, repo, b["base"], b["head"], b["mode"],
-                       b["merge_commit"], merge_commit)
+                        b["merge_commit"], merge_commit, head_commit,
+                        allow_tree_mismatch=allow_tree_mismatch)
     current = info.get("head", {}).get("sha") if type(info) is dict else None
     sha, payload = status_payload(b, outcome, current, os.environ["GITHUB_SERVER_URL"],
                                   adjudicated)
+    require_current_review(b)
     args = ["gh", "api", "--method", "POST", "repos/" + repo + "/statuses/" + sha]
     for key in ("state", "context", "description", "target_url"):
         args += ["-f", key + "=" + payload[key]]
@@ -885,33 +1139,66 @@ def summary(lines):
         with open(path, "a") as out:
             out.write("\n".join(lines) + "\n")
 
-def record():
-    # Integrity of the bound evidence is verified for every outcome; only an
-    # independently adjudicated PASS yields a success status and job success.
+def record_evidence():
     b, report, att = verify()
     # The downloaded artifact must be exactly the one uploaded by the bound
     # source attempt, even when only this job is rerun under a later attempt.
     require(os.environ.get("NEA_ARTIFACT") == artifact_name(b["run"], b["attempt"]))
     upstream_succeeded(b)
+    return b, report, att
+
+
+def record_pending():
+    # Use the original narrow status token before requesting Members read.
+    # Only the exact verified target can be moved to pending or failure.
+    b, report, att = record_evidence()
+    publish_status(b, report["outcome"], False)
+    require(report["outcome"] == "PASS")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        out.write("technical_pass=true\n")
+    summary(["Exact human adjudication body (review the artifact first):",
+             "```text", adjudication_marker(b, att["report_sha256"], digest(encoded(att))), "```"])
+
+
+def record():
+    # Integrity of the bound evidence is verified for every outcome; only an
+    # independently adjudicated PASS yields a success status and job success.
+    b, report, att = record_evidence()
     outcome = report["outcome"]
     adjudicated = False
+    rejection_diagnostic = None
     if outcome == "PASS":
         try:
-            independent_adjudication(b, att["report_sha256"])
+            independent_adjudication(b, att["report_sha256"], digest(encoded(att)))
             adjudicated = True
         except ValueError:
-            adjudicated = False
+            # Even counts/categories can reveal a private member by correlation.
+            rejection_diagnostic = "NEA independent adjudication not verified"
+    # The authoritative pending status must precede best-effort diagnostics.
     payload = publish_status(b, outcome, adjudicated)
-    # No untrusted model prose is published, only validated fixed-format metadata.
-    summary(["NEA automated static review evidence record",
-             "Outcome: " + outcome, "Repository: " + b["repository"],
-             "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
-             "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
-             "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
-             "Report SHA-256: " + att["report_sha256"],
-             "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
-             "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
-             "A status is not merge, release or deployment authorization."])
+    if rejection_diagnostic is not None:
+        try:
+            print(rejection_diagnostic)
+        except OSError:
+            pass
+        try:
+            summary([rejection_diagnostic])
+        except OSError:
+            pass
+    # The verified artifact and status are authoritative; summary I/O is best-effort.
+    try:
+        summary(["NEA automated static review evidence record",
+                 "Outcome: " + outcome, "Repository: " + b["repository"],
+                 "PR: #" + str(b["pr"]), "Head: " + b["head"], "Base: " + b["base"],
+                 "Run: " + b["run"] + "/" + b["attempt"], "Model: " + att["model"],
+                 "Reasoning effort: high", "Evidence SHA-256: " + b["diff_sha256"],
+                 "Report SHA-256: " + att["report_sha256"],
+                 "Attestation SHA-256: " + digest(encoded(att)),
+                 "Independent adjudication verified: " + ("YES" if adjudicated else "NO"),
+                 "Commit status " + STATUS_CONTEXT + ": " + payload["state"],
+                 "A status is not merge, release or deployment authorization."])
+    except OSError:
+        pass
     require(adjudicated)
 
 def report_failure():
@@ -928,7 +1215,7 @@ def report_failure():
     b = {"repository": repo, "pr": int(pr), "head": head, "base": base, "mode": mode,
          "merge_commit": merge_sha or None,
          "run": os.environ["GITHUB_RUN_ID"], "attempt": os.environ["GITHUB_RUN_ATTEMPT"]}
-    payload = publish_status(b, "BLOCKED")
+    payload = publish_status(b, "BLOCKED", allow_tree_mismatch=True)
     summary(["NEA NOT CERTIFIED: commit status " + STATUS_CONTEXT + ": " + payload["state"] +
              " on " + head])
 
@@ -969,6 +1256,8 @@ def main(args):
             verify()
         elif args == ["--gate"]:
             verify(gate=True)
+        elif args == ["--record-pending"]:
+            record_pending()
         elif args == ["--record"]:
             record()
         elif args == ["--artifact-name"]:

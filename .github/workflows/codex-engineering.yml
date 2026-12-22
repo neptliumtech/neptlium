@@ -1,4 +1,6 @@
 name: Codex Engineering Runner
+# Public, nonsecret exact dispatch identity for supersession checks.
+run-name: ${{ inputs.task == 'independent-review' && format('NEA:{0}:{1}:{2}:{3}:{4}', inputs.review_pr, inputs.review_head, inputs.review_base, inputs.review_mode, inputs.review_merge || '-') || format('Codex Engineering Runner ({0})', inputs.task) }}
 
 on:
   workflow_dispatch:
@@ -492,15 +494,41 @@ jobs:
           private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
           permission-statuses: write
           permission-pull-requests: read
-          permission-issues: read
           permission-contents: read
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ${{ needs.independent-review.outputs.artifact }}
           path: /tmp/nea/
-      - name: Validate evidence and publish NEA commit status on exact head
+      - name: Verify evidence and publish pending or failure before Members token
+        id: pending
         env:
           GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          RUN_EVIDENCE_TOKEN: ${{ github.token }}
+          NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
+          NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
+          NEA_APPROVED_MODELS: ${{ vars.NEA_APPROVED_MODELS }}
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain)"
+          python3 scripts/codex/nea_review.py --record-pending
+      - name: Mint NEA App installation token for human adjudication
+        if: steps.pending.outputs.technical_pass == 'true'
+        id: nea-members-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.NEA_APP_ID }}
+          private-key: ${{ secrets.NEA_APP_PRIVATE_KEY }}
+          permission-pull-requests: read
+          permission-issues: read
+          permission-contents: read
+          # Request organization membership read only after the exact status
+          # has been reset with the original narrower installation token.
+          permission-members: read
+      - name: Validate evidence and publish NEA commit status on exact head
+        if: steps.pending.outputs.technical_pass == 'true'
+        env:
+          GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          NEA_MEMBERS_TOKEN: ${{ steps.nea-members-token.outputs.token }}
           RUN_EVIDENCE_TOKEN: ${{ github.token }}
           NEA_ARTIFACT: ${{ needs.independent-review.outputs.artifact }}
           NEA_MODEL: ${{ vars.NEA_REVIEW_MODEL }}
@@ -518,6 +546,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     steps:
       - name: Record blocked run without PR certification
         run: |
@@ -543,6 +572,7 @@ jobs:
       - name: Publish failure status on exact dispatched head
         env:
           GH_TOKEN: ${{ steps.nea-token.outputs.token }}
+          RUN_EVIDENCE_TOKEN: ${{ github.token }}
           PR: ${{ inputs.review_pr }}
           HEAD_SHA: ${{ inputs.review_head }}
           BASE_SHA: ${{ inputs.review_base }}
