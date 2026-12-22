@@ -1,0 +1,37 @@
+# NPT-FIN-PROD-001 — independent review and protected Preview release gates
+
+Status: **proposed governance documentation only**. No permissions, branch rules, deployment configuration, CODEOWNERS assignments, or secrets are modified by this file.
+
+## Verified baseline (2026-12-22)
+
+- Main at `a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b`.
+- PR #306 wallet candidate at `7bc0114e090c121e90998cc5f0014ac3320e1d3f`.
+- Six exact-head standard workflows passed, including disposable PostgreSQL. Artemy independent acceptance had `startup_failure` and zero jobs; that is **not** a security approval.
+- Active `main-governance` ruleset #25505655 requires one review, dismisses stale approvals and requires last-push approval, but `require_code_owner_review=false`. No CODEOWNERS file exists at `.github/CODEOWNERS`, `docs/CODEOWNERS`, or repository-root `CODEOWNERS` on inspected main.
+- Existing Vercel `neptlium-api` project has unscoped Preview `PRIVY_READ_ONLY_APP_SECRET` and `SUPABASE_URL` environment entries; branch `feat/npt-wallet-001b-test-storage` has no dedicated environment entries. No secret values were inspected. The wallet candidate is not isolated from shared Preview configuration.
+- A separate Vercel project creation attempt returned HTTP 403. Do not treat an SSO-protected URL as runtime credential isolation.
+
+## Required owner decision (no invented identity)
+
+An organization administrator must identify a real, eligible GitHub security/financial infrastructure owner or team, confirm their access, and approve the ownership map. Do **not** add placeholder CODEOWNERS entries or designate the PR author as independent approver.
+
+Proposed ownership scopes for later review: `/.github/`, `/apps/api/src/*wallet*`, `/apps/api/src/*privy*`, `/supabase/migrations/`, `/supabase/dev-migrations/`, `/supabase/test/`, `/docs/financial/`. These are discussion scopes, **not** a CODEOWNERS file.
+
+## Acceptance workflow remediation
+
+Investigate `Artemy PR acceptance evidence` `startup_failure` at the GitHub Actions platform/runner level first. The trusted-main workflow uses `pull_request_target`, read-only metadata permissions and `ubuntu-24.04`; zero jobs were returned for the failing run. Do not replace it with privileged execution of PR code, weaken its approval predicates, or claim a passing status based on an advisory comment. Check runner provisioning, organization Actions policy, workflow event restrictions and billing/quotas through authorized administrators.
+
+After restoration, independently verify the **exact PR head** with an eligible human approval, and confirm required review rules and CODEOWNERS are enforced. Record the reviewer identity and review SHA.
+
+## Preview acceptance gate
+
+1. Use a separate SSO-protected wallet Preview project or a demonstrably isolated custom environment; explicitly verify it inherits **no** production or shared provider credentials.
+2. Allow only approved Dev-scoped identity/provider keys. Never decrypt, print or upload secrets to PR logs.
+3. Verify Privy Dev app ID, external-auth issuer/JWKS, customer-controlled signing/quorum and revocation semantics against provider evidence.
+4. Keep wallet creation, signing, transfers, deposits, ledger crediting, onramp and real-money operations disabled.
+5. Require exact-head CI, disposable PostgreSQL, independent review and a documented deployment rollback before the first secret-bearing Preview.
+6. Hosted Dev schema changes require their **own explicit authorization** and post-apply verification; production promotion and merge require separate gates.
+
+## Stop conditions
+
+Any missing independent review, inherited live credential, unexpected production alias, failed exact-head check, unverified provider contract or missing Dev migration authorization blocks the relevant action. Never self-approve.
