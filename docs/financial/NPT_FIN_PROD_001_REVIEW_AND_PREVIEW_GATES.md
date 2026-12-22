@@ -88,3 +88,17 @@ GitHub Check Runs API for wallet candidate `7bc0114e090c121e90998cc5f0014ac3320e
 The governance draft at `5ea6f87d7a20a6b0047b716cca0b5c8405bf336d` was still running several checks at observation time, so it must be reassessed at its final exact head before review.
 
 This confirms check names and trusted app attribution on **one wallet candidate**, not that each check always reports on every PR or main. Before enforcing, validate consistent reporting on representative routine, financial, and governance PRs; otherwise a permanently expected but absent check could deadlock merges. Enabling ruleset checks is a separate administrator permission change.
+
+## Cross-PR required-check verification (2026-12-22)
+
+Read-only GitHub Check Runs API comparison at exact PR heads:
+
+| PR | Scope | Exact SHA | Artemy 12 contexts |
+|---|---|---|---|
+| #319 | Governance documentation | `ffaba27f6a1629cd9dd4a250290de32afe6d1627` | 12 present, success, GitHub Actions |
+| #317 | Admin authentication | `f6338b06e4add6b78ce0a5d40d0f45f5606fbbab` | 12 present, success, GitHub Actions |
+| #311 | Website | `76b1b82309827bbdfa4f2729008afa544d375e49` | 12 present, success, GitHub Actions |
+| #306 | Customer wallet | `7bc0114e090c121e90998cc5f0014ac3320e1d3f` | 12 present, success, GitHub Actions |
+| #304 | Privy quorum | `ba216178869b20a2018acc01342c2f7f0a9033cf` | 12 present, success, GitHub Actions |
+
+This is **sample-based validation**, not proof that all future branches will always emit these contexts. Administrators must still review branch ruleset scope, required check app IDs, merge queue behavior, and whether governance changes should be staged. No ruleset mutation authorized or performed.
