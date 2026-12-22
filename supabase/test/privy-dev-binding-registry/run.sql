@@ -34,6 +34,15 @@ begin
   if count_rows<>1 then raise exception 'valid binding not returned'; end if;
   select count(*) into count_rows from public.read_verified_privy_development_bindings(other,'22222222-2222-4222-8222-222222222222','dev_fixture');
   if count_rows<>0 then raise exception 'cross-principal leakage'; end if;
+  select count(*) into count_rows from public.read_verified_privy_development_bindings(p,'22222222-2222-4222-8222-222222222222','dev_fixture');
+  if count_rows<>0 then raise exception 'cross-subject leakage'; end if;
+  -- A currently inactive identity must not retain read authority.
+  update public.identity_provider_subjects set status='INACTIVE', revoked_at=now()
+    where principal_id=p and provider='SUPABASE_AUTH';
+  select count(*) into count_rows from public.read_verified_privy_development_bindings(p,'11111111-1111-4111-8111-111111111111','dev_fixture');
+  if count_rows<>0 then raise exception 'inactive identity leaked binding'; end if;
+  update public.identity_provider_subjects set status='ACTIVE', revoked_at=null
+    where principal_id=p and provider='SUPABASE_AUTH';
   select count(*) into count_rows from public.read_verified_privy_development_bindings(p,'11111111-1111-4111-8111-111111111111','wrong_app');
   if count_rows<>0 then raise exception 'cross-app leakage'; end if;
   if has_table_privilege('service_role','public.privy_dev_verified_bindings','SELECT') or
