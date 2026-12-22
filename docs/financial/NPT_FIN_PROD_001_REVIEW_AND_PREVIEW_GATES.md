@@ -43,3 +43,40 @@ Any missing independent review, inherited live credential, unexpected production
 - The successful job log showed `ARTEMY_CODEX_LOGIN` and `ARTEMY_SENSITIVE_OWNERS` as empty environment values. No owner or Codex identity may be invented; authorized administrators must configure and independently verify these identities.
 - Because `workflow_run` executes the same trusted-main policy successfully, do not claim that the Python acceptance script itself caused the `pull_request_target` startup failure. Investigate GitHub event-specific Actions permissions/policy and platform diagnostics without weakening `pull_request_target` safeguards.
 - A successful advisory workflow run is **not** an approved human review, does not waive CODEOWNERS enforcement and does not authorize Preview secrets or a hosted migration.
+
+## Proposed required-check policy (not applied)
+
+Trusted-main `scripts/artemy/pr_acceptance.py` currently names these exact GitHub check contexts:
+
+```text
+retired-auth-contract
+validate-stripe-ingress
+validate-app
+validate-canonical-balances
+validate-admin
+validate-web
+validate-profile-authority
+validate-legacy-browser-authority
+validate-product-family
+CodeQL (actions)
+CodeQL (javascript-typescript)
+CodeQL (python)
+```
+
+An administrator must verify each context's **actual exact name, app source and stable reporting on main** before adding it to the active `main-governance` ruleset (#25505655). The current `required_status_checks` list is empty. Adding an obsolete or nonexistent context can block all merges; never bulk-apply the proposed list without validation. Require current exact-head checks, enforce stale review dismissal, last-push approval and code-owner review without weakening existing protections. Separately verify `validate-customer-wallet-test-ownership` for wallet-related changes; it is not currently in Artemy's hardcoded CHECKS tuple.
+
+### CODEOWNERS proposal — blocked until real owner identified
+
+After an administrator verifies a genuine eligible team slug (e.g. a real existing security/finance engineering team), prepare `.github/CODEOWNERS` with the scoped paths below. Do not commit a placeholder `@team` or invent ownership:
+
+```text
+/.github/                    @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/apps/api/src/*wallet*       @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/apps/api/src/*privy*        @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/supabase/migrations/        @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/supabase/dev-migrations/    @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/supabase/test/              @<VERIFIED-ORG>/<VERIFIED-TEAM>
+/docs/financial/            @<VERIFIED-ORG>/<VERIFIED-TEAM>
+```
+
+The snippet above is an **unapplied review template**, not valid ready-to-merge CODEOWNERS content. GitHub CODEOWNERS matching should be tested on actual PR file paths after the owner is selected. Enabling required CODEOWNERS reviews is a separate admin action and needs governance approval.
