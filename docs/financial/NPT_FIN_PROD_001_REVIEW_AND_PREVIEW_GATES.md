@@ -80,3 +80,11 @@ After an administrator verifies a genuine eligible team slug (e.g. a real existi
 ```
 
 The snippet above is an **unapplied review template**, not valid ready-to-merge CODEOWNERS content. GitHub CODEOWNERS matching should be tested on actual PR file paths after the owner is selected. Enabling required CODEOWNERS reviews is a separate admin action and needs governance approval.
+
+## Exact-head check context verification (2026-12-22)
+
+GitHub Check Runs API for wallet candidate `7bc0114e090c121e90998cc5f0014ac3320e1d3f` reported all twelve Artemy `CHECKS` contexts as **success** with `app.slug=github-actions`. The additional `validate-customer-wallet-test-ownership` context also reported success. The unrelated `Proof` and `Supabase Preview` checks were skipped; do not make those mandatory without a separate provider/branch applicability review.
+
+The governance draft at `5ea6f87d7a20a6b0047b716cca0b5c8405bf336d` was still running several checks at observation time, so it must be reassessed at its final exact head before review.
+
+This confirms check names and trusted app attribution on **one wallet candidate**, not that each check always reports on every PR or main. Before enforcing, validate consistent reporting on representative routine, financial, and governance PRs; otherwise a permanently expected but absent check could deadlock merges. Enabling ruleset checks is a separate administrator permission change.
