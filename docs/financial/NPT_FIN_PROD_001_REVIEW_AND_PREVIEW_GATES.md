@@ -35,3 +35,11 @@ After restoration, independently verify the **exact PR head** with an eligible h
 ## Stop conditions
 
 Any missing independent review, inherited live credential, unexpected production alias, failed exact-head check, unverified provider contract or missing Dev migration authorization blocks the relevant action. Never self-approve.
+
+## Event-specific acceptance evidence (verified 2026-12-22)
+
+- Run `50949309336` for governance PR #319, event `pull_request_target`, concluded `startup_failure` with **zero jobs**.
+- Run `50945716670` for the same trusted-main Artemy workflow, event `workflow_run`, executed `artemy-pr-evidence-advisory` successfully and evaluated PR #306. The script's disposition was **BLOCKED**, not approved.
+- The successful job log showed `ARTEMY_CODEX_LOGIN` and `ARTEMY_SENSITIVE_OWNERS` as empty environment values. No owner or Codex identity may be invented; authorized administrators must configure and independently verify these identities.
+- Because `workflow_run` executes the same trusted-main policy successfully, do not claim that the Python acceptance script itself caused the `pull_request_target` startup failure. Investigate GitHub event-specific Actions permissions/policy and platform diagnostics without weakening `pull_request_target` safeguards.
+- A successful advisory workflow run is **not** an approved human review, does not waive CODEOWNERS enforcement and does not authorize Preview secrets or a hosted migration.
