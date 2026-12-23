@@ -1,5 +1,6 @@
 """Adversarial policy tests. Synthetic GitHub evidence only, never real approval."""
 from __future__ import annotations
+import hashlib
 import importlib.util
 import pathlib
 import unittest
@@ -18,7 +19,7 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
             "paths":list(paths),"draft":False,"author":"author",
             "checks":[{"name":name,"status":"completed","conclusion":"success",
                        "head_sha":head,"app_slug":"github-actions",
-                       "verified_workflow":artemy.TRUSTED_CHECK_WORKFLOWS[name],
+                       "verified_workflow":artemy.TRUSTED_CHECK_WORKFLOWS[name],"definition_verified":True,
                        "url":"https://github.com/example"}
                       for name in artemy.CHECKS],
             "reviews":[{"login":CODEX,"state":"APPROVED","commit_id":head,"type":"Bot"},
@@ -35,6 +36,59 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         result=artemy.assess(case(),policy())
         self.assertFalse(result["sensitive"])
         self.assertEqual(result["disposition"],"CHECKS SATISFIED")
+
+    def test_routine_requires_effective_stale_approval_dismissal(self):
+        p = policy()
+        p["required_reviews_enforced"] = False
+        self.assertEqual(artemy.assess(case(), p)["disposition"], "BLOCKED")
+
+    def test_changed_or_unverified_workflow_is_inconclusive(self):
+        candidate = case()
+        candidate["checks"][0]["definition_verified"] = False
+        result = artemy.assess(candidate, policy())
+        self.assertEqual(result["checks"][artemy.CHECKS[0]], "INCONCLUSIVE")
+        self.assertEqual(result["disposition"], "BLOCKED")
+
+    def test_workflow_contents_must_match_both_trusted_revisions(self):
+        path = ".github/workflows/ci.yml"
+        source = pathlib.Path(path).read_bytes()
+        same = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source,
+                            usedforsecurity=False).hexdigest()
+
+        class Repo:
+            def __init__(self, head):
+                self.head = head
+            def get(self, request):
+                return {"type": "file", "path": path, "sha": same if request.endswith(BASE) else self.head}
+
+        self.assertTrue(artemy.workflow_definition_verified(Repo(same), "/repos/repo", path, BASE, HEAD, []))
+        self.assertFalse(artemy.workflow_definition_verified(Repo(HEAD), "/repos/repo", path, BASE, HEAD, []))
+        self.assertFalse(artemy.workflow_definition_verified(Repo(same), "/repos/repo", path, BASE, HEAD, [path]))
+
+    def test_effective_main_rules_not_repo_ruleset_includes(self):
+        class Repo:
+            def __init__(self, dismissed):
+                self.dismissed = dismissed
+            def pages(self, path):
+                assert path == "/repos/" + artemy.REPO + "/rules/branches/main"
+                checks = [{"context": name} for name in artemy.CHECKS]
+                return [{"type": "pull_request", "parameters": {"required_approving_review_count": 1,
+                         "dismiss_stale_reviews_on_push": self.dismissed}},
+                        {"type": "required_status_checks", "parameters": {"required_status_checks": checks}}]
+            def get(self, path):
+                return {"type": "file", "size": 42}
+
+        self.assertTrue(artemy.protected_review_policy(Repo(True))["required_reviews_enforced"])
+        self.assertFalse(artemy.protected_review_policy(Repo(False))["required_reviews_enforced"])
+        self.assertTrue(artemy.protected_review_policy(Repo(True))["required_checks_enforced"])
+
+    def test_rename_preserves_old_sensitive_path_and_requires_previous_name(self):
+        renamed = {"filename": "apps/web/safe.sql", "status": "renamed",
+                   "previous_filename": "supabase/migrations/001.sql"}
+        self.assertTrue(artemy.classification(artemy.changed_paths([renamed]))[0])
+        del renamed["previous_filename"]
+        with self.assertRaises(ValueError):
+            artemy.changed_paths([renamed])
 
     def test_routine_without_human_is_ready_not_approved(self):
         c=case()
@@ -152,6 +206,11 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                         ".github/workflows/malicious.yml")
                     return {"head_sha":HEAD,"repository":{"full_name":artemy.REPO},
                             "event":"pull_request","path":allowed}
+                if "/contents/.github/workflows/ci.yml?ref=" in path:
+                    source = pathlib.Path(".github/workflows/ci.yml").read_bytes()
+                    digest = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source,
+                                          usedforsecurity=False).hexdigest()
+                    return {"type": "file", "path": ".github/workflows/ci.yml", "sha": digest}
                 raise AssertionError("Unexpected GitHub API endpoint: " + path)
             def pages(self, path, key=None):
                 if path.endswith("/files"):
@@ -233,7 +292,8 @@ class ArtemyAcceptanceTests(unittest.TestCase):
 
     def test_canonical_target_is_rechecked_when_pr_closes_or_retargets(self):
         base = {"repo": {"full_name": artemy.REPO}, "ref": "main", "sha": BASE}
-        initial = {"number": 42, "state": "open", "merged": False, "base": base, "head": {"sha": HEAD}}
+        initial = {"number": 42, "state": "open", "merged": False, "draft": False,
+                   "base": base, "head": {"sha": HEAD}}
 
         class Fake:
             def __init__(self, first, last):
@@ -257,6 +317,52 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                 self.assertFalse(api.collection_started)
                 with self.assertRaises(ValueError):
                     artemy.collect(Fake(initial, invalid), 42, {})
+
+    def test_fork_ci_associations_are_eligible_for_canonical_revalidation(self):
+        run = {"name": "CI", "event": "pull_request", "head_repository": {"full_name": "fork/neptlium"},
+               "pull_requests": [{"number": 81}]}
+        self.assertEqual(artemy.numbers_for_event(None, {"workflow_run": run}), [81])
+
+    def test_shared_sha_fallback_ignores_unrelated_head_and_uses_bounded_branch_lookup(self):
+        canonical_base = {"ref": "main", "repo": {"full_name": artemy.REPO}}
+
+        class Repo:
+            def get(self, path):
+                if "/commits/" in path:
+                    return [{"number": 1, "state": "open", "base": canonical_base,
+                             "head": {"ref": "other", "repo": {"full_name": "fork/neptlium"}}}]
+                assert "head=fork%3Atopic" in path and "per_page=10" in path
+                return [{"number": 2, "state": "open", "base": canonical_base,
+                         "head": {"ref": "topic", "repo": {"full_name": "fork/neptlium"}}}]
+
+        run = {"name": "CI", "event": "pull_request", "head_repository": {"full_name": "fork/neptlium"},
+               "head_sha": HEAD, "head_branch": "topic", "pull_requests": []}
+        self.assertEqual(artemy.numbers_for_event(Repo(), {"workflow_run": run}), [2])
+
+    def test_manual_exact_pr_avoids_inventory_and_rejects_non_numeric_input(self):
+        self.assertEqual(artemy.numbers_for_event(None, {"inputs": {"pr_number": "416"}}), [416])
+        with self.assertRaises(ValueError):
+            artemy.numbers_for_event(None, {"inputs": {"pr_number": "41/6"}})
+
+    def test_draft_status_must_be_boolean_and_stable(self):
+        base = {"repo": {"full_name": artemy.REPO}, "ref": "main", "sha": BASE}
+        valid = {"number": 42, "state": "open", "merged": False, "draft": False,
+                 "base": base, "head": {"sha": HEAD}}
+
+        class Repo:
+            def __init__(self, first, last):
+                self.responses = [first, last]
+            def get(self, path):
+                return self.responses.pop(0)
+            def pages(self, path, key=None):
+                return []
+
+        for invalid in (dict(valid, draft=None), dict(valid, draft="false")):
+            with self.assertRaises(ValueError):
+                artemy.collect(Repo(invalid, valid), 42, {})
+        for changed in (dict(valid, draft=True), dict(valid, draft=None)):
+            with self.assertRaises(ValueError):
+                artemy.collect(Repo(valid, changed), 42, {})
 
     def test_signal_uses_bound_pr_number_and_rejects_imposter_workflow(self):
         class NoAPI:

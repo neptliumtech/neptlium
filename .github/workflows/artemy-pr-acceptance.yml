@@ -12,6 +12,11 @@ on:
   schedule:
     - cron: "19 */6 * * *"
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Exact PR number for targeted reconciliation
+        type: string
+        required: false
 
 permissions:
   contents: read

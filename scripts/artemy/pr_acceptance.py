@@ -5,8 +5,10 @@ reviews and check outputs are untrusted data. No PR checkout or code execution.
 The summary is ADVISORY, not a required GitHub branch-protection rule.
 """
 from __future__ import annotations
+import hashlib
 import json
 import os
+from pathlib import Path
 import re
 import sys
 import urllib.error
@@ -97,7 +99,7 @@ def assess(candidate, policy):
         # Duplicate names with contradicting conclusions are not silently reduced to PASS.
         states = {(x.get("status"), x.get("conclusion")) for x in entries}
         if not entries: status = "MISSING"
-        elif len(states) != 1: status = "INCONCLUSIVE"
+        elif len(states) != 1 or any(x.get("definition_verified") is not True for x in entries): status = "INCONCLUSIVE"
         else:
             state, conclusion = next(iter(states))
             status = "PASS" if state == "completed" and conclusion == "success" else (
@@ -145,16 +147,18 @@ def assess(candidate, policy):
             reasons.append("sensitive owner identity/team not approved or configured")
         elif not set(current_humans).intersection(set(owners)):
             reasons.append("no current approval from an eligible sensitive owner")
-        if not policy.get("required_reviews_enforced"):
-            reasons.append("GitHub required-review ruleset not verified/enforced")
         if not policy.get("codeowner_reviews_enforced"):
             reasons.append("GitHub CODEOWNERS review requirement not verified/enforced")
         if not policy.get("codeowners_present"):
             reasons.append("trusted-main CODEOWNERS file missing")
+    if not policy.get("required_reviews_enforced"):
+        reasons.append("GitHub required-review and stale dismissal not verified/enforced")
     if not current_humans:
         reasons.append("human approval missing or stale for exact head")
     if not policy.get("required_checks_enforced"):
         reasons.append("GitHub required-status checks not verified/enforced")
+    if type(candidate.get("draft")) is not bool:
+        reasons.append("draft status unverified")
     if candidate.get("draft"):
         reasons.append("draft PR cannot be accepted")
     if candidate.get("head_sha") == candidate.get("base_sha"):
@@ -201,8 +205,38 @@ class GitHub:
 def open_main_target(pr, number):
     return (type(pr.get("number")) is int and pr["number"] == number
             and pr.get("state") == "open" and pr.get("merged") is False
+            and type(pr.get("draft")) is bool
             and pr.get("base", {}).get("ref") == "main"
             and pr.get("base", {}).get("repo", {}).get("full_name") == REPO)
+
+
+def workflow_definition_verified(api, root, path, base, head, paths):
+    if path in paths:
+        return False
+    try:
+        content = Path(path).read_bytes()
+        expected = hashlib.sha1(b"blob " + str(len(content)).encode() + b"\0" + content,
+                                usedforsecurity=False).hexdigest()
+        for sha in (base, head):
+            metadata = api.get(root + "/contents/" + path + "?ref=" + sha)
+            if (type(metadata) is not dict or metadata.get("type") != "file"
+                    or metadata.get("path") != path or metadata.get("sha") != expected):
+                return False
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def changed_paths(files):
+    paths = []
+    for file in files:
+        paths.append(file.get("filename"))
+        if file.get("status") == "renamed":
+            previous = file.get("previous_filename")
+            if not isinstance(previous, str) or not previous:
+                raise ValueError("renamed path missing its previous name")
+            paths.append(previous)
+    return paths
 
 
 def collect(api, number, policy):
@@ -215,11 +249,12 @@ def collect(api, number, policy):
     if not SHA.fullmatch(str(head or "")) or not SHA.fullmatch(str(base or "")):
         raise ValueError("invalid PR source revision")
     files = api.pages(root + "/pulls/" + str(number) + "/files")
+    paths = changed_paths(files)
     checks = api.pages(root + "/commits/" + head + "/check-runs", key="check_runs")
     # A PR can create a check with the same display name using a malicious
     # workflow. Trust the workflow run's official GitHub metadata, never the
     # check name, details URL, or a file in PR-controlled source by itself.
-    runs = {}
+    runs, verified_definitions = {}, {}
     trusted_checks = []
     for item in checks:
         details = str(item.get("details_url") or item.get("html_url") or "")
@@ -236,11 +271,14 @@ def collect(api, number, policy):
                 run.get("event") in ("pull_request", "push") and
                 reported_path == TRUSTED_CHECK_WORKFLOWS.get(item.get("name"))):
                 workflow_path = reported_path
+                if workflow_path not in verified_definitions:
+                    verified_definitions[workflow_path] = workflow_definition_verified(api, root, workflow_path, base, head, paths)
         trusted_checks.append({"name":item.get("name"),"status":item.get("status"),
                                "conclusion":item.get("conclusion"),
                                "head_sha":item.get("head_sha"),
                                "app_slug":item.get("app",{}).get("slug"),
                                "verified_workflow":workflow_path,
+                               "definition_verified":verified_definitions.get(workflow_path, False),
                                "url":item.get("html_url")})
     reviews = api.pages(root + "/pulls/" + str(number) + "/reviews")
     identity = policy.get("codex_login")
@@ -252,11 +290,11 @@ def collect(api, number, policy):
                     and x.get("commit_id") == head]
     current = api.get(root + "/pulls/" + str(number))
     if (not open_main_target(current, number) or current.get("head",{}).get("sha") != head or
-        current.get("base",{}).get("sha") != base):
+        current.get("base",{}).get("sha") != base or current["draft"] != p["draft"]):
         raise ValueError("PR source changed during evidence collection")
     return {"repository":REPO,"pr":number,"base_sha":base,"head_sha":head,
             "draft":p.get("draft"),"author":p.get("user",{}).get("login"),
-            "paths":[x.get("filename") for x in files],
+            "paths":paths,
             "checks":trusted_checks,
             "reviews":[{"login":x.get("user",{}).get("login"),
                         "type":x.get("user",{}).get("type"),"state":x.get("state"),
@@ -295,27 +333,21 @@ def protected_review_policy(api):
     settings = {"required_reviews_enforced":False, "required_checks_enforced":False,
                 "codeowner_reviews_enforced":False, "codeowners_present":False}
     try:
-        rules = api.pages("/repos/" + REPO + "/rulesets?includes_parents=true")
-        for item in rules:
-            if item.get("enforcement") != "active" or item.get("target") != "branch":
-                continue
-            detail = api.get("/repos/" + REPO + "/rulesets/" + str(item["id"]))
-            include = detail.get("conditions",{}).get("ref_name",{}).get("include",[])
-            if not set(include).intersection({"refs/heads/main","~DEFAULT_BRANCH"}):
-                continue
-            for rule in detail.get("rules",[]):
-                if rule.get("type") == "pull_request":
-                    params=rule.get("parameters",{})
-                    if (params.get("required_approving_review_count",0)>=1 and
-                        params.get("dismiss_stale_reviews_on_push") is True):
-                        settings["required_reviews_enforced"]=True
-                        if params.get("require_code_owner_review") is True:
-                            settings["codeowner_reviews_enforced"]=True
-                elif rule.get("type") == "required_status_checks":
-                    params=rule.get("parameters",{})
-                    names={x.get("context") for x in params.get("required_status_checks",[])}
-                    if set(CHECKS).issubset(names):
-                        settings["required_checks_enforced"]=True
+        # GitHub resolves organization conditions, exclusions and active mode
+        # for this exact branch. Raw ruleset names or includes are insufficient.
+        rules = api.pages("/repos/" + REPO + "/rules/branches/main")
+        enforced_checks = set()
+        for rule in rules:
+            params = rule.get("parameters") or {}
+            if rule.get("type") == "pull_request":
+                count = params.get("required_approving_review_count")
+                if type(count) is int and count >= 1 and params.get("dismiss_stale_reviews_on_push") is True:
+                    settings["required_reviews_enforced"] = True
+                    if params.get("require_code_owner_review") is True:
+                        settings["codeowner_reviews_enforced"] = True
+            elif rule.get("type") == "required_status_checks":
+                enforced_checks.update(x.get("context") for x in params.get("required_status_checks", []))
+        settings["required_checks_enforced"] = set(CHECKS).issubset(enforced_checks)
         for path in (".github/CODEOWNERS", "docs/CODEOWNERS", "CODEOWNERS"):
             try:
                 file=api.get("/repos/"+REPO+"/contents/"+path+"?ref=main")
@@ -343,6 +375,12 @@ def canonical_target_rows(rows):
             and type(row.get("number")) is int and row["number"] > 0]
 
 
+def originating_head(row, repository, branch):
+    head = row.get("head") or {}
+    return ((not repository or (head.get("repo") or {}).get("full_name") == repository)
+            and (not branch or head.get("ref") == branch))
+
+
 def numbers_for_event(api, event):
     root = "/repos/" + REPO
     if event.get("workflow_run"):
@@ -352,8 +390,6 @@ def numbers_for_event(api, event):
                           run.get("path") != ".github/workflows/artemy-pr-signal.yml"):
             return []
         head_repo = (run.get("head_repository") or {}).get("full_name")
-        if not is_signal and head_repo not in (None, REPO):
-            return []
         prs = run.get("pull_requests") or []
         numbers = sorted({pr["number"] for pr in prs if isinstance(pr, dict)
                           and type(pr.get("number")) is int and pr["number"] > 0})
@@ -368,10 +404,11 @@ def numbers_for_event(api, event):
                 if not is_signal or exc.code not in (404, 422):
                     raise
             else:
+                matches = [row for row in matches if originating_head(row, head_repo, branch)]
                 if matches:
                     return [row["number"] for row in matches]
 
-        if (is_signal and isinstance(head_repo, str) and
+        if (isinstance(head_repo, str) and
                 re.fullmatch(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", head_repo)
                 and isinstance(branch, str) and 0 < len(branch) <= 255):
             query = urllib.parse.urlencode({"state": "open", "base": "main",
@@ -381,6 +418,13 @@ def numbers_for_event(api, event):
                     if ((row.get("head") or {}).get("repo") or {}).get("full_name") == head_repo
                     and (row.get("head") or {}).get("ref") == branch]
         return []
+    if "inputs" in event:
+        inputs = event["inputs"] or {}
+        target = inputs.get("pr_number") or ""
+        if target:
+            if not isinstance(target, str) or not re.fullmatch(r"[1-9][0-9]{0,9}", target):
+                raise ValueError("invalid manual PR number")
+            return [int(target)]
     if event.get("pull_request"):
         # PR and review events are advisory signals only through workflow_run.
         return []
