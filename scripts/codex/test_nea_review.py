@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -46,7 +47,7 @@ class WalletEvidenceTests(unittest.TestCase):
     repo = "neptliumtech/neptlium"
     base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 
-    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False):
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
                 "merge_commit_sha": self.merge,
                 "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo}},
@@ -69,38 +70,40 @@ class WalletEvidenceTests(unittest.TestCase):
         if job_attempt is not None:
             job["run_attempt"] = job_attempt
         responses = {
-            "/git/ref/pull/306/merge": {"object": {"type": "commit", "sha": self.merge}},
+            "/git/ref/pull/306/merge": {"object": None if malformed_merge else {"type": "commit", "sha": self.merge}},
             "/git/commits/" + self.merge: {"sha": self.merge, "tree": {"sha": self.tree},
                 "parents": [{"sha": self.head if wrong_parent else self.base}, {"sha": self.head}]},
             "/actions/runs/50945476229/attempts/1/jobs?filter=all&per_page=30&page=1":
                 {"total_count": 2 if duplicate_job else 1, "jobs": [job, dict(job, id=5)] if duplicate_job else [job]},
-            "/pulls/306": {"state": "open", "head": {"sha": self.base if moved else self.head},
-                           "base": {"sha": self.base}, "merge_commit_sha": self.merge},
+            "/pulls/306": {"state": "open", "head": {"sha": self.base if moved else self.head,
+                            "ref": "moved" if final_ref_moved else "fixture-branch"},
+                           "base": {"sha": self.base, "ref": "main"}, "merge_commit_sha": self.merge},
         }
         platform_run = dict(run, id=50945476513, run_attempt=1, workflow_id=358062054,
                             path=".github/workflows/platform-core-validate.yml")
-        platform_job = dict(job, id=157271731584, run_id=platform_run["id"], name="validate")
+        if synthetic:
+            platform_run["head_sha"] = self.merge
+        platform_job = dict(job, id=157271731584, run_id=platform_run["id"], name="validate",
+                            head_sha=platform_run["head_sha"])
         platform_job.pop("run_attempt", None)
         responses["/actions/runs/50945476513/attempts/1/jobs?filter=all&per_page=30&page=1"] = {
             "total_count": 1, "jobs": [platform_job]}
         for workflow_id in nea.WALLET_WORKFLOWS:
             for sha in (self.head, self.merge):
                 workflow_run = run if workflow_id == 341522898 else platform_run
-                rows = [workflow_run] if sha == self.head else []
+                rows = [workflow_run] if sha == workflow_run["head_sha"] else []
                 responses[f"/actions/workflows/{workflow_id}/runs?event=pull_request&head_sha={sha}&per_page=30&page=1"] = {
                     "total_count": len(rows), "workflow_runs": rows}
-        def api(endpoint, timeout=15):
+        def api(endpoint, timeout=15, *, pr_read=False):
+            self.assertEqual(pr_read, endpoint.endswith("/pulls/306"))
             if api_error and "/actions/workflows/341522898/" in endpoint:
                 raise OSError("simulated failure")
             return responses[endpoint.removeprefix("repos/" + self.repo)]
         if full:
-            return self.collect_and_verify(info, api)
+            return self.collect_and_verify(info, responses, api_error)
         with patch.object(nea, "wallet_ci_api", side_effect=api), \
-             patch.object(nea, "git_blob", return_value="workflow"), \
-             patch.object(nea, "run", return_value=nea.encoded(responses["/pulls/306"])) as app_read:
-            receipt = nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
-            app_read.assert_called_once_with("gh", "api", f"repos/{self.repo}/pulls/306")
-            return receipt
+             patch.object(nea, "git_blob", return_value="workflow"):
+            return nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
 
     def test_pins_dependency_bytes_to_both_revisions_and_excludes_changed(self):
         changed = nea.WALLET_DEPENDENCIES[0]
@@ -168,42 +171,76 @@ class WalletEvidenceTests(unittest.TestCase):
             self.assertIn(b"rename from before.sql", diff)
             self.assertIn(b"rename to after.sql", diff)
 
-    def collect_and_verify(self, info, api):
+    def collect_and_verify(self, info, responses, api_error):
         migration = nea.WALLET_MIGRATION
-        def command(*args):
-            if args[:2] == ("gh", "api"):
-                return nea.encoded(info)
-            if args[:2] == ("git", "rev-parse"):
-                return (self.head if args[-1] == "FETCH_HEAD" else self.base).encode()
-            if args[:2] == ("git", "merge-base"):
-                return self.base.encode()
-            if args[:2] == ("git", "status") or "fetch" in args:
-                return b""
-            if "diff" in args:
-                return migration.encode() + b"\x00" if "--name-only" in args else b"fixture patch\n"
-            self.fail(f"unexpected command {args}")
-
         report = good_report()
         report["scope"] = [migration]
         for entry in report["coverage"] + report["evidence"]:
             entry["reference"] = entry["reference"].replace("a.py", migration)
             if "path" in entry:
                 entry["path"] = migration
-        env = {"GITHUB_REPOSITORY": self.repo, "GITHUB_SHA": self.base,
-               "BASE_SHA": self.base, "HEAD_SHA": self.head, "PR": "306",
-               "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1", "REVIEW_MODE": "open",
-               "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL,
-               "NEA_OPENAI_API_KEY": "fixture-only"}
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, env, clear=True), \
-             patch.object(nea, "ROOT", pathlib.Path(directory)), \
-             patch.object(nea, "wallet_ci_api", side_effect=api), \
-             patch.object(nea, "run", side_effect=command), \
-             patch.object(nea, "git_blob", return_value="select 1;\n" * 12), \
-             patch.object(nea, "invoke", return_value=api_response(report)):
-            nea.collect()
-            nea.review()
-            nea.verify()
-            return nea.files()[2]["ci_evidence"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            repo = root / "repo"
+            repo.mkdir()
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", repo, *args], stderr=subprocess.DEVNULL)
+
+            git("init", "-q")
+            git("config", "user.name", "fixture")
+            git("config", "user.email", "fixture@example.test")
+            for path in nea.WALLET_DEPENDENCIES:
+                file = repo / path
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("fixture dependency\n")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD").decode().strip()
+            candidate = repo / migration
+            candidate.parent.mkdir(parents=True, exist_ok=True)
+            candidate.write_text("select 1;\n" * 12)
+            git("add", ".")
+            git("commit", "-qm", "candidate")
+            head = git("rev-parse", "HEAD").decode().strip()
+            git("update-ref", "refs/pull/306/head", head)
+            git("remote", "add", "origin", str(repo))
+            git("checkout", "-q", "--detach", base)
+
+            data = {key: value for key, value in responses.items()
+                    if not (api_error and "/actions/workflows/341522898/" in key)}
+            data["/pulls/306"] = info
+            endpoint_file = root / "responses.json"
+            endpoint_file.write_text(json.dumps(data).replace(self.base, base).replace(self.head, head))
+            shim = root / "gh"
+            shim.write_text(f"""#!{sys.executable}
+import json, os, sys
+from pathlib import Path
+path = sys.argv[-1].removeprefix('repos/neptliumtech/neptlium')
+assert os.environ['GH_TOKEN'] == ('fixture-app' if path.startswith('/pulls/') else 'fixture-actions')
+print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[path]))
+""")
+            shim.chmod(0o700)
+            env = {"GITHUB_REPOSITORY": self.repo, "GITHUB_SHA": base, "BASE_SHA": base,
+                   "HEAD_SHA": head, "PR": "306", "GITHUB_RUN_ID": "1",
+                   "GITHUB_RUN_ATTEMPT": "1", "REVIEW_MODE": "open", "NEA_MODEL": MODEL,
+                   "NEA_APPROVED_MODELS": MODEL, "NEA_OPENAI_API_KEY": "fixture-only",
+                   "PATH": directory + os.pathsep + os.environ["PATH"],
+                   "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+                   "GH_TOKEN": "fixture-app", "RUN_EVIDENCE_TOKEN": "fixture-actions",
+                   "FIXTURE_RESPONSES": str(endpoint_file)}
+            real_run = nea.run
+
+            def command(*args):
+                return git(*args[1:]) if args[0] == "git" else real_run(*args)
+
+            with patch.dict(os.environ, env, clear=True), patch.object(nea, "ROOT", root / "evidence"), \
+                 patch.object(nea, "run", side_effect=command), \
+                 patch.object(nea, "invoke", return_value=api_response(report)):
+                nea.collect()
+                nea.review()
+                nea.verify()
+                return nea.files()[2]["ci_evidence"]
 
     def test_full_evidence_request_reconstruction_and_failure(self):
         runs = self.collect(full=True)["runs"]
@@ -228,24 +265,67 @@ class WalletEvidenceTests(unittest.TestCase):
     def test_shared_request_budget_and_missing_merge_status(self):
         with patch.object(nea, "wallet_metadata", return_value={}) as fetch:
             metadata = nea.wallet_request_budget()
-            for _ in range(20):
+            for _ in range(19):
                 metadata("endpoint")
             with self.assertRaises(nea.WalletEvidenceUnavailable):
                 metadata("endpoint")
+            metadata("pr", pr_read=True)
             self.assertEqual(fetch.call_count, 20)
+            self.assertTrue(fetch.call_args.kwargs["pr_read"])
         with patch.object(nea.time, "monotonic", side_effect=[10, 55]):
             metadata = nea.wallet_request_budget()
             with self.assertRaises(nea.WalletEvidenceUnavailable):
                 metadata("endpoint")
-        info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
-                "merge_commit_sha": None}
+        info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}, "ref": "main"},
+                "head": {"ref": "fixture-branch"}, "merge_commit_sha": None}
         self.assertEqual(nea.wallet_ci_receipt(self.repo, "306", self.base, self.head,
                          info, "open")["unavailable"], [{"scope": "synthetic_merge"}])
         self.assertEqual(nea.wallet_ci_receipt(self.repo, "306", self.base, self.head,
                          info, "merged")["unavailable"], [])
 
+    def test_malformed_merge_objects_are_unavailable(self):
+        self.assertEqual(self.collect(malformed_merge=True)["unavailable"], [{"scope": "synthetic_merge"}])
+        for malformed in (None, {}, {"sha": self.merge, "parents": [None], "tree": {"sha": self.tree}}):
+            with self.subTest(malformed=malformed), self.assertRaises(nea.WalletEvidenceUnavailable):
+                nea.wallet_merge_revision(
+                    lambda endpoint: {"object": {"type": "commit", "sha": self.merge}}
+                    if "/ref/" in endpoint else malformed or {}, "repos/repo", "306",
+                    self.merge, self.base, self.head)
+
+    def test_synthetic_and_candidate_metadata_remain_unverified(self):
+        receipt = self.collect(full=True, synthetic=True)
+        self.assertEqual([run["reported_head"] for run in receipt["runs"]], [receipt["head"], self.merge])
+        self.assertEqual(receipt["checkout_and_execution"], "unverified")
+
+    def test_subprocess_transport_bounds_real_timeout_output_and_uses_app_audience(self):
+        with tempfile.TemporaryDirectory() as directory:
+            shim = pathlib.Path(directory, "gh")
+            shim.write_text(f"""#!{sys.executable}
+import json, os, signal, sys, time
+if sys.argv[-1] == 'hang':
+    if os.fork() == 0:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        time.sleep(20)
+    else:
+        time.sleep(20)
+elif sys.argv[-1] == 'flood':
+    os.write(1, b'x' * 1000000)
+else:
+    print(json.dumps({{"audience": os.environ["GH_TOKEN"]}}))
+""")
+            shim.chmod(0o700)
+            env = {"PATH": directory, "GH_TOKEN": "fixture-app", "RUN_EVIDENCE_TOKEN": "fixture-actions"}
+            with patch.dict(os.environ, env, clear=True):
+                for endpoint in ("hang", "flood"):
+                    started = time.monotonic()
+                    with self.assertRaises(nea.WalletEvidenceUnavailable):
+                        nea.wallet_metadata(endpoint, timeout=0.25)
+                    self.assertLess(time.monotonic() - started, 1)
+                self.assertEqual(nea.wallet_metadata("ok")["audience"], "fixture-actions")
+                self.assertEqual(nea.wallet_metadata("ok", pr_read=True)["audience"], "fixture-app")
+
     def test_wrong_merge_parents_and_moving_head_fail_closed(self):
-        for case in ("wrong_parent", "moved"):
+        for case in ("wrong_parent", "moved", "final_ref_moved"):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 self.collect(**{case: True})
 

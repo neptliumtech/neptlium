@@ -4,6 +4,8 @@ import json
 import os
 import pathlib
 import re
+import select
+import signal
 import subprocess
 import sys
 import time
@@ -331,29 +333,50 @@ def wallet_sources(base, head, paths):
     return sources
 
 
-def wallet_ci_api(endpoint, timeout=15):
-    # Use the workflow's repository-scoped Actions read token, never the App
-    # private key or a candidate-supplied endpoint. Bound output before decoding.
-    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+def wallet_ci_api(endpoint, timeout=15, *, pr_read=False):
+    # The final PR read retains the existing NEA App audience. All other
+    # reads use the repository-scoped workflow token.
+    token = os.environ.get("GH_TOKEN" if pr_read else "RUN_EVIDENCE_TOKEN", "")
     require(bool(token))
-    with subprocess.Popen(["timeout", f"{timeout:.3f}s", "gh", "api", endpoint], stdout=subprocess.PIPE,
-                          stderr=subprocess.DEVNULL,
-                          env=dict(os.environ, GH_TOKEN=token)) as process:
-        raw = process.stdout.read(MAX_CONTEXT + 1)
-        if len(raw) > MAX_CONTEXT:
-            process.kill()
-            raise ValueError("Actions evidence response exceeds limit")
-        require(process.wait(timeout=15) == 0)
-    return json.loads(raw)
+    deadline = time.monotonic() + timeout
+    cleanup_reserve = 0.05
+    process = subprocess.Popen(["gh", "api", endpoint], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, start_new_session=True,
+                               env=dict(os.environ, GH_TOKEN=token))
+    try:
+        chunks = bytearray()
+        while True:
+            remaining = deadline - time.monotonic() - cleanup_reserve
+            if remaining <= 0 or not select.select([process.stdout], [], [], remaining)[0]:
+                raise ValueError("GitHub metadata deadline exceeded")
+            chunk = os.read(process.stdout.fileno(), min(65536, MAX_CONTEXT + 1 - len(chunks)))
+            if not chunk:
+                break
+            chunks.extend(chunk)
+            if len(chunks) > MAX_CONTEXT:
+                raise ValueError("GitHub metadata response exceeds limit")
+        require(process.wait(timeout=max(0, deadline - time.monotonic() - cleanup_reserve)) == 0)
+        return json.loads(chunks)
+    finally:
+        if process.returncode is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                pass
+        process.stdout.close()
 
 
 class WalletEvidenceUnavailable(ValueError):
     """The bounded read could not establish a complete metadata inventory."""
 
 
-def wallet_metadata(endpoint, timeout=15):
+def wallet_metadata(endpoint, timeout=15, *, pr_read=False):
     try:
-        data = wallet_ci_api(endpoint, timeout=timeout)
+        data = wallet_ci_api(endpoint, timeout=timeout, pr_read=pr_read)
         if type(data) is not dict:
             raise WalletEvidenceUnavailable("unexpected metadata shape")
         return data
@@ -365,14 +388,16 @@ def wallet_request_budget():
     # One shared budget covers the merge binding, workflow listings and jobs.
     deadline = time.monotonic() + 45
     remaining = 20
+    final_read = False
 
-    def metadata(endpoint):
-        nonlocal remaining
-        time_left = deadline - time.monotonic()
-        if remaining <= 0 or time_left < 0.001:
+    def metadata(endpoint, *, pr_read=False):
+        nonlocal remaining, final_read
+        time_left = deadline - time.monotonic() - (0 if pr_read else 5)
+        if final_read or remaining <= (0 if pr_read else 1) or time_left <= 0.05:
             raise WalletEvidenceUnavailable("wallet metadata request budget exhausted")
         remaining -= 1
-        return wallet_metadata(endpoint, timeout=min(15, time_left))
+        final_read = pr_read
+        return wallet_metadata(endpoint, timeout=min(15, time_left), pr_read=pr_read)
 
     return metadata
 
@@ -408,6 +433,27 @@ def wallet_conclusion(record):
     return "unavailable"
 
 
+def wallet_merge_revision(metadata, root, pr, merge, base, head):
+    ref = metadata(root + "/git/ref/pull/" + pr + "/merge").get("object")
+    if (type(ref) is not dict or type(ref.get("type")) is not str or
+            not wallet_sha(ref.get("sha"))):
+        raise WalletEvidenceUnavailable("incomplete merge ref")
+    require(ref["type"] == "commit" and ref["sha"] == merge)
+
+    commit = metadata(root + "/git/commits/" + merge)
+    parents, tree = commit.get("parents"), commit.get("tree")
+    if (not wallet_sha(commit.get("sha")) or type(parents) is not list or
+            any(type(parent) is not dict or not wallet_sha(parent.get("sha")) for parent in parents) or
+            type(tree) is not dict or not wallet_sha(tree.get("sha"))):
+        raise WalletEvidenceUnavailable("incomplete merge commit")
+    require(commit["sha"] == merge and [parent["sha"] for parent in parents] == [base, head])
+    return {"sha": merge, "tree": tree["sha"], "parents": [base, head]}
+
+
+def wallet_sha(value):
+    return type(value) is str and SHA_RE.fullmatch(value) is not None
+
+
 def wallet_ci_receipt(repo, pr, base, head, info, mode):
     root = "repos/" + repo
     require(repo == "neptliumtech/neptlium" and info["number"] == int(pr))
@@ -416,7 +462,8 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
     require(type(repository_id) is int and repository_id > 0 and repository["full_name"] == repo)
     merge = info.get("merge_commit_sha")
     receipt = {"repository": repo, "repository_id": repository_id, "pr": int(pr),
-               "base": base, "head": head, "synthetic_merge": None, "runs": [],
+               "base": base, "base_ref": info["base"]["ref"], "head": head, "head_ref": info["head"]["ref"],
+               "synthetic_merge": None, "runs": [],
                "checkout_and_execution": "unverified", "unavailable": []}
     # The ordinary open-PR check must independently bind the merge ref and
     # both parents. A landed merge SHA is never labelled as synthetic.
@@ -428,16 +475,10 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
     require(type(merge) is str and SHA_RE.fullmatch(merge))
     metadata = wallet_request_budget()
     try:
-        ref = metadata(root + "/git/ref/pull/" + pr + "/merge")
-        commit = metadata(root + "/git/commits/" + merge)
+        receipt["synthetic_merge"] = wallet_merge_revision(metadata, root, pr, merge, base, head)
     except WalletEvidenceUnavailable:
         receipt["unavailable"].append({"scope": "synthetic_merge"})
         return receipt
-    require(ref["object"]["type"] == "commit" and ref["object"]["sha"] == merge)
-    require(commit["sha"] == merge and [parent["sha"] for parent in commit["parents"]] == [base, head])
-    tree = commit["tree"]["sha"]
-    require(SHA_RE.fullmatch(tree))
-    receipt["synthetic_merge"] = {"sha": merge, "tree": tree, "parents": [base, head]}
 
     for sha in (head, merge):
         for expected_id in WALLET_WORKFLOWS:
@@ -495,8 +536,16 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                 })
     # Check the live target again after observing the workflow metadata.
     # Neither head label proves checkout or execution.
-    latest = json.loads(run("gh", "api", root + "/pulls/" + pr))
+    try:
+        latest = metadata(root + "/pulls/" + pr, pr_read=True)
+    except WalletEvidenceUnavailable:
+        receipt["unavailable"].append({"scope": "final_pr"})
+        receipt["runs"].clear()
+        receipt["synthetic_merge"] = None
+        return receipt
     require(latest["head"]["sha"] == head and latest["base"]["sha"] == base
+            and latest["head"]["ref"] == receipt["head_ref"]
+            and latest["base"]["ref"] == receipt["base_ref"]
             and latest["merge_commit_sha"] == merge and latest["state"] == "open")
     return receipt
 
