@@ -35,6 +35,12 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await run('createdb', [database]);
   t.after(() => run('dropdb', [database]));
   await psql('-f', fileURLToPath(new URL('./fixture.sql', import.meta.url)));
+  await psql(
+    '-f',
+    fileURLToPath(
+      new URL('../../migrations/20261223043639_treasury_server_authority.sql', import.meta.url),
+    ),
+  );
   await sql(
     `update identity_provider_subjects set provider_subject='${subject}' where principal_id='${actor}'`,
   );
@@ -61,6 +67,20 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
     /permission denied/,
   );
   await assert.rejects(execute(randomUUID()), /no rows/);
+  for (const table of [
+    'treasury_destinations',
+    'treasury_destination_challenges',
+    'treasury_destination_events',
+    'treasury_command_tickets',
+  ]) {
+    assert.equal(
+      await sql(`select relrowsecurity and not has_table_privilege('anon',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+      and not has_table_privilege('authenticated',oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+      and not has_table_privilege('service_role',oid,'INSERT,UPDATE,DELETE,TRUNCATE')
+      from pg_class where oid='public.${table}'::regclass`),
+      't',
+    );
+  }
   const expiredTicket = await stage('create_treasury_destination_candidate', base);
   await sql("update treasury_command_tickets set expires_at=clock_timestamp()-interval '1 second'");
   await assert.rejects(execute(expiredTicket), /no rows/);
@@ -140,17 +160,34 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
     p_failure_code: 'invalid_signature',
   });
   assert.equal((await execute(failed)).verification_attempts, 1);
-  await sql(
-    "update treasury_destination_challenges set issued_at=now()-interval '6 minutes',expires_at=now()-interval '1 minute'",
+  const snapshot = () =>
+    sql(`select jsonb_build_array(
+    (select to_jsonb(c) from treasury_destination_challenges c),
+    (select to_jsonb(d) from treasury_destinations d),
+    (select count(*) from treasury_destination_events))`);
+  const retime = async (issued, expires) => {
+    await sql(`update treasury_destination_challenges set issued_at=${issued},expires_at=${expires};
+      update treasury_destination_challenges c set message=treasury_ownership_message(d,c.created_by,c.id,c.nonce,c.issued_at,c.expires_at)
+      from treasury_destinations d where d.id=c.treasury_destination_id;
+      update treasury_destination_challenges set message_digest=encode(extensions.digest(convert_to(message,'UTF8'),'sha256'),'hex');`);
+  };
+  await retime("now()-interval '6 minutes'", "now()-interval '1 minute'");
+  const expired = JSON.parse(
+    await sql('select to_jsonb(c) from treasury_destination_challenges c'),
   );
-  const expired = await sql('select expires_at from treasury_destination_challenges');
+  const before = await snapshot();
   await assert.rejects(
-    execute(await stage(consume, { ...proof, p_expires_at: expired })),
+    execute(
+      await stage(consume, {
+        ...proof,
+        p_expires_at: expired.expires_at,
+        p_message_digest: expired.message_digest,
+      }),
+    ),
     /expired/,
   );
-  await sql(
-    `update treasury_destination_challenges set issued_at='${challenge.issued_at}', expires_at='${challenge.expires_at}'`,
-  );
+  assert.equal(await snapshot(), before);
+  await retime(`'${challenge.issued_at}'`, `'${challenge.expires_at}'`);
   const commands = [proof, { ...proof, p_idempotency_key: 'second-command' }];
   const tickets = await Promise.all(commands.map((c) => stage(consume, c)));
   const results = await Promise.allSettled(tickets.map((id) => execute(id)));
@@ -185,6 +222,11 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
     ),
     /readiness unavailable/,
   );
+  // Reproduce an already active route solely in the disposable fixture.
+  await sql(`update treasury_destinations set status='active',activated_at=now();
+    with f as (insert into funding_intents(owner_id,environment,asset,network) values ('${actor}','test','ETH','BASE') returning id)
+    insert into deposit_routes(owner_id,funding_intent_id,treasury_destination_id,environment,asset,network,deposit_address,status)
+    select '${actor}',id,'${dest.id}','test','ETH','BASE','${address}','active' from f;`);
   for (const [operation, status] of [
     ['suspend', 'suspended'],
     ['retire', 'retired'],
@@ -199,4 +241,11 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
     assert.equal(changed.status, status);
     assert.equal(changed.verification_evidence_digest, retry.verification_evidence_digest);
   }
+  assert.equal(await sql('select status from deposit_routes'), 'suspended');
+  assert.equal(
+    await sql(
+      'select (select count(*) from ledger_postings)+(select count(*) from settlement_evidence)+(select count(*) from transfer_executions)',
+    ),
+    '0',
+  );
 });

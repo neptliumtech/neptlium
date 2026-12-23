@@ -63,6 +63,7 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
         'content-type': 'application/json',
         ...init.headers,
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(8_000),
     });
   }
@@ -99,6 +100,18 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
+      if (detail.includes('treasury_challenge_reissue_required'))
+        throw new ApiError(
+          409,
+          'treasury_challenge_reissue_required',
+          'Wait for any outstanding challenge to expire, then request a new challenge with a fresh idempotency key.',
+        );
+      if (detail.includes('treasury_legacy_verification_committed'))
+        throw new ApiError(
+          409,
+          'treasury_legacy_verification_committed',
+          'A historical verification was recorded. Retrieve the destination and review its audit history before proceeding.',
+        );
       if (response.status === 409 || /idempotency/i.test(detail))
         throw new ApiError(
           409,

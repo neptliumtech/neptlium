@@ -48,7 +48,7 @@ const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: 
 const authenticate = async (token) =>
   token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null;
 const treasuryRepository = {
-  list: async () => [{ id: 'destination-1', status: 'inactive' }],
+  list: async () => [{ id: 'destination-1', status: 'inactive', environment: 'test' }],
 };
 
 for (const role of ['admin', 'manager', 'analyst', 'operator', 'user']) {
@@ -513,4 +513,40 @@ test('Treasury only stages proof after checking signer, issuer, expiry and durab
   assert.equal(verified.length, 1);
   assert.equal(await submit({ signature }), 200);
   assert.equal(verified[1].p_evidence_digest, verified[0].p_evidence_digest);
+});
+
+test('Treasury reads and lifecycle changes stay in the runtime environment', async () => {
+  let mutations = 0;
+  const other = { id: 'foreign', environment: 'live' };
+  const deps = {
+    repository: fakeRepository(),
+    authenticate,
+    treasuryRepository: {
+      list: async () => [other],
+      get: async () => other,
+      transition: async () => {
+        mutations++;
+      },
+    },
+  };
+  const call = (method, suffix) =>
+    executeAdminHttp(
+      config,
+      {
+        ...base,
+        method,
+        url: '/v1/admin/treasury-destinations' + suffix,
+        headers: { ...base.headers, 'idempotency-key': 'environment-command' },
+        payload: '{}',
+      },
+      deps,
+    );
+  assert.deepEqual(JSON.parse((await call('GET', '')).body), []);
+  assert.equal((await call('GET', '/foreign')).statusCode, 404);
+  for (const op of ['suspend', 'retire']) {
+    const response = await call('POST', '/foreign/' + op);
+    assert.equal(response.statusCode, 409);
+    assert.equal(JSON.parse(response.body).error.code, 'treasury_environment_mismatch');
+  }
+  assert.equal(mutations, 0);
 });

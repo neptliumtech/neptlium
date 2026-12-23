@@ -63,6 +63,13 @@ begin
      and idempotency_key = p_idempotency_key;
   if found then
     if v_challenge.created_by is distinct from p_actor_id or v_challenge.request_digest is distinct from p_request_digest then raise exception 'idempotency conflict'; end if;
+    select * into strict v_destination from public.treasury_destinations where id = p_destination_id;
+    if v_challenge.message is distinct from public.treasury_ownership_message(
+         v_destination, p_actor_id, v_challenge.id, v_challenge.nonce,
+         v_challenge.issued_at, v_challenge.expires_at)
+       or v_challenge.expires_at <= clock_timestamp() or v_challenge.consumed_at is not null then
+      raise exception 'treasury_challenge_reissue_required';
+    end if;
     return v_challenge;
   end if;
   select * into strict v_destination from public.treasury_destinations where id = p_destination_id for update;
@@ -114,8 +121,13 @@ begin
   if found then
     if v_event.actor_id is distinct from p_actor_id
        or v_event.metadata->>'challenge_id' is distinct from p_challenge_id::text
-       or v_event.metadata->>'evidence_digest' is distinct from p_evidence_digest
        or v_event.metadata->>'request_digest' is distinct from p_request_digest then raise exception 'idempotency conflict'; end if;
+    if v_event.metadata->>'evidence_version' is null then
+      raise exception 'treasury_legacy_verification_committed';
+    end if;
+    if v_event.metadata->>'evidence_digest' is distinct from p_evidence_digest then
+      raise exception 'idempotency conflict';
+    end if;
     select * into strict v_after from public.treasury_destinations where id = p_destination_id;
     return v_after;
   end if;
@@ -150,7 +162,7 @@ begin
     p_destination_id, p_actor_id, 'administrator', 'destination.verification_succeeded',
     v_before.status, v_after.status, v_before.verification_state, v_after.verification_state,
     p_request_id, p_idempotency_key,
-    jsonb_build_object('challenge_id', p_challenge_id, 'evidence_digest', p_evidence_digest, 'request_digest', p_request_digest)
+    jsonb_build_object('evidence_version', 2, 'challenge_id', p_challenge_id, 'evidence_digest', p_evidence_digest, 'request_digest', p_request_digest)
   );
   return v_after;
 end $$;

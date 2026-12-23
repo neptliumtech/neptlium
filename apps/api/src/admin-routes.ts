@@ -115,7 +115,11 @@ export async function handleAdminRoute(
       }),
     };
   if (method === 'GET' && path === '/v1/admin/treasury-destinations')
-    return { data: await deps.treasuryRepository.list() };
+    return {
+      data: (await deps.treasuryRepository.list()).filter(
+        (row) => row.environment === deps.environment.toLowerCase(),
+      ),
+    };
 
   if (method === 'POST' && path === '/v1/admin/treasury-destinations') {
     assertObject(context.body);
@@ -157,8 +161,16 @@ export async function handleAdminRoute(
   }
 
   const destinationRead = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)$/);
-  if (method === 'GET' && destinationRead?.[1])
-    return { data: await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1])) };
+  if (method === 'GET' && destinationRead?.[1]) {
+    const row = await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1]));
+    if (row.environment !== deps.environment.toLowerCase())
+      throw new ApiError(
+        404,
+        'treasury_destination_not_found',
+        'Treasury destination was not found',
+      );
+    return { data: row };
+  }
 
   const challengeIssue = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)\/challenges$/);
   if (method === 'POST' && challengeIssue?.[1]) {
@@ -343,6 +355,12 @@ export async function handleAdminRoute(
   if (method === 'POST' && transition?.[1] && transition[2]) {
     const idempotencyKey = requireIdempotencyKey(context);
     const destination = await deps.treasuryRepository.get(decodeURIComponent(transition[1]));
+    if (destination.environment !== deps.environment.toLowerCase())
+      throw new ApiError(
+        409,
+        'treasury_environment_mismatch',
+        'Destination environment does not match runtime',
+      );
     if (transition[2] === 'activate')
       throw new ApiError(
         409,

@@ -64,15 +64,11 @@ create table public.settlement_evidence(
   created_at timestamptz not null default now()
 );
 create table public.ledger_postings(id uuid primary key default gen_random_uuid(), marker text);
-create function public.enforce_deposit_route_identity() returns trigger language plpgsql as $$
-  begin return new; end
-$$;
-create trigger deposit_routes_identity_guard before insert or update on public.deposit_routes
-  for each row execute function public.enforce_deposit_route_identity();
 alter table public.treasury_destinations enable row level security;
 revoke all on public.treasury_destinations from public, anon, authenticated, service_role;
 grant select on public.treasury_destinations to service_role;
 \ir ../../migrations/20260825082059_self_custody_treasury_principal_cutover.sql
+create trigger deposit_routes_identity_guard before insert or update on public.deposit_routes
+  for each row execute function public.enforce_deposit_route_identity();
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-\ir ../../migrations/20261223043639_treasury_server_authority.sql
