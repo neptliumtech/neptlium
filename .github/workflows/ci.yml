@@ -179,3 +179,40 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: postgres
         run: node --test supabase/test/treasury-authority/run.mjs
+
+  validate-treasury-upgrade:
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 15
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @neptlium/api build
+      - name: Rehearse old and new Treasury clients against local PostgreSQL 17 and PostgREST
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d /tmp/treasuryXXXXXXXX)"
+          export PGHOST="$work/socket" PGUSER=postgres
+          mkdir "$PGHOST"
+          rest=$(docker create postgrest/postgrest@sha256:5f4ce744539bbba786b4e24dbbd95bdb2a956dcf568c5374995a0ff4a68f5bd2)
+          docker cp -L "$rest:/bin/postgrest" "$work/postgrest"
+          docker rm "$rest"
+          export PATH="$work:$PATH"
+          db=$(docker run -d --rm --network none --tmpfs /var/lib/postgresql/data \
+            -v "$PGHOST:/var/run/postgresql" -e POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57 \
+            -c listen_addresses='')
+          trap 'docker stop "$db" >/dev/null' EXIT
+          for i in {1..60}; do
+            if docker logs "$db" 2>&1 | grep -q 'init process complete' && pg_isready -q; then break; fi
+            sleep 1
+          done
+          pg_isready
+          node --test apps/api/test/treasury/upgrade.mjs

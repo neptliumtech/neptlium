@@ -134,6 +134,21 @@ test('Upgrade from JWT-only commands through PostgREST with real EVM proof', asy
     ),
   };
   assert.equal((await legacy('consume_treasury_destination_challenge', proof)).status, 200);
+  const pending = await (
+    await legacy('create_treasury_destination_candidate', {
+      ...body,
+      p_idempotency_key: 'pending-candidate',
+      p_network: 'POLYGON',
+      p_network_identifier: 'eip155:137',
+    })
+  ).json();
+  const obsolete = await (
+    await legacy('issue_treasury_destination_challenge', {
+      ...issue,
+      p_destination_id: pending.id,
+      p_idempotency_key: 'pending-issue',
+    })
+  ).json();
   const exited = once(server, 'exit');
   server.kill();
   await exited;
@@ -167,7 +182,21 @@ test('Upgrade from JWT-only commands through PostgREST with real EVM proof', asy
     { message: challenge.message, nonce: challenge.nonce, signature },
   );
   assert.equal(JSON.parse(legacyRetry.body).error?.code, 'treasury_legacy_verification_committed');
-  assert.equal(await sql('select count(*) from treasury_destination_events'), '3');
+  for (const signed of [signature, await signer.signMessage({ message: obsolete.message })]) {
+    const result = await post(
+      pending.id + '/challenges/' + obsolete.id + '/verify',
+      'obsolete-proof',
+      { message: obsolete.message, nonce: obsolete.nonce, signature: signed },
+    );
+    assert.equal(JSON.parse(result.body).error?.code, 'treasury_challenge_reissue_required');
+  }
+  assert.equal(
+    await sql(
+      `select verification_attempts from treasury_destination_challenges where id='${obsolete.id}'`,
+    ),
+    '0',
+  );
+  assert.equal(await sql('select count(*) from treasury_destination_events'), '5');
   const fresh = await treasuryRepository.create({
     ...create,
     p_idempotency_key: 'new-candidate',

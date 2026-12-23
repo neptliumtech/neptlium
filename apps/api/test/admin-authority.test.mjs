@@ -550,3 +550,33 @@ test('Treasury reads and lifecycle changes stay in the runtime environment', asy
   }
   assert.equal(mutations, 0);
 });
+
+test('Treasury filters before the PostgREST row cap and reports database race outcomes', async () => {
+  const rows = [{ environment: 'live' }, { environment: 'test' }];
+  for (const [code, status] of [
+    ['treasury_challenge_expired', 410],
+    ['treasury_challenge_consumed', 409],
+    ['treasury_challenge_attempts_exceeded', 429],
+  ]) {
+    const repo = new SupabaseTreasuryDestinationRepository(
+      'https://example.supabase.co',
+      'sb_secret_fixture',
+      async (url) => {
+        const request = new URL(url);
+        if (request.pathname.endsWith('/treasury_destinations')) {
+          const filter = request.searchParams.get('environment');
+          return Response.json(
+            rows.filter((r) => !filter || filter === 'eq.' + r.environment).slice(0, 1),
+          );
+        }
+        if (request.pathname.endsWith('/stage_treasury_command')) return Response.json('ticket');
+        return Response.json({ message: code }, { status: 400 });
+      },
+    );
+    assert.deepEqual(await repo.list('test'), [rows[1]]);
+    await assert.rejects(
+      repo.verify({ __accessToken: 'user' }),
+      (err) => err.status === status && err.code === code,
+    );
+  }
+});

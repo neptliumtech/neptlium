@@ -149,7 +149,13 @@ begin
      and expires_at > clock_timestamp() and verification_attempts < 5
      and nonce_digest = p_nonce_digest and message_digest = p_message_digest;
   get diagnostics v_count = row_count;
-  if v_count <> 1 then raise exception 'challenge unavailable, expired, consumed, or mismatched'; end if;
+  if v_count <> 1 then
+    if exists (select from public.treasury_destination_challenges
+      where id = p_challenge_id and expires_at <= clock_timestamp()) then
+      raise exception 'treasury_challenge_expired';
+    end if;
+    raise exception 'challenge binding mismatch';
+  end if;
   update public.treasury_destinations set
     verification_state = 'verified', verification_method = p_verification_method,
     verification_evidence_digest = p_evidence_digest, verified_at = now(), status = 'inactive'
@@ -195,6 +201,8 @@ create function public.execute_treasury_command(p_ticket uuid)
 returns jsonb language plpgsql security definer set search_path = pg_catalog, pg_temp
 as $$
 declare
+  c public.treasury_destination_challenges;
+  d public.treasury_destinations;
   deadline timestamptz;
   op text;
   a jsonb;
@@ -211,7 +219,7 @@ begin
   challenge := (a->>'p_challenge_id')::uuid;
   perform public.assert_treasury_super_admin(actor);
   if destination is not null then
-    perform 1 from public.treasury_destinations
+    select * into d from public.treasury_destinations
       where id = destination and environment::text = a->>'p_environment' for update;
     if not found then raise exception 'destination environment mismatch'; end if;
     if exists (select from public.treasury_destination_events
@@ -219,11 +227,31 @@ begin
         and actor_id is distinct from actor) then raise exception 'idempotency conflict'; end if;
   end if;
   if challenge is not null then
-    perform 1 from public.treasury_destination_challenges
+    select * into c from public.treasury_destination_challenges
       where id = challenge and treasury_destination_id = destination and created_by = actor
         and message_digest = a->>'p_message_digest' and nonce_digest = a->>'p_nonce_digest'
         and expires_at = (a->>'p_expires_at')::timestamptz;
     if not found then raise exception 'challenge binding mismatch'; end if;
+    -- Allow only the corresponding operation's existing receipt to reach
+    -- its idempotency check. Neither legacy proofs nor races can add attempts.
+    if not exists (select from public.treasury_destination_events e
+      where e.treasury_destination_id = destination and e.actor_id = actor
+        and e.idempotency_key = a->>'p_idempotency_key'
+        and e.metadata->>'challenge_id' = challenge::text
+        and e.operation = case op
+          when 'consume_treasury_destination_challenge' then 'destination.verification_succeeded'
+          when 'record_treasury_destination_verification_failure' then 'destination.verification_failed'
+        end) then
+      if c.message is distinct from public.treasury_ownership_message(
+        d, actor, c.id, c.nonce, c.issued_at, c.expires_at) then
+        raise exception 'treasury_challenge_reissue_required';
+      end if;
+      if c.verification_attempts >= 5 and d.verification_state <> 'verified' then
+        raise exception 'treasury_challenge_attempts_exceeded';
+      end if;
+      if c.consumed_at is not null then raise exception 'treasury_challenge_consumed'; end if;
+      if c.expires_at <= clock_timestamp() then raise exception 'treasury_challenge_expired'; end if;
+    end if;
   end if;
   if deadline <= clock_timestamp() then raise exception 'expired treasury ticket'; end if;
   case op

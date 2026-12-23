@@ -192,6 +192,10 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   const tickets = await Promise.all(commands.map((c) => stage(consume, c)));
   const results = await Promise.allSettled(tickets.map((id) => execute(id)));
   assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1, JSON.stringify(results));
+  assert.match(
+    results.find((r) => r.status === 'rejected').reason.message,
+    /treasury_challenge_consumed/,
+  );
   const winner = commands[results.findIndex((r) => r.status === 'fulfilled')];
   const retry = await execute(await stage(consume, winner));
   assert.equal(retry.verification_state, 'verified');

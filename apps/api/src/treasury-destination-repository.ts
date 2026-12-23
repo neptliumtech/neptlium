@@ -5,7 +5,7 @@ type Fetch = typeof fetch;
 export type TreasuryDestinationRow = Record<string, unknown>;
 
 export interface TreasuryDestinationRepository {
-  list(): Promise<TreasuryDestinationRow[]>;
+  list(environment: string): Promise<TreasuryDestinationRow[]>;
   get(id: string): Promise<TreasuryDestinationRow>;
   getChallenge(id: string): Promise<TreasuryDestinationRow>;
   create(input: Record<string, unknown>): Promise<TreasuryDestinationRow>;
@@ -100,6 +100,20 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
+      if (detail.includes('treasury_challenge_expired'))
+        throw new ApiError(410, 'treasury_challenge_expired', 'Ownership challenge has expired');
+      if (detail.includes('treasury_challenge_consumed'))
+        throw new ApiError(
+          409,
+          'treasury_challenge_consumed',
+          'Ownership challenge has already been consumed',
+        );
+      if (detail.includes('treasury_challenge_attempts_exceeded'))
+        throw new ApiError(
+          429,
+          'treasury_challenge_attempts_exceeded',
+          'Ownership challenge verification attempts are exhausted',
+        );
       if (detail.includes('treasury_challenge_reissue_required'))
         throw new ApiError(
           409,
@@ -127,8 +141,10 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     const result = (await response.json()) as TreasuryDestinationRow | TreasuryDestinationRow[];
     return Array.isArray(result) ? result[0]! : result;
   }
-  async list() {
-    return this.rows('treasury_destinations?select=*&order=created_at.desc');
+  async list(environment: string) {
+    return this.rows(
+      `treasury_destinations?environment=eq.${encodeURIComponent(environment)}&select=*&order=created_at.desc`,
+    );
   }
   async get(id: string) {
     const row = (

@@ -116,7 +116,7 @@ export async function handleAdminRoute(
     };
   if (method === 'GET' && path === '/v1/admin/treasury-destinations')
     return {
-      data: (await deps.treasuryRepository.list()).filter(
+      data: (await deps.treasuryRepository.list(deps.environment.toLowerCase())).filter(
         (row) => row.environment === deps.environment.toLowerCase(),
       ),
     };
