@@ -6,6 +6,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -330,12 +331,12 @@ def wallet_sources(base, head, paths):
     return sources
 
 
-def wallet_ci_api(endpoint):
+def wallet_ci_api(endpoint, timeout=15):
     # Use the workflow's repository-scoped Actions read token, never the App
     # private key or a candidate-supplied endpoint. Bound output before decoding.
     token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
     require(bool(token))
-    with subprocess.Popen(["timeout", "15s", "gh", "api", endpoint], stdout=subprocess.PIPE,
+    with subprocess.Popen(["timeout", f"{timeout:.3f}s", "gh", "api", endpoint], stdout=subprocess.PIPE,
                           stderr=subprocess.DEVNULL,
                           env=dict(os.environ, GH_TOKEN=token)) as process:
         raw = process.stdout.read(MAX_CONTEXT + 1)
@@ -350,9 +351,9 @@ class WalletEvidenceUnavailable(ValueError):
     """The bounded read could not establish a complete metadata inventory."""
 
 
-def wallet_metadata(endpoint):
+def wallet_metadata(endpoint, timeout=15):
     try:
-        data = wallet_ci_api(endpoint)
+        data = wallet_ci_api(endpoint, timeout=timeout)
         if type(data) is not dict:
             raise WalletEvidenceUnavailable("unexpected metadata shape")
         return data
@@ -360,11 +361,27 @@ def wallet_metadata(endpoint):
         raise WalletEvidenceUnavailable("GitHub metadata unavailable") from exc
 
 
-def wallet_inventory(endpoint, field):
+def wallet_request_budget():
+    # One shared budget covers the merge binding, workflow listings and jobs.
+    deadline = time.monotonic() + 45
+    remaining = 20
+
+    def metadata(endpoint):
+        nonlocal remaining
+        time_left = deadline - time.monotonic()
+        if remaining <= 0 or time_left < 0.001:
+            raise WalletEvidenceUnavailable("wallet metadata request budget exhausted")
+        remaining -= 1
+        return wallet_metadata(endpoint, timeout=min(15, time_left))
+
+    return metadata
+
+
+def wallet_inventory(endpoint, field, metadata):
     records = []
     total = None
     for page in (1, 2):
-        data = wallet_metadata(endpoint + f"&per_page=30&page={page}")
+        data = metadata(endpoint + f"&per_page=30&page={page}")
         observed, items = data.get("total_count"), data.get(field)
         if (type(observed) is not int or not 0 <= observed <= 60 or
                 type(items) is not list or len(items) != min(30, max(0, observed - len(records)))
@@ -403,11 +420,16 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                "checkout_and_execution": "unverified", "unavailable": []}
     # The ordinary open-PR check must independently bind the merge ref and
     # both parents. A landed merge SHA is never labelled as synthetic.
-    if mode != "open" or not SHA_RE.fullmatch(merge or ""):
+    if mode != "open":
         return receipt
+    if merge is None:
+        receipt["unavailable"].append({"scope": "synthetic_merge"})
+        return receipt
+    require(type(merge) is str and SHA_RE.fullmatch(merge))
+    metadata = wallet_request_budget()
     try:
-        ref = wallet_metadata(root + "/git/ref/pull/" + pr + "/merge")
-        commit = wallet_metadata(root + "/git/commits/" + merge)
+        ref = metadata(root + "/git/ref/pull/" + pr + "/merge")
+        commit = metadata(root + "/git/commits/" + merge)
     except WalletEvidenceUnavailable:
         receipt["unavailable"].append({"scope": "synthetic_merge"})
         return receipt
@@ -422,11 +444,15 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
             try:
                 listing = wallet_inventory(
                     root + f"/actions/workflows/{expected_id}/runs?event=pull_request&head_sha={sha}",
-                    "workflow_runs")
+                    "workflow_runs", metadata)
             except WalletEvidenceUnavailable:
                 receipt["unavailable"].append({"scope": "runs", "workflow_id": expected_id, "reported_head": sha})
                 continue
             for run_data in listing:
+                matches = [pull for pull in run_data.get("pull_requests", [])
+                           if pull.get("number") == int(pr)]
+                if not matches:
+                    continue
                 workflow = wallet_workflow(run_data, pr)
                 require(workflow is not None and workflow[0] == expected_id)
                 workflow_id, path, expected_jobs = workflow
@@ -435,10 +461,9 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                         or any(run_data.get(key, {}).get("id") != repository_id
                                for key in ("repository", "head_repository"))):
                     continue
-                matches = [pull for pull in run_data.get("pull_requests", [])
-                           if pull.get("number") == int(pr)]
                 if len(matches) != 1 or any(
                     matches[0].get(side, {}).get("sha") != revision or
+                    matches[0].get(side, {}).get("ref") != info[side]["ref"] or
                     matches[0].get(side, {}).get("repo", {}).get("id") != repository_id
                     for side, revision in (("base", base), ("head", head))
                 ):
@@ -446,7 +471,7 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                 run_id, attempt = run_data["id"], run_data["run_attempt"]
                 require(type(run_id) is int and run_id > 0 and type(attempt) is int and attempt > 0)
                 try:
-                    jobs = wallet_inventory(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?filter=all", "jobs")
+                    jobs = wallet_inventory(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?filter=all", "jobs", metadata)
                 except WalletEvidenceUnavailable:
                     receipt["unavailable"].append({"scope": "jobs", "run_id": run_id, "attempt": attempt})
                     continue
@@ -477,7 +502,7 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
 
 
 def candidate_diff(base, head, *options):
-    rename_option = "--find-renames=100%" if "--binary" in options else "--no-renames"
+    rename_option = "--find-renames=50%" if "--binary" in options else "--no-renames"
     return run("git", "-c", "core.hooksPath=/dev/null", "diff", rename_option, "-l1000",
                "--no-ext-diff", "--no-textconv", *options, base, head)
 

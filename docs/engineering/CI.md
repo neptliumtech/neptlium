@@ -102,9 +102,11 @@ the review context. Changed files remain in the normal review inventory.
 A repository-scoped read token queries GitHub for the open PR merge ref,
 both merge parents and tree, and bounded PR workflow and attempt-job metadata
 for CI and Platform Core Validation. A receipt includes only the configured
-wallet jobs and exact repository, PR, base and head association. It limits
+wallet jobs and exact repository, PR, base and head revisions and refs. It limits
 each workflow/run or attempt/job inventory to two pages and records retrieval
-failure or incomplete pagination as unavailable. An explicit job attempt
+failure or incomplete pagination as unavailable. All wallet metadata reads
+share a 20-request and 45-second budget. A missing merge SHA is unavailable
+for an open PR. An explicit job attempt
 mismatch is excluded. When GitHub omits the redundant attempt field, the
 attempt-scoped endpoint and remaining job identifiers bind the metadata.
 GitHub-reported conclusions describe metadata only. Both candidate-head and
