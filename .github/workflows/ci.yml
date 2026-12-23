@@ -57,6 +57,7 @@ jobs:
       - run: pnpm --filter @neptlium/app lint
       - run: pnpm --filter @neptlium/app test
       - run: pnpm --filter @neptlium/app build
+      - run: node scripts/verify-nxs-built-css.mjs app
 
   validate-canonical-balances:
     runs-on: blacksmith-4vcpu-ubuntu-2604
@@ -104,6 +105,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
           NEXT_PUBLIC_SITE_URL: https://admin.neptlium.com
           NEPTLIUM_API_URL: https://api.neptlium.com
+      - run: node scripts/verify-nxs-built-css.mjs admin
 
   validate-web:
     runs-on: blacksmith-4vcpu-ubuntu-2604
@@ -129,6 +131,7 @@ jobs:
       - name: Web Vitest executable unit tests
         run: pnpm --filter @neptlium/web test:unit
       - run: pnpm --filter @neptlium/web build
+      - run: node scripts/verify-nxs-built-css.mjs web
 
   validate-profile-authority:
     runs-on: blacksmith-4vcpu-ubuntu-2604

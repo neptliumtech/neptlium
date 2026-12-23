@@ -7,7 +7,7 @@
  * smaller role, but individual components should not invent their own scale.
  */
 :root {
-  --np-font-display: var(--font-display, Georgia, 'Times New Roman', serif);
+  --np-font-display: var(--font-display, var(--font-sans, 'Neptlium Geist', Arial, system-ui, sans-serif));
   --np-font-sans: var(--font-sans, var(--font-geist, var(--font-inter-sans, Inter)), 'Helvetica Neue', Arial, system-ui, sans-serif);
   --np-font-mono: var(--font-geist-mono, var(--font-ibm-plex-mono, 'IBM Plex Mono')), ui-monospace, 'SFMono-Regular', monospace;
 
@@ -156,4 +156,58 @@
   .np-h3 {
     text-wrap: pretty;
   }
+}
+
+
+/* Responsive NXS composition. Reuses the NTS roles and each surface's semantic colors. */
+.nxs-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 0;
+}
+.nxs-heading-body { flex: 1 1 20rem; min-width: 0; }
+.nxs-heading-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+}
+:where(.nxs-heading-title) {
+  margin: 0;
+  font-size: var(--np-type-h1);
+  line-height: var(--np-type-h1-line);
+  font-weight: var(--np-type-h1-weight);
+  letter-spacing: var(--np-type-h1-track);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+:where(.nxs-heading[data-nxs-density="compact"] .nxs-heading-title) {
+  font-size: var(--np-type-h3);
+  line-height: var(--np-type-h3-line);
+  letter-spacing: var(--np-type-h3-track);
+}
+:where(.nxs-heading-eyebrow) { margin: 0 0 .5rem; font-size: var(--np-type-label); }
+:where(.nxs-heading-description) {
+  margin: .625rem 0 0;
+  max-width: var(--np-reading-wide);
+  line-height: var(--np-type-body-line);
+  overflow-wrap: anywhere;
+}
+.nxs-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.nxs-brand-signature { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.nxs-metric-value { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 40rem) {
+  .nxs-heading { align-items: flex-start; }
+  .nxs-heading-body { flex-basis: 100%; }
 }

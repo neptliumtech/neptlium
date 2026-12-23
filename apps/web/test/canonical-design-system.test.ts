@@ -41,7 +41,10 @@ test('canonical token authority supports deliberate light and dark appearances',
 
 test('Capital and Treasury consume the shared token authority', () => {
   assert.match(appCss, /@neptlium\/ui\/styles\/tokens\.css/);
-  assert.match(treasuryCss, /@neptlium\/ui\/styles\/tokens\.css/);
+  assert.match(treasuryCss, /@neptlium\/ui\/styles\/tokens\.runtime\.css/);
+  const runtime = readFileSync(resolve(root, 'packages/ui/src/styles/tokens.runtime.css'), 'utf8');
+  assert.match(runtime, /:root\s*\{/);
+  assert.doesNotMatch(runtime, /@theme\b/);
   assert.doesNotMatch(treasuryCss, /--app-teal:\s*#[0-9a-f]/i);
   assert.doesNotMatch(treasuryCss, /--app-black:\s*#[0-9a-f]/i);
 });

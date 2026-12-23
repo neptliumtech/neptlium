@@ -15,6 +15,18 @@ test('public payment intent uses an opaque token route and exposes no fake execu
 
 test('public Pay application contains no authenticated treasury management surface', () => {
   const entry = read('app/page.tsx');
-  assert.match(entry, /intent-driven public payment surface/);
+  assert.match(entry, /Payment link required/);
+  assert.match(entry, /No payment details are available without a secure link/);
   assert.doesNotMatch(entry, /Approvals|Policies|Audit Log|Treasury dashboard/i);
+});
+
+test('missing payment link provides safe recovery without financial execution or privileged navigation', () => {
+  const entry = read('app/page.tsx');
+  const css = read('app/global.css');
+  assert.match(entry, /ask the sender to resend the secure link/);
+  assert.deepEqual([...entry.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ['https://www.neptlium.com/']);
+  assert.match(entry, /referrerPolicy="no-referrer"/);
+  assert.doesNotMatch(entry, /<button|<form|<input|Pay now|Connect wallet|service_role|private_key/i);
+  assert.match(css, /\.pay-recovery-link\s*\{[^}]*min-height:\s*44px/);
+  assert.match(css, /\.pay-recovery-link:focus-visible\s*\{[^}]*--color-border-focus/);
 });
