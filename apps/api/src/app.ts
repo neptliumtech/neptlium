@@ -23,6 +23,8 @@ import { createPrincipalAuthenticator } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
+import { SupabasePlatformCoreRepository } from './platform-core-repository.js';
+import { normalizeUuid } from './platform-core-domain.js';
 import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
@@ -42,9 +44,10 @@ export interface Dependencies {
   config?: Config;
   repository?: ApiRepository;
   financialRepository?: FinancialRepository;
-  authenticate?: (token: string) => Promise<{ id: string; role?: string } | null>;
+  authenticate?: (token: string) => Promise<{ id: string; role?: string; providerSubject?: string } | null>;
   webhookVerifiers?: Partial<Record<'alchemy', WebhookVerifier>>;
   rateLimiter?: RateLimiter;
+  businessAccounts?: Pick<SupabasePlatformCoreRepository, 'listBusinessAccounts'>;
   observer?: Observer;
   capitalProvider?: CapitalProvider;
   identityVerification?: IdentityVerificationDependencies;
@@ -129,6 +132,10 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
+  const businessAccounts = deps.businessAccounts ??
+    (config.SUPABASE_URL && config.SUPABASE_SERVICE_ROLE_KEY
+      ? new SupabasePlatformCoreRepository(config.SUPABASE_URL, config.SUPABASE_SERVICE_ROLE_KEY)
+      : undefined);
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
@@ -243,6 +250,28 @@ export async function buildApp(deps: Dependencies = {}) {
           })),
         },
       };
+    }
+
+    if (method === 'GET' && path === '/v1/account/businesses') {
+      const user = await owner(context);
+      if (!user.providerSubject || !businessAccounts)
+        throw new ApiError(503, 'platform_core_unavailable', 'Business accounts are unavailable');
+      const selections = context.query.getAll('organization');
+      if (selections.length > 1)
+        throw new ApiError(422, 'validation_failed', 'Select one business account');
+      let selected: string | undefined;
+      if (selections.length) {
+        try {
+          selected = normalizeUuid(selections[0]!, 'organization');
+        } catch {
+          throw new ApiError(422, 'validation_failed', 'Invalid business account');
+        }
+      }
+      const accounts = await businessAccounts.listBusinessAccounts(user.providerSubject, selected);
+      if (!selected) return { data: { accounts } };
+      const account = accounts[0];
+      if (!account) throw new ApiError(404, 'organization_scope_not_found', 'Business account is unavailable');
+      return { data: { account } };
     }
 
     if (method === 'GET' && path === '/v1/account/context') {
