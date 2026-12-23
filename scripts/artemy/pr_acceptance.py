@@ -198,11 +198,18 @@ class GitHub:
             if len(values) < 100: return output
         raise ValueError("page limit reached")
 
+def open_main_target(pr, number):
+    return (type(pr.get("number")) is int and pr["number"] == number
+            and pr.get("state") == "open" and pr.get("merged") is False
+            and pr.get("base", {}).get("ref") == "main"
+            and pr.get("base", {}).get("repo", {}).get("full_name") == REPO)
+
+
 def collect(api, number, policy):
     root = "/repos/" + REPO
     p = api.get(root + "/pulls/" + str(number))
-    if p.get("base",{}).get("repo",{}).get("full_name") != REPO:
-        raise ValueError("wrong target repository")
+    if not open_main_target(p, number):
+        raise ValueError("invalid canonical open main PR")
     head = p.get("head",{}).get("sha")
     base = p.get("base",{}).get("sha")
     if not SHA.fullmatch(str(head or "")) or not SHA.fullmatch(str(base or "")):
@@ -244,7 +251,7 @@ def collect(api, number, policy):
                     for x in raw_comments if x.get("user",{}).get("login") == identity
                     and x.get("commit_id") == head]
     current = api.get(root + "/pulls/" + str(number))
-    if (current.get("head",{}).get("sha") != head or
+    if (not open_main_target(current, number) or current.get("head",{}).get("sha") != head or
         current.get("base",{}).get("sha") != base):
         raise ValueError("PR source changed during evidence collection")
     return {"repository":REPO,"pr":number,"base_sha":base,"head_sha":head,
@@ -322,38 +329,63 @@ def protected_review_policy(api):
         pass
     return settings
 
+def lookup_rows(api, path, cap):
+    rows = api.get(path)
+    if type(rows) is not list or len(rows) > cap or any(type(row) is not dict for row in rows):
+        raise ValueError("invalid target lookup response")
+    return rows
+
+
+def canonical_target_rows(rows):
+    return [row for row in rows if row.get("state") == "open"
+            and row.get("base", {}).get("ref") == "main"
+            and row.get("base", {}).get("repo", {}).get("full_name") == REPO
+            and type(row.get("number")) is int and row["number"] > 0]
+
+
 def numbers_for_event(api, event):
-    root="/repos/"+REPO
-    if event.get("pull_request",{}).get("number"):
-        return [int(event["pull_request"]["number"])]
+    root = "/repos/" + REPO
     if event.get("workflow_run"):
         run = event["workflow_run"]
         is_signal = run.get("name") == "Artemy PR activity signal"
-        if is_signal and (run.get("event") != "pull_request" or
+        if is_signal and (run.get("event") not in ("pull_request", "pull_request_review") or
                           run.get("path") != ".github/workflows/artemy-pr-signal.yml"):
             return []
-        head_repo = run.get("head_repository") or {}
-        if not is_signal and head_repo.get("full_name") not in (None, REPO):
+        head_repo = (run.get("head_repository") or {}).get("full_name")
+        if not is_signal and head_repo not in (None, REPO):
             return []
         prs = run.get("pull_requests") or []
         numbers = sorted({pr["number"] for pr in prs if isinstance(pr, dict)
                           and type(pr.get("number")) is int and pr["number"] > 0})
         if numbers:
             return numbers[:10]
-        sha=run.get("head_sha")
+
+        sha, branch = run.get("head_sha"), run.get("head_branch")
         if SHA.fullmatch(str(sha or "")):
             try:
-                matches=api.pages(root+"/commits/"+sha+"/pulls")
+                matches = canonical_target_rows(lookup_rows(api, root + f"/commits/{sha}/pulls?per_page=10", 10))
             except urllib.error.HTTPError as exc:
                 if not is_signal or exc.code not in (404, 422):
                     raise
             else:
-                numbers = [int(x["number"]) for x in matches if x.get("state")=="open"][:10]
-                if numbers or not is_signal:
-                    return numbers
-    # Reevaluate the latest open main PRs when a signal lacks resolvable
-    # associations. Inputs only select PR numbers for trusted API collection.
-    return [int(x["number"]) for x in api.pages(root+"/pulls?state=open&base=main")][:40]
+                if matches:
+                    return [row["number"] for row in matches]
+
+        if (is_signal and isinstance(head_repo, str) and
+                re.fullmatch(r"[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}", head_repo)
+                and isinstance(branch, str) and 0 < len(branch) <= 255):
+            query = urllib.parse.urlencode({"state": "open", "base": "main",
+                                            "head": head_repo.split("/", 1)[0] + ":" + branch, "per_page": 10})
+            matches = canonical_target_rows(lookup_rows(api, root + "/pulls?" + query, 10))
+            return [row["number"] for row in matches
+                    if ((row.get("head") or {}).get("repo") or {}).get("full_name") == head_repo
+                    and (row.get("head") or {}).get("ref") == branch]
+        return []
+    if event.get("pull_request"):
+        # PR and review events are advisory signals only through workflow_run.
+        return []
+    inventory = root + "/pulls?state=open&base=main&sort=updated&direction=desc&per_page=40"
+    return [row["number"] for row in canonical_target_rows(lookup_rows(api, inventory, 40))]
 
 
 def main():
@@ -362,11 +394,19 @@ def main():
         with open(event_path, encoding="utf8") as stream: event=json.load(stream)
         token=os.environ["GH_TOKEN"]
         api=GitHub(token)
+        numbers=numbers_for_event(api,event)
+        if event.get("workflow_run") and not numbers:
+            notice = ("Artemy advisory unresolved: no canonical open main PR could be routed "
+                      "from this completion. Scheduled reconciliation covers the latest 40 open main PRs.")
+            print(notice)
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as out:
+                out.write(notice + "\n")
+        if not numbers:
+            return 0
         policy={"codex_login":os.environ.get("ARTEMY_CODEX_LOGIN") or None,
                 "sensitive_owner_logins":[x.strip() for x in
                   os.environ.get("ARTEMY_SENSITIVE_OWNERS","").split(",") if x.strip()],
                 **protected_review_policy(api)}
-        numbers=numbers_for_event(api,event)
         for number in numbers:
             try:
                 report=render(assess(collect(api,number,policy),policy))

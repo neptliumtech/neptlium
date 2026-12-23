@@ -144,7 +144,7 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         class FakeAPI:
             def get(self, path):
                 if path.endswith("/pulls/42"):
-                    return {"base":{"repo":{"full_name":artemy.REPO},"sha":BASE},
+                    return {"number":42,"state":"open","merged":False,"base":{"repo":{"full_name":artemy.REPO},"ref":"main","sha":BASE},
                             "head":{"sha":HEAD},"draft":False,"user":{"login":"author"}}
                 if "/actions/runs/" in path:
                     workflow_id=int(path.rsplit("/",1)[-1])
@@ -181,7 +181,7 @@ class ArtemyAcceptanceTests(unittest.TestCase):
             def get(self,path):
                 if path.endswith("/pulls/42"):
                     self.reads+=1
-                    return {"base":{"repo":{"full_name":artemy.REPO},"sha":BASE},
+                    return {"number":42,"state":"open","merged":False,"base":{"repo":{"full_name":artemy.REPO},"ref":"main","sha":BASE},
                             "head":{"sha":HEAD if self.reads==1 else "c"*40},
                             "draft":False,"user":{"login":"author"}}
                 raise AssertionError(path)
@@ -190,26 +190,73 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             artemy.collect(MovingAPI(),42,{"codex_login":None})
 
-    def test_pr_event_targeting(self):
-        class Fake:
-            def pages(self,*_): return []
-        self.assertEqual(artemy.numbers_for_event(Fake(),{"pull_request":{"number":64}}),[64])
+    def test_direct_pr_and_review_events_do_not_route_trusted_collection(self):
+        self.assertEqual(artemy.numbers_for_event(None, {"pull_request": {"number": 64}}), [])
 
-    def test_signal_uses_canonical_open_prs_when_association_is_absent(self):
+    def test_signal_uses_repo_branch_when_commit_association_is_absent(self):
         class Fake:
             paths = []
-            def pages(self, path):
+            def get(self, path):
                 self.paths.append(path)
-                return [] if "/commits/" in path else [{"number": 64}]
+                return [] if "/commits/" in path else [
+                    {"number": 64, "state": "open", "base": {"ref": "main", "repo": {"full_name": artemy.REPO}},
+                     "head": {"ref": "example/topic", "repo": {"full_name": "fork/neptlium"}}}]
 
-        run = {"name": "Artemy PR activity signal", "event": "pull_request",
+        run = {"name": "Artemy PR activity signal", "event": "pull_request_review",
                "path": ".github/workflows/artemy-pr-signal.yml",
-               "head_repository": {"full_name": "fork/neptlium"}, "head_sha": HEAD,
-               "pull_requests": []}
+               "head_repository": {"full_name": "fork/neptlium"}, "head_branch": "example/topic",
+               "head_sha": HEAD, "pull_requests": []}
         api = Fake()
         self.assertEqual(artemy.numbers_for_event(api, {"workflow_run": run}), [64])
-        self.assertEqual(api.paths, ["/repos/" + artemy.REPO + "/commits/" + HEAD + "/pulls",
-                                     "/repos/" + artemy.REPO + "/pulls?state=open&base=main"])
+        self.assertEqual(api.paths, ["/repos/" + artemy.REPO + "/commits/" + HEAD + "/pulls?per_page=10",
+                                     "/repos/" + artemy.REPO + "/pulls?state=open&base=main&head=fork%3Aexample%2Ftopic&per_page=10"])
+
+    def test_unresolved_fork_does_not_fan_out_and_schedule_covers_conflict(self):
+        class Fake:
+            paths = []
+            def get(self, path):
+                self.paths.append(path)
+                if "per_page=40" in path:
+                    return [{"number": 91, "state": "open", "base": {"ref": "main",
+                             "repo": {"full_name": artemy.REPO}}}]
+                return []
+
+        run = {"name": "Artemy PR activity signal", "event": "pull_request",
+               "path": ".github/workflows/artemy-pr-signal.yml", "head_sha": HEAD,
+               "head_repository": {"full_name": "fork/neptlium"}, "head_branch": "unknown"}
+        api = Fake()
+        self.assertEqual(artemy.numbers_for_event(api, {"workflow_run": run}), [])
+        self.assertEqual(len(api.paths), 2)
+        self.assertTrue(all("per_page=10" in path for path in api.paths))
+        self.assertEqual(artemy.numbers_for_event(api, {"schedule": "19 */6 * * *"}), [91])
+        self.assertIn("sort=updated&direction=desc&per_page=40", api.paths[-1])
+
+    def test_canonical_target_is_rechecked_when_pr_closes_or_retargets(self):
+        base = {"repo": {"full_name": artemy.REPO}, "ref": "main", "sha": BASE}
+        initial = {"number": 42, "state": "open", "merged": False, "base": base, "head": {"sha": HEAD}}
+
+        class Fake:
+            def __init__(self, first, last):
+                self.responses = [first, last]
+                self.collection_started = False
+
+            def get(self, path):
+                return self.responses.pop(0)
+
+            def pages(self, path, key=None):
+                self.collection_started = True
+                return []
+
+        for invalid in (dict(initial, state="closed"), dict(initial, merged=True),
+                        dict(initial, base=dict(base, ref="other")),
+                        dict(initial, base=dict(base, repo={"full_name": "other/repo"}))):
+            with self.subTest(invalid=invalid):
+                api = Fake(invalid, initial)
+                with self.assertRaises(ValueError):
+                    artemy.collect(api, 42, {})
+                self.assertFalse(api.collection_started)
+                with self.assertRaises(ValueError):
+                    artemy.collect(Fake(initial, invalid), 42, {})
 
     def test_signal_uses_bound_pr_number_and_rejects_imposter_workflow(self):
         class NoAPI:

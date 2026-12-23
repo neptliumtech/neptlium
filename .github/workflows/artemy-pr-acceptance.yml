@@ -1,8 +1,6 @@
 name: Artemy PR acceptance evidence
 
 on:
-  pull_request_review:
-    types: [submitted, dismissed]
   workflow_run:
     workflows:
       - Artemy PR activity signal
