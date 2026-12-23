@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "fix/treasury-identity-continuity-20261220": false } },
   "framework": null,
   "builds": [
     {
