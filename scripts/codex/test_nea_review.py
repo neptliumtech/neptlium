@@ -47,10 +47,10 @@ class WalletEvidenceTests(unittest.TestCase):
     repo = "neptliumtech/neptlium"
     base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 
-    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False):
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False, null_merge=False, malformed_run=False, final_override=None):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
-                "merge_commit_sha": self.merge,
-                "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo}},
+                "merge_commit_sha": None if null_merge else self.merge,
+                "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo, "id": 1}},
                 "state": "open", "merged": False}
         info["base"].update({"ref": "main", "sha": self.base})
         repo = {"id": 1}
@@ -75,12 +75,15 @@ class WalletEvidenceTests(unittest.TestCase):
                 "parents": [{"sha": self.head if wrong_parent else self.base}, {"sha": self.head}]},
             "/actions/runs/50945476229/attempts/1/jobs?filter=all&per_page=30&page=1":
                 {"total_count": 2 if duplicate_job else 1, "jobs": [job, dict(job, id=5)] if duplicate_job else [job]},
-            "/pulls/306": {"state": "open", "head": {"sha": self.base if moved else self.head,
-                            "ref": "moved" if final_ref_moved else "fixture-branch"},
-                           "base": {"sha": self.base, "ref": "main"}, "merge_commit_sha": self.merge},
+            "/pulls/306": dict(info, head=dict(info["head"],
+                sha=self.base if moved else self.head,
+                ref="moved" if final_ref_moved else "fixture-branch")),
         }
         platform_run = dict(run, id=50945476513, run_attempt=1, workflow_id=358062054,
                             path=".github/workflows/platform-core-validate.yml")
+        if malformed_run:
+            run["repository"] = None
+        responses["/pulls/306"].update(final_override or {})
         if synthetic:
             platform_run["head_sha"] = self.merge
         platform_job = dict(job, id=157271731584, run_id=platform_run["id"], name="validate",
@@ -209,7 +212,6 @@ class WalletEvidenceTests(unittest.TestCase):
 
             data = {key: value for key, value in responses.items()
                     if not (api_error and "/actions/workflows/341522898/" in key)}
-            data["/pulls/306"] = info
             endpoint_file = root / "responses.json"
             endpoint_file.write_text(json.dumps(data).replace(self.base, base).replace(self.head, head))
             shim = root / "gh"
@@ -276,15 +278,36 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
             metadata = nea.wallet_request_budget()
             with self.assertRaises(nea.WalletEvidenceUnavailable):
                 metadata("endpoint")
+        receipt = self.collect(null_merge=True)
+        self.assertEqual(receipt["unavailable"], [{"scope": "synthetic_merge"}])
+        self.assertEqual(len(receipt["runs"]), 2)
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}, "ref": "main"},
-                "head": {"ref": "fixture-branch"}, "merge_commit_sha": None}
-        self.assertEqual(nea.wallet_ci_receipt(self.repo, "306", self.base, self.head,
-                         info, "open")["unavailable"], [{"scope": "synthetic_merge"}])
+                "head": {"ref": "fixture-branch", "repo": {"id": 1, "full_name": self.repo}},
+                "merge_commit_sha": None}
         self.assertEqual(nea.wallet_ci_receipt(self.repo, "306", self.base, self.head,
                          info, "merged")["unavailable"], [])
 
+    def test_final_target_revalidates_identity_and_state(self):
+        for override in ({"number": 500}, {"merged": True}, {"state": "closed"},
+                         {"base": {"sha": self.base, "ref": "main",
+                                   "repo": {"id": 2, "full_name": self.repo}}},
+                         {"head": {"sha": self.head, "ref": "fixture-branch",
+                                   "repo": {"id": 1, "full_name": "other/repo"}}}):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                self.collect(final_override=override)
+        receipt = self.collect(final_override={"head": None})
+        self.assertEqual(receipt["runs"], [])
+        self.assertEqual(receipt["unavailable"], [{"scope": "final_pr"}])
+
+    def test_malformed_nested_run_metadata_is_unavailable(self):
+        receipt = self.collect(malformed_run=True)
+        self.assertEqual(receipt["unavailable"], [{"scope": "run", "run_id": 50945476229}])
+        self.assertEqual([run["workflow_id"] for run in receipt["runs"]], [358062054])
+
     def test_malformed_merge_objects_are_unavailable(self):
-        self.assertEqual(self.collect(malformed_merge=True)["unavailable"], [{"scope": "synthetic_merge"}])
+        receipt = self.collect(malformed_merge=True)
+        self.assertEqual(receipt["unavailable"], [{"scope": "synthetic_merge"}])
+        self.assertEqual(len(receipt["runs"]), 2)
         for malformed in (None, {}, {"sha": self.merge, "parents": [None], "tree": {"sha": self.tree}}):
             with self.subTest(malformed=malformed), self.assertRaises(nea.WalletEvidenceUnavailable):
                 nea.wallet_merge_revision(

@@ -454,12 +454,64 @@ def wallet_sha(value):
     return type(value) is str and SHA_RE.fullmatch(value) is not None
 
 
+def wallet_mapping(parent, key):
+    value = parent.get(key)
+    if type(value) is not dict:
+        raise WalletEvidenceUnavailable("incomplete nested metadata")
+    return value
+
+
+def wallet_repository(parent, key, *, require_name=False):
+    repo = wallet_mapping(parent, key)
+    if not wallet_positive_id(repo.get("id")) or (require_name and not wallet_ref(repo.get("full_name"))):
+        raise WalletEvidenceUnavailable("incomplete repository identity")
+    return repo
+
+
+def wallet_positive_id(value):
+    return type(value) is int and value > 0
+
+
+def wallet_ref(value):
+    return type(value) is str and bool(value)
+
+
+def wallet_side(info, side, require_name=False):
+    data = wallet_mapping(info, side)
+    if not wallet_sha(data.get("sha")) or not wallet_ref(data.get("ref")):
+        raise WalletEvidenceUnavailable("incomplete PR revision")
+    return data, wallet_repository(data, "repo", require_name=require_name)
+
+
+def wallet_final_target(latest, repo, pr, base, head, info):
+    if (not wallet_positive_id(latest.get("number")) or not wallet_ref(latest.get("state"))
+            or type(latest.get("merged")) is not bool or "merge_commit_sha" not in latest
+            or (latest["merge_commit_sha"] is not None and not wallet_sha(latest["merge_commit_sha"]))):
+        raise WalletEvidenceUnavailable("incomplete final PR target")
+    for side in ("base", "head"):
+        observed, observed_repo = wallet_side(latest, side, require_name=True)
+        require(observed["ref"] == info[side]["ref"]
+                and observed_repo["id"] == info[side]["repo"]["id"]
+                and observed_repo["full_name"] == repo)
+    require(latest["number"] == int(pr) and latest["merge_commit_sha"] == info.get("merge_commit_sha"))
+    validate_pr_target(latest, repo, base, head, "open")
+
+
+def wallet_run_associations(run_data):
+    pulls = run_data.get("pull_requests")
+    if type(pulls) is not list or any(type(pull) is not dict or
+                                     not wallet_positive_id(pull.get("number")) for pull in pulls):
+        raise WalletEvidenceUnavailable("incomplete workflow PR associations")
+    return pulls
+
+
 def wallet_ci_receipt(repo, pr, base, head, info, mode):
     root = "repos/" + repo
     require(repo == "neptliumtech/neptlium" and info["number"] == int(pr))
     repository = info["base"]["repo"]
     repository_id = repository["id"]
-    require(type(repository_id) is int and repository_id > 0 and repository["full_name"] == repo)
+    require(wallet_positive_id(repository_id) and repository["full_name"] == repo and
+            info["head"]["repo"]["id"] == repository_id and info["head"]["repo"]["full_name"] == repo)
     merge = info.get("merge_commit_sha")
     receipt = {"repository": repo, "repository_id": repository_id, "pr": int(pr),
                "base": base, "base_ref": info["base"]["ref"], "head": head, "head_ref": info["head"]["ref"],
@@ -469,18 +521,18 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
     # both parents. A landed merge SHA is never labelled as synthetic.
     if mode != "open":
         return receipt
+    metadata = wallet_request_budget()
     if merge is None:
         receipt["unavailable"].append({"scope": "synthetic_merge"})
-        return receipt
-    require(type(merge) is str and SHA_RE.fullmatch(merge))
-    metadata = wallet_request_budget()
-    try:
-        receipt["synthetic_merge"] = wallet_merge_revision(metadata, root, pr, merge, base, head)
-    except WalletEvidenceUnavailable:
-        receipt["unavailable"].append({"scope": "synthetic_merge"})
-        return receipt
+    else:
+        require(wallet_sha(merge))
+        try:
+            receipt["synthetic_merge"] = wallet_merge_revision(metadata, root, pr, merge, base, head)
+        except WalletEvidenceUnavailable:
+            receipt["unavailable"].append({"scope": "synthetic_merge"})
 
-    for sha in (head, merge):
+    revisions = (head, merge) if receipt["synthetic_merge"] is not None else (head,)
+    for sha in revisions:
         for expected_id in WALLET_WORKFLOWS:
             try:
                 listing = wallet_inventory(
@@ -490,27 +542,35 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                 receipt["unavailable"].append({"scope": "runs", "workflow_id": expected_id, "reported_head": sha})
                 continue
             for run_data in listing:
-                matches = [pull for pull in run_data.get("pull_requests", [])
-                           if pull.get("number") == int(pr)]
-                if not matches:
+                run_id = run_data["id"]
+                try:
+                    matches = [pull for pull in wallet_run_associations(run_data) if pull["number"] == int(pr)]
+                    if not matches:
+                        continue
+                    if (not wallet_positive_id(run_data.get("workflow_id"))
+                            or not all(wallet_ref(run_data.get(key)) for key in ("path", "event", "head_branch"))
+                            or not wallet_sha(run_data.get("head_sha"))
+                            or not wallet_positive_id(run_data.get("run_attempt"))):
+                        raise WalletEvidenceUnavailable("incomplete workflow identity")
+                    run_repositories = [wallet_repository(run_data, key) for key in ("repository", "head_repository")]
+                    bound = [{side: wallet_side(pull, side) for side in ("base", "head")} for pull in matches]
+                except WalletEvidenceUnavailable:
+                    receipt["unavailable"].append({"scope": "run", "run_id": run_id})
                     continue
                 workflow = wallet_workflow(run_data, pr)
                 require(workflow is not None and workflow[0] == expected_id)
                 workflow_id, path, expected_jobs = workflow
-                if (run_data.get("event") != "pull_request" or run_data.get("head_sha") != sha
-                        or run_data.get("head_branch") != info["head"]["ref"]
-                        or any(run_data.get(key, {}).get("id") != repository_id
-                               for key in ("repository", "head_repository"))):
+                if (run_data["event"] != "pull_request" or run_data["head_sha"] != sha
+                        or run_data["head_branch"] != info["head"]["ref"]
+                        or any(repo_data["id"] != repository_id for repo_data in run_repositories)):
                     continue
-                if len(matches) != 1 or any(
-                    matches[0].get(side, {}).get("sha") != revision or
-                    matches[0].get(side, {}).get("ref") != info[side]["ref"] or
-                    matches[0].get(side, {}).get("repo", {}).get("id") != repository_id
+                if len(bound) != 1 or any(
+                    bound[0][side][0]["sha"] != revision or bound[0][side][0]["ref"] != info[side]["ref"]
+                    or bound[0][side][1]["id"] != repository_id
                     for side, revision in (("base", base), ("head", head))
                 ):
                     continue
-                run_id, attempt = run_data["id"], run_data["run_attempt"]
-                require(type(run_id) is int and run_id > 0 and type(attempt) is int and attempt > 0)
+                attempt = run_data["run_attempt"]
                 try:
                     jobs = wallet_inventory(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?filter=all", "jobs", metadata)
                 except WalletEvidenceUnavailable:
@@ -522,6 +582,10 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                     if len(matching) != 1:
                         continue
                     job = matching[0]
+                    if (not wallet_positive_id(job.get("run_id")) or not wallet_sha(job.get("head_sha"))
+                            or ("run_attempt" in job and not wallet_positive_id(job["run_attempt"]))):
+                        receipt["unavailable"].append({"scope": "job", "job_id": job["id"]})
+                        continue
                     if (job.get("run_id") != run_id or ("run_attempt" in job and job["run_attempt"] != attempt)
                             or job.get("head_sha") != sha):
                         continue
@@ -538,15 +602,12 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
     # Neither head label proves checkout or execution.
     try:
         latest = metadata(root + "/pulls/" + pr, pr_read=True)
+        wallet_final_target(latest, repo, pr, base, head, info)
     except WalletEvidenceUnavailable:
         receipt["unavailable"].append({"scope": "final_pr"})
         receipt["runs"].clear()
         receipt["synthetic_merge"] = None
         return receipt
-    require(latest["head"]["sha"] == head and latest["base"]["sha"] == base
-            and latest["head"]["ref"] == receipt["head_ref"]
-            and latest["base"]["ref"] == receipt["base_ref"]
-            and latest["merge_commit_sha"] == merge and latest["state"] == "open")
     return receipt
 
 

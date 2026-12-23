@@ -109,7 +109,9 @@ share a 20-request and 45-second budget, including the final PR reread.
 The reread reserves one request and five seconds and uses the NEA App token.
 Other calls use the workflow token. Both transports cap response bytes and
 share the deadline through subprocess cleanup. A missing merge SHA is
-unavailable for an open PR. An explicit job attempt
+unavailable for an open PR. Candidate-head metadata collection continues
+without a synthetic merge, and the reserved reread still checks repository
+identities, PR number and state, and both exact refs and revisions. An explicit job attempt
 mismatch is excluded. When GitHub omits the redundant attempt field, the
 attempt-scoped endpoint and remaining job identifiers bind the metadata.
 GitHub-reported conclusions describe metadata only. Both candidate-head and
