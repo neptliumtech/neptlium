@@ -115,7 +115,11 @@ export async function handleAdminRoute(
       }),
     };
   if (method === 'GET' && path === '/v1/admin/treasury-destinations')
-    return { data: await deps.treasuryRepository.list() };
+    return {
+      data: (await deps.treasuryRepository.list(deps.environment.toLowerCase())).filter(
+        (row) => row.environment === deps.environment.toLowerCase(),
+      ),
+    };
 
   if (method === 'POST' && path === '/v1/admin/treasury-destinations') {
     assertObject(context.body);
@@ -157,8 +161,16 @@ export async function handleAdminRoute(
   }
 
   const destinationRead = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)$/);
-  if (method === 'GET' && destinationRead?.[1])
-    return { data: await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1])) };
+  if (method === 'GET' && destinationRead?.[1]) {
+    const row = await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1]));
+    if (row.environment !== deps.environment.toLowerCase())
+      throw new ApiError(
+        404,
+        'treasury_destination_not_found',
+        'Treasury destination was not found',
+      );
+    return { data: row };
+  }
 
   const challengeIssue = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)\/challenges$/);
   if (method === 'POST' && challengeIssue?.[1]) {
@@ -178,6 +190,7 @@ export async function handleAdminRoute(
       );
     const stored = await deps.treasuryRepository.issueChallenge({
       __accessToken: deps.accessToken,
+      p_environment: deps.environment.toLowerCase(),
       p_destination_id: destination.id,
       p_actor_id: actor.id,
       p_request_id: context.requestId,
@@ -211,7 +224,15 @@ export async function handleAdminRoute(
       deps.treasuryRepository.get(destinationId),
       deps.treasuryRepository.getChallenge(challengeId),
     ]);
-    if (String(challenge.treasury_destination_id) !== destinationId)
+    if (
+      challenge.treasury_destination_id !== destinationId ||
+      destination.id !== destinationId ||
+      challenge.id !== challengeId ||
+      challenge.created_by !== actor.id ||
+      destination.environment !== deps.environment.toLowerCase() ||
+      destination.custody_model !== 'self_custody' ||
+      destination.controller_type !== 'neptlium'
+    )
       throw new ApiError(
         409,
         'treasury_challenge_binding_mismatch',
@@ -219,7 +240,12 @@ export async function handleAdminRoute(
       );
     const message = String(context.body.message ?? '');
     const nonce = String(context.body.nonce ?? '');
-    if (sha256(message) !== challenge.message_digest || sha256(nonce) !== challenge.nonce_digest)
+    if (
+      message !== challenge.message ||
+      nonce !== challenge.nonce ||
+      sha256(message) !== challenge.message_digest ||
+      sha256(nonce) !== challenge.nonce_digest
+    )
       throw new ApiError(
         400,
         'treasury_challenge_binding_mismatch',
@@ -227,7 +253,13 @@ export async function handleAdminRoute(
       );
     const signature = String(context.body.signature ?? '');
     const requestDigest = sha256(
-      JSON.stringify([destinationId, challengeId, sha256(message), sha256(nonce), sha256(signature)]),
+      JSON.stringify([
+        destinationId,
+        challengeId,
+        sha256(message),
+        sha256(nonce),
+        sha256(signature),
+      ]),
     );
     const replay = Boolean(challenge.consumed_at);
     if (!replay)
@@ -237,22 +269,6 @@ export async function handleAdminRoute(
         attempts: Number(challenge.verification_attempts),
       });
     try {
-      if (replay) {
-        const result = await deps.treasuryRepository.verify({
-          __accessToken: deps.accessToken,
-          p_challenge_id: challengeId,
-          p_destination_id: destinationId,
-          p_actor_id: actor.id,
-          p_request_id: context.requestId,
-          p_idempotency_key: idempotencyKey,
-          p_request_digest: requestDigest,
-          p_nonce_digest: sha256(nonce),
-          p_message_digest: sha256(message),
-          p_verification_method: String(destination.verification_method ?? 'IDEMPOTENT_REPLAY'),
-          p_evidence_digest: sha256(signature),
-        });
-        return { data: result };
-      }
       if (destination.address_format === 'evm')
         await verifyEvmTreasuryOwnership({
           address: String(destination.normalized_address),
@@ -278,16 +294,20 @@ export async function handleAdminRoute(
           'Ownership verifier is unavailable for this address format',
         );
     } catch (error) {
-      if (error instanceof ApiError && error.status < 500) {
+      if (!replay && error instanceof ApiError && error.status < 500) {
         await deps.treasuryRepository.recordVerificationFailure({
           __accessToken: deps.accessToken,
           p_challenge_id: challengeId,
+          p_expires_at: challenge.expires_at,
+          p_environment: deps.environment.toLowerCase(),
           p_destination_id: destinationId,
           p_actor_id: actor.id,
           p_request_id: context.requestId,
           p_idempotency_key: idempotencyKey,
           p_request_digest: requestDigest,
           p_failure_code: error.code,
+          p_nonce_digest: sha256(nonce),
+          p_message_digest: sha256(message),
         });
       }
       throw error;
@@ -295,6 +315,8 @@ export async function handleAdminRoute(
     const result = await deps.treasuryRepository.verify({
       __accessToken: deps.accessToken,
       p_challenge_id: challengeId,
+      p_expires_at: challenge.expires_at,
+      p_environment: deps.environment.toLowerCase(),
       p_destination_id: destinationId,
       p_actor_id: actor.id,
       p_request_id: context.requestId,
@@ -308,7 +330,21 @@ export async function handleAdminRoute(
           : destination.address_format === 'bitcoin'
             ? 'BIP_322_SIMPLE'
             : 'ED25519_MESSAGE',
-      p_evidence_digest: sha256(signature),
+      p_evidence_digest: sha256(
+        JSON.stringify([
+          actor.id,
+          destinationId,
+          destination.network,
+          destination.network_identifier,
+          destination.environment,
+          destination.normalized_address,
+          challengeId,
+          challenge.expires_at,
+          sha256(nonce),
+          sha256(message),
+          sha256(signature),
+        ]),
+      ),
     });
     return { data: result };
   }
@@ -319,6 +355,12 @@ export async function handleAdminRoute(
   if (method === 'POST' && transition?.[1] && transition[2]) {
     const idempotencyKey = requireIdempotencyKey(context);
     const destination = await deps.treasuryRepository.get(decodeURIComponent(transition[1]));
+    if (destination.environment !== deps.environment.toLowerCase())
+      throw new ApiError(
+        409,
+        'treasury_environment_mismatch',
+        'Destination environment does not match runtime',
+      );
     if (transition[2] === 'activate')
       throw new ApiError(
         409,
@@ -328,6 +370,7 @@ export async function handleAdminRoute(
     const requestDigest = sha256(JSON.stringify([destination.id, transition[2]]));
     const result = await deps.treasuryRepository.transition({
       __accessToken: deps.accessToken,
+      p_environment: deps.environment.toLowerCase(),
       p_destination_id: destination.id,
       p_actor_id: actor.id,
       p_request_id: context.requestId,

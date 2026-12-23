@@ -45,9 +45,10 @@ function fakeRepository(role = 'super_admin', sessionEmail = null) {
 }
 const config = loadConfig({ NODE_ENV: 'test', API_ALLOWED_ORIGINS: 'http://localhost:3002' });
 const base = { headers: { authorization: 'Bearer valid-token' }, clientAddress: '127.0.0.1' };
-const authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null);
+const authenticate = async (token) =>
+  token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal2' } : null;
 const treasuryRepository = {
-  list: async () => [{ id: 'destination-1', status: 'inactive' }],
+  list: async () => [{ id: 'destination-1', status: 'inactive', environment: 'test' }],
 };
 
 for (const role of ['admin', 'manager', 'analyst', 'operator', 'user']) {
@@ -155,14 +156,20 @@ test('treasury RPC uses the authenticated admin JWT and never service-role ident
     'service-role-secret',
     async (url, init) => {
       calls.push({ url, init });
-      return new Response(JSON.stringify([{ id: 'destination-1' }]), { status: 200 });
+      return Response.json(calls.length === 1 ? 'ticket' : [{ id: 'destination-1' }]);
     },
   );
   await repository.create({
     __accessToken: 'authenticated-admin-jwt',
     p_actor_id: 'user-1',
   });
-  assert.equal(calls[0].init.headers.authorization, 'Bearer authenticated-admin-jwt');
+  assert.equal(calls[0].init.headers.authorization, 'Bearer service-role-secret');
+  assert.deepEqual(JSON.parse(calls[0].init.body), {
+    p_operation: 'create_treasury_destination_candidate',
+    p_arguments: { p_actor_id: 'user-1' },
+  });
+  assert.equal(calls[1].init.headers.authorization, 'Bearer authenticated-admin-jwt');
+  assert.deepEqual(JSON.parse(calls[1].init.body), { p_ticket: 'ticket' });
   assert.equal(calls[0].init.headers.apikey, 'service-role-secret');
   await assert.rejects(
     () => repository.create({ p_actor_id: 'user-1' }),
@@ -321,7 +328,8 @@ test('legacy allocation authorization remains fail closed and audited', async ()
   );
 });
 
-const aal1Authenticate = async (token) => (token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal1' } : null);
+const aal1Authenticate = async (token) =>
+  token === 'valid-token' ? { id: 'user-1', assuranceLevel: 'aal1' } : null;
 
 test('super_admin is denied with admin_mfa_required until the verified session reaches AAL2', async () => {
   const repository = fakeRepository('super_admin');
@@ -413,9 +421,162 @@ test('assurance level is read only from a token Supabase Auth has verified for t
   assert.equal((await otherSubject(aal2Token)).assuranceLevel, 'aal1');
 
   const accept = principalAuthenticator(async () => 'subject-1');
-  assert.equal((await accept(unsignedToken({ sub: 'subject-1', aal: 'aal1' }))).assuranceLevel, 'aal1');
+  assert.equal(
+    (await accept(unsignedToken({ sub: 'subject-1', aal: 'aal1' }))).assuranceLevel,
+    'aal1',
+  );
   assert.equal((await accept(unsignedToken({ sub: 'subject-1' }))).assuranceLevel, 'aal1');
-  assert.equal((await accept(unsignedToken({ sub: 'subject-1', aal: 'AAL2' }))).assuranceLevel, 'aal1');
+  assert.equal(
+    (await accept(unsignedToken({ sub: 'subject-1', aal: 'AAL2' }))).assuranceLevel,
+    'aal1',
+  );
   assert.equal((await accept('not-a-jwt')).assuranceLevel, 'aal1');
   assert.equal((await accept('a.%%%.c')).assuranceLevel, 'aal1');
+});
+
+test('Treasury only stages proof after checking signer, issuer, expiry and durable message, including retries', async () => {
+  const { privateKeyToAccount, generatePrivateKey } = await import('viem/accounts');
+  const { sha256 } = await import('../dist/treasury-destination-domain.js');
+  const signer = privateKeyToAccount(generatePrivateKey());
+  const destination = {
+    id: 'dest',
+    normalized_address: signer.address,
+    address_format: 'evm',
+    environment: 'test',
+    custody_model: 'self_custody',
+    controller_type: 'neptlium',
+    network: 'BASE',
+    network_identifier: 'eip155:84532',
+  };
+  const message = 'isolated challenge';
+  const nonce = 'nonce';
+  const challenge = {
+    id: 'proof',
+    treasury_destination_id: 'dest',
+    created_by: 'user-1',
+    message,
+    nonce,
+    message_digest: sha256(message),
+    nonce_digest: sha256(nonce),
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+    verification_attempts: 0,
+  };
+  const verified = [],
+    failures = [];
+  const submit = async (body) =>
+    (
+      await executeAdminHttp(
+        config,
+        {
+          ...base,
+          method: 'POST',
+          url: '/v1/admin/treasury-destinations/dest/challenges/proof/verify',
+          headers: { ...base.headers, 'idempotency-key': 'command-test' },
+          payload: JSON.stringify({ message, nonce, ...body }),
+        },
+        {
+          repository: fakeRepository(),
+          authenticate,
+          treasuryRepository: {
+            get: async () => destination,
+            getChallenge: async () => challenge,
+            verify: async (input) => {
+              verified.push(input);
+              return { status: 'inactive' };
+            },
+            recordVerificationFailure: async (input) => {
+              failures.push(input);
+              return {};
+            },
+          },
+        },
+      )
+    ).statusCode;
+  const signature = await signer.signMessage({ message });
+  assert.equal(await submit({ signature, nonce: 'forged' }), 400);
+  challenge.created_by = 'other';
+  assert.equal(await submit({ signature }), 409);
+  challenge.created_by = 'user-1';
+  const expiry = challenge.expires_at;
+  challenge.expires_at = '2020-01-01T00:00:00Z';
+  assert.equal(await submit({ signature }), 410);
+  challenge.expires_at = expiry;
+  assert.equal(await submit({ signature: '0x00', p_evidence_digest: 'fake' }), 400);
+  assert.equal(failures.length, 1);
+  assert.equal(verified.length, 0);
+  assert.equal(await submit({ signature, p_evidence_digest: 'fake', p_actor_id: 'other' }), 200);
+  assert.equal(verified[0].p_actor_id, 'user-1');
+  assert.equal(verified[0].p_expires_at, expiry);
+  assert.match(verified[0].p_evidence_digest, /^[a-f0-9]{64}$/);
+  challenge.consumed_at = new Date().toISOString();
+  assert.equal(await submit({ signature: await signer.signMessage({ message: 'other' }) }), 400);
+  assert.equal(verified.length, 1);
+  assert.equal(await submit({ signature }), 200);
+  assert.equal(verified[1].p_evidence_digest, verified[0].p_evidence_digest);
+});
+
+test('Treasury reads and lifecycle changes stay in the runtime environment', async () => {
+  let mutations = 0;
+  const other = { id: 'foreign', environment: 'live' };
+  const deps = {
+    repository: fakeRepository(),
+    authenticate,
+    treasuryRepository: {
+      list: async () => [other],
+      get: async () => other,
+      transition: async () => {
+        mutations++;
+      },
+    },
+  };
+  const call = (method, suffix) =>
+    executeAdminHttp(
+      config,
+      {
+        ...base,
+        method,
+        url: '/v1/admin/treasury-destinations' + suffix,
+        headers: { ...base.headers, 'idempotency-key': 'environment-command' },
+        payload: '{}',
+      },
+      deps,
+    );
+  assert.deepEqual(JSON.parse((await call('GET', '')).body), []);
+  assert.equal((await call('GET', '/foreign')).statusCode, 404);
+  for (const op of ['suspend', 'retire']) {
+    const response = await call('POST', '/foreign/' + op);
+    assert.equal(response.statusCode, 409);
+    assert.equal(JSON.parse(response.body).error.code, 'treasury_environment_mismatch');
+  }
+  assert.equal(mutations, 0);
+});
+
+test('Treasury filters before the PostgREST row cap and reports database race outcomes', async () => {
+  const rows = [{ environment: 'live' }, { environment: 'test' }];
+  for (const [code, status] of [
+    ['treasury_challenge_expired', 410],
+    ['treasury_challenge_consumed', 409],
+    ['treasury_challenge_attempts_exceeded', 429],
+  ]) {
+    const repo = new SupabaseTreasuryDestinationRepository(
+      'https://example.supabase.co',
+      'sb_secret_fixture',
+      async (url) => {
+        const request = new URL(url);
+        if (request.pathname.endsWith('/treasury_destinations')) {
+          const filter = request.searchParams.get('environment');
+          return Response.json(
+            rows.filter((r) => !filter || filter === 'eq.' + r.environment).slice(0, 1),
+          );
+        }
+        if (request.pathname.endsWith('/stage_treasury_command')) return Response.json('ticket');
+        return Response.json({ message: code }, { status: 400 });
+      },
+    );
+    assert.deepEqual(await repo.list('test'), [rows[1]]);
+    await assert.rejects(
+      repo.verify({ __accessToken: 'user' }),
+      (err) => err.status === status && err.code === code,
+    );
+  }
 });

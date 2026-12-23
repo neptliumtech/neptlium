@@ -5,7 +5,7 @@ type Fetch = typeof fetch;
 export type TreasuryDestinationRow = Record<string, unknown>;
 
 export interface TreasuryDestinationRepository {
-  list(): Promise<TreasuryDestinationRow[]>;
+  list(environment: string): Promise<TreasuryDestinationRow[]>;
   get(id: string): Promise<TreasuryDestinationRow>;
   getChallenge(id: string): Promise<TreasuryDestinationRow>;
   create(input: Record<string, unknown>): Promise<TreasuryDestinationRow>;
@@ -63,6 +63,7 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
         'content-type': 'application/json',
         ...init.headers,
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(8_000),
     });
   }
@@ -80,13 +81,51 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     const { __accessToken, ...body } = input;
     if (typeof __accessToken !== 'string' || !__accessToken)
       throw new ApiError(401, 'authentication_required', 'Treasury command identity is required');
-    const response = await this.rest(`rpc/${name}`, {
+    // Keep the server capability separate from the JWT used for auth.uid() and MFA.
+    const staged = await this.rest('rpc/stage_treasury_command', {
+      method: 'POST',
+      body: JSON.stringify({ p_operation: name, p_arguments: body }),
+    });
+    const ticket: unknown = staged.ok ? await staged.json() : null;
+    if (typeof ticket !== 'string' || !ticket)
+      throw new ApiError(
+        503,
+        'treasury_destination_storage_unavailable',
+        'Treasury command could not be staged',
+      );
+    const response = await this.rest('rpc/execute_treasury_command', {
       method: 'POST',
       headers: { authorization: `Bearer ${__accessToken}` },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ p_ticket: ticket }),
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
+      if (detail.includes('treasury_challenge_expired'))
+        throw new ApiError(410, 'treasury_challenge_expired', 'Ownership challenge has expired');
+      if (detail.includes('treasury_challenge_consumed'))
+        throw new ApiError(
+          409,
+          'treasury_challenge_consumed',
+          'Ownership challenge has already been consumed',
+        );
+      if (detail.includes('treasury_challenge_attempts_exceeded'))
+        throw new ApiError(
+          429,
+          'treasury_challenge_attempts_exceeded',
+          'Ownership challenge verification attempts are exhausted',
+        );
+      if (detail.includes('treasury_challenge_reissue_required'))
+        throw new ApiError(
+          409,
+          'treasury_challenge_reissue_required',
+          'Wait for any outstanding challenge to expire, then request a new challenge with a fresh idempotency key.',
+        );
+      if (detail.includes('treasury_legacy_verification_committed'))
+        throw new ApiError(
+          409,
+          'treasury_legacy_verification_committed',
+          'A historical verification was recorded. Retrieve the destination and review its audit history before proceeding.',
+        );
       if (response.status === 409 || /idempotency/i.test(detail))
         throw new ApiError(
           409,
@@ -102,8 +141,10 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     const result = (await response.json()) as TreasuryDestinationRow | TreasuryDestinationRow[];
     return Array.isArray(result) ? result[0]! : result;
   }
-  async list() {
-    return this.rows('treasury_destinations?select=*&order=created_at.desc');
+  async list(environment: string) {
+    return this.rows(
+      `treasury_destinations?environment=eq.${encodeURIComponent(environment)}&select=*&order=created_at.desc`,
+    );
   }
   async get(id: string) {
     const row = (
