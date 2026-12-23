@@ -8,6 +8,8 @@ Supabase Auth is the active operator authentication and session authority. Admin
 
 An authenticated session alone does not grant admin or financial authority. Routes and commands require the appropriate Neptlium role, ownership/policy state, compliance state, and operation-specific authorization.
 
+**Admin entry recovery:** the login screen initializes the browser auth client only on interactive submission and shows a retryable, non-provider-specific error on initialization or request failure. Inputs and submission are disabled until hydration; without JavaScript the page explains the requirement and does not submit credentials. An exception during proxy session refresh returns a non-cacheable HTTP 503 rather than allowing access or producing an unhandled configuration failure. `/login` remains reachable for recovery even if the proxy sees an authenticated user but downstream assurance verification fails. The dashboard, MFA and API authorization guards remain the enforcement points. Preview acceptance must establish the exact Dev identity/API bindings before authorized TEST sign-in, MFA and negative role tests; source and unit tests do not certify a deployed session.
+
 Supabase service-role credentials remain server-side infrastructure authority and never become operator credentials.
 
 ### Multi-factor authentication
