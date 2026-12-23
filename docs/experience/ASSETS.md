@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | NXN Sovereign geometric emblem | [Vector geometry](../../packages/ui/src/shell/brandGeometry.ts) | Owner-approved compact, inclined silhouette with stepped shoulders, a narrow upper slit and an asymmetric lower notch. |
 | Custom wordmark | [NeptliumMark and NeptliumWordmark](../../packages/ui/src/shell/NeptliumMark.tsx) | Solid custom uppercase vector letterforms, weighted for compact sizes; no runtime font substitution or stroke effects. |
-| Distribution masters | [NXN asset family](../../packages/ui/assets/brand) | Horizontal, stacked, standalone, monochrome, teal and app icon versions. |
+| Distribution masters | [NXN asset family](../../packages/ui/assets/brand) | Horizontal, stacked, standalone, monochrome, Titanium bronze and app icon versions (legacy file names retain compatibility). |
 | Product favicons | [Deterministic generator](../../scripts/generate-brand-assets.mjs) | Identical icon across Web, App, Treasury, Pay, Admin, Docs and Status. |
 
 **Provenance:** The owner-supplied reference image (1000030759.png, confirmed 2026-12-05) is the authoritative emblem silhouette. Its outline is reconstructed as a single vector path; earlier geometric explorations, including PR #201, do not supersede this reference. The static homepage architecture is original conceptual artwork adapted from the sovereign geometry reference board; it is distinct from the canonical vector emblem. Verify derivatives with `node scripts/generate-brand-assets.mjs --check`.
@@ -68,3 +68,8 @@ Keep masters outside deployable public paths in an approved source location. Reu
 The public brand library is at `/company/brand`. The generated [distribution directory](../../apps/web/public/brand) contains primary horizontal and stacked lockups, monochrome lockups, standalone wordmark and emblem variants, primary and alternative app icons in SVG and PNG, and 16/32/64/128/180/192/512 pixel PNG icons. Its manifest records dimensions and raster checksums. Generate and verify from the approved geometry with `node scripts/generate-brand-assets.mjs` and `node scripts/generate-brand-assets.mjs --check` after installing the Web workspace dependencies. The same generator uses the locked Sharp dependency of Next.js for the raster exports. Clear space: one-quarter of emblem height; use the standalone icon below 120 CSS pixels of lockup width. Do not recolour, distort or imply unauthorized endorsement.
 
 The editorial expansion introduces five research-specific industry scenes and four Capital discovery scenes. The asset manifest records original generation ids, full-resolution high-quality WebP masters and two responsive WebP derivatives per scene. The original generated PNGs were retained separately. No image constitutes documentary evidence of a real facility or customer.
+
+
+NXS-SOVEREIGN-003: the approved Titanium palette replaces previous teal brand tones. The legacy `teal` and `ion` export names and corresponding distribution paths are retained for existing links, but resolve to contrast-safe bronze and Champagne respectively. The emblem outline, wordmark paths, viewboxes and icon geometry remain unchanged. Generated asset acceptance does not certify a deployed surface.
+
+Architectural art is a decorative, full-bleed CSS background, not a foreground image or dashboard evidence. Use responsive 640/1280 derivatives, a canvas wash to protect copy, and neutral Titanium treatment; distinguish schematic workflows from authenticated product screenshots.

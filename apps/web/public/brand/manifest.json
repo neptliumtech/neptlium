@@ -1,6 +1,6 @@
 {
-  "identity": "NXN Sovereign",
-  "release": "2026-12-06",
+  "identity": "NXN Sovereign Titanium",
+  "release": "2026-12-21",
   "source": "packages/ui/src/shell/brandGeometry.ts",
   "assets": [
     {
@@ -9,7 +9,7 @@
       "png": "neptlium-mark-obsidian.png",
       "width": 512,
       "height": 512,
-      "sha256": "62c5f01be0dc0ed7ad041b769f39a9a1fff97a6eb2665998a1ad13450137a054"
+      "sha256": "e187554d1fc8497e34fbbfd7df04eddccfc62098ff13d4ada0747e914c68ad97"
     },
     {
       "id": "neptlium-mark-platinum",
@@ -17,7 +17,7 @@
       "png": "neptlium-mark-platinum.png",
       "width": 512,
       "height": 512,
-      "sha256": "32ff88860a5c7800bafb40e9de66483b0f4d456f1734371b86b25660e53355a6"
+      "sha256": "beb4b0e22f3b4adb54d10c334d1ef3deaff74ddc3b402a7d2751791b08dae5c0"
     },
     {
       "id": "neptlium-mark-teal",
@@ -25,7 +25,7 @@
       "png": "neptlium-mark-teal.png",
       "width": 512,
       "height": 512,
-      "sha256": "8d9f60bc1ff313020e07f1446ae426d4e98fb59d440cd152d39e038eefdd395a"
+      "sha256": "5b40b50274f9f0276a4182f229cce2a235f7412d3781f4fca5265cd7f51ca8d4"
     },
     {
       "id": "neptlium-mark-white",
@@ -41,7 +41,7 @@
       "png": "neptlium-wordmark.png",
       "width": 1600,
       "height": 281,
-      "sha256": "6fc25cea4050985ba46ccc80aff43774300e624a9c70c5afda2877ae0968e299"
+      "sha256": "ab8475417766a336ba7c95d31d343c4d6d37ff754a80be5d40750db8f00fcb0a"
     },
     {
       "id": "neptlium-wordmark-white",
@@ -57,7 +57,7 @@
       "png": "neptlium-lockup-horizontal-light.png",
       "width": 1600,
       "height": 386,
-      "sha256": "7adfbaa84641419442ca7ea2bf6873a9886f25d91bab3a5da581788e0be2d4a0"
+      "sha256": "bbd9020d7b2c08d8f70292757d5f5b25fd9d6c23e0e1788e8f0898e573411d85"
     },
     {
       "id": "neptlium-lockup-stacked-light",
@@ -65,7 +65,7 @@
       "png": "neptlium-lockup-stacked-light.png",
       "width": 1024,
       "height": 666,
-      "sha256": "722701cbecfe1a8e0eae5361defab4edebf935ef98807cb374129527aae87c5f"
+      "sha256": "221c9f2a9568aa1c4f6452d6fe62cad38542f28196a401eb4a381d809de4ba5c"
     },
     {
       "id": "neptlium-lockup-horizontal-dark",
@@ -73,7 +73,7 @@
       "png": "neptlium-lockup-horizontal-dark.png",
       "width": 1600,
       "height": 386,
-      "sha256": "630c44ac5c807275cf8ad88e34f71c6ab52fff77804cd8dbc1c8b8003de01383"
+      "sha256": "4148e14711f1314d6f08fd340ebbee99f7a1f86d29c17d6b708ecf0c3fb61e5d"
     },
     {
       "id": "neptlium-lockup-stacked-dark",
@@ -81,7 +81,7 @@
       "png": "neptlium-lockup-stacked-dark.png",
       "width": 1024,
       "height": 666,
-      "sha256": "b7cb065722d184900f543acff5e52270c8c388faaeba0ebcfc58bea2c9d9c9c2"
+      "sha256": "75c137fd752c522766166222caf1d8676df14ff944405f0d9499db1ceab0aba5"
     },
     {
       "id": "neptlium-lockup-horizontal-mono-dark",
@@ -89,7 +89,7 @@
       "png": "neptlium-lockup-horizontal-mono-dark.png",
       "width": 1600,
       "height": 386,
-      "sha256": "2b9d567ecc2223f3b3450311bf7f8446e4a18e797beefd3369d33f43dfdf0068"
+      "sha256": "22c6fdab1f1cbe9f6339b996b825e583ff60d2c84d862639ae67954ea37742fd"
     },
     {
       "id": "neptlium-lockup-stacked-mono-dark",
@@ -97,7 +97,7 @@
       "png": "neptlium-lockup-stacked-mono-dark.png",
       "width": 1024,
       "height": 666,
-      "sha256": "2a26353bf2073bda96e84f353cf8f54a4abee620f9a00ffb1cdc0f8c5ecb6ed8"
+      "sha256": "1fb0c25705ab1dce12f1248ca61bc471af4ea1dceb21c7fe2f7382e875505e59"
     },
     {
       "id": "neptlium-lockup-horizontal-mono-light",
@@ -121,7 +121,7 @@
       "png": "neptlium-app-icon.png",
       "width": 1024,
       "height": 1024,
-      "sha256": "c9e1a7a5d1537ee1aae9b27ed86d1faff84dc562348bbd481abde980dc3366b9"
+      "sha256": "5e6887d5ceeee312b0ac4d1425606d554f842be5551c4b270432f31777666f16"
     },
     {
       "id": "neptlium-app-icon-teal",
@@ -129,7 +129,7 @@
       "png": "neptlium-app-icon-teal.png",
       "width": 1024,
       "height": 1024,
-      "sha256": "6c15e842f7b8bfb4061c79df0a5ff3629abfcad0737fdb42af0b4a4fe8f3b4d2"
+      "sha256": "30caa605be86d24807bae6ec62b9f1f0c95ec5c7e77af64bf4f206c3e84f49ac"
     }
   ],
   "iconSizes": [

@@ -16,6 +16,10 @@
       "style": "./src/styles/tokens.css",
       "default": "./src/styles/tokens.css"
     },
+    "./styles/tokens.runtime.css": {
+      "style": "./src/styles/tokens.runtime.css",
+      "default": "./src/styles/tokens.runtime.css"
+    },
     "./styles/nts.css": {
       "style": "./src/styles/nts.css",
       "default": "./src/styles/nts.css"

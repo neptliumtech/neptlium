@@ -1,16 +1,18 @@
 @import '@neptlium/ui/styles/brand.css';
+@import '@neptlium/ui/styles/tokens.runtime.css';
+@import "@neptlium/ui/styles/fonts.css";
 
 :root {
   color-scheme: dark;
-  --canvas: #050505;
-  --panel: #111111;
-  --text: #f7f7f3;
-  --muted: #9b9b96;
-  --line: rgb(255 255 255 / 8%);
-  --teal: #35d5c1;
+  --canvas: var(--color-canvas);
+  --panel: var(--color-surface-1);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --line: var(--color-border-default);
+  --teal: var(--color-brand-emphasis);
 }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--text); font-family: var(--font-sans); }
 .pay-shell { min-height: 100vh; display: grid; place-items: center; padding: 28px; }
 .pay-card { width: min(620px, 100%); border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 28px; }
 .pay-brand { font-size: 12px; letter-spacing: .12em; font-weight: 700; }
@@ -24,4 +26,7 @@ body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--tex
 .pay-state { margin-top: 28px; border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
 .pay-state strong { display: block; margin-bottom: 6px; }
 .pay-state span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.pay-recovery { margin-top: 24px; }
+.pay-recovery-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-brand-emphasis); text-decoration: underline; text-underline-offset: .2em; }
+.pay-recovery-link:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 4px; }
 @media (max-width: 560px) { .pay-grid { grid-template-columns: 1fr; } .pay-shell { padding: 16px; } }

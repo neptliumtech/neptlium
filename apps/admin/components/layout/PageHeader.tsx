@@ -1,3 +1,4 @@
+import { ExperienceHeading } from "@neptlium/ui";
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
@@ -9,19 +10,15 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions, badge }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-6">
-      <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-text-primary">
-            {title}
-          </h1>
-          {badge}
-        </div>
-        {description && (
-          <p className="mt-1 text-[13px] text-text-muted">{description}</p>
-        )}
-      </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
+    <ExperienceHeading
+      title={title}
+      description={description}
+      actions={actions}
+      badge={badge}
+      density="compact"
+      className="mb-6"
+      titleClassName="text-text-primary"
+      descriptionClassName="text-sm text-text-muted"
+    />
   );
 }

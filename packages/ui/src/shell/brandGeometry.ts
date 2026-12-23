@@ -22,11 +22,11 @@ export const NXN_MARK_PATH = NXN_OUTLINE.map(
 
 /** Flat corporate tones; UI text and financial-state tokens remain separate. */
 export const NXN_COLORS = {
-  obsidian: '#101214',
-  platinum: '#BFC5CB',
-  teal: '#005C57',
+  obsidian: '#18191C',
+  platinum: '#C4C8CE',
+  teal: '#69543C', // Legacy export key; contrast-safe Titanium bronze.,
   white: '#FFFFFF',
-  ion: '#70C9B9',
+  ion: '#D8BFA0',
 } as const;
 
 /**
