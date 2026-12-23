@@ -1,8 +1,8 @@
 # Artemy — automatic PR evidence and human acceptance
 
-**Status:** proposed, not activated on `main` until the reviewed PR is merged. Governing baseline: `neptliumtech/neptlium:main` at `02d35f41e437ede4855d4f27ed10f21bae5e4d39` (2026-12-13). `Artemy` is the proposed PR-reporting capability in Neptlium's **Artemis** assurance plane, not another database, reviewer identity, merger, or runtime authority.
+**Status:** advisory reporter present on `main`; enforcement and independent acceptance remain separate. The original proposal baseline below is historical. See [GitHub governance](GITHUB_GOVERNANCE.md#current-verified-state-2026-12-19) for the reverified ruleset and NEA status. Governing baseline: `neptliumtech/neptlium:main` at `02d35f41e437ede4855d4f27ed10f21bae5e4d39` (2026-12-13). `Artemy` is the proposed PR-reporting capability in Neptlium's **Artemis** assurance plane, not another database, reviewer identity, merger, or runtime authority.
 
-## Existing verified setup
+## Historical proposal setup (2026-12-13)
 
 - `main` already runs CI, CodeQL Advanced, Authentication Cutover Guard Contract, and Neptlium Product Family Validation. Reuse their existing check names and outcomes, not invented statuses.
 - Rulesets observed: `main-governance` only protects deletion; `Copilot review for default branch` has `review_draft_pull_requests=true`, `review_on_push=false`; it is **GitHub Copilot** review, not evidence of Codex review.
@@ -48,4 +48,4 @@ python3 -m py_compile scripts/artemy/pr_acceptance.py
 
 Only the test workflow executes on candidate PR code, never with report-publishing privileges. No customer identities, balance data or live financial transactions are needed.
 
-**Known limitations:** current repository has no verified Codex review bot identity, no CODEOWNERS, no enforced PR required-status checks/approvals, and no verified clean-review completion schema. Therefore actual sensitive PRs must remain **BLOCKED** until owner actions and independently verified evidence are complete. GitHub summary is a report, not an enforced merge gate. Existing Artemis/NEA and human governance retain separate acceptance and release authority.
+**Known limitations (updated 2026-12-19):** the active main ruleset requires one approval, stale-review dismissal and last-push approval, but has no required status contexts or CODEOWNERS requirement. Codex review bot acceptance mapping and clean-review completion schema were not reverified. Therefore actual sensitive PRs must remain **BLOCKED** until owner actions and independently verified evidence are complete. GitHub summary is a report, not an enforced merge gate. Existing Artemis/NEA and human governance retain separate acceptance and release authority.

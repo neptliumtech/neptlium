@@ -28,6 +28,10 @@ Supabase Auth identifies the user. Neptlium server authorization determines what
 - Browser success is not financial execution.
 - Consequential operations remain server-authorized, idempotent, audited, posted, and reconciled before they become canonical.
 
+## Funding experience
+
+The [deposit route](app/dashboard/deposit/page.tsx) reads API capability projections and renders unavailable crypto purchase when execution is not enabled. The TEST Onramp API source is not a working customer purchase flow: embedded provider UI, Dev-only session and consent evidence, webhook admission and reconciliation require acceptance. See the [sandbox contract](../../docs/financial/STRIPE_ONRAMP_SANDBOX.md). Never display provider-observed completion as available capital.
+
 ## Environment
 
 See `.env.example`. Required identity variables are the browser-safe Supabase project URL and publishable key plus the canonical application/API origins.

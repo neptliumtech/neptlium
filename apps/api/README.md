@@ -21,7 +21,7 @@ Current source includes Circle/Alchemy capability gates and governed Stripe subs
 
 Gate 04 activation verification requires a production API deployment after the endpoint-specific Stripe webhook signing secret is configured. The production route remains `POST /v1/webhooks/stripe`; payment-mode Checkout events are ingestion evidence only and must not create capital state.
 
-See [`docs/16_DEPOSIT_AND_ACCOUNT_FUNDING_ARCHITECTURE.md`](../../docs/16_DEPOSIT_AND_ACCOUNT_FUNDING_ARCHITECTURE.md) for the target deposit flow.
+The merged source also contains a disabled-by-default, owner-bound Stripe Onramp TEST session route (`POST/GET /v1/funding/intents/:id/onramp`). See the current [funding authority](../../docs/financial/FUNDING.md) and [sandbox contract](../../docs/financial/STRIPE_ONRAMP_SANDBOX.md). The route requires the standard protected Dev Preview, TEST configuration, eligible route and current server-owned consent evidence. The dedicated Dev migrations, provider access, signed webhook/reconciliation and browser acceptance remain separately governed. Source presence is not live funding or verified sandbox capability.
 
 ## Environment
 
