@@ -195,5 +195,33 @@ class ArtemyAcceptanceTests(unittest.TestCase):
             def pages(self,*_): return []
         self.assertEqual(artemy.numbers_for_event(Fake(),{"pull_request":{"number":64}}),[64])
 
+    def test_signal_uses_canonical_open_prs_when_association_is_absent(self):
+        class Fake:
+            paths = []
+            def pages(self, path):
+                self.paths.append(path)
+                return [] if "/commits/" in path else [{"number": 64}]
+
+        run = {"name": "Artemy PR activity signal", "event": "pull_request",
+               "path": ".github/workflows/artemy-pr-signal.yml",
+               "head_repository": {"full_name": "fork/neptlium"}, "head_sha": HEAD,
+               "pull_requests": []}
+        api = Fake()
+        self.assertEqual(artemy.numbers_for_event(api, {"workflow_run": run}), [64])
+        self.assertEqual(api.paths, ["/repos/" + artemy.REPO + "/commits/" + HEAD + "/pulls",
+                                     "/repos/" + artemy.REPO + "/pulls?state=open&base=main"])
+
+    def test_signal_uses_bound_pr_number_and_rejects_imposter_workflow(self):
+        class NoAPI:
+            def pages(self, path):
+                raise AssertionError(path)
+
+        run = {"name": "Artemy PR activity signal", "event": "pull_request",
+               "path": ".github/workflows/artemy-pr-signal.yml",
+               "pull_requests": [{"number": 64}, {"number": True}, {"number": "77"}]}
+        self.assertEqual(artemy.numbers_for_event(NoAPI(), {"workflow_run": run}), [64])
+        for override in ({"path": ".github/workflows/other.yml"}, {"event": "workflow_dispatch"}):
+            self.assertEqual(artemy.numbers_for_event(NoAPI(), {"workflow_run": dict(run, **override)}), [])
+
 if __name__=="__main__":
     unittest.main()

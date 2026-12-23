@@ -328,16 +328,33 @@ def numbers_for_event(api, event):
         return [int(event["pull_request"]["number"])]
     if event.get("workflow_run"):
         run = event["workflow_run"]
-        if run.get("head_repository",{}).get("full_name") not in (None, REPO):
+        is_signal = run.get("name") == "Artemy PR activity signal"
+        if is_signal and (run.get("event") != "pull_request" or
+                          run.get("path") != ".github/workflows/artemy-pr-signal.yml"):
             return []
-        prs = run.get("pull_requests",[])
-        if prs: return sorted({int(p["number"]) for p in prs})[:10]
+        head_repo = run.get("head_repository") or {}
+        if not is_signal and head_repo.get("full_name") not in (None, REPO):
+            return []
+        prs = run.get("pull_requests") or []
+        numbers = sorted({pr["number"] for pr in prs if isinstance(pr, dict)
+                          and type(pr.get("number")) is int and pr["number"] > 0})
+        if numbers:
+            return numbers[:10]
         sha=run.get("head_sha")
         if SHA.fullmatch(str(sha or "")):
-            matches=api.pages(root+"/commits/"+sha+"/pulls")
-            return [int(x["number"]) for x in matches if x.get("state")=="open"][:10]
-    # Scheduled runs reevaluate the latest open PRs (bounded).
-    return [int(x["number"]) for x in api.pages(root+"/pulls?state=open")][:40]
+            try:
+                matches=api.pages(root+"/commits/"+sha+"/pulls")
+            except urllib.error.HTTPError as exc:
+                if not is_signal or exc.code not in (404, 422):
+                    raise
+            else:
+                numbers = [int(x["number"]) for x in matches if x.get("state")=="open"][:10]
+                if numbers or not is_signal:
+                    return numbers
+    # Reevaluate the latest open main PRs when a signal lacks resolvable
+    # associations. Inputs only select PR numbers for trusted API collection.
+    return [int(x["number"]) for x in api.pages(root+"/pulls?state=open&base=main")][:40]
+
 
 def main():
     try:

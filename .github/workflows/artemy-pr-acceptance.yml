@@ -1,12 +1,11 @@
 name: Artemy PR acceptance evidence
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, review_requested, review_request_removed]
   pull_request_review:
     types: [submitted, dismissed]
   workflow_run:
     workflows:
+      - Artemy PR activity signal
       - CI
       - CodeQL Advanced
       - Authentication Cutover Guard Contract
