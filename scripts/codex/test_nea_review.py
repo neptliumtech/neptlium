@@ -42,6 +42,70 @@ def api_response(report=None, model=MODEL):
                                  "text": json.dumps(report or good_report())}]}],
     }
 
+class WalletEvidenceTests(unittest.TestCase):
+    repo = "neptliumtech/neptlium"
+    base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
+
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False):
+        info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
+                "merge_commit_sha": self.merge}
+        repo = {"id": 1}
+        associated = {"number": 306, "base": {"sha": self.base, "repo": repo},
+                      "head": {"sha": self.merge if stale else self.head, "repo": repo}}
+        run = {"id": 2, "run_attempt": 3, "event": "pull_request",
+               "repository": repo, "head_repository": repo, "head_sha": self.head,
+               "path": ".github/workflows/ci.yml", "pull_requests": [associated],
+               "status": "completed", "conclusion": "success"}
+        job = {"id": 4, "run_id": 2, "run_attempt": 3, "head_sha": self.head,
+               "name": "validate-customer-wallet-test-ownership",
+               "status": "completed", "conclusion": "success"}
+        responses = {
+            "/git/ref/pull/306/merge": {"object": {"type": "commit", "sha": self.merge}},
+            "/git/commits/" + self.merge: {"sha": self.merge, "tree": {"sha": self.tree},
+                "parents": [{"sha": self.head if wrong_parent else self.base}, {"sha": self.head}]},
+            "/actions/runs?event=pull_request&per_page=30&head_sha=" + self.head:
+                {"total_count": 1, "workflow_runs": [run]},
+            "/actions/runs?event=pull_request&per_page=30&head_sha=" + self.merge:
+                {"total_count": 0, "workflow_runs": []},
+            "/actions/runs/2/attempts/3/jobs?per_page=30":
+                {"total_count": 2 if duplicate_job else 1, "jobs": [job, job] if duplicate_job else [job]},
+            "/pulls/306": {"state": "open", "head": {"sha": self.base if moved else self.head},
+                           "base": {"sha": self.base}, "merge_commit_sha": self.merge},
+        }
+        with patch.object(nea, "wallet_ci_api", side_effect=lambda endpoint:
+                          responses[endpoint.removeprefix("repos/" + self.repo)]), \
+             patch.object(nea, "git_blob", return_value="workflow"):
+            return nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
+
+    def test_pins_dependency_bytes_to_both_revisions_and_excludes_changed(self):
+        changed = nea.WALLET_DEPENDENCIES[0]
+        with patch.object(nea, "git_blob", return_value="pinned") as git:
+            sources = nea.wallet_sources(self.base, self.head, [changed])
+        self.assertNotIn(changed, [source["path"] for source in sources])
+        for source in sources:
+            self.assertEqual(source["sha256"], nea.digest(b"pinned"))
+            git.assert_any_call(self.base, source["path"])
+            git.assert_any_call(self.head, source["path"])
+        with patch.object(nea, "git_blob", side_effect=["base", "different"]), self.assertRaises(ValueError):
+            nea.wallet_sources(self.base, self.head, [])
+
+    def test_exact_run_attempt_and_merge_are_recorded_separately(self):
+        receipt = self.collect()
+        self.assertEqual(receipt["synthetic_merge"]["parents"], [self.base, self.head])
+        self.assertEqual(receipt["runs"][0]["reported_head"], self.head)
+        self.assertEqual(receipt["runs"][0]["attempt"], 3)
+        self.assertTrue(receipt["runs"][0]["jobs"][0]["success"])
+
+    def test_stale_pr_association_and_duplicate_jobs_are_not_evidence(self):
+        self.assertEqual(self.collect(stale=True)["runs"], [])
+        self.assertEqual(self.collect(duplicate_job=True)["runs"][0]["jobs"], [])
+
+    def test_wrong_merge_parents_and_moving_head_fail_closed(self):
+        for case in ("wrong_parent", "moved"):
+            with self.subTest(case=case), self.assertRaises(ValueError):
+                self.collect(**{case: True})
+
+
 class AssuranceContract(unittest.TestCase):
     def test_merged_pr_binding_requires_exact_two_parent_merge(self):
         info = {"state": "closed", "merged": True,

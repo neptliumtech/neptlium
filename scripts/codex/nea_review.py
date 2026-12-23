@@ -222,6 +222,10 @@ INSTRUCTIONS = (
     "The report contract is enforced exactly and any deviation discards the whole review. "
     "scope equals the top-level paths array, same entries and order. coverage has exactly one "
     "entry for each dimension in the schema enum. Every reference is <path>:<line> where <path> "
+    "Supporting files corroborate changed source and are not citation targets. CI metadata is "
+    "read-only provenance, not runtime or human acceptance. A candidate-labelled run alone "
+    "does not establish that its job checked out the synthetic merge. Missing, non-successful "
+    "or mismatched evidence cannot establish verified execution. "
     "is an entry of paths, cited from context.files (trusted_policy is never a citation source), "
     "and <line> is one 1-based line number in decimal digits with no leading zero, without "
     "range, column or prefix, of a non-blank line "
@@ -290,6 +294,119 @@ def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commi
         raise ValueError("Unsupported NEA review mode")
 
 
+WALLET_MIGRATION = "supabase/dev-migrations/20261219120000_customer_wallet_test_ownership_evidence.sql"
+WALLET_DEPENDENCIES = (
+    "supabase/migrations/20260825051902_identity_principal_provider_subject_foundation.sql",
+    "supabase/README.md",
+    "apps/api/package.json",
+    ".github/workflows/ci.yml",
+    ".github/workflows/platform-core-validate.yml",
+)
+WALLET_JOBS = {
+    ".github/workflows/ci.yml": ("validate-customer-wallet-test-ownership",),
+    ".github/workflows/platform-core-validate.yml": ("validate",),
+}
+
+
+def wallet_sources(base, head, paths):
+    sources = []
+    for path in WALLET_DEPENDENCIES:
+        if path in paths:
+            continue
+        source = git_blob(base, path)
+        require(source is not None and source == git_blob(head, path))
+        sources.append({"path": path, "base": base, "head": head,
+                        "sha256": digest(source.encode()), "source": source})
+    return sources
+
+
+def wallet_ci_api(endpoint):
+    # Use the workflow's repository-scoped Actions read token, never the App
+    # private key or a candidate-supplied endpoint. Bound output before decoding.
+    token = os.environ.get("RUN_EVIDENCE_TOKEN", "")
+    require(bool(token))
+    with subprocess.Popen(["timeout", "15s", "gh", "api", endpoint], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL,
+                          env=dict(os.environ, GH_TOKEN=token)) as process:
+        raw = process.stdout.read(MAX_CONTEXT + 1)
+        if len(raw) > MAX_CONTEXT:
+            process.kill()
+            raise ValueError("Actions evidence response exceeds limit")
+        require(process.wait(timeout=15) == 0)
+    return json.loads(raw)
+
+
+def wallet_ci_receipt(repo, pr, base, head, info, mode):
+    root = "repos/" + repo
+    require(repo == "neptliumtech/neptlium" and info["number"] == int(pr))
+    repository = info["base"]["repo"]
+    repository_id = repository["id"]
+    require(type(repository_id) is int and repository_id > 0 and repository["full_name"] == repo)
+    merge = info.get("merge_commit_sha")
+    receipt = {"repository": repo, "repository_id": repository_id, "pr": int(pr),
+               "base": base, "head": head, "synthetic_merge": None, "runs": []}
+    # The ordinary open-PR check must independently bind the merge ref and
+    # both parents. A landed merge SHA is never labelled as synthetic.
+    if mode != "open" or not SHA_RE.fullmatch(merge or ""):
+        return receipt
+    ref = wallet_ci_api(root + "/git/ref/pull/" + pr + "/merge")
+    require(ref["object"]["type"] == "commit" and ref["object"]["sha"] == merge)
+    commit = wallet_ci_api(root + "/git/commits/" + merge)
+    require(commit["sha"] == merge and [parent["sha"] for parent in commit["parents"]] == [base, head])
+    tree = commit["tree"]["sha"]
+    require(SHA_RE.fullmatch(tree))
+    receipt["synthetic_merge"] = {"sha": merge, "tree": tree, "parents": [base, head]}
+
+    for sha in (head, merge):
+        listing = wallet_ci_api(root + "/actions/runs?event=pull_request&per_page=30&head_sha=" + sha)
+        require(type(listing["total_count"]) is int and
+                0 <= listing["total_count"] == len(listing["workflow_runs"]) <= 30)
+        for run_data in listing["workflow_runs"]:
+            path = run_data.get("path")
+            if path not in WALLET_JOBS:
+                continue
+            if (run_data.get("event") != "pull_request" or run_data.get("head_sha") != sha
+                    or any(run_data.get(key, {}).get("id") != repository_id
+                           for key in ("repository", "head_repository"))):
+                continue
+            matches = [pull for pull in run_data.get("pull_requests", [])
+                       if pull.get("number") == int(pr)]
+            if len(matches) != 1 or any(
+                matches[0].get(side, {}).get("sha") != revision or
+                matches[0].get(side, {}).get("repo", {}).get("id") != repository_id
+                for side, revision in (("base", base), ("head", head))
+            ):
+                continue
+            run_id, attempt = run_data["id"], run_data["run_attempt"]
+            require(type(run_id) is int and run_id > 0 and type(attempt) is int and attempt > 0)
+            jobs = wallet_ci_api(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=30")
+            require(type(jobs["total_count"]) is int and 0 <= jobs["total_count"] == len(jobs["jobs"]) <= 30)
+            selected = []
+            for name in WALLET_JOBS[path]:
+                matching = [job for job in jobs["jobs"] if job.get("name") == name]
+                if len(matching) != 1:
+                    continue
+                job = matching[0]
+                if (job.get("run_id") != run_id or job.get("run_attempt") != attempt
+                        or job.get("head_sha") != sha):
+                    continue
+                require(type(job["id"]) is int and job["id"] > 0)
+                selected.append({"id": job["id"], "name": name,
+                                 "success": job.get("status") == "completed" and job.get("conclusion") == "success"})
+            receipt["runs"].append({
+                "workflow": path, "run_id": run_id, "attempt": attempt, "reported_head": sha,
+                "workflow_unchanged": git_blob(base, path) == git_blob(head, path),
+                "success": run_data.get("status") == "completed" and run_data.get("conclusion") == "success",
+                "jobs": selected,
+            })
+    # A run labelled with the candidate gives no proof that checkout used the
+    # separately verified merge ref. Keep these facts distinct in the receipt.
+    latest = wallet_ci_api(root + "/pulls/" + pr)
+    require(latest["head"]["sha"] == head and latest["base"]["sha"] == base
+            and latest["merge_commit_sha"] == merge and latest["state"] == "open")
+    return receipt
+
+
 def collect():
     repo, base, head = (os.environ[k] for k in
                         ("GITHUB_REPOSITORY", "BASE_SHA", "HEAD_SHA"))
@@ -325,6 +442,9 @@ def collect():
     context = {"files": files,
                "trusted_policy": {"AGENTS.md": (pathlib.Path("AGENTS.md").read_text()),
                                   "docs/engineering/CI.md": pathlib.Path("docs/engineering/CI.md").read_text()}}
+    if WALLET_MIGRATION in paths:
+        context["supporting_files"] = wallet_sources(base, head, paths)
+        context["ci_evidence"] = wallet_ci_receipt(repo, pr, base, head, info, mode)
     require(len(encoded(context)) <= MAX_CONTEXT)
     screen(encoded(context))
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)

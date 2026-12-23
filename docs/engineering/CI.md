@@ -91,3 +91,22 @@ Independent technical review remains mandatory regardless of formal GitHub appro
 ### Deterministic review citations (candidate)
 
 The review request presents every non-blank changed-file source line with a trusted, mechanically generated line label. The numbered view is a lossless, bounded request-only projection of the exact raw base/head snapshots; blank lines remain uncitable. The rendering uses Git LF line coordinates (including CRLF and incomplete final lines) and blocks before model invocation if those boundaries differ from the unchanged raw-line validator. The existing report format, exact raw-line validation, evidence and coverage requirements, outcome rules, independent human adjudication and release gates are unchanged. The verifier reconstructs the same request from the bound original snapshots. Missing or fabricated citations still reject the full report, and oversized numbered evidence blocks before model invocation; no truncation, automatic citation repair, or automatic retry is permitted. This is a candidate until accepted on trusted main and verified on a fresh exact-revision review.
+
+### Artemis wallet TEST evidence
+
+For changes to the wallet TEST ownership migration, the trusted-main NEA
+collector reads fixed supporting paths from both requested Git revisions.
+Unchanged supporting source must match byte-for-byte and is digested inside
+the review context. Changed files remain in the normal review inventory.
+
+A repository-scoped read token queries GitHub for the open PR merge ref,
+both merge parents and tree, and bounded PR workflow and attempt-job metadata
+for CI and Platform Core Validation. A receipt includes only the configured
+wallet jobs and exact repository, PR, base and head association. Missing or
+ambiguous associations and jobs provide no success evidence. A workflow
+labelled with the candidate head does not establish that checkout used the
+separately recorded synthetic merge. The evidence reports whether each workflow
+definition matches the base and does not retain raw logs, free-form API text,
+or download artifacts. Test execution, deployed grants, and host-side privileges
+each require their own evidence. The existing status, attestation, and human
+adjudication gates remain in force.
