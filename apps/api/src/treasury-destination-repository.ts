@@ -80,10 +80,22 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     const { __accessToken, ...body } = input;
     if (typeof __accessToken !== 'string' || !__accessToken)
       throw new ApiError(401, 'authentication_required', 'Treasury command identity is required');
-    const response = await this.rest(`rpc/${name}`, {
+    // Keep the server capability separate from the JWT used for auth.uid() and MFA.
+    const staged = await this.rest('rpc/stage_treasury_command', {
+      method: 'POST',
+      body: JSON.stringify({ p_operation: name, p_arguments: body }),
+    });
+    const ticket: unknown = staged.ok ? await staged.json() : null;
+    if (typeof ticket !== 'string' || !ticket)
+      throw new ApiError(
+        503,
+        'treasury_destination_storage_unavailable',
+        'Treasury command could not be staged',
+      );
+    const response = await this.rest('rpc/execute_treasury_command', {
       method: 'POST',
       headers: { authorization: `Bearer ${__accessToken}` },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ p_ticket: ticket }),
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');

@@ -173,3 +173,9 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/legacy-browser-authority/run.sql
+      - name: Treasury command authorization and concurrent consumption
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: node --test supabase/test/treasury-authority/run.mjs

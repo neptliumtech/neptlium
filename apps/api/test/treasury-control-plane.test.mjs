@@ -57,10 +57,7 @@ test('Bitcoin normalization preserves Base58Check case and canonicalizes valid B
   const base58 = '1BoatSLRHtKNngkdXEeobR76b53LETtpyT';
   assert.equal(normalizeTreasuryDestinationAddress('BITCOIN', base58), base58);
   assert.equal(
-    normalizeTreasuryDestinationAddress(
-      'BITCOIN',
-      'BC1QQJT26JG07YGRZHQG4FC7M0GP9M76EV4JFYP827',
-    ),
+    normalizeTreasuryDestinationAddress('BITCOIN', 'BC1QQJT26JG07YGRZHQG4FC7M0GP9M76EV4JFYP827'),
     'bc1qqjt26jg07ygrzhqg4fc7m0gp9m76ev4jfyp827',
   );
   assert.throws(() =>
@@ -82,6 +79,8 @@ test('Solana address must decode to exactly 32 bytes and stays internal in regis
 test('challenge is short-lived, purpose-bound, and expiry/replay fail closed', () => {
   const issued = issueTreasuryOwnershipChallenge(
     {
+      principalId: 'principal-1',
+      challengeId: 'challenge-1',
       destinationId: 'destination-1',
       normalizedAddress: candidate,
       network: 'BASE',
@@ -92,6 +91,7 @@ test('challenge is short-lived, purpose-bound, and expiry/replay fail closed', (
   );
   assert.match(issued.message, /NEPTLIUM_TREASURY_OWNERSHIP_VERIFICATION/);
   assert.match(issued.message, /base-mainnet/);
+  assert.match(issued.message, /principal_id: principal-1\nchallenge_id: challenge-1/);
   assert.equal(
     new Date(issued.binding.expiresAt).getTime() - new Date(issued.binding.issuedAt).getTime(),
     300_000,
@@ -118,6 +118,8 @@ test('EVM personal-message verification accepts the bound signer and rejects ano
   const account = privateKeyToAccount(generatePrivateKey());
   const wrong = privateKeyToAccount(generatePrivateKey());
   const challenge = issueTreasuryOwnershipChallenge({
+    principalId: 'principal-1',
+    challengeId: 'challenge-1',
     destinationId: 'destination-1',
     normalizedAddress: account.address.toLowerCase(),
     network: 'BASE',

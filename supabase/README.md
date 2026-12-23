@@ -15,3 +15,19 @@ Browser access uses publishable credentials and RLS. Service-role credentials re
 Run resets only on the disposable local stack. Review schema order, RLS policies, grants, definer function search paths, concurrent operations and backfills. Run the PostgreSQL 17 fixtures listed in [CI](../docs/engineering/CI.md) and the affected tests under [test](test). Compare tracked history to the target migration ledger read-only before proposing any apply.
 
 Before an authorized production migration, record backup availability, target scope, recovery ownership, and an isolated restore rehearsal. Restore into a separately approved non-production database with independent credentials and verify migration parity, RLS denial/allow cases, stable principal ownership, canonical balances and reconciliation. Document time to restore and data-loss window from actual evidence. A healthy provider project alone does not establish recoverability.
+
+## Treasury destination authority
+
+The admin API authenticates a Supabase session, resolves the active principal, requires AAL2 and checks the super administrator role before reading destinations or challenges. Only the API verifies wallet signatures. `stage_treasury_command` accepts server credentials and stores the exact command for 30 seconds. The API passes only its random ticket to `execute_treasury_command` with the original user JWT. PostgreSQL checks the active subject mapping, role, profile and AAL2 again. Ticket deletion, mutation and audit commit together. Expired tickets are unusable and the next staging call removes them.
+
+| Admin action  | Internal function                                  | Authority and effect                                                                                                                                                        |
+| ------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create        | `create_treasury_destination_candidate`            | Governed address and environment, inactive candidate only                                                                                                                   |
+| Issue         | `issue_treasury_destination_challenge`             | Five-minute message binds principal, challenge, destination, address, network, environment, nonce and times                                                                 |
+| Verify        | `consume_treasury_destination_challenge`           | Server checks EVM, Bitcoin or Solana signature including retries. SQL locks the destination and checks the signed message, expiry and attempt limit. Success stays inactive |
+| Failed proof  | `record_treasury_destination_verification_failure` | Bound failure audit and attempt count, consumed at five failures                                                                                                            |
+| Change status | `transition_treasury_destination`                  | Suspend or retire with route downgrade. Activation remains blocked                                                                                                          |
+
+For migration `20261223043639`, coordinate the API and database release during a mutation pause. Allow outstanding challenges to expire and issue new ones. Preserve historical evidence and independently review prior verified records before any future activation. Mixed versions fail closed. For recovery keep mutations paused and use a reviewed forward fix. Never restore direct mutation grants.
+
+Run `node --test supabase/test/treasury-authority/run.mjs` with PGHOST pointing at a disposable local PostgreSQL 17 cluster and PGUSER set to postgres. The test creates and drops its own random database.
