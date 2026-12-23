@@ -137,14 +137,21 @@ and recorded base `a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b`. The retained
 fields cover exact run, PR association, workflow, and wallet job metadata.
 The offline replay substitutes disposable Git revisions for positive tests
 and exercises the same collector, request reconstruction, and verifier.
-The live merge ref had a different base parent, so the captured metadata
-provides no positive evidence of live combined checkout or execution.
+The exact PR, merge-ref, and merge-commit identity responses are retained as
+a separate sanitized target fixture and replayed without replacing their SHAs.
+The live merge ref had a different base parent, so the collector quarantines
+its synthetic provenance and retains only correctly bound candidate metadata
+after the final PR reread. The fixture provides no positive evidence of live
+combined checkout or execution.
 
 An absent synthetic merge may appear while the candidate head stays fixed.
 The final reread accepts that transition for candidate-head metadata and makes
 no new merge claim. A retained synthetic merge must still match exactly.
 The attestation separately records wallet metadata as available, partial,
-or unavailable. The existing evidence-complete field describes completion of
+or unavailable for the candidate head and independently for the retained
+synthetic merge. Job observations for one revision never satisfy the other.
+Availability describes whether metadata was collected, regardless of the
+reported job conclusion. The existing evidence-complete field describes completion of
 the bound static review packet and response. Neither field certifies execution.
 
 A disposable integration of #320 `5cf7e8b7711351425b03146ec29c943bc4610499`

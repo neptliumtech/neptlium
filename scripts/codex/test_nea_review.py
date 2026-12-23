@@ -48,7 +48,7 @@ class WalletEvidenceTests(unittest.TestCase):
     repo = "neptliumtech/neptlium"
     base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 
-    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False, null_merge=False, malformed_run=False, final_override=None):
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False, null_merge=False, malformed_run=False, final_override=None, stale_path=False):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
                 "merge_commit_sha": None if null_merge else self.merge,
                 "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo, "id": 1}},
@@ -67,6 +67,9 @@ class WalletEvidenceTests(unittest.TestCase):
                "status": "completed", "conclusion": "success"}
         job = dict(WALLET_FIXTURE[0]["job"], head_sha=self.head)
         job.pop("run_attempt", None)
+        if stale_path:
+            run["head_branch"] = "stale-branch"
+            run["path"] = ".github/workflows/ci.yml@refs/pull/305/merge"
         if job_attempt is not None:
             job["run_attempt"] = job_attempt
         responses = {
@@ -248,9 +251,10 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
                 attestation = root / "evidence" / "attestation.json"
                 att = json.loads(attestation.read_bytes())
                 self.assertTrue(att["evidence_complete"])
-                expected = "partial" if api_error else "available"
-                self.assertEqual(att["wallet_metadata_availability"], expected)
-                att["wallet_metadata_availability"] = "unavailable"
+                statuses = nea.wallet_metadata_availability({"ci_evidence": receipt})
+                self.assertEqual(att["wallet_metadata_availability"], statuses)
+                att["wallet_metadata_availability"] = {"candidate_head": "unavailable",
+                                                       "synthetic_merge": "unavailable"}
                 attestation.chmod(0o600)
                 attestation.write_bytes(nea.encoded(att))
                 with self.assertRaises(ValueError):
@@ -264,8 +268,10 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
         receipt = self.collect(full=True, api_error=True)
         self.assertEqual([run["workflow_id"] for run in receipt["runs"]], [358062054])
         self.assertEqual(receipt["unavailable"][0]["scope"], "runs")
-        with self.assertRaises(ValueError):
-            self.collect(full=True, wrong_parent=True)
+        mismatch = self.collect(full=True, wrong_parent=True)
+        self.assertEqual(mismatch["unavailable"], [{"scope": "synthetic_merge", "reason": "target_mismatch"}])
+        self.assertEqual(len(mismatch["runs"]), 2)
+        self.assertIsNone(mismatch["synthetic_merge"])
 
     def test_workflow_inventory_pages_are_bounded_and_must_be_complete(self):
         first = {"total_count": 31, "jobs": [{"id": n} for n in range(1, 31)]}
@@ -328,7 +334,7 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
 
     def test_malformed_nested_run_metadata_is_unavailable(self):
         receipt = self.collect(malformed_run=True)
-        self.assertEqual(receipt["unavailable"], [{"scope": "run", "run_id": 50945476229}])
+        self.assertEqual(receipt["unavailable"], [{"scope": "run", "run_id": 50945476229, "reported_head": self.head}])
         self.assertEqual([run["workflow_id"] for run in receipt["runs"]], [358062054])
 
     def test_malformed_merge_objects_are_unavailable(self):
@@ -346,6 +352,44 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
         receipt = self.collect(full=True, synthetic=True)
         self.assertEqual([run["reported_head"] for run in receipt["runs"]], [receipt["head"], self.merge])
         self.assertEqual(receipt["checkout_and_execution"], "unverified")
+
+    def test_availability_does_not_pool_revisions_or_require_success(self):
+        split = self.collect(synthetic=True)
+        self.assertEqual(nea.wallet_metadata_availability({"ci_evidence": split}),
+                         {"candidate_head": "partial", "synthetic_merge": "partial"})
+        head_only = self.collect()
+        for run in head_only["runs"]:
+            run["github_conclusion"] = "failure"
+            run["jobs"][0]["github_conclusion"] = "failure"
+        self.assertEqual(nea.wallet_metadata_availability({"ci_evidence": head_only}),
+                         {"candidate_head": "available", "synthetic_merge": "unavailable"})
+
+    def test_stale_run_is_filtered_before_qualified_workflow_path(self):
+        self.assertEqual([run["workflow_id"] for run in self.collect(stale_path=True)["runs"]], [358062054])
+
+    def test_replays_captured_revisions_merge_parents_and_attempt_jobs_without_substitution(self):
+        data = json.loads(SCRIPT.with_name("fixtures").joinpath("wallet_306_target_subset.json").read_text())
+        info = data["target"]
+        head, base, merge = info["head"]["sha"], info["base"]["sha"], info["merge_commit_sha"]
+        responses = {"/pulls/306": info, "/git/ref/pull/306/merge": data["merge_ref"],
+                     "/git/commits/" + merge: data["merge_commit"]}
+        for item in WALLET_FIXTURE:
+            run, job = item["run"], item["job"]
+            responses[f"/actions/workflows/{run['workflow_id']}/runs?event=pull_request&head_sha={head}&per_page=30&page=1"] = {
+                "total_count": 1, "workflow_runs": [run]}
+            responses[f"/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?filter=all&per_page=30&page=1"] = {
+                "total_count": 1, "jobs": [job]}
+        def read(endpoint, *, timeout, pr_read):
+            self.assertEqual(pr_read, endpoint.endswith("/pulls/306"))
+            return responses[endpoint.removeprefix("repos/" + self.repo)]
+        with patch.object(nea, "wallet_ci_api", side_effect=read) as api:
+            receipt = nea.wallet_ci_receipt(self.repo, "306", base, head, info, "open",
+                                         {path: True for path, _ in nea.WALLET_WORKFLOWS.values()})
+        self.assertEqual(api.call_count, 7)
+        self.assertTrue(api.call_args.kwargs["pr_read"])
+        self.assertEqual(receipt["unavailable"], [{"scope": "synthetic_merge", "reason": "target_mismatch"}])
+        self.assertIsNone(receipt["synthetic_merge"])
+        self.assertEqual([run["jobs"][0]["id"] for run in receipt["runs"]], [157271731757, 157271731584])
 
     def test_subprocess_transport_bounds_real_timeout_output_and_uses_app_audience(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -376,7 +420,7 @@ else:
                 self.assertEqual(nea.wallet_metadata("ok", pr_read=True), {"audience": "fixture-app", "other_token_present": False})
 
     def test_wrong_merge_parents_and_moving_head_fail_closed(self):
-        for case in ("wrong_parent", "moved", "final_ref_moved"):
+        for case in ("moved", "final_ref_moved"):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 self.collect(**{case: True})
 
