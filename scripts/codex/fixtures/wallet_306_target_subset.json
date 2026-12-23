@@ -1,0 +1,44 @@
+{
+  "merge_commit": {
+    "parents": [
+      {
+        "sha": "da9368e68f5ccb5eefe2747b8c036fc345b56165"
+      },
+      {
+        "sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f"
+      }
+    ],
+    "sha": "dfd68e783c0a07685e5f0b84fc8672dd7d5ce8fa",
+    "tree": {
+      "sha": "18afaece8548928b1760cedc73a346d36f49454f"
+    }
+  },
+  "merge_ref": {
+    "object": {
+      "sha": "dfd68e783c0a07685e5f0b84fc8672dd7d5ce8fa",
+      "type": "commit"
+    }
+  },
+  "target": {
+    "base": {
+      "ref": "main",
+      "repo": {
+        "full_name": "neptliumtech/neptlium",
+        "id": 1345323869
+      },
+      "sha": "a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b"
+    },
+    "head": {
+      "ref": "feat/npt-wallet-001b-test-storage",
+      "repo": {
+        "full_name": "neptliumtech/neptlium",
+        "id": 1345323869
+      },
+      "sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f"
+    },
+    "merge_commit_sha": "dfd68e783c0a07685e5f0b84fc8672dd7d5ce8fa",
+    "merged": false,
+    "number": 306,
+    "state": "open"
+  }
+}
