@@ -220,12 +220,12 @@ INSTRUCTIONS = (
     "no material unresolved risks or limitations, and source context is sufficient. "
     "Mention static-only scope as a nonblocking limitation. Never claim runtime tests were run. "
     "The report contract is enforced exactly and any deviation discards the whole review. "
-    "scope equals the top-level paths array, same entries and order. coverage has exactly one "
-    "entry for each dimension in the schema enum. Every reference is <path>:<line> where <path> "
     "Supporting files corroborate changed source and are not citation targets. CI metadata is "
     "read-only provenance, not runtime or human acceptance. A candidate-labelled run alone "
     "does not establish that its job checked out the synthetic merge. Missing, non-successful "
     "or mismatched evidence cannot establish verified execution. "
+    "scope equals the top-level paths array, same entries and order. coverage has exactly one "
+    "entry for each dimension in the schema enum. Every reference is <path>:<line> where <path> "
     "is an entry of paths, cited from context.files (trusted_policy is never a citation source), "
     "and <line> is one 1-based line number in decimal digits with no leading zero, without "
     "range, column or prefix, of a non-blank line "
@@ -302,10 +302,20 @@ WALLET_DEPENDENCIES = (
     ".github/workflows/ci.yml",
     ".github/workflows/platform-core-validate.yml",
 )
-WALLET_JOBS = {
-    ".github/workflows/ci.yml": ("validate-customer-wallet-test-ownership",),
-    ".github/workflows/platform-core-validate.yml": ("validate",),
+WALLET_WORKFLOWS = {
+    341522898: (".github/workflows/ci.yml", ("validate-customer-wallet-test-ownership",)),
+    358062054: (".github/workflows/platform-core-validate.yml", ("validate",)),
 }
+
+
+def wallet_workflow(run_data, pr):
+    workflow_id, reported_path = run_data.get("workflow_id"), run_data.get("path")
+    if type(workflow_id) is not int or workflow_id not in WALLET_WORKFLOWS:
+        return None
+    path, jobs = WALLET_WORKFLOWS[workflow_id]
+    if reported_path not in (path, f"{path}@refs/pull/{pr}/merge"):
+        return None
+    return workflow_id, path, jobs
 
 
 def wallet_sources(base, head, paths):
@@ -362,10 +372,12 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
         require(type(listing["total_count"]) is int and
                 0 <= listing["total_count"] == len(listing["workflow_runs"]) <= 30)
         for run_data in listing["workflow_runs"]:
-            path = run_data.get("path")
-            if path not in WALLET_JOBS:
+            workflow = wallet_workflow(run_data, pr)
+            if workflow is None:
                 continue
+            workflow_id, path, expected_jobs = workflow
             if (run_data.get("event") != "pull_request" or run_data.get("head_sha") != sha
+                    or run_data.get("head_branch") != info["head"]["ref"]
                     or any(run_data.get(key, {}).get("id") != repository_id
                            for key in ("repository", "head_repository"))):
                 continue
@@ -382,7 +394,7 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
             jobs = wallet_ci_api(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=30")
             require(type(jobs["total_count"]) is int and 0 <= jobs["total_count"] == len(jobs["jobs"]) <= 30)
             selected = []
-            for name in WALLET_JOBS[path]:
+            for name in expected_jobs:
                 matching = [job for job in jobs["jobs"] if job.get("name") == name]
                 if len(matching) != 1:
                     continue
@@ -394,17 +406,22 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                 selected.append({"id": job["id"], "name": name,
                                  "success": job.get("status") == "completed" and job.get("conclusion") == "success"})
             receipt["runs"].append({
-                "workflow": path, "run_id": run_id, "attempt": attempt, "reported_head": sha,
+                "workflow": path, "workflow_id": workflow_id, "run_id": run_id, "attempt": attempt, "reported_head": sha,
                 "workflow_unchanged": git_blob(base, path) == git_blob(head, path),
                 "success": run_data.get("status") == "completed" and run_data.get("conclusion") == "success",
                 "jobs": selected,
             })
     # A run labelled with the candidate gives no proof that checkout used the
     # separately verified merge ref. Keep these facts distinct in the receipt.
-    latest = wallet_ci_api(root + "/pulls/" + pr)
+    latest = json.loads(run("gh", "api", root + "/pulls/" + pr))
     require(latest["head"]["sha"] == head and latest["base"]["sha"] == base
             and latest["merge_commit_sha"] == merge and latest["state"] == "open")
     return receipt
+
+
+def candidate_diff(base, head, *options):
+    return run("git", "-c", "core.hooksPath=/dev/null", "diff", "--no-renames",
+               "--no-ext-diff", "--no-textconv", *options, base, head)
 
 
 def collect():
@@ -428,12 +445,10 @@ def collect():
         "-c", "core.hooksPath=/dev/null", "fetch", "--no-tags", "origin", "refs/pull/" + pr + "/head")
     require(run("git", "rev-parse", "FETCH_HEAD").decode().strip() == head)
     require(run("git", "merge-base", base, head).decode().strip() == base)
-    diff = run("git", "-c", "core.hooksPath=/dev/null", "diff",
-               "--no-ext-diff", "--no-textconv", "--binary", base, head)
+    diff = candidate_diff(base, head, "--binary")
     require(0 < len(diff) <= MAX_DIFF)
     screen(diff)
-    raw_paths = run("git", "-c", "core.hooksPath=/dev/null", "diff",
-                    "--no-ext-diff", "--no-textconv", "--name-only", "-z", base, head)
+    raw_paths = candidate_diff(base, head, "--name-only", "-z")
     paths = [p.decode("utf-8") for p in raw_paths.split(b"\x00") if p]
     require(0 < len(paths) <= MAX_PATHS and len(set(paths)) == len(paths))
     require(all(safe_path(p) for p in paths))

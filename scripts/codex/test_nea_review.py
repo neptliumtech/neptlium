@@ -48,13 +48,14 @@ class WalletEvidenceTests(unittest.TestCase):
 
     def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
-                "merge_commit_sha": self.merge}
+                "merge_commit_sha": self.merge, "head": {"ref": "fixture-branch"}}
         repo = {"id": 1}
         associated = {"number": 306, "base": {"sha": self.base, "repo": repo},
                       "head": {"sha": self.merge if stale else self.head, "repo": repo}}
         run = {"id": 2, "run_attempt": 3, "event": "pull_request",
                "repository": repo, "head_repository": repo, "head_sha": self.head,
-               "path": ".github/workflows/ci.yml", "pull_requests": [associated],
+               "head_branch": "fixture-branch",
+               "path": ".github/workflows/ci.yml", "workflow_id": 341522898, "pull_requests": [associated],
                "status": "completed", "conclusion": "success"}
         job = {"id": 4, "run_id": 2, "run_attempt": 3, "head_sha": self.head,
                "name": "validate-customer-wallet-test-ownership",
@@ -74,8 +75,11 @@ class WalletEvidenceTests(unittest.TestCase):
         }
         with patch.object(nea, "wallet_ci_api", side_effect=lambda endpoint:
                           responses[endpoint.removeprefix("repos/" + self.repo)]), \
-             patch.object(nea, "git_blob", return_value="workflow"):
-            return nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
+             patch.object(nea, "git_blob", return_value="workflow"), \
+             patch.object(nea, "run", return_value=nea.encoded(responses["/pulls/306"])) as app_read:
+            receipt = nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
+            app_read.assert_called_once_with("gh", "api", f"repos/{self.repo}/pulls/306")
+            return receipt
 
     def test_pins_dependency_bytes_to_both_revisions_and_excludes_changed(self):
         changed = nea.WALLET_DEPENDENCIES[0]
@@ -99,6 +103,39 @@ class WalletEvidenceTests(unittest.TestCase):
     def test_stale_pr_association_and_duplicate_jobs_are_not_evidence(self):
         self.assertEqual(self.collect(stale=True)["runs"], [])
         self.assertEqual(self.collect(duplicate_job=True)["runs"][0]["jobs"], [])
+
+    def test_exact_workflow_ids_and_allowed_paths(self):
+        path = ".github/workflows/ci.yml"
+        metadata = {"workflow_id": 341522898, "path": path}
+        self.assertIsNotNone(nea.wallet_workflow(metadata, "306"))
+        self.assertIsNotNone(nea.wallet_workflow(dict(metadata, path=path + "@refs/pull/306/merge"), "306"))
+        self.assertIsNone(nea.wallet_workflow(dict(metadata, path=path + "@refs/pull/307/merge"), "306"))
+        self.assertIsNone(nea.wallet_workflow(dict(metadata, workflow_id=358062054), "306"))
+        self.assertIsNone(nea.wallet_workflow(dict(metadata, workflow_id=123), "306"))
+
+    def test_git_inventory_and_diff_keep_rename_source_and_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            def git(*args):
+                return subprocess.check_output(["git", "-C", directory, *args])
+            git("init", "-q")
+            git("config", "user.name", "fixture")
+            git("config", "user.email", "fixture@example.test")
+            git("config", "diff.renames", "true")
+            old = pathlib.Path(directory, "before.sql")
+            old.write_text("select 1;\n")
+            git("add", "before.sql")
+            git("commit", "-qm", "before")
+            base = git("rev-parse", "HEAD").decode().strip()
+            git("mv", "before.sql", "after.sql")
+            git("commit", "-qm", "rename")
+            head = git("rev-parse", "HEAD").decode().strip()
+            self.assertIn(b"R100", git("diff", "--name-status", base, head))
+            with patch.object(nea, "run", side_effect=lambda cmd, *args: git(*args)):
+                paths = nea.candidate_diff(base, head, "--name-only", "-z")
+                diff = nea.candidate_diff(base, head, "--binary")
+            self.assertEqual(set(paths.rstrip(b"\x00").split(b"\x00")), {b"before.sql", b"after.sql"})
+            self.assertIn(b"deleted file mode", diff)
+            self.assertIn(b"new file mode", diff)
 
     def test_wrong_merge_parents_and_moving_head_fail_closed(self):
         for case in ("wrong_parent", "moved"):

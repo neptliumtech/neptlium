@@ -110,3 +110,11 @@ definition matches the base and does not retain raw logs, free-form API text,
 or download artifacts. Test execution, deployed grants, and host-side privileges
 each require their own evidence. The existing status, attestation, and human
 adjudication gates remain in force.
+
+This wallet-specific receipt does not supersede the Stripe Onramp evidence
+proposal in [#299](https://github.com/neptliumtech/neptlium/pull/299). Wallet
+ownership and Stripe Onramp have separate dependency and check inventories.
+Both proposals change the shared NEA collector, workflow, and tests. If either
+integrates, update the other against trusted main and independently review its
+combined candidate before integration. Wallet observations confer no Onramp or
+hosted acceptance.
