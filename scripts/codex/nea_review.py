@@ -524,6 +524,9 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots):
     merge = info.get("merge_commit_sha")
     receipt = {"repository": repo, "repository_id": repository_id, "pr": int(pr),
                "base": base, "base_ref": info["base"]["ref"], "head": head, "head_ref": info["head"]["ref"],
+               "workflow_source_comparison": {
+                   "base": base, "candidate_head": head, "unchanged_by_path": workflow_snapshots,
+               },
                "synthetic_merge": None, "runs": [],
                "checkout_and_execution": "unverified", "unavailable": []}
     # The ordinary open-PR check must independently bind the merge ref and
@@ -579,7 +582,12 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots):
                 ):
                     continue
                 workflow = wallet_workflow(run_data, pr)
-                require(workflow is not None and workflow[0] == expected_id)
+                if workflow is None or workflow[0] != expected_id:
+                    receipt["unavailable"].append({
+                        "scope": "run", "run_id": run_id, "reported_head": sha,
+                        "expected_workflow_id": expected_id, "reason": "workflow_mismatch",
+                    })
+                    continue
                 workflow_id, path, expected_jobs = workflow
                 attempt = run_data["run_attempt"]
                 try:
@@ -605,7 +613,6 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots):
                                      "github_conclusion": wallet_conclusion(job)})
                 receipt["runs"].append({
                     "workflow": path, "workflow_id": workflow_id, "run_id": run_id, "attempt": attempt, "reported_head": sha,
-                    "workflow_unchanged": workflow_snapshots[path],
                     "github_conclusion": wallet_conclusion(run_data),
                     "jobs": selected,
                 })

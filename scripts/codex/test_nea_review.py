@@ -48,7 +48,7 @@ class WalletEvidenceTests(unittest.TestCase):
     repo = "neptliumtech/neptlium"
     base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 
-    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False, null_merge=False, malformed_run=False, final_override=None, stale_path=False):
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False, wrong_ref=False, unrelated=False, malformed_merge=False, synthetic=False, final_ref_moved=False, null_merge=False, malformed_run=False, final_override=None, stale_path=False, run_override=None):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
                 "merge_commit_sha": None if null_merge else self.merge,
                 "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo, "id": 1}},
@@ -65,6 +65,7 @@ class WalletEvidenceTests(unittest.TestCase):
                "path": ".github/workflows/ci.yml" + ("@refs/pull/305/merge" if unrelated else ""),
                "workflow_id": 341522898, "pull_requests": [associated],
                "status": "completed", "conclusion": "success"}
+        run.update(run_override or {})
         job = dict(WALLET_FIXTURE[0]["job"], head_sha=self.head)
         job.pop("run_attempt", None)
         if stale_path:
@@ -366,6 +367,36 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
 
     def test_stale_run_is_filtered_before_qualified_workflow_path(self):
         self.assertEqual([run["workflow_id"] for run in self.collect(stale_path=True)["runs"]], [358062054])
+
+    def test_mismatched_workflow_quarantines_only_its_run_pending_final_reread(self):
+        for override in ({"path": ".github/workflows/ci.yml@refs/pull/305/merge"},
+                         {"workflow_id": 123},
+                         {"workflow_id": 358062054, "path": ".github/workflows/platform-core-validate.yml"}):
+            with self.subTest(override=override):
+                receipt = self.collect(run_override=override)
+                self.assertEqual(receipt["unavailable"], [{
+                    "scope": "run", "run_id": 50945476229, "reported_head": self.head,
+                    "expected_workflow_id": 341522898, "reason": "workflow_mismatch",
+                }])
+                self.assertEqual([run["workflow_id"] for run in receipt["runs"]], [358062054])
+                self.assertEqual(nea.wallet_metadata_availability({"ci_evidence": receipt})["candidate_head"], "partial")
+                unavailable = self.collect(run_override=override, final_override={"head": None})
+                self.assertEqual(unavailable["runs"], [])
+                self.assertEqual(unavailable["unavailable"][-1], {"scope": "final_pr"})
+                with self.assertRaises(ValueError):
+                    self.collect(run_override=override, moved=True)
+
+    def test_workflow_comparison_only_binds_base_and_candidate_head(self):
+        receipt = self.collect(synthetic=True)
+        self.assertEqual(receipt["workflow_source_comparison"], {
+            "base": self.base, "candidate_head": self.head,
+            "unchanged_by_path": {path: True for path, _ in nea.WALLET_WORKFLOWS.values()},
+        })
+        self.assertEqual([run["reported_head"] for run in receipt["runs"]], [self.head, self.merge])
+        for run in receipt["runs"]:
+            self.assertNotIn("workflow_unchanged", run)
+            self.assertNotIn("workflow_source_comparison", run)
+        self.assertNotIn("workflow_source_comparison", receipt["synthetic_merge"])
 
     def test_replays_captured_revisions_merge_parents_and_attempt_jobs_without_substitution(self):
         data = json.loads(SCRIPT.with_name("fixtures").joinpath("wallet_306_target_subset.json").read_text())

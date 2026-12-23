@@ -115,9 +115,12 @@ identities, PR number and state, and both exact refs and revisions. An explicit 
 mismatch is excluded. When GitHub omits the redundant attempt field, the
 attempt-scoped endpoint and remaining job identifiers bind the metadata.
 GitHub-reported conclusions describe metadata only. Both candidate-head and
-synthetic-merge labels leave checkout and execution unverified. The evidence
-reports whether each workflow definition matches the base and keeps only
-selected fields. It never downloads artifacts or logs. Test execution, deployed grants, and host-side privileges
+synthetic-merge labels leave checkout and execution unverified. The receipt
+compares workflow source only between the named base and candidate head.
+It makes no claim about the workflow definition in a synthetic tree or the
+definition executed by a run. A mismatched workflow ID or qualified path
+marks that run unavailable. Other observations still require the final PR
+reread. The collector never downloads artifacts or logs. Test execution, deployed grants, and host-side privileges
 each require their own evidence. The existing status, attestation, and human
 adjudication gates remain in force.
 
