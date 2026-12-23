@@ -102,12 +102,15 @@ the review context. Changed files remain in the normal review inventory.
 A repository-scoped read token queries GitHub for the open PR merge ref,
 both merge parents and tree, and bounded PR workflow and attempt-job metadata
 for CI and Platform Core Validation. A receipt includes only the configured
-wallet jobs and exact repository, PR, base and head association. Missing or
-ambiguous associations and jobs provide no success evidence. A workflow
-labelled with the candidate head does not establish that checkout used the
-separately recorded synthetic merge. The evidence reports whether each workflow
-definition matches the base and does not retain raw logs, free-form API text,
-or download artifacts. Test execution, deployed grants, and host-side privileges
+wallet jobs and exact repository, PR, base and head association. It limits
+each workflow/run or attempt/job inventory to two pages and records retrieval
+failure or incomplete pagination as unavailable. An explicit job attempt
+mismatch is excluded. When GitHub omits the redundant attempt field, the
+attempt-scoped endpoint and remaining job identifiers bind the metadata.
+GitHub-reported conclusions describe metadata only. Both candidate-head and
+synthetic-merge labels leave checkout and execution unverified. The evidence
+reports whether each workflow definition matches the base and keeps only
+selected fields. It never downloads artifacts or logs. Test execution, deployed grants, and host-side privileges
 each require their own evidence. The existing status, attestation, and human
 adjudication gates remain in force.
 

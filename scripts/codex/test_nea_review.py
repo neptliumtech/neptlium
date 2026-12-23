@@ -46,9 +46,12 @@ class WalletEvidenceTests(unittest.TestCase):
     repo = "neptliumtech/neptlium"
     base, head, merge, tree = ("a" * 40, "b" * 40, "c" * 40, "d" * 40)
 
-    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False):
+    def collect(self, *, stale=False, wrong_parent=False, duplicate_job=False, moved=False, job_attempt=None, api_error=False, full=False):
         info = {"number": 306, "base": {"repo": {"id": 1, "full_name": self.repo}},
-                "merge_commit_sha": self.merge, "head": {"ref": "fixture-branch"}}
+                "merge_commit_sha": self.merge,
+                "head": {"ref": "fixture-branch", "sha": self.head, "repo": {"full_name": self.repo}},
+                "state": "open", "merged": False}
+        info["base"].update({"ref": "main", "sha": self.base})
         repo = {"id": 1}
         associated = {"number": 306, "base": {"sha": self.base, "repo": repo},
                       "head": {"sha": self.merge if stale else self.head, "repo": repo}}
@@ -57,24 +60,32 @@ class WalletEvidenceTests(unittest.TestCase):
                "head_branch": "fixture-branch",
                "path": ".github/workflows/ci.yml", "workflow_id": 341522898, "pull_requests": [associated],
                "status": "completed", "conclusion": "success"}
-        job = {"id": 4, "run_id": 2, "run_attempt": 3, "head_sha": self.head,
+        job = {"id": 4, "run_id": 2, "head_sha": self.head,
                "name": "validate-customer-wallet-test-ownership",
                "status": "completed", "conclusion": "success"}
+        if job_attempt is not None:
+            job["run_attempt"] = job_attempt
         responses = {
             "/git/ref/pull/306/merge": {"object": {"type": "commit", "sha": self.merge}},
             "/git/commits/" + self.merge: {"sha": self.merge, "tree": {"sha": self.tree},
                 "parents": [{"sha": self.head if wrong_parent else self.base}, {"sha": self.head}]},
-            "/actions/runs?event=pull_request&per_page=30&head_sha=" + self.head:
-                {"total_count": 1, "workflow_runs": [run]},
-            "/actions/runs?event=pull_request&per_page=30&head_sha=" + self.merge:
-                {"total_count": 0, "workflow_runs": []},
-            "/actions/runs/2/attempts/3/jobs?per_page=30":
-                {"total_count": 2 if duplicate_job else 1, "jobs": [job, job] if duplicate_job else [job]},
+            "/actions/runs/2/attempts/3/jobs?filter=all&per_page=30&page=1":
+                {"total_count": 2 if duplicate_job else 1, "jobs": [job, dict(job, id=5)] if duplicate_job else [job]},
             "/pulls/306": {"state": "open", "head": {"sha": self.base if moved else self.head},
                            "base": {"sha": self.base}, "merge_commit_sha": self.merge},
         }
-        with patch.object(nea, "wallet_ci_api", side_effect=lambda endpoint:
-                          responses[endpoint.removeprefix("repos/" + self.repo)]), \
+        for workflow_id in nea.WALLET_WORKFLOWS:
+            for sha in (self.head, self.merge):
+                rows = [run] if workflow_id == 341522898 and sha == self.head else []
+                responses[f"/actions/workflows/{workflow_id}/runs?event=pull_request&head_sha={sha}&per_page=30&page=1"] = {
+                    "total_count": len(rows), "workflow_runs": rows}
+        def api(endpoint):
+            if api_error and "/actions/workflows/341522898/" in endpoint:
+                raise OSError("simulated failure")
+            return responses[endpoint.removeprefix("repos/" + self.repo)]
+        if full:
+            return self.collect_and_verify(info, api)
+        with patch.object(nea, "wallet_ci_api", side_effect=api), \
              patch.object(nea, "git_blob", return_value="workflow"), \
              patch.object(nea, "run", return_value=nea.encoded(responses["/pulls/306"])) as app_read:
             receipt = nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
@@ -98,7 +109,10 @@ class WalletEvidenceTests(unittest.TestCase):
         self.assertEqual(receipt["synthetic_merge"]["parents"], [self.base, self.head])
         self.assertEqual(receipt["runs"][0]["reported_head"], self.head)
         self.assertEqual(receipt["runs"][0]["attempt"], 3)
-        self.assertTrue(receipt["runs"][0]["jobs"][0]["success"])
+        self.assertEqual(receipt["runs"][0]["jobs"][0]["github_conclusion"], "success")
+        self.assertEqual(receipt["checkout_and_execution"], "unverified")
+        self.assertEqual(self.collect(job_attempt=2)["runs"][0]["jobs"], [])
+        self.assertEqual(self.collect(job_attempt=3)["runs"][0]["jobs"][0]["github_conclusion"], "success")
 
     def test_stale_pr_association_and_duplicate_jobs_are_not_evidence(self):
         self.assertEqual(self.collect(stale=True)["runs"], [])
@@ -134,8 +148,64 @@ class WalletEvidenceTests(unittest.TestCase):
                 paths = nea.candidate_diff(base, head, "--name-only", "-z")
                 diff = nea.candidate_diff(base, head, "--binary")
             self.assertEqual(set(paths.rstrip(b"\x00").split(b"\x00")), {b"before.sql", b"after.sql"})
-            self.assertIn(b"deleted file mode", diff)
-            self.assertIn(b"new file mode", diff)
+            self.assertIn(b"similarity index 100%", diff)
+            self.assertIn(b"rename from before.sql", diff)
+            self.assertIn(b"rename to after.sql", diff)
+
+    def collect_and_verify(self, info, api):
+        migration = nea.WALLET_MIGRATION
+        def command(*args):
+            if args[:2] == ("gh", "api"):
+                return nea.encoded(info)
+            if args[:2] == ("git", "rev-parse"):
+                return (self.head if args[-1] == "FETCH_HEAD" else self.base).encode()
+            if args[:2] == ("git", "merge-base"):
+                return self.base.encode()
+            if args[:2] == ("git", "status") or "fetch" in args:
+                return b""
+            if "diff" in args:
+                return migration.encode() + b"\x00" if "--name-only" in args else b"fixture patch\n"
+            self.fail(f"unexpected command {args}")
+
+        report = good_report()
+        report["scope"] = [migration]
+        for entry in report["coverage"] + report["evidence"]:
+            entry["reference"] = entry["reference"].replace("a.py", migration)
+            if "path" in entry:
+                entry["path"] = migration
+        env = {"GITHUB_REPOSITORY": self.repo, "GITHUB_SHA": self.base,
+               "BASE_SHA": self.base, "HEAD_SHA": self.head, "PR": "306",
+               "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1", "REVIEW_MODE": "open",
+               "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL,
+               "NEA_OPENAI_API_KEY": "fixture-only"}
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, env, clear=True), \
+             patch.object(nea, "ROOT", pathlib.Path(directory)), \
+             patch.object(nea, "wallet_ci_api", side_effect=api), \
+             patch.object(nea, "run", side_effect=command), \
+             patch.object(nea, "git_blob", return_value="select 1;\n" * 12), \
+             patch.object(nea, "invoke", return_value=api_response(report)):
+            nea.collect()
+            nea.review()
+            nea.verify()
+            return nea.files()[2]["ci_evidence"]
+
+    def test_full_evidence_request_reconstruction_and_failure(self):
+        self.assertEqual(self.collect(full=True)["runs"][0]["jobs"][0]["github_conclusion"], "success")
+        receipt = self.collect(full=True, api_error=True)
+        self.assertEqual(receipt["runs"], [])
+        self.assertEqual(receipt["unavailable"][0]["scope"], "runs")
+        with self.assertRaises(ValueError):
+            self.collect(full=True, wrong_parent=True)
+
+    def test_workflow_inventory_pages_are_bounded_and_must_be_complete(self):
+        first = {"total_count": 31, "jobs": [{"id": n} for n in range(1, 31)]}
+        final = {"total_count": 31, "jobs": [{"id": 31}]}
+        with patch.object(nea, "wallet_metadata", side_effect=[first, final]) as fetch:
+            self.assertEqual(len(nea.wallet_inventory("endpoint?x=1", "jobs")), 31)
+            self.assertIn("page=2", fetch.call_args.args[0])
+        with patch.object(nea, "wallet_metadata", side_effect=[first, dict(final, jobs=[])]), \
+             self.assertRaises(nea.WalletEvidenceUnavailable):
+            nea.wallet_inventory("endpoint?x=1", "jobs")
 
     def test_wrong_merge_parents_and_moving_head_fail_closed(self):
         for case in ("wrong_parent", "moved"):
