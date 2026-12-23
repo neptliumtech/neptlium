@@ -49,3 +49,27 @@ python3 -m py_compile scripts/artemy/pr_acceptance.py
 Only the test workflow executes on candidate PR code, never with report-publishing privileges. No customer identities, balance data or live financial transactions are needed.
 
 **Known limitations:** current repository has no verified Codex review bot identity, no CODEOWNERS, no enforced PR required-status checks/approvals, and no verified clean-review completion schema. Therefore actual sensitive PRs must remain **BLOCKED** until owner actions and independently verified evidence are complete. GitHub summary is a report, not an enforced merge gate. Existing Artemis/NEA and human governance retain separate acceptance and release authority.
+
+### Verified CI and reviewer scope
+
+The advisory paginates all check runs within its existing bound. A displayed
+name or details link alone is insufficient. The official GitHub Actions app,
+check-suite ID, run, latest attempt, and job must agree with the exact check
+ID and conclusion. Pull-request integration evidence requires the exact PR's
+head and base association and a base that still matches live main before and
+after collection. Push checks, unavailable definitions, and different-version
+checks cannot supply an integration pass. Older attempts of a run cannot
+supersede the current verified attempt, and contradictory verified checks
+from different runs stay inconclusive. Effective main status rules must
+identify the GitHub Actions app for each required context.
+
+A current review must identify a non-author human with verified repository
+write, maintain, or admin permission. Positive human evidence also requires
+GitHub's effective approval decision for the same base and head. Sensitive
+paths, including the original name of a renamed sensitive file, require
+approval by a configured eligible owner who is named in the effective
+CODEOWNERS entry at the exact base. The collector supports unambiguous
+root-anchored paths and the global wildcard with last-match precedence.
+Unsupported patterns and unresolved teams do not establish eligibility.
+Repository owner policy and actual GitHub protection settings are unchanged
+by this advisory.

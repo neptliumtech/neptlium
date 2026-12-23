@@ -1,9 +1,11 @@
 """Adversarial policy tests. Synthetic GitHub evidence only, never real approval."""
 from __future__ import annotations
+import base64
 import hashlib
 import importlib.util
 import pathlib
 import unittest
+import urllib.error
 
 SPEC = importlib.util.spec_from_file_location(
     "artemy", pathlib.Path(__file__).with_name("pr_acceptance.py"))
@@ -18,12 +20,13 @@ def case(paths=("apps/web/src/page.tsx",), head=HEAD):
     return {"repository":artemy.REPO,"pr":42,"base_sha":BASE,"head_sha":head,
             "paths":list(paths),"draft":False,"author":"author",
             "checks":[{"name":name,"status":"completed","conclusion":"success",
-                       "head_sha":head,"app_slug":"github-actions",
+                       "head_sha":head,"app_slug":"github-actions","app_id":artemy.ACTIONS_APP_ID,"attempt_verified":True,
                        "verified_workflow":artemy.TRUSTED_CHECK_WORKFLOWS[name],"definition_verified":True,
                        "url":"https://github.com/example"}
                       for name in artemy.CHECKS],
             "reviews":[{"login":CODEX,"state":"APPROVED","commit_id":head,"type":"Bot"},
-                       {"login":OWNER,"state":"APPROVED","commit_id":head,"type":"User"}],
+                       {"login":OWNER,"state":"APPROVED","commit_id":head,"type":"User","authority_verified":True}],
+            "effective_review_decision":"APPROVED","base_codeowners":{path:[OWNER] for path in paths},
             "codex_comments":[]}
 
 def policy():
@@ -71,7 +74,7 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                 self.dismissed = dismissed
             def pages(self, path):
                 assert path == "/repos/" + artemy.REPO + "/rules/branches/main"
-                checks = [{"context": name} for name in artemy.CHECKS]
+                checks = [{"context": name, "integration_id": artemy.ACTIONS_APP_ID} for name in artemy.CHECKS]
                 return [{"type": "pull_request", "parameters": {"required_approving_review_count": 1,
                          "dismiss_stale_reviews_on_push": self.dismissed}},
                         {"type": "required_status_checks", "parameters": {"required_status_checks": checks}}]
@@ -89,6 +92,69 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         del renamed["previous_filename"]
         with self.assertRaises(ValueError):
             artemy.changed_paths([renamed])
+
+    def test_effective_checks_require_github_actions_integration(self):
+        class Repo:
+            def __init__(self, integration):
+                self.integration = integration
+            def pages(self, path):
+                return [{"type": "required_status_checks", "parameters": {"required_status_checks":
+                         [{"context": name, **self.integration} for name in artemy.CHECKS]}}]
+        for integration in ({}, {"integration_id": 42}, {"integration_id": None}):
+            self.assertFalse(artemy.protected_review_policy(Repo(integration))["required_checks_enforced"])
+        self.assertTrue(artemy.protected_review_policy(
+            Repo({"integration_id": artemy.ACTIONS_APP_ID}))["required_checks_enforced"])
+
+    def test_base_codeowners_uses_precedence_paths_and_eligible_approver(self):
+        content = b"* @other\n/supabase/ @reviewer-verified\n/supabase/private.sql @organization/team\n"
+        class Repo:
+            def get(self, path):
+                self.path = path
+                return {"type":"file", "path":".github/CODEOWNERS", "size":len(content),
+                        "encoding":"base64", "content":base64.b64encode(content).decode()}
+        api = Repo()
+        paths = ["supabase/public.sql", "supabase/private.sql"]
+        covered = artemy.base_codeowners(api, "/repos/test", BASE, paths)
+        self.assertTrue(api.path.endswith("?ref=" + BASE))
+        self.assertEqual(covered, {paths[0]: [OWNER], paths[1]: []})
+        candidate = case(paths)
+        candidate["base_codeowners"] = covered
+        self.assertEqual(artemy.assess(candidate, policy())["disposition"], "BLOCKED")
+
+    def test_human_review_requires_effective_decision_and_verified_permission(self):
+        candidate = case()
+        candidate["effective_review_decision"] = "REVIEW_REQUIRED"
+        self.assertEqual(artemy.assess(candidate, policy())["disposition"], "BLOCKED")
+        candidate["effective_review_decision"] = "APPROVED"
+        candidate["reviews"][-1]["authority_verified"] = False
+        self.assertEqual(artemy.assess(candidate, policy())["disposition"], "BLOCKED")
+        review = {"user":{"type":"User","login":OWNER,"id":9},"author_association":"MEMBER"}
+
+        class Repo:
+            def __init__(self, permission):
+                self.permission = permission
+            def get(self, path):
+                return {"user":{"login":OWNER,"id":9},"permission":self.permission}
+        self.assertTrue(artemy.reviewer_authority(Repo("write"), "/repos/test", review))
+        self.assertFalse(artemy.reviewer_authority(Repo("read"), "/repos/test", review))
+
+    def test_attempt_job_requires_exact_id_and_latest_attempt(self):
+        item = {"id":27,"name":"validate-app","status":"completed","conclusion":"success"}
+        job = dict(item, run_id=9, run_attempt=2, head_sha=HEAD,
+                   check_run_url="https://api.github.com/repos/test/check-runs/27")
+        self.assertTrue(artemy.check_job_matches([job], item, 9, 2, HEAD, "/repos/test"))
+        for stale in (dict(job, run_attempt=1), dict(job, id=28), dict(job, run_id=10),
+                      dict(job, check_run_url="https://api.github.com/repos/test/check-runs/28")):
+            self.assertFalse(artemy.check_job_matches([stale], item, 9, 2, HEAD, "/repos/test"))
+
+    def test_exact_ci_association_rejects_stale_base(self):
+        pr = {"number":42,"base":{"ref":"main","repo":{"id":1}},"head":{"ref":"topic","repo":{"id":2}}}
+        run = {"pull_requests":[{"number":42,
+            "base":{"sha":BASE,"ref":"main","repo":{"id":1}},
+            "head":{"sha":HEAD,"ref":"topic","repo":{"id":2}}}]}
+        self.assertTrue(artemy.exact_run_association(run, pr, BASE, HEAD))
+        self.assertFalse(artemy.exact_run_association(run, pr, "c"*40, HEAD))
+        self.assertFalse(artemy.exact_run_association({}, pr, BASE, HEAD))
 
     def test_routine_without_human_is_ready_not_approved(self):
         c=case()
@@ -109,8 +175,9 @@ class ArtemyAcceptanceTests(unittest.TestCase):
     def test_sensitive_codeowner_ruleset_and_file_are_mandatory(self):
         candidate=case(("supabase/migrations/001.sql",))
         p=policy()
-        p["codeowners_present"]=False
+        candidate["base_codeowners"]={}
         self.assertEqual(artemy.assess(candidate,p)["disposition"],"BLOCKED")
+        candidate["base_codeowners"]={"supabase/migrations/001.sql":[OWNER]}
         p=policy()
         p["codeowner_reviews_enforced"]=False
         self.assertEqual(artemy.assess(candidate,p)["disposition"],"BLOCKED")
@@ -198,14 +265,18 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         class FakeAPI:
             def get(self, path):
                 if path.endswith("/pulls/42"):
-                    return {"number":42,"state":"open","merged":False,"base":{"repo":{"full_name":artemy.REPO},"ref":"main","sha":BASE},
-                            "head":{"sha":HEAD},"draft":False,"user":{"login":"author"}}
+                    return {"number":42,"state":"open","merged":False,"base":{"repo":{"full_name":artemy.REPO,"id":1},"ref":"main","sha":BASE},
+                            "head":{"sha":HEAD,"ref":"topic","repo":{"id":1}},"draft":False,"user":{"login":"author"}}
+                if path.endswith("/branches/main"):
+                    return {"commit":{"sha":BASE}}
                 if "/actions/runs/" in path:
                     workflow_id=int(path.rsplit("/",1)[-1])
                     allowed = ".github/workflows/ci.yml" if workflow_id == 101 else (
                         ".github/workflows/malicious.yml")
-                    return {"head_sha":HEAD,"repository":{"full_name":artemy.REPO},
-                            "event":"pull_request","path":allowed}
+                    return {"id":workflow_id,"head_sha":HEAD,"repository":{"full_name":artemy.REPO},
+                            "event":"pull_request","path":allowed,"run_attempt":1,"check_suite_id":50,
+                            "pull_requests":[{"number":42,"base":{"sha":BASE,"ref":"main","repo":{"id":1}},
+                                              "head":{"sha":HEAD,"ref":"topic","repo":{"id":1}}}]}
                 if "/contents/.github/workflows/ci.yml?ref=" in path:
                     source = pathlib.Path(".github/workflows/ci.yml").read_bytes()
                     digest = hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source,
@@ -215,9 +286,13 @@ class ArtemyAcceptanceTests(unittest.TestCase):
             def pages(self, path, key=None):
                 if path.endswith("/files"):
                     return [{"filename":"apps/web/src/page.tsx"}]
-                if path.endswith("/check-runs"):
-                    return [{"name":name,"status":"completed","conclusion":"success",
-                             "head_sha":HEAD,"app":{"slug":"github-actions"},
+                if path.endswith("/attempts/1/jobs"):
+                    return [{"id":500,"run_id":101,"run_attempt":1,"head_sha":HEAD,
+                             "name":"validate-web","status":"completed","conclusion":"success",
+                             "check_run_url":"https://api.github.com/repos/neptliumtech/neptlium/check-runs/500"}]
+                if path.endswith("/check-runs?filter=all"):
+                    return [{"id":500,"check_suite":{"id":50},"name":name,"status":"completed","conclusion":"success",
+                             "head_sha":HEAD,"app":{"slug":"github-actions","id":artemy.ACTIONS_APP_ID},
                              "details_url":"https://github.com/neptliumtech/neptlium/actions/runs/"
                                            + ("102" if name==artemy.CHECKS[0] else "101")
                                            + "/job/500",
@@ -230,6 +305,9 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                 raise AssertionError("Unexpected GitHub API list endpoint: " + path)
         report=artemy.collect(FakeAPI(),42,{"codex_login":None})
         self.assertIsNone(report["checks"][0]["verified_workflow"])
+        by_name = {check["name"]:check for check in report["checks"]}
+        self.assertTrue(by_name["validate-web"]["attempt_verified"])
+        self.assertFalse(by_name["validate-app"]["attempt_verified"])
         assessment=artemy.assess(report,policy())
         self.assertEqual(assessment["checks"][artemy.CHECKS[0]],"MISSING")
         self.assertEqual(assessment["disposition"],"BLOCKED")
@@ -238,6 +316,8 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         class MovingAPI:
             reads=0
             def get(self,path):
+                if path.endswith("/branches/main"):
+                    return {"commit":{"sha":BASE}}
                 if path.endswith("/pulls/42"):
                     self.reads+=1
                     return {"number":42,"state":"open","merged":False,"base":{"repo":{"full_name":artemy.REPO},"ref":"main","sha":BASE},
@@ -301,6 +381,8 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                 self.collection_started = False
 
             def get(self, path):
+                if path.endswith("/branches/main"):
+                    return {"commit":{"sha":BASE}}
                 return self.responses.pop(0)
 
             def pages(self, path, key=None):
@@ -339,6 +421,22 @@ class ArtemyAcceptanceTests(unittest.TestCase):
                "head_sha": HEAD, "head_branch": "topic", "pull_requests": []}
         self.assertEqual(artemy.numbers_for_event(Repo(), {"workflow_run": run}), [2])
 
+    def test_ci_branch_recovery_only_for_not_found_or_unprocessable_sha(self):
+        run = {"name":"CI","event":"pull_request","head_repository":{"full_name":"fork/neptlium"},
+               "head_branch":"topic","head_sha":HEAD}
+        class Repo:
+            def __init__(self, error):
+                self.error = error
+            def get(self, path):
+                if "/commits/" in path:
+                    raise urllib.error.HTTPError(path, self.error, "", None, None)
+                return [{"number":51,"state":"open","base":{"ref":"main","repo":{"full_name":artemy.REPO}},
+                         "head":{"ref":"topic","repo":{"full_name":"fork/neptlium"}}}]
+        for status in (404, 422):
+            self.assertEqual(artemy.numbers_for_event(Repo(status), {"workflow_run":run}), [51])
+        with self.assertRaises(urllib.error.HTTPError):
+            artemy.numbers_for_event(Repo(403), {"workflow_run":run})
+
     def test_manual_exact_pr_avoids_inventory_and_rejects_non_numeric_input(self):
         self.assertEqual(artemy.numbers_for_event(None, {"inputs": {"pr_number": "416"}}), [416])
         with self.assertRaises(ValueError):
@@ -353,6 +451,8 @@ class ArtemyAcceptanceTests(unittest.TestCase):
             def __init__(self, first, last):
                 self.responses = [first, last]
             def get(self, path):
+                if path.endswith("/branches/main"):
+                    return {"commit":{"sha":BASE}}
                 return self.responses.pop(0)
             def pages(self, path, key=None):
                 return []

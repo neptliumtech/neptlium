@@ -5,6 +5,8 @@ reviews and check outputs are untrusted data. No PR checkout or code execution.
 The summary is ADVISORY, not a required GitHub branch-protection rule.
 """
 from __future__ import annotations
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -35,7 +37,7 @@ TRUSTED_CHECK_WORKFLOWS = {
         "CodeQL (actions)", "CodeQL (javascript-typescript)", "CodeQL (python)")},
 }
 CHECK_RUN_PATH = re.compile(
-    r"^https://github[.]com/neptliumtech/neptlium/actions/runs/([0-9]{1,20})/job/[0-9]{1,20}$"
+    r"^https://github[.]com/neptliumtech/neptlium/actions/runs/([0-9]{1,20})/job/([0-9]{1,20})$"
 )
 
 ROUTINE = ("apps/web/", "apps/docs/", "apps/status/",
@@ -56,6 +58,8 @@ SENSITIVE_LABELS = (
     ("AGENTS.md", "review and engineering authority"),
 )
 MAX_ITEMS = 400
+ACTIONS_APP_ID = 15368
+USER_LOGIN = re.compile(r"^[A-Za-z0-9-]{1,39}$")
 
 def safe(value, maximum=160):
     value = str(value or "")[:maximum]
@@ -91,6 +95,7 @@ def assess(candidate, policy):
             continue
         name = item.get("name")
         if (name in CHECKS and item.get("app_slug") == "github-actions"
+            and item.get("app_id") == ACTIONS_APP_ID and item.get("attempt_verified") is True
             and item.get("verified_workflow") == TRUSTED_CHECK_WORKFLOWS[name]):
             by_name.setdefault(name, []).append(item)
     check_results = {}
@@ -138,8 +143,12 @@ def assess(candidate, policy):
     for review in reviews:
         if review.get("type") == "User" and review.get("login") != author:
             latest[review.get("login")] = review
-    current_humans = [x.get("login") for x in latest.values()
-                      if x.get("state") == "APPROVED" and x.get("commit_id") == head]
+    approvals = [x for x in latest.values() if x.get("state") == "APPROVED" and x.get("commit_id") == head]
+    current_humans = [x.get("login") for x in approvals if x.get("authority_verified") is True]
+    if approvals and not current_humans:
+        reasons.append("current human review authority is unverified")
+    if current_humans and candidate.get("effective_review_decision") != "APPROVED":
+        reasons.append("GitHub effective approval is unverified")
     human = "CURRENT" if current_humans else "MISSING_OR_STALE"
     owners = policy.get("sensitive_owner_logins", [])
     if sensitive:
@@ -149,8 +158,12 @@ def assess(candidate, policy):
             reasons.append("no current approval from an eligible sensitive owner")
         if not policy.get("codeowner_reviews_enforced"):
             reasons.append("GitHub CODEOWNERS review requirement not verified/enforced")
-        if not policy.get("codeowners_present"):
-            reasons.append("trusted-main CODEOWNERS file missing")
+        covered = candidate.get("base_codeowners") or {}
+        sensitive_paths = [path for path in candidate.get("paths", []) if classification([path])[0]]
+        for path in sensitive_paths:
+            if not set(covered.get(path, ())).intersection(current_humans, owners):
+                reasons.append("no verified eligible CODEOWNERS approval for a sensitive path")
+                break
     if not policy.get("required_reviews_enforced"):
         reasons.append("GitHub required-review and stale dismissal not verified/enforced")
     if not current_humans:
@@ -181,15 +194,26 @@ def assess(candidate, policy):
 class GitHub:
     def __init__(self, token):
         self.token = token
-    def get(self, path):
-        req = urllib.request.Request("https://api.github.com" + path,
+    def get(self, path, data=None):
+        req = urllib.request.Request("https://api.github.com" + path, data=data,
             headers={"Accept":"application/vnd.github+json","Authorization":"Bearer " + self.token,
-                     "X-GitHub-Api-Version":"2022-11-28","User-Agent":"neptlium-artemy-read-only"})
+                     "X-GitHub-Api-Version":"2022-11-28","User-Agent":"neptlium-artemy-read-only",
+                     "Content-Type":"application/json"})
         with urllib.request.urlopen(req, timeout=20) as response:
             raw = response.read(1_500_001)
         if len(raw) > 1_500_000:
             raise ValueError("oversized API response")
         return json.loads(raw)
+    def effective_review_decision(self, number, base, head):
+        query = 'query($n:Int!){repository(owner:"neptliumtech",name:"neptlium"){pullRequest(number:$n){number baseRefOid headRefOid reviewDecision}}}'
+        result = self.get("/graphql", json.dumps({"query": query, "variables": {"n": number}}).encode())
+        if result.get("errors"):
+            return None
+        pr = (result.get("data") or {}).get("repository") or {}
+        pr = pr.get("pullRequest") or {}
+        if pr.get("number") == number and pr.get("baseRefOid") == base and pr.get("headRefOid") == head:
+            return pr.get("reviewDecision")
+        return None
     def pages(self, path, key=None):
         output = []
         for page in range(1, 6):
@@ -239,6 +263,90 @@ def changed_paths(files):
     return paths
 
 
+def exact_run_association(run, pr, base, head):
+    matches = [row for row in run.get("pull_requests") or [] if row.get("number") == pr["number"]]
+    if len(matches) != 1:
+        return False
+    return all(matches[0].get(side, {}).get("sha") == sha
+               and matches[0][side].get("ref") == pr[side].get("ref")
+               and (matches[0][side].get("repo") or {}).get("id") == (pr[side].get("repo") or {}).get("id")
+               and type((pr[side].get("repo") or {}).get("id")) is int
+               for side, sha in (("base", base), ("head", head)))
+
+
+def check_job_matches(jobs, item, run_id, attempt, head, root):
+    matching = [job for job in jobs if job.get("check_run_url") ==
+                "https://api.github.com" + root + "/check-runs/" + str(item["id"])]
+    if len(matching) != 1:
+        return False
+    job = matching[0]
+    return (job.get("id") == item["id"] and job.get("run_id") == run_id
+            and ("run_attempt" not in job or job["run_attempt"] == attempt)
+            and job.get("head_sha") == head
+            and all(job.get(key) == item.get(key) for key in ("name", "status", "conclusion")))
+
+
+def reviewer_authority(api, root, review):
+    user = review.get("user") or {}
+    login = user.get("login")
+    if (user.get("type") != "User" or not isinstance(login, str) or not USER_LOGIN.fullmatch(login)
+            or review.get("author_association") not in ("OWNER", "MEMBER", "COLLABORATOR")):
+        return False
+    try:
+        result = api.get(root + "/collaborators/" + login + "/permission")
+        account = result.get("user") or {}
+        return (account.get("login", "").casefold() == login.casefold()
+                and type(user.get("id")) is int and account.get("id") == user["id"]
+                and result.get("permission") in ("admin", "maintain", "write"))
+    except (ValueError, urllib.error.URLError, TimeoutError):
+        return False
+
+
+def base_codeowners(api, root, base, paths):
+    entries = []
+    # GitHub uses the first existing file in this order.
+    for name in (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"):
+        try:
+            file = api.get(root + "/contents/" + name + "?ref=" + base)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                continue
+            return {}
+        except (ValueError, urllib.error.URLError, TimeoutError):
+            return {}
+        if (file.get("type") != "file" or file.get("path") != name
+                or file.get("encoding") != "base64"):
+            return {}
+        try:
+            content = base64.b64decode("".join(file["content"].split()), validate=True)
+            if len(content) > 3_000_000 or file.get("size") != len(content):
+                return {}
+            lines = content.decode().splitlines()
+        except (ValueError, KeyError, TypeError, binascii.Error):
+            return {}
+        for line in lines:
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            pattern, *owners = line.split()
+            # Verify only unambiguous root-anchored paths and the global
+            # wildcard. Unsupported syntax may override precedence.
+            if pattern != "*" and not re.fullmatch(r"/[A-Za-z0-9_./-]+", pattern):
+                return {}
+            if any(not re.fullmatch(r"@[A-Za-z0-9-]{1,39}(?:/[A-Za-z0-9_.-]+)?", owner) for owner in owners):
+                return {}
+            entries.append((pattern, [owner[1:] for owner in owners if "/" not in owner]))
+        break
+    result = {}
+    for path in paths:
+        if not isinstance(path, str):
+            continue
+        for pattern, owners in entries:
+            anchored = pattern.lstrip("/")
+            if pattern == "*" or path == anchored or (pattern.endswith("/") and path.startswith(anchored)):
+                result[path] = owners
+    return result
+
+
 def collect(api, number, policy):
     root = "/repos/" + REPO
     p = api.get(root + "/pulls/" + str(number))
@@ -248,35 +356,48 @@ def collect(api, number, policy):
     base = p.get("base",{}).get("sha")
     if not SHA.fullmatch(str(head or "")) or not SHA.fullmatch(str(base or "")):
         raise ValueError("invalid PR source revision")
+    if api.get(root + "/branches/main").get("commit", {}).get("sha") != base:
+        raise ValueError("PR base is not current main")
     files = api.pages(root + "/pulls/" + str(number) + "/files")
     paths = changed_paths(files)
-    checks = api.pages(root + "/commits/" + head + "/check-runs", key="check_runs")
+    checks = api.pages(root + "/commits/" + head + "/check-runs?filter=all", key="check_runs")
     # A PR can create a check with the same display name using a malicious
     # workflow. Trust the workflow run's official GitHub metadata, never the
     # check name, details URL, or a file in PR-controlled source by itself.
-    runs, verified_definitions = {}, {}
+    runs, attempt_jobs, verified_definitions = {}, {}, {}
     trusted_checks = []
     for item in checks:
         details = str(item.get("details_url") or item.get("html_url") or "")
         match = CHECK_RUN_PATH.fullmatch(details)
-        workflow_path = None
-        if match and item.get("app",{}).get("slug") == "github-actions":
+        workflow_path, attempt_verified = None, False
+        if (match and item.get("app",{}).get("slug") == "github-actions"
+                and item["app"].get("id") == ACTIONS_APP_ID
+                and item.get("id") == int(match.group(2)) and item.get("head_sha") == head):
             run_id = int(match.group(1))
             if run_id not in runs:
                 runs[run_id] = api.get(root + "/actions/runs/" + str(run_id))
             run = runs[run_id]
             reported_path = str(run.get("path") or "").split("@",1)[0]
-            if (run.get("head_sha") == head and
+            attempt = run.get("run_attempt")
+            if (run.get("id") == run_id and run.get("head_sha") == head and
                 run.get("repository",{}).get("full_name") == REPO and
-                run.get("event") in ("pull_request", "push") and
-                reported_path == TRUSTED_CHECK_WORKFLOWS.get(item.get("name"))):
+                run.get("event") == "pull_request" and type(attempt) is int and attempt > 0 and
+                type(run.get("check_suite_id")) is int and
+                run["check_suite_id"] == (item.get("check_suite") or {}).get("id") and
+                reported_path == TRUSTED_CHECK_WORKFLOWS.get(item.get("name")) and
+                exact_run_association(run, p, base, head)):
                 workflow_path = reported_path
+                if run_id not in attempt_jobs:
+                    attempt_jobs[run_id] = api.pages(
+                        root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs", key="jobs")
+                attempt_verified = check_job_matches(attempt_jobs[run_id], item, run_id, attempt, head, root)
                 if workflow_path not in verified_definitions:
                     verified_definitions[workflow_path] = workflow_definition_verified(api, root, workflow_path, base, head, paths)
         trusted_checks.append({"name":item.get("name"),"status":item.get("status"),
                                "conclusion":item.get("conclusion"),
                                "head_sha":item.get("head_sha"),
                                "app_slug":item.get("app",{}).get("slug"),
+                               "app_id":item.get("app",{}).get("id"), "attempt_verified":attempt_verified,
                                "verified_workflow":workflow_path,
                                "definition_verified":verified_definitions.get(workflow_path, False),
                                "url":item.get("html_url")})
@@ -288,17 +409,29 @@ def collect(api, number, policy):
         comments = [{"path":safe(x.get("path")), "line":x.get("line")}
                     for x in raw_comments if x.get("user",{}).get("login") == identity
                     and x.get("commit_id") == head]
+    review_evidence = [{"login":x.get("user",{}).get("login"),
+                        "type":x.get("user",{}).get("type"),"state":x.get("state"),
+                        "commit_id":x.get("commit_id"), "authority_verified":
+                            x.get("state") == "APPROVED" and x.get("commit_id") == head
+                            and x.get("user", {}).get("login") != p.get("user", {}).get("login")
+                            and reviewer_authority(api, root, x)} for x in reviews]
+    decision = None
+    if any(x["authority_verified"] for x in review_evidence):
+        try:
+            decision = api.effective_review_decision(number, base, head)
+        except (ValueError, urllib.error.URLError, TimeoutError):
+            pass
+    owners = base_codeowners(api, root, base, paths) if paths and classification(paths)[0] else {}
     current = api.get(root + "/pulls/" + str(number))
     if (not open_main_target(current, number) or current.get("head",{}).get("sha") != head or
-        current.get("base",{}).get("sha") != base or current["draft"] != p["draft"]):
+        current.get("base",{}).get("sha") != base or current["draft"] != p["draft"]
+        or api.get(root + "/branches/main").get("commit", {}).get("sha") != base):
         raise ValueError("PR source changed during evidence collection")
     return {"repository":REPO,"pr":number,"base_sha":base,"head_sha":head,
             "draft":p.get("draft"),"author":p.get("user",{}).get("login"),
             "paths":paths,
             "checks":trusted_checks,
-            "reviews":[{"login":x.get("user",{}).get("login"),
-                        "type":x.get("user",{}).get("type"),"state":x.get("state"),
-                        "commit_id":x.get("commit_id")} for x in reviews],
+            "reviews":review_evidence,"effective_review_decision":decision,"base_codeowners":owners,
             "codex_comments":comments}
 
 def render(result):
@@ -346,17 +479,9 @@ def protected_review_policy(api):
                     if params.get("require_code_owner_review") is True:
                         settings["codeowner_reviews_enforced"] = True
             elif rule.get("type") == "required_status_checks":
-                enforced_checks.update(x.get("context") for x in params.get("required_status_checks", []))
+                enforced_checks.update(x.get("context") for x in params.get("required_status_checks", [])
+                                       if x.get("integration_id") == ACTIONS_APP_ID)
         settings["required_checks_enforced"] = set(CHECKS).issubset(enforced_checks)
-        for path in (".github/CODEOWNERS", "docs/CODEOWNERS", "CODEOWNERS"):
-            try:
-                file=api.get("/repos/"+REPO+"/contents/"+path+"?ref=main")
-                if file.get("type")=="file" and int(file.get("size",0))>0:
-                    settings["codeowners_present"]=True
-                    break
-            except urllib.error.HTTPError as error:
-                if error.code != 404:
-                    raise
     except (ValueError,KeyError,TypeError,urllib.error.URLError):
         pass
     return settings
@@ -401,7 +526,7 @@ def numbers_for_event(api, event):
             try:
                 matches = canonical_target_rows(lookup_rows(api, root + f"/commits/{sha}/pulls?per_page=10", 10))
             except urllib.error.HTTPError as exc:
-                if not is_signal or exc.code not in (404, 422):
+                if exc.code not in (404, 422):
                     raise
             else:
                 matches = [row for row in matches if originating_head(row, head_repo, branch)]
