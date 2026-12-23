@@ -340,9 +340,10 @@ def wallet_ci_api(endpoint, timeout=15, *, pr_read=False):
     require(bool(token))
     deadline = time.monotonic() + timeout
     cleanup_reserve = 0.05
+    env = dict(os.environ, GH_TOKEN=token)
+    env.pop("RUN_EVIDENCE_TOKEN", None)
     process = subprocess.Popen(["gh", "api", endpoint], stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, start_new_session=True,
-                               env=dict(os.environ, GH_TOKEN=token))
+                               stderr=subprocess.DEVNULL, start_new_session=True, env=env)
     try:
         chunks = bytearray()
         while True:
@@ -483,7 +484,7 @@ def wallet_side(info, side, require_name=False):
     return data, wallet_repository(data, "repo", require_name=require_name)
 
 
-def wallet_final_target(latest, repo, pr, base, head, info):
+def wallet_final_target(latest, repo, pr, base, head, info, retained_merge):
     if (not wallet_positive_id(latest.get("number")) or not wallet_ref(latest.get("state"))
             or type(latest.get("merged")) is not bool or "merge_commit_sha" not in latest
             or (latest["merge_commit_sha"] is not None and not wallet_sha(latest["merge_commit_sha"]))):
@@ -493,7 +494,9 @@ def wallet_final_target(latest, repo, pr, base, head, info):
         require(observed["ref"] == info[side]["ref"]
                 and observed_repo["id"] == info[side]["repo"]["id"]
                 and observed_repo["full_name"] == repo)
-    require(latest["number"] == int(pr) and latest["merge_commit_sha"] == info.get("merge_commit_sha"))
+    require(latest["number"] == int(pr))
+    if retained_merge is not None:
+        require(latest["merge_commit_sha"] == retained_merge)
     validate_pr_target(latest, repo, base, head, "open")
 
 
@@ -505,7 +508,7 @@ def wallet_run_associations(run_data):
     return pulls
 
 
-def wallet_ci_receipt(repo, pr, base, head, info, mode):
+def wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots):
     root = "repos/" + repo
     require(repo == "neptliumtech/neptlium" and info["number"] == int(pr))
     repository = info["base"]["repo"]
@@ -594,7 +597,7 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
                                      "github_conclusion": wallet_conclusion(job)})
                 receipt["runs"].append({
                     "workflow": path, "workflow_id": workflow_id, "run_id": run_id, "attempt": attempt, "reported_head": sha,
-                    "workflow_unchanged": git_blob(base, path) == git_blob(head, path),
+                    "workflow_unchanged": workflow_snapshots[path],
                     "github_conclusion": wallet_conclusion(run_data),
                     "jobs": selected,
                 })
@@ -602,7 +605,8 @@ def wallet_ci_receipt(repo, pr, base, head, info, mode):
     # Neither head label proves checkout or execution.
     try:
         latest = metadata(root + "/pulls/" + pr, pr_read=True)
-        wallet_final_target(latest, repo, pr, base, head, info)
+        wallet_final_target(latest, repo, pr, base, head, info,
+                            merge if receipt["synthetic_merge"] is not None else None)
     except WalletEvidenceUnavailable:
         receipt["unavailable"].append({"scope": "final_pr"})
         receipt["runs"].clear()
@@ -652,7 +656,10 @@ def collect():
                                   "docs/engineering/CI.md": pathlib.Path("docs/engineering/CI.md").read_text()}}
     if WALLET_MIGRATION in paths:
         context["supporting_files"] = wallet_sources(base, head, paths)
-        context["ci_evidence"] = wallet_ci_receipt(repo, pr, base, head, info, mode)
+        snapshots = {item["path"]: True for item in context["supporting_files"]}
+        snapshots.update({item["path"]: item["base"] == item["head"] for item in files})
+        workflow_snapshots = {path: snapshots[path] for path, _ in WALLET_WORKFLOWS.values()}
+        context["ci_evidence"] = wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots)
     require(len(encoded(context)) <= MAX_CONTEXT)
     screen(encoded(context))
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -1016,6 +1023,19 @@ def invoke(opener, request):
     except ValueError:
         raise Blocked("response_validation", "response_not_json", request_id=request_id) from None
 
+def wallet_metadata_availability(context):
+    receipt = context.get("ci_evidence")
+    if type(receipt) is not dict or "checkout_and_execution" not in receipt:
+        return None
+    runs = receipt["runs"]
+    observed = {run["workflow_id"] for run in runs
+                if {job["name"] for job in run["jobs"]} == set(WALLET_WORKFLOWS[run["workflow_id"]][1])}
+    if (not receipt["unavailable"] and receipt["synthetic_merge"] is not None
+            and observed == WALLET_WORKFLOWS.keys()):
+        return "available"
+    return "partial" if runs or receipt["synthetic_merge"] is not None else "unavailable"
+
+
 def review():
     try:
         b, paths, context, diff = files()
@@ -1061,6 +1081,9 @@ def review():
            "report_sha256": digest(raw), "execution_status": "completed",
            "evidence_complete": True, "outcome": report["outcome"],
            "certification_ready": report["outcome"] == "PASS"}
+    availability = wallet_metadata_availability(context)
+    if availability is not None:
+        att["wallet_metadata_availability"] = availability
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
 def independent_adjudication(b, report_sha256):
@@ -1107,6 +1130,7 @@ def verify(gate=False):
     require(att["model_policy_sha256"] == policy and att["effort"] == "high")
     require(att["report_sha256"] == digest(report_bytes))
     require(att["request_sha256"] == digest(encoded(request_for(model, b, paths, context, diff))))
+    require(att.get("wallet_metadata_availability") == wallet_metadata_availability(context))
     require(att["execution_status"] == "completed" and att["evidence_complete"] is True)
     require(att["outcome"] == report["outcome"])
     require(att["certification_ready"] is (report["outcome"] == "PASS"))

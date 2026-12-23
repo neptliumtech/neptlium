@@ -128,3 +128,29 @@ Both proposals change the shared NEA collector, workflow, and tests. If either
 integrates, update the other against trusted main and independently review its
 combined candidate before integration. Wallet observations confer no Onramp or
 hosted acceptance.
+
+The exact-head fixture in `scripts/codex/fixtures/wallet_306_actions_subset.json`
+contains selected GitHub API metadata from [CI run 50945476229](https://github.com/neptliumtech/neptlium/actions/runs/50945476229)
+and [Platform Core run 50945476513](https://github.com/neptliumtech/neptlium/actions/runs/50945476513),
+both attempt 1, for PR #306 head `7bc0114e090c121e90998cc5f0014ac3320e1d3f`
+and recorded base `a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b`. The retained
+fields cover exact run, PR association, workflow, and wallet job metadata.
+The offline replay substitutes disposable Git revisions for positive tests
+and exercises the same collector, request reconstruction, and verifier.
+The live merge ref had a different base parent, so the captured metadata
+provides no positive evidence of live combined checkout or execution.
+
+An absent synthetic merge may appear while the candidate head stays fixed.
+The final reread accepts that transition for candidate-head metadata and makes
+no new merge claim. A retained synthetic merge must still match exactly.
+The attestation separately records wallet metadata as available, partial,
+or unavailable. The existing evidence-complete field describes completion of
+the bound static review packet and response. Neither field certifies execution.
+
+A disposable integration of #320 `5cf7e8b7711351425b03146ec29c943bc4610499`
+and #299 `d0c167d0371b97a32a5f40d281dc4e33972726e0` found conflicts in the
+shared runner workflow, CI documentation, and source collector. Resolving
+them with separate wallet and Onramp context and the existing Onramp checks
+intact produced tree `73fe9ff761e97dcb401a713aabab2f3395c67595`, which
+passed 142 offline tests and the runner self-test. The result is integration
+evidence for those revisions and carries no acceptance or merge authority.

@@ -18,6 +18,7 @@ nea = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(nea)
 
 MODEL = "gpt-6.2-2026-11-20"
+WALLET_FIXTURE = json.loads(SCRIPT.with_name("fixtures").joinpath("wallet_306_actions_subset.json").read_text())
 
 def good_report():
     refs = ["a.py:" + str(i + 1) for i in range(len(nea.DIMENSIONS))]
@@ -58,15 +59,14 @@ class WalletEvidenceTests(unittest.TestCase):
                       "base": {"sha": self.base, "repo": repo, "ref": "main"},
                       "head": {"sha": self.merge if stale else self.head, "repo": repo,
                                "ref": "other-branch" if wrong_ref else "fixture-branch"}}
-        run = {"id": 50945476229, "run_attempt": 1, "event": "pull_request",
+        run = {**WALLET_FIXTURE[0]["run"],
                "repository": repo, "head_repository": repo, "head_sha": self.head,
                "head_branch": "fixture-branch",
                "path": ".github/workflows/ci.yml" + ("@refs/pull/305/merge" if unrelated else ""),
                "workflow_id": 341522898, "pull_requests": [associated],
                "status": "completed", "conclusion": "success"}
-        job = {"id": 157271731757, "run_id": 50945476229, "head_sha": self.head,
-               "name": "validate-customer-wallet-test-ownership",
-               "status": "completed", "conclusion": "success"}
+        job = dict(WALLET_FIXTURE[0]["job"], head_sha=self.head)
+        job.pop("run_attempt", None)
         if job_attempt is not None:
             job["run_attempt"] = job_attempt
         responses = {
@@ -79,15 +79,15 @@ class WalletEvidenceTests(unittest.TestCase):
                 sha=self.base if moved else self.head,
                 ref="moved" if final_ref_moved else "fixture-branch")),
         }
-        platform_run = dict(run, id=50945476513, run_attempt=1, workflow_id=358062054,
-                            path=".github/workflows/platform-core-validate.yml")
+        platform = WALLET_FIXTURE[1]
+        platform_run = dict(platform["run"], repository=repo, head_repository=repo,
+                            head_sha=self.head, head_branch="fixture-branch", pull_requests=[associated])
         if malformed_run:
             run["repository"] = None
         responses["/pulls/306"].update(final_override or {})
         if synthetic:
             platform_run["head_sha"] = self.merge
-        platform_job = dict(job, id=157271731584, run_id=platform_run["id"], name="validate",
-                            head_sha=platform_run["head_sha"])
+        platform_job = dict(platform["job"], head_sha=platform_run["head_sha"])
         platform_job.pop("run_attempt", None)
         responses["/actions/runs/50945476513/attempts/1/jobs?filter=all&per_page=30&page=1"] = {
             "total_count": 1, "jobs": [platform_job]}
@@ -105,8 +105,9 @@ class WalletEvidenceTests(unittest.TestCase):
         if full:
             return self.collect_and_verify(info, responses, api_error)
         with patch.object(nea, "wallet_ci_api", side_effect=api), \
-             patch.object(nea, "git_blob", return_value="workflow"):
-            return nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open")
+             patch.object(nea, "git_blob", side_effect=AssertionError("metadata must reuse source snapshots")):
+            return nea.wallet_ci_receipt(self.repo, "306", self.base, self.head, info, "open",
+                                         {path: True for path, _ in nea.WALLET_WORKFLOWS.values()})
 
     def test_pins_dependency_bytes_to_both_revisions_and_excludes_changed(self):
         changed = nea.WALLET_DEPENDENCIES[0]
@@ -219,6 +220,7 @@ class WalletEvidenceTests(unittest.TestCase):
 import json, os, sys
 from pathlib import Path
 path = sys.argv[-1].removeprefix('repos/neptliumtech/neptlium')
+assert "RUN_EVIDENCE_TOKEN" not in os.environ or path.startswith("/pulls/")
 assert os.environ['GH_TOKEN'] == ('fixture-app' if path.startswith('/pulls/') else 'fixture-actions')
 print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[path]))
 """)
@@ -242,7 +244,18 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
                 nea.collect()
                 nea.review()
                 nea.verify()
-                return nea.files()[2]["ci_evidence"]
+                receipt = nea.files()[2]["ci_evidence"]
+                attestation = root / "evidence" / "attestation.json"
+                att = json.loads(attestation.read_bytes())
+                self.assertTrue(att["evidence_complete"])
+                expected = "partial" if api_error else "available"
+                self.assertEqual(att["wallet_metadata_availability"], expected)
+                att["wallet_metadata_availability"] = "unavailable"
+                attestation.chmod(0o600)
+                attestation.write_bytes(nea.encoded(att))
+                with self.assertRaises(ValueError):
+                    nea.verify()
+                return receipt
 
     def test_full_evidence_request_reconstruction_and_failure(self):
         runs = self.collect(full=True)["runs"]
@@ -285,7 +298,21 @@ print(json.dumps(json.loads(Path(os.environ['FIXTURE_RESPONSES']).read_text())[p
                 "head": {"ref": "fixture-branch", "repo": {"id": 1, "full_name": self.repo}},
                 "merge_commit_sha": None}
         self.assertEqual(nea.wallet_ci_receipt(self.repo, "306", self.base, self.head,
-                         info, "merged")["unavailable"], [])
+                         info, "merged", {})["unavailable"], [])
+
+    def test_final_read_uses_reserved_time_and_allows_unobserved_merge_creation(self):
+        with patch.object(nea.time, "monotonic", side_effect=[100, 141, 141]), \
+             patch.object(nea, "wallet_metadata", return_value={}) as fetch:
+            metadata = nea.wallet_request_budget()
+            with self.assertRaises(nea.WalletEvidenceUnavailable):
+                metadata("actions")
+            metadata("pr", pr_read=True)
+            fetch.assert_called_once_with("pr", timeout=4, pr_read=True)
+        receipt = self.collect(null_merge=True, final_override={"merge_commit_sha": self.merge})
+        self.assertEqual(len(receipt["runs"]), 2)
+        self.assertIsNone(receipt["synthetic_merge"])
+        with self.assertRaises(ValueError):
+            self.collect(final_override={"merge_commit_sha": None})
 
     def test_final_target_revalidates_identity_and_state(self):
         for override in ({"number": 500}, {"merged": True}, {"state": "closed"},
@@ -334,7 +361,8 @@ if sys.argv[-1] == 'hang':
 elif sys.argv[-1] == 'flood':
     os.write(1, b'x' * 1000000)
 else:
-    print(json.dumps({{"audience": os.environ["GH_TOKEN"]}}))
+    print(json.dumps({{"audience": os.environ["GH_TOKEN"],
+                      "other_token_present": "RUN_EVIDENCE_TOKEN" in os.environ}}))
 """)
             shim.chmod(0o700)
             env = {"PATH": directory, "GH_TOKEN": "fixture-app", "RUN_EVIDENCE_TOKEN": "fixture-actions"}
@@ -344,8 +372,8 @@ else:
                     with self.assertRaises(nea.WalletEvidenceUnavailable):
                         nea.wallet_metadata(endpoint, timeout=0.25)
                     self.assertLess(time.monotonic() - started, 1)
-                self.assertEqual(nea.wallet_metadata("ok")["audience"], "fixture-actions")
-                self.assertEqual(nea.wallet_metadata("ok", pr_read=True)["audience"], "fixture-app")
+                self.assertEqual(nea.wallet_metadata("ok"), {"audience": "fixture-actions", "other_token_present": False})
+                self.assertEqual(nea.wallet_metadata("ok", pr_read=True), {"audience": "fixture-app", "other_token_present": False})
 
     def test_wrong_merge_parents_and_moving_head_fail_closed(self):
         for case in ("wrong_parent", "moved", "final_ref_moved"):
