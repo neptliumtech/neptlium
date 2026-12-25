@@ -195,6 +195,7 @@ function aliasPublic(value: TransferAliasRecord) {
 }
 function transferPublic(value: TransferExecutionRecord) {
   return { id: value.id, alias_id: value.aliasId, asset: value.asset, network: value.network, rail: value.rail,
+    decimals: governedAtomicPrecision(value.asset, value.network),
     amount_atomic: value.amountAtomic, state: value.state, environment: value.environment, created_at: value.createdAt, updated_at: value.updatedAt };
 }
 

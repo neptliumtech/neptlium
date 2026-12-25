@@ -61,8 +61,7 @@ export interface TransferActivity {
   readonly alias_id: string;
   readonly asset: string;
   readonly network: string | null;
-  readonly decimals: number;
-  readonly atomicPrecision: number;
+  readonly decimals?: number | null;
   readonly rail: string;
   readonly amount_atomic: string;
   readonly state: string;
@@ -142,4 +141,8 @@ export function getTransferCapabilities() {
 }
 export function getTransferActivity() {
   return apiRequest<{ state: 'VALUE' | 'EMPTY'; data: readonly TransferActivity[] }>('/v1/treasury/transfers');
+}
+
+export function getTransferRecord(id: string) {
+  return apiRequest<TransferActivity>(`/v1/treasury/transfers/${encodeURIComponent(id)}`);
 }
