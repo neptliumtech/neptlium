@@ -14,7 +14,9 @@ The [public document registry](../../apps/web/lib/content/legal.ts) identifies t
 | Membership terms and availability | Separate NXN-COM-001 commercial candidate; public pricing not established in this Web release. | Commercial owner and counsel approve publication, terms, eligibility and billing disclosures | Any future pricing presentation requires availability and legal clearance. Purchase and entitlement activation require separate authority. |
 | Accessibility Statement | Published statement of aims | Accessibility owner verifies public claims and contact route | Public evidence review. Statement makes no formal certification claim. |
 
-Verify the live App and API enrollment controls separately. This Web release carries no App or API changes and receipt of an authentication email does not establish Capital enrollment.
+Verify the live App and API enrollment controls separately. This Web release changes no App or API source, enrollment logic or authorization. Its only change outside `apps/web` and `docs` is a branch-scoped `git.deploymentEnabled` entry in each of the eight `apps/*/vercel.json` files, which stops automatic Vercel deployments for the candidate branch and names no other branch. Validate that deployment configuration separately from enrollment. Receipt of an authentication email does not establish Capital enrollment.
+
+**Owner decision (December 25, 2026):** Privacy, Terms, cookie, risk, e-delivery, AML/KYC and complaints documents may be published on the public site as visibly marked drafts with no effective date and `noindex`. This is a publication-scope decision by the owner only. No counsel or compliance determination is recorded, no document is in effect, and every counsel and compliance gate in the table above remains open.
 
 ## Owner decisions for this release candidate
 
