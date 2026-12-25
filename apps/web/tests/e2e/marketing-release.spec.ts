@@ -97,7 +97,11 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
     const sitemap = await request.get('/sitemap.xml');
     expect(sitemap.ok()).toBe(true);
-    expect(await sitemap.text()).not.toContain(`<loc>${canonical}</loc>`);
+    const locations = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => new URL(loc));
+    expect(locations.length).toBeGreaterThan(0);
+    for (const location of locations) expect(location.origin).toBe('https://neptlium.com');
+    const pathnames = locations.map(location => location.pathname.replace(/\/+$/, '') || '/');
+    expect(pathnames).not.toContain('/pricing');
   });
 
   test('public route policy and framing restrictions reach the rendered server', async ({ page }) => {

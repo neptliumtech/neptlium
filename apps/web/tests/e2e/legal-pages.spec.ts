@@ -18,12 +18,13 @@ test.describe('legal documents', () => {
       expect(response?.status()).toBe(200);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveText(title);
-      await expect(page.getByRole('main').getByRole('complementary')).toHaveCount(0);
+      const main = page.getByRole('main');
+      await expect(main.getByRole('complementary')).toHaveCount(0);
       const renderedTitle = await page.title();
       expect(renderedTitle.match(/\bNeptlium\b/gi) ?? []).toHaveLength(1);
-      await expect(page.getByRole('definition').first()).toBeVisible();
-      await expect(page.getByLabel('Document status')).toContainText('Version');
-      await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible();
+      await expect(main.getByRole('definition').first()).toBeVisible();
+      await expect(main.getByLabel('Document status')).toContainText('Version');
+      await expect(main.getByRole('navigation', { name: 'On this page' })).toBeVisible();
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
       );
