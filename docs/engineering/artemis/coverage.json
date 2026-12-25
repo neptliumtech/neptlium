@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "authority": "docs/engineering/ARTEMIS_ASSURANCE.md",
+  "baseline": {
+    "repository": "neptliumtech/neptlium",
+    "branch": "main",
+    "sha": "02d35f41e437ede4855d4f27ed10f21bae5e4d39"
+  },
+  "domains": [
+    {
+      "id": "ENG",
+      "name": "engineering_integrity",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "AGENTS.md",
+        ".github/workflows/ci.yml",
+        ".github/workflows/codeql.yml",
+        "docs/engineering/CI.md"
+      ],
+      "gaps": [
+        "Exact-revision inventory of test jobs, tool versions and artifact provenance not yet validated.",
+        "Shared package direct checks and root formatting gaps remain documented in CI authority."
+      ]
+    },
+    {
+      "id": "SEC",
+      "name": "security_identity",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "docs/platform/SECURITY.md",
+        ".github/workflows/cei-security-tests.yml",
+        ".github/workflows/isolated-rls-proof.yml",
+        "scripts/codex/nea_review.py"
+      ],
+      "gaps": [
+        "Prove unauthorized and tenant-crossing negative paths at each consequential API boundary.",
+        "Reconfirm production NEA identity and independent-revision review readiness."
+      ]
+    },
+    {
+      "id": "FIN",
+      "name": "financial_integrity",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "docs/financial/LEDGER_AND_RECONCILIATION.md",
+        "apps/api/src/stripe-webhook.ts",
+        "supabase/test/canonical-balances/run.sql"
+      ],
+      "gaps": [
+        "Demonstrate isolated synthetic idempotency, reversals and invalid state transition rejection across all applicable flows.",
+        "Do not treat provider ingress or fixture success as durable settlement or production truth."
+      ]
+    },
+    {
+      "id": "WEB",
+      "name": "browser_experience",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        ".github/workflows/web-preview-browser-qa.yml",
+        ".github/workflows/web-dark-surface-qa.yml",
+        "docs/experience/DESIGN_SYSTEM.md"
+      ],
+      "gaps": [
+        "Map critical journey and mobile/tablet/desktop coverage across all eight apps.",
+        "Independently verify keyboard, zoom, reduced-motion and failure-state acceptance evidence."
+      ]
+    },
+    {
+      "id": "INF",
+      "name": "infrastructure_integrations",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "docs/platform/PROVIDERS.md",
+        "docs/engineering/ENVIRONMENT.md",
+        ".github/workflows/vercel-ci.yml"
+      ],
+      "gaps": [
+        "Verify exact environment bindings, webhook replay/authenticity and restoration with safe nonproduction fixtures.",
+        "No production provider activation or deployment inference from static configuration."
+      ]
+    },
+    {
+      "id": "AI",
+      "name": "intelligence_ai",
+      "source_state": "IMPLEMENTED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "scripts/codex/nea_review.py",
+        "scripts/codex/test_nea_review.py",
+        ".github/workflows/codex-engineering.yml"
+      ],
+      "gaps": [
+        "Demonstrate reviewer independence and model/tool identity in a trusted, fully provisioned run.",
+        "Assess prompt injection, tool permission and sensitive data leakage in scoped adversarial tests."
+      ]
+    },
+    {
+      "id": "OPS",
+      "name": "regulatory_operational",
+      "source_state": "PLANNED",
+      "assurance_state": "BLOCKED",
+      "sources": [
+        "docs/platform/CAPABILITIES.md",
+        "docs/platform/SECURITY_FINDINGS.md",
+        "docs/operations/OPERATIONS.md"
+      ],
+      "gaps": [
+        "Map only verified products/jurisdictions to technical controls and independent legal/compliance owners.",
+        "Do not assert licensing, regulated-product eligibility or external audit certification without authoritative proof."
+      ]
+    }
+  ]
+}
