@@ -18,7 +18,7 @@ export default function DashboardLoading() {
           <div className="h-20 rounded-lg border border-border-hairline bg-surface-1" />
         </div>
       </div>
-      <span className="sr-only">Preparing your personal Capital workspace.</span>
+      <span className="sr-only">Preparing your personal Wealth workspace.</span>
     </div>
   );
 }

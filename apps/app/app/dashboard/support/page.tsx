@@ -15,7 +15,7 @@ export default function SupportPage() {
       <header className="op-page-header">
         <div>
           <h1>Help &amp; Support</h1>
-          <p>Find the right place to manage your Capital account.</p>
+          <p>Find the right place to manage your Wealth account.</p>
         </div>
       </header>
       <section className="op-panel" aria-labelledby="support-topics">

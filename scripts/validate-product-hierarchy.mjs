@@ -49,13 +49,16 @@ if (violations.length) {
 
 const family = readFileSync('packages/types/src/product-family.ts', 'utf8');
 for (const contract of [
-  'Neptlium Capital',
+  'Neptlium Wealth',
   'Neptlium Treasury',
   'Neptlium Institutional',
   'Neptlium Infrastructure',
   'treasury.neptlium.com',
 ]) {
   if (!family.includes(contract)) throw new Error(`Missing hierarchy contract: ${contract}`);
+}
+if (family.includes('Neptlium Capital')) {
+  throw new Error('Customer product name is Neptlium Wealth; Capital is the domain key only.');
 }
 
 console.log('Neptlium product hierarchy validation passed.');
