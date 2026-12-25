@@ -321,6 +321,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@neptlium/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@neptlium/ui':
         specifier: workspace:*
         version: link:../../packages/ui
