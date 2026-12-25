@@ -1,21 +1,10 @@
-"use client";
+'use client';
 
-import { useTransition } from "react";
-import { Button } from "@neptlium/ui";
-import { markAllNotificationsReadAction } from "./actions";
+import { markAllNotificationsReadAction } from './actions';
+import { NotificationReadButton } from './NotificationReadButton';
 
 export function MarkAllReadButton() {
-  const [isPending, startTransition] = useTransition();
-
   return (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      loading={isPending}
-      onClick={() => startTransition(() => markAllNotificationsReadAction())}
-    >
-      Mark all as read
-    </Button>
+    <NotificationReadButton label="Mark all as read" action={markAllNotificationsReadAction} />
   );
 }
