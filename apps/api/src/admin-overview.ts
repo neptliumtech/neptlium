@@ -1,5 +1,12 @@
 import { ApiError } from './errors.js';
-import type { AdminRepository } from './admin-repository.js';
+import {
+  WEBHOOK_INGRESS_PROVIDERS,
+  WEBHOOK_PROCESSING_STATES,
+  UNPROCESSED_WEBHOOK_STATES,
+  type AdminRepository,
+  type WebhookIngressProvider,
+  type WebhookProcessingState,
+} from './admin-repository.js';
 import {
   DeadlineExceededError,
   withDeadline,
@@ -9,6 +16,8 @@ import {
 
 export const OVERVIEW_RECENT_EVENT_LIMIT = 10;
 export const OVERVIEW_PANEL_TIMEOUT_MS = 6_000;
+/** Unprocessed deliveries older than this are an attention state. */
+export const PROVIDER_INGRESS_BACKLOG_THRESHOLD_MINUTES = 15;
 
 export type AvailablePanel<T> = {
   readonly state: 'available' | 'partial';
@@ -53,11 +62,55 @@ export interface RecentEventsData {
   readonly events: readonly RecentAuditEvent[];
 }
 
+export type ProviderIngressField =
+  | `count.${WebhookProcessingState}`
+  | 'environment.test'
+  | 'environment.live'
+  | 'with_error_code'
+  | 'oldest_unprocessed_received_at'
+  | 'latest_processed_at';
+
+/**
+ * Verified webhook processing state for one provider, read from the durable
+ * `provider_webhook_inbox`. Never derived from configuration. Every count is
+ * `null` when its read failed (UNKNOWN != ZERO); timestamps are `null` either
+ * when no such row exists or when the read failed, distinguished by `unknown`.
+ */
+export interface ProviderIngressSummary {
+  readonly provider: WebhookIngressProvider;
+  /** Whether the reads succeeded: all, some, or none. */
+  readonly state: 'available' | 'partial' | 'unavailable';
+  /**
+   * no_deliveries: every state count was read and is 0.
+   * attention: dead letters exist, or an unprocessed delivery is older than the threshold.
+   * no_attention: deliveries are recorded and every attention check was read and is clear.
+   * unknown: an attention check could not be read and no attention fact was established.
+   */
+  readonly status: 'no_deliveries' | 'attention' | 'no_attention' | 'unknown';
+  readonly attention: readonly ('dead_letters' | 'stale_backlog')[];
+  readonly counts: Readonly<Record<WebhookProcessingState, number | null>>;
+  readonly total: number | null;
+  readonly unprocessed: number | null;
+  readonly environments: { readonly test: number | null; readonly live: number | null };
+  /** Number of rows carrying a last_error_code; codes themselves are not returned. */
+  readonly with_error_code: number | null;
+  readonly oldest_unprocessed_received_at: string | null;
+  readonly latest_processed_at: string | null;
+  readonly unknown: readonly ProviderIngressField[];
+  readonly reason: string | null;
+}
+
+export interface ProviderIngressData {
+  readonly backlog_threshold_minutes: number;
+  readonly providers: readonly ProviderIngressSummary[];
+}
+
 export interface AdminOverview {
   readonly generated_at: string;
   readonly panels: {
     readonly product_health: OverviewPanel<ProductHealthSnapshot>;
     readonly approvals: OverviewPanel<ApprovalsData>;
+    readonly provider_ingress: OverviewPanel<ProviderIngressData>;
     readonly engineering: NotConfiguredPanel;
     readonly deployments: NotConfiguredPanel;
     readonly recent_events: OverviewPanel<RecentEventsData>;
@@ -67,7 +120,11 @@ export interface AdminOverview {
 export interface AdminOverviewDependencies {
   readonly repository: Pick<
     AdminRepository,
-    'listCanonicalWithdrawals' | 'listAllocations' | 'listRecentPlatformAuditEvents'
+    | 'listCanonicalWithdrawals'
+    | 'listAllocations'
+    | 'listRecentPlatformAuditEvents'
+    | 'countProviderWebhooks'
+    | 'providerWebhookBoundary'
   >;
   readonly productHealth: ProductHealthReader;
   readonly now?: () => Date;
@@ -89,6 +146,108 @@ function record(value: unknown): Record<string, unknown> {
 
 function text(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+type Read<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
+
+async function settle<T>(load: () => Promise<T>, timeoutMs: number, valid: (value: unknown) => value is T): Promise<Read<T>> {
+  try {
+    const value = await withDeadline(() => load(), timeoutMs);
+    return valid(value) ? { ok: true, value } : { ok: false, reason: 'count_unavailable' };
+  } catch (error) {
+    return { ok: false, reason: failureReason(error) };
+  }
+}
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+const isTimestamp = (value: unknown): value is string | null =>
+  value === null || (typeof value === 'string' && !Number.isNaN(Date.parse(value)));
+
+/**
+ * Reads one provider's ingress facts. Each read is isolated: a failed read
+ * makes only that field unknown. Only counts and two timestamps are read;
+ * payloads, event ids, customer identifiers and error codes are never selected.
+ */
+async function readProviderIngress(
+  repository: AdminOverviewDependencies['repository'],
+  provider: WebhookIngressProvider,
+  nowMs: number,
+  readTimeoutMs: number,
+): Promise<ProviderIngressSummary> {
+  const count = (filter: Parameters<typeof repository.countProviderWebhooks>[1]) =>
+    settle(() => repository.countProviderWebhooks(provider, filter), readTimeoutMs, isCount);
+  const boundary = (name: Parameters<typeof repository.providerWebhookBoundary>[1]) =>
+    settle(() => repository.providerWebhookBoundary(provider, name), readTimeoutMs, isTimestamp);
+
+  const [stateReads, test, live, withErrorCode, oldest, latest] = await Promise.all([
+    Promise.all(WEBHOOK_PROCESSING_STATES.map((state) => count({ processing_state: state }))),
+    count({ environment: 'test' }),
+    count({ environment: 'live' }),
+    count({ last_error_code: 'present' }),
+    boundary('oldest_unprocessed_received_at'),
+    boundary('latest_processed_at'),
+  ]);
+
+  const unknown: ProviderIngressField[] = [];
+  const reasons: string[] = [];
+  const known = <T>(field: ProviderIngressField, read: Read<T>): T | null => {
+    if (read.ok) return read.value;
+    unknown.push(field);
+    reasons.push(read.reason);
+    return null;
+  };
+  const counts = Object.fromEntries(
+    WEBHOOK_PROCESSING_STATES.map((state, index) => [state, known(`count.${state}`, stateReads[index]!)]),
+  ) as Record<WebhookProcessingState, number | null>;
+  const environments = { test: known('environment.test', test), live: known('environment.live', live) };
+  const errorCount = known('with_error_code', withErrorCode);
+  const iso = (value: string | null) => (value === null ? null : new Date(value).toISOString());
+  const oldestUnprocessed = iso(known('oldest_unprocessed_received_at', oldest));
+  const latestProcessed = iso(known('latest_processed_at', latest));
+
+  const sum = (states: readonly WebhookProcessingState[]) =>
+    states.every((state) => counts[state] !== null)
+      ? states.reduce((total, state) => total + (counts[state] ?? 0), 0)
+      : null;
+  const total = sum(WEBHOOK_PROCESSING_STATES);
+  const unprocessed = sum(UNPROCESSED_WEBHOOK_STATES);
+
+  const attention: ProviderIngressSummary['attention'][number][] = [];
+  if (counts.dead_letter !== null && counts.dead_letter > 0) attention.push('dead_letters');
+  if (
+    oldestUnprocessed !== null &&
+    nowMs - Date.parse(oldestUnprocessed) > PROVIDER_INGRESS_BACKLOG_THRESHOLD_MINUTES * 60_000
+  )
+    attention.push('stale_backlog');
+
+  const totalReads = WEBHOOK_PROCESSING_STATES.length + 5;
+  const state = unknown.length === 0 ? 'available' : unknown.length === totalReads ? 'unavailable' : 'partial';
+  const backlogKnown = !unknown.includes('oldest_unprocessed_received_at');
+  const status: ProviderIngressSummary['status'] =
+    attention.length > 0
+      ? 'attention'
+      : total === 0
+        ? 'no_deliveries'
+        : total !== null && counts.dead_letter !== null && backlogKnown
+          ? 'no_attention'
+          : 'unknown';
+
+  return {
+    provider,
+    state,
+    status,
+    attention,
+    counts,
+    total,
+    unprocessed,
+    environments,
+    with_error_code: errorCount,
+    oldest_unprocessed_received_at: oldestUnprocessed,
+    latest_processed_at: latestProcessed,
+    unknown,
+    reason: reasons[0] ?? null,
+  };
 }
 
 /**
@@ -137,7 +296,7 @@ export async function buildAdminOverview(deps: AdminOverviewDependencies): Promi
     }
   }
 
-  const [productHealth, approvals, recentEvents] = await Promise.all([
+  const [productHealth, approvals, providerIngress, recentEvents] = await Promise.all([
     panel<ProductHealthSnapshot>(async () => ({
       state: 'available' as const,
       data: await deps.productHealth.read(),
@@ -163,6 +322,28 @@ export async function buildAdminOverview(deps: AdminOverviewDependencies): Promi
       return {
         state: available === queues.length ? ('available' as const) : ('partial' as const),
         data: { queues },
+      };
+    }),
+    panel<ProviderIngressData>(async () => {
+      const nowMs = now().getTime();
+      // Slightly inside the panel deadline so one slow read yields `partial`, not a panel timeout.
+      const readTimeoutMs = Math.max(1, Math.floor(timeoutMs * 0.9));
+      const providers = await Promise.all(
+        WEBHOOK_INGRESS_PROVIDERS.map((provider) =>
+          readProviderIngress(deps.repository, provider, nowMs, readTimeoutMs),
+        ),
+      );
+      if (providers.every((item) => item.state === 'unavailable'))
+        return {
+          state: 'unavailable' as const,
+          checked_at: stamp(),
+          reason: providers[0]?.reason ?? 'all_sources_unavailable',
+        };
+      return {
+        state: providers.every((item) => item.state === 'available')
+          ? ('available' as const)
+          : ('partial' as const),
+        data: { backlog_threshold_minutes: PROVIDER_INGRESS_BACKLOG_THRESHOLD_MINUTES, providers },
       };
     }),
     panel<RecentEventsData>(async () => {
@@ -195,6 +376,7 @@ export async function buildAdminOverview(deps: AdminOverviewDependencies): Promi
     panels: {
       product_health: productHealth,
       approvals,
+      provider_ingress: providerIngress,
       // No GitHub App credential exists for this API; no token is used or requested.
       engineering: { state: 'not_configured', checked_at: stamp(), reason: 'github_app_not_connected' },
       deployments: { state: 'not_configured', checked_at: stamp(), reason: 'vercel_access_unavailable' },
