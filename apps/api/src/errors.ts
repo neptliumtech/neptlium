@@ -1,4 +1,5 @@
 export type ErrorCode =
+  | 'enrollment_paused'
   | 'authentication_required'
   | 'authentication_unavailable'
   | 'forbidden'

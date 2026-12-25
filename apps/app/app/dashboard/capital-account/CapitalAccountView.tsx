@@ -656,7 +656,7 @@ export function CapitalAccountView({
                       credit your account.
                     </p>
                     {fundingError ? (
-                      <p className="mt-3 text-sm text-status-danger" role="alert">
+                      <p className="mt-3 text-sm text-danger" role="alert">
                         {fundingError}
                       </p>
                     ) : null}
@@ -921,7 +921,7 @@ export function CapitalAccountView({
                 </p>
               </div>
               {aliasSubmitError ? (
-                <p className="mt-3 text-sm text-status-danger" role="alert">
+                <p className="mt-3 text-sm text-danger" role="alert">
                   {aliasSubmitError}
                 </p>
               ) : null}

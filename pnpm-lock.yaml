@@ -111,6 +111,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@neptlium/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@circle-fin/developer-controlled-wallets':
         specifier: ^10.8.0
         version: 10.8.0(debug@4.4.3)
@@ -133,6 +136,9 @@ importers:
 
   apps/app:
     dependencies:
+      '@neptlium/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@neptlium/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
@@ -321,6 +327,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@neptlium/config':
+        specifier: workspace:*
+        version: link:../../packages/config
       '@neptlium/ui':
         specifier: workspace:*
         version: link:../../packages/ui

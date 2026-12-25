@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { membershipCatalog, membershipPriceLabel } from '@neptlium/config/membership-catalog';
 import { ArrowLeft, ArrowRight, Building2, Check } from 'lucide-react';
 
 const capabilities = [
@@ -39,13 +40,9 @@ export default function TreasuryUpgradePage() {
               </p>
             </div>
           </div>
-          <div className="mt-5">
-            <strong className="op-value-compact">$49 / month</strong>
-            <p className="op-footnote">
-              Proposed launch pricing. Provider, network, payment and FX charges remain separately
-              disclosed where applicable.
-            </p>
-          </div>
+          <p className="op-footnote mt-5">
+            Contact Neptlium for Treasury eligibility and commercial terms.
+          </p>
           <div className="op-row-list mt-5">
             {capabilities.map((item) => (
               <div className="op-data-row" key={item}>
@@ -78,6 +75,18 @@ export default function TreasuryUpgradePage() {
             </a>
           </div>
         </article>
+      </section>
+      <section className="op-panel" aria-labelledby="membership-options">
+        <h2 id="membership-options">Planned Neptlium memberships</h2>
+        <p className="text-sm text-text-secondary">Prices are in US dollars. Membership purchases and billing are unavailable.</p>
+        <dl className="op-row-list mt-5">
+          {membershipCatalog.plans.map(({ id, name, priceMinor }) => (
+            <div className="op-data-row" key={id}>
+              <dt>{name}</dt>
+              <dd>{membershipPriceLabel(priceMinor)}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </div>
   );

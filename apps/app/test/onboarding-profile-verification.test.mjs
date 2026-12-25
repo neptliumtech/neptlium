@@ -244,7 +244,7 @@ test('settings server actions require a session and never read authority from th
 });
 
 test('password recovery: request, dedicated code exchange and recovery-only reset', () => {
-  const forgot = read('app/(auth)/forgot-password/page.tsx');
+  const forgot = read('app/forgot-password/page.tsx');
   const forms = read('app/(auth)/components/PasswordRecoveryForms.tsx');
   const recovery = read('app/auth/recovery/route.ts');
   const reset = read('app/(auth)/reset-password/page.tsx');

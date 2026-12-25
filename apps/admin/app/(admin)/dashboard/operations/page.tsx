@@ -31,7 +31,7 @@ async function read(path: `/v1/admin${string}`): Promise<unknown> {
 function Surface({ title, description, data, fields }: { readonly title: string; readonly description: string; readonly data: unknown; readonly fields: ReadonlyArray<readonly [string, string[]]> }) {
   const items = rows(data);
   return (
-    <section className="rounded-lg border border-border-default bg-surface-card">
+    <section className="rounded-lg border border-border-default bg-card">
       <div className="border-b border-border-hairline px-5 py-4">
         <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
         <p className="mt-1 text-xs leading-5 text-text-muted">{description}</p>

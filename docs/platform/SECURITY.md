@@ -53,3 +53,9 @@ Identity migration must not modify canonical financial ownership, balances, ledg
 ## Fail-closed behavior
 
 Missing authentication verification, identity mapping, database storage, provider configuration, capability eligibility, webhook verification, authorization, or reconciliation evidence must not degrade into anonymous access, simulated success, default approval, or fabricated financial state.
+
+## Public Web and Wealth browser defenses
+
+The Web and Wealth Next.js configurations enforce CSP restrictions on framing, object loads and the base URL, plus X-Frame-Options, nosniff, an explicit referrer policy and a feature permissions policy. This policy covers clickjacking without introducing a script or connection restriction that could break the current Next.js bootstrap or Supabase flows. A script/resource allowlist requires separate evidence on exact production-like builds, including image and font loading, first-paint appearance, server actions, Supabase callbacks and protected navigation.
+
+For Supabase leaked-password protection, the Auth project owner must confirm the current setting in Authentication configuration and verify plan eligibility. [Supabase documents the control as available on Pro and above](https://supabase.com/docs/guides/auth/password-security). Test rejection and customer messaging in an isolated project first. Production changes require owner authorization. A reported setting remains unverified until confirmed against that project.

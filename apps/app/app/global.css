@@ -12,7 +12,7 @@
     background: var(--color-canvas);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
-    font-size: 0.9375rem;
+    font-size: var(--text-body);
     line-height: 1.5;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -24,8 +24,6 @@
   :where(button, input, select, textarea) { font: inherit; }
   :where(button, [role='button']) { font-weight: 500; }
   :where(code, pre, kbd, samp) { font-family: var(--font-mono); }
-  :focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
-
   ::selection { background: rgb(15 143 134 / 14%); color: var(--color-text-primary); }
   * { scrollbar-color: var(--color-border-strong) transparent; scrollbar-width: thin; }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -33,12 +31,15 @@
   *::-webkit-scrollbar-track { background-color: transparent; }
 }
 
-main h1 { font-family: var(--font-sans); font-size: clamp(1.75rem, 2.25vw, 2.25rem); font-weight: 540; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
-main h2 { font-size: clamp(1.2rem, 1.55vw, 1.5rem); font-weight: 550; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }
-main h3 { font-size: clamp(.975rem, 1.15vw, 1.075rem); font-weight: 560; line-height: 1.4; text-wrap: balance; }
+/* Keep this outline when component utilities customize box shadows. */
+:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+
+main h1 { font-family: var(--font-sans); font-size: var(--text-h1); font-weight: 540; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+main h2 { font-size: var(--text-h2); font-weight: 550; line-height: 1.2; letter-spacing: -0.025em; text-wrap: balance; }
+main h3 { font-size: var(--text-h3); font-weight: 560; line-height: 1.4; text-wrap: balance; }
 main :where(p, li, td, th, label, input, select, textarea, button) { overflow-wrap: anywhere; }
 main :where(table) { min-width: 100%; }
-main :where(.tabular-nums, [data-financial-value], [data-numeric]) { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+main :where(.tabular-nums, [data-financial-value], [data-numeric]) { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
 main [class*='bg-surface-1'], main [class*='bg-card'] { box-shadow: none; }
 main [class*='border-border'] { border-color: var(--color-border-hairline); }
 main > div { max-width: 100rem; }
@@ -68,12 +69,11 @@ main > div { max-width: 100rem; }
 }
 .app-skip-link:focus-visible { transform: translateY(0); }
 
-button, a, input, select, textarea { transition-duration: 140ms; transition-timing-function: cubic-bezier(.2,0,0,1); }
+button, a, input, select, textarea { transition-duration: var(--motion-duration-fast); transition-timing-function: var(--motion-ease-out); }
 button[class*='primary'], a[class*='primary'], [class*='bg-primary'] { background-image: none !important; box-shadow: none; }
 
 @media (max-width: 479px) {
   main :where(.overflow-x-auto) { margin-inline: -.25rem; padding-inline: .25rem; }
-  main h1 { font-size: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

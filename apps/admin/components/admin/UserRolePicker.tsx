@@ -74,8 +74,8 @@ export function UserRolePicker({
           Legacy admin access is not delegable. Select a non-administrative role to revoke it.
         </p>
       )}
-      {error && <p className="text-[11px] text-danger-text">{error}</p>}
-      {success && <p className="text-[11px] text-success-text">Role updated.</p>}
+      {error && <p className="text-[11px] text-danger">{error}</p>}
+      {success && <p className="text-[11px] text-success">Role updated.</p>}
     </div>
   );
 }

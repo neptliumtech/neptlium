@@ -1,3 +1,4 @@
+import capitalEnrollment from '@neptlium/config/capital-enrollment' with { type: 'json' };
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { loadConfig, type Config } from './config.js';
@@ -330,11 +331,15 @@ export async function buildApp(deps: Dependencies = {}) {
     }
     if (method === 'POST' && path === '/v1/account/provision') {
       const user = await owner(context);
+      if (!capitalEnrollment.open)
+        throw new ApiError(409, 'enrollment_paused', capitalEnrollment.message);
       const result = await repository.provisionAccount(user.id);
       return { data: { status: 'provisioned', profile_id: result.profileId } };
     }
     if (method === 'POST' && path === '/v1/account/onboarding') {
       const user = await owner(context);
+      if (!capitalEnrollment.open)
+        throw new ApiError(409, 'enrollment_paused', capitalEnrollment.message);
       const result = await repository.completeOnboarding(user.id, context.body);
       return { data: { status: 'completed', profile_id: result.profileId } };
     }

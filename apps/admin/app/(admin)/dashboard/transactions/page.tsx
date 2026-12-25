@@ -42,7 +42,7 @@ export default async function TransactionsPage({
         description={`${total} total — full cross-user ledger`}
       />
 
-      <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+      <div className="rounded-lg border border-border-default bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-[13px]">
             <thead>
