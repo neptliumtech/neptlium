@@ -4,6 +4,7 @@ import { SettingsNavLink } from './SettingsNavLink';
 export const settingsDestinations = [
   ['Profile', '/dashboard/settings/profile'],
   ['Account', '/dashboard/settings/account'],
+  ['Membership', '/dashboard/membership'],
   ['Security', '/dashboard/settings/security'],
   ['Verification', '/dashboard/settings/verification'],
   ['Addresses', '/dashboard/settings/addresses'],
