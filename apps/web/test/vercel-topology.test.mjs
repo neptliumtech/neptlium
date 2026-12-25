@@ -29,11 +29,11 @@ test('remaining Vercel projects use path-aware ignored-build detection', () => {
   }
 });
 
-test('every Vercel project deploys automatically from main only', () => {
-  // Owner decision 2026-12-25: no automatic Preview deployments from any other branch.
+test('every checked-in Vercel configuration declares the main-only Git deployment filter', () => {
+  // Owner decision 2026-12-25. This checks the repository files only, not which branches hosted projects deploy.
   for (const name of ['admin', 'api', 'app', 'docs', 'pay', 'status', 'treasury', 'web']) {
     const config = JSON.parse(read(`../../${name}/vercel.json`));
-    assert.deepEqual(config.git, { deploymentEnabled: { '**': false, main: true } }, `${name} must deploy automatically from main only`);
+    assert.deepEqual(config.git, { deploymentEnabled: { '**': false, main: true } }, `${name}/vercel.json must declare the main-only Git deployment filter`);
   }
 });
 
