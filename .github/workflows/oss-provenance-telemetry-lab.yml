@@ -1,0 +1,41 @@
+name: OSS Provenance and Telemetry Laboratory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-provenance-telemetry-lab.yml"
+      - "scripts/oss/provenance/**"
+      - "scripts/oss/telemetry/**"
+      - "docs/engineering/oss/provenance-telemetry/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-telemetry:
+    name: oss-synthetic-otlp-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify bounded loopback-only synthetic OTLP JSON tests
+        run: node --test scripts/oss/telemetry/otlp-protocol.test.mjs
+
+  synthetic-cosign:
+    name: oss-synthetic-cosign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify downloaded Cosign binary and tampered artifact rejection
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 scripts/oss/provenance/synthetic_cosign.py
