@@ -296,13 +296,13 @@ export const PAGE_CONTEXT = {
   },
   '/pricing': {
     title: 'Understand the commercial terms before using a service.',
-    introduction: 'A published product description is not a price quote. This website does not establish public subscription tiers, transaction rates, investment minimums or a free-service commitment.',
+    introduction: 'Membership prices describe an annual structure that is not yet available to purchase. This website does not establish transaction rates, investment minimums or fees for any other service.',
     sections: [
       { title: 'What a price needs to explain', body: 'For an available service, review the fee basis, currency, billing period, minimums and any transaction, conversion or external-network costs. Confirm which charges are fixed and which depend on the actual service or transaction.' },
       { title: 'What access needs to explain', body: 'Confirm the contracting party, eligibility, supported geography, product scope and applicable terms. Organization size or account creation alone does not establish approval for a particular financial capability.' },
     ],
     questions: [
-      { question: 'Is opening an account a promise that every service is free?', answer: 'No. Do not infer pricing from account access. Review the specific commercial terms before agreeing to a paid service or authorizing a transaction.' },
+      { question: 'Can I buy a membership today?', answer: 'No. Paid membership is not yet available, and no payment is taken. Essential requires no payment. Review the specific commercial terms before agreeing to any paid service.' },
       { question: 'How do I ask about a commercial requirement?', answer: 'Contact Neptlium with the product, intended workflow and relevant jurisdictions. Do not include confidential account data in an initial pricing inquiry.' },
     ],
     links: [{ label: 'Commercial inquiries', href: '/contact' }, { label: 'Product families', href: '/products' }, { label: 'Risk information', href: '/risk-disclosure' }],
