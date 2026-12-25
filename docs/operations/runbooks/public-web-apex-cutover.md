@@ -4,10 +4,10 @@ The candidate publishes `https://neptlium.com` in page canonicals, Open Graph UR
 
 **Owner decision (December 25, 2026):** the canonical public host is `https://neptlium.com`. `www.neptlium.com` becomes a redirect to it. The domain change itself still requires separate authorization under the sequence below.
 
-| Vercel Web domain | Observed December 25, 2026 | Approved final setting |
-| --- | --- | --- |
-| `neptlium.com` | 308 to `https://www.neptlium.com`, path and query preserved, `cache-control: public, max-age=0, must-revalidate` | Serve the approved Web Production deployment |
-| `www.neptlium.com` | Serves Web Production | 308 to `https://neptlium.com`, preserving path and query |
+| Vercel Web domain  | Observed December 25, 2026                                                                                       | Approved final setting                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `neptlium.com`     | 308 to `https://www.neptlium.com`, path and query preserved, `cache-control: public, max-age=0, must-revalidate` | Serve the approved Web Production deployment             |
+| `www.neptlium.com` | Serves Web Production                                                                                            | 308 to `https://neptlium.com`, preserving path and query |
 
 Both names use Vercel DNS (`ns1.vercel-dns.com`, `ns2.vercel-dns.com`); no external DNS provider change is involved. The observed `max-age=0, must-revalidate` on the current apex redirect bounds shared-cache reuse, but browsers may still retain a permanent redirect, so step 3 still applies.
 
