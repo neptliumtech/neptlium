@@ -1,6 +1,7 @@
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
-import { SolutionArt } from './solution-art';
+import { SolutionArt, ArtworkNote } from './solution-art';
+import { WorkflowIllustration } from './workflow-illustration';
 import { CapabilityDiscovery } from './capability-discovery';
 import styles from '@/app/home-elite.module.css';
 
@@ -25,12 +26,14 @@ type JourneyProps = {
 /** Customer-led public journey. No illustration or CTA establishes service availability. */
 export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveTitle, objectives, steps, questions, availability, disclosures, action, secondary, closing }: JourneyProps) {
   return <div className={styles.page}>
-    <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane={plane} aria-labelledby="journey-title">
-      <div className={`${styles.shell} ${styles.split}`}>
-        <div><p className={styles.eyebrow}>{eyebrow}</p><h1 id="journey-title">{title}</h1><p className={styles.lead}>{intro}</p>
+    <section className={`${styles.section} ${styles.editorialHero} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane={plane} aria-labelledby="journey-title">
+      <SolutionArt kind={art} />
+      <div className={styles.shell}>
+        <div className={styles.artHeroCopy}><p className={styles.eyebrow}>{eyebrow}</p><h1 id="journey-title">{title}</h1><p className={styles.lead}>{intro}</p>
           <div className={styles.actions}><MarketingLink variant="primary" href={action.href}>{action.label}<MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={secondary.href}>{secondary.label}</MarketingLink></div>
+          <ArtworkNote />
+          <MarketingLink variant="textLink" href="#journey-availability">Access requirements and terms <MarketingIcon name="forward" /></MarketingLink>
         </div>
-        <SolutionArt kind={art} priority />
       </div>
     </section>
     <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="journey-objectives">
@@ -44,6 +47,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
     {art !== 'institutional' && <section className={styles.section} data-sovereign-plane={plane} aria-labelledby="journey-discovery">
       <div className={styles.shell}><p className={styles.eyebrow}>Discover the experience</p><h2 id="journey-discovery">{art === 'capital' ? 'Explore your financial world.' : 'Explore your business finances.'}</h2><CapabilityDiscovery audience={art} /></div>
     </section>}
+    {art !== 'institutional' && <WorkflowIllustration audience={art} />}
     <section className={styles.section} aria-labelledby="journey-steps">
       <div className={styles.shell}><p className={styles.eyebrow}>Your next steps</p><h2 id="journey-steps">A considered way to begin.</h2>
         <ol className={styles.steps}>{steps.map((step, index) => <li key={step.title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>
@@ -58,7 +62,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
     <section className={styles.section} aria-labelledby="journey-availability">
       <div className={`${styles.shell} ${styles.split}`}>
         <div><p className={styles.eyebrow}>Availability and responsibility</p><h2 id="journey-availability">Know the conditions before you proceed.</h2></div>
-        <div><p className={styles.lead}>{availability}</p><nav aria-label="Relevant terms and disclosures" className={styles.relatedLinks}>{disclosures.map(({ label, href }) => <MarketingLink variant="textLink" href={href} key={href}>{label}<MarketingIcon name="forward" /></MarketingLink>)}</nav></div>
+        <div><p className={styles.lead}>{availability}</p><nav aria-label="Relevant terms and disclosures" className={styles.relatedLinks}><MarketingLink variant="textLink" href="/pricing">Access and pricing <MarketingIcon name="forward" /></MarketingLink>{disclosures.map(({ label, href }) => <MarketingLink variant="textLink" href={href} key={href}>{label}<MarketingIcon name="forward" /></MarketingLink>)}</nav></div>
       </div>
     </section>
     <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="journey-close">

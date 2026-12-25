@@ -20,6 +20,8 @@ See [Vercel](VERCEL.md) for the environment-specific project observations.
 
 See [incident response](OPERATIONS.md), [database recovery](../../supabase/README.md) and [CI](../engineering/CI.md).
 
+For Public Web, complete the [legal and availability approval register](LEGAL_APPROVAL_REGISTER.md) and follow the [apex cutover runbook](runbooks/public-web-apex-cutover.md) only with exact-candidate independent acceptance and separately authorized domain/promotion changes. A protected preview is not a production release.
+
 ## Controlled production promotion
 
 ### CURRENT (observed 2026-12-10)

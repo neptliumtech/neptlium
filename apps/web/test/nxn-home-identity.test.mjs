@@ -7,15 +7,16 @@ const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf
 test('homepage uses a full-bleed static architectural artwork, not a repeated logo', () => {
   const art = read('components/sovereign-backdrop.tsx');
   const css = read('components/sovereign-backdrop.module.css');
-  assert.match(art, /data-nxn-backdrop data-hero-artwork/);
-  assert.match(art, /home-architecture/);
-  assert.match(art, /<picture/);
-  assert.match(art, /alt="" fill/);
-  assert.match(art, /fetchPriority="high"/);
-  assert.match(art, /aria-hidden="true"/);
-  assert.doesNotMatch(art, /NXN_MARK_PATH|NXN_OUTLINE|<svg|animate|requestAnimationFrame|<video|<iframe/);
-  assert.match(css, /\.art\s*\{[\s\S]*?inset: 0/);
-  assert.match(css, /object-fit: cover/);
+  const contract = read('components/solution-art.tsx');
+  assert.match(art, /<SolutionArt kind="home-architecture" home/);
+  assert.match(contract, /data-nxn-backdrop=\{home/);
+  assert.match(contract, /data-hero-artwork=\{home/);
+  assert.match(contract, /aria-hidden="true"/);
+  assert.doesNotMatch(art + contract, /NXN_MARK_PATH|NXN_OUTLINE|<svg|<picture|<Image|<img|animate|requestAnimationFrame|<video|<iframe/);
+  assert.match(css, /\.field\s*\{[\s\S]*?inset: 0/);
+  assert.match(css, /background-size: cover/);
+  assert.match(css, /home-architecture-640\.webp/);
+  assert.match(css, /home-architecture-1280\.webp/);
   assert.doesNotMatch(css, /animation:|transition:/);
 });
 

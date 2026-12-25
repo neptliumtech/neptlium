@@ -3,6 +3,7 @@ import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
 import { SolutionStories } from '@/components/solution-stories';
 import { CapabilityDiscovery } from '@/components/capability-discovery';
+import { CommercialAccessSummary } from '@/components/commercial-access';
 import { InvestCollections } from '@/components/invest-collections';
 import { LEARNING_RESOURCES } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -10,7 +11,7 @@ import { createPageMetadata } from '@/lib/seo';
 import styles from './home-elite.module.css';
 
 export const metadata = createPageMetadata({
-  title: 'Financial technology for a clearer way forward',
+  title: 'Financial technology for a clearer way forward — Neptlium',
   description: 'Explore Neptlium Capital for personal investing and Neptlium Treasury for business finances, with a developing institutional direction.',
   path: '/',
 });
@@ -35,7 +36,7 @@ export default function HomePage() {
           <div>
             <p className={styles.eyebrow}>NEPTLIUM / Financial technology</p>
             <h1 id="home-title" data-npt-nts="hero">A clearer way forward in finance.</h1>
-            <p className={styles.lead}>Financial technology designed around investing, business finances and evolving financial needs.</p>
+            <p className={styles.lead}>Explore investments, understand your portfolio and bring business finances into focus — with Neptlium Capital and Treasury.</p>
             <div className={styles.actions}>
               <MarketingLink variant="primary" href="/solutions">Explore solutions <MarketingIcon name="forward" /></MarketingLink>
               <MarketingLink variant="secondary" href="/company">About Neptlium</MarketingLink>
@@ -44,6 +45,13 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <nav className={styles.audienceEntry} aria-label="Find your Neptlium experience">
+        <div className={styles.shell}>
+          <MarketingLink variant="textLink" href="/capital"><span><strong>Individuals</strong><small>Investing and personal capital</small></span><MarketingIcon name="forward" /></MarketingLink>
+          <MarketingLink variant="textLink" href="/treasury"><span><strong>Businesses</strong><small>Payments and financial operations</small></span><MarketingIcon name="forward" /></MarketingLink>
+          <MarketingLink variant="textLink" href="/institutional"><span><strong>Institutions</strong><small>Planned direction and inquiries</small></span><MarketingIcon name="forward" /></MarketingLink>
+        </div>
+      </nav>
       <section className={styles.section} aria-labelledby="solutions-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Our solutions</p>
@@ -54,7 +62,7 @@ export default function HomePage() {
       <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Explore investment ideas, understand the shape of your portfolio and consider how it could evolve. A plan is not a completed investment.</p></div>
+            <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Compare investment themes, understand portfolio concentration and explore how allocation relates to your goals. Research and proposed plans are not investment transactions.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/capital">Explore Capital</MarketingLink></div>
           </div>
           <CapabilityDiscovery audience="capital" />
@@ -73,12 +81,13 @@ export default function HomePage() {
       <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
+            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Start with cash needs, upcoming obligations and payment responsibilities. Explore how financial visibility and approval workflows can support the decisions your business needs to make.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
           </div>
           <CapabilityDiscovery audience="treasury" />
         </div>
       </section>
+      <CommercialAccessSummary />
       <section className={styles.section} aria-labelledby="works-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
@@ -91,7 +100,7 @@ export default function HomePage() {
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
         <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
           <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Clarity before complexity.</h2></div>
-          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
+          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/pricing">Access and pricing <MarketingIcon name="forward" /></MarketingLink></div></div>
         </div>
       </section>
       <section className={styles.section} aria-labelledby="resources-title">
