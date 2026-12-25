@@ -22,3 +22,14 @@ This registry describes the reviewed source at `ecf40bcd6a310f8efc2d34afb84d5e3c
 | Mux video                         | No runtime SDK or Mux delivery reference identified in application or package source reviewed                                                  | Require an owning consumer and separate provider evidence before declaring video capability.                                                                                                                                                                         | NOT IMPLEMENTED in the reviewed source. Provider account state unverified.                                                                                                                          |
 
 Use [configuration validation](../../apps/api/src/config.ts), [API tests](../../apps/api/test) and the [Supabase contract tests](../../supabase/test) to inspect provider checks, replay handling and persistence. Flags express intended eligibility. Record credentials by name and scope only. Verify callback endpoint, provider environment, durable inbox, retry disposition and canonical effects per operation before declaring enablement.
+
+## NPT-ARCH-001 target and eligibility refresh — 2026-12-16
+
+The owner-approved [provider architecture](PROVIDERS.md#npt-arch-001--owner-approved-target-2026-12-16) selects Stripe-first financial services and Alchemy-first blockchain infrastructure, with domain-specific extension points. Retain the historical Circle source row above as evidence only; Circle retirement remains mandatory and that row does not authorize a future dependency.
+
+- **Stripe Crypto Onramp:** TARGET; product exists in [official documentation](https://docs.stripe.com/crypto/onramp), but Neptlium account approval is BLOCKED pending authenticated approval status and permitted use-case evidence. Read-only live account retrieval confirmed active ordinary crypto payments and no currently due or past-due verification requirements; this is not the separate Onramp entitlement. No Onramp session was created.
+- **Base native USDC / native ETH conversion:** TARGET; exact account-specific asset-network pair and destination eligibility are BLOCKED. Neither API currency nor network parameter alone proves a supported combination. Base mainnet and Sepolia remain separate.
+- **Stripe Treasury, Issuing, payouts and crypto-to-fiat conversion:** independently governed product/operation scopes; no activation or eligibility certification is inferred here.
+- **Additional providers:** extensions require an approved domain contract and concrete consumer or connected evidence. Topper remains a research candidate, not a current capability or release dependency.
+
+Only the API capability registry may expose an enabled operation after verification, authorization, isolation and reconciliation gates. No implementation or live status is upgraded by this documentation decision.

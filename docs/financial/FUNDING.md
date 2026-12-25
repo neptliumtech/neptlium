@@ -27,6 +27,7 @@ Target product matrix:
 | USDC | Base |
 | BTC | Bitcoin |
 | ETH | Ethereum |
+| ETH | Base |
 | LTC | Litecoin |
 | SOL | Solana |
 
@@ -120,6 +121,12 @@ The browser never handles Stripe secret keys. A client success callback is not s
 Signed Stripe webhook → durable provider inbox → idempotent claim → payment/funding evidence → policy/compliance checks → canonical ledger posting → reconciliation → available balance.
 
 **Current source does not enable Stripe capital funding.** Existing Stripe webhook work handles subscription billing only. USD deposit must remain unavailable until a separate reviewed Stripe capital-funding contract, compliance approval, webhook handling, ledger posting and reconciliation implementation are complete.
+
+## Fiat-to-crypto conversion (target)
+
+The owner-approved [NPT-ARCH-001 provider strategy](../platform/PROVIDERS.md#npt-arch-001--owner-approved-target-2026-12-16) prioritizes native USDC and native ETH on Base as the initial conversion targets, with Stripe Crypto Onramp as the preferred candidate and Alchemy as the primary chain observer. Other catalog targets are retained as targets only. Each exact asset/network pair must be certified; Ethereum mainnet and Base are distinct networks.
+
+Fiat-to-crypto purchase is a distinct target flow from direct USD account funding, merchant checkout and direct crypto deposit. Once separately approved and implemented, the server binds an eligible onramp session and destination to the governed funding intent, verifies provider evidence, independently corroborates the correct chain/asset/receipt and finality, then applies the existing posting and reconciliation rules. A redirect, provider completion or chain observation alone never creates available balance. Do not expose a conversion option until the relevant provider, destination/custody, policy and operation-specific evidence passes. No new endpoints or implementation are authorized by this document.
 
 ## API contract
 
