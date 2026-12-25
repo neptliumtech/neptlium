@@ -29,6 +29,14 @@ test('remaining Vercel projects use path-aware ignored-build detection', () => {
   }
 });
 
+test('every Vercel project deploys automatically from main only', () => {
+  // Owner decision 2026-12-25: no automatic Preview deployments from any other branch.
+  for (const name of ['admin', 'api', 'app', 'docs', 'pay', 'status', 'treasury', 'web']) {
+    const config = JSON.parse(read(`../../${name}/vercel.json`));
+    assert.deepEqual(config.git, { deploymentEnabled: { '**': false, main: true } }, `${name} must deploy automatically from main only`);
+  }
+});
+
 test('API recovery always permits builds instead of skipping changed serverless initialization', () => {
   const api = JSON.parse(read('../../api/vercel.json'));
   assert.equal(api.ignoreCommand, undefined);

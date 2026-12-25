@@ -10,6 +10,10 @@ Every production deployment should be traceable to a Git commit SHA. Verify the 
 
 See [Vercel](VERCEL.md) for the environment-specific project observations.
 
+### Automatic deployment branches
+
+Owner decision (2026-12-25): Vercel deploys automatically only from `main`. Every `apps/*/vercel.json` sets `"git": { "deploymentEnabled": { "**": false, "main": true } }`, so pushes to any other branch create no Preview in any of the eight projects. Vercel deploys a branch when at least one matching rule is `true`, so `main` still deploys. Do not add branch-specific `deploymentEnabled` entries in feature PRs. App, Treasury and Pay Previews were observed sharing Production Supabase entries (see [Vercel](VERCEL.md)), so a Preview is not isolated test infrastructure. A Preview needed as release evidence is created deliberately by an authorized operator for the exact SHA, not by a push.
+
 ## Release and rollback
 
 1. Record the authorized surface, base and candidate SHAs, workspace tests, deployment scope and prerequisites. Confirm affected build and routing configuration in the target project.
