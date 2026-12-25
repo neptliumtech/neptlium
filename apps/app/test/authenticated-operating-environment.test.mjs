@@ -67,9 +67,9 @@ test('desktop and mobile navigation use the personal Capital hierarchy', () => {
 });
 
 test('portfolio and allocation surfaces fail truthfully when canonical data is unavailable', () => {
-  assert.match(experience, /valueState === 'UNAVAILABLE'/);
+  assert.match(read('components/product/PortfolioExperience.tsx'), /Digital asset balances unavailable/);
   assert.match(experience, /No performance history yet/);
-  assert.match(experience, /No allocation to show yet/);
+  assert.match(read('components/product/PortfolioExperience.tsx'), /allocation by value and historical performance are currently unavailable/);
   assert.match(experience, /Allocation information is not currently available for this account/);
   assert.doesNotMatch(experience, /Governed progression/);
   assert.doesNotMatch(experience, /liquidity-curve/);
