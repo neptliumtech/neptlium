@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = (relative) => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -31,7 +31,17 @@ test('remaining Vercel projects use path-aware ignored-build detection', () => {
 
 test('every checked-in Vercel configuration declares the main-only Git deployment filter', () => {
   // Owner decision 2026-12-25. This checks the repository files only, not which branches hosted projects deploy.
+  const apps = new URL('../../', import.meta.url);
+  const discovered = readdirSync(apps, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => existsSync(new URL(`${name}/vercel.json`, apps)))
+    .sort();
+  // Keep the existing eight project contracts mandatory; discover any new project too.
   for (const name of ['admin', 'api', 'app', 'docs', 'pay', 'status', 'treasury', 'web']) {
+    assert.ok(discovered.includes(name), `${name}/vercel.json must exist`);
+  }
+  for (const name of discovered) {
     const config = JSON.parse(read(`../../${name}/vercel.json`));
     assert.deepEqual(config.git, { deploymentEnabled: { '**': false, main: true } }, `${name}/vercel.json must declare the main-only Git deployment filter`);
   }
