@@ -18,7 +18,8 @@ export function createPageMetadata({
   const url = new URL(path, SITE.url).toString();
 
   return {
-    title,
+    // A branded title is complete: do not append the root layout suffix again.
+    title: /\bNeptlium\b/i.test(title) ? { absolute: title } : title,
     description,
     alternates: { canonical: path },
     robots: { index, follow: index },

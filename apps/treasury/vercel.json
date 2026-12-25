@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "Mfoxdavid/npt-web-001a-route-integrity": false } },
   "ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; cd ../.. && pnpm exec turbo query affected --base=\"$VERCEL_GIT_PREVIOUS_SHA\" --packages @neptlium/treasury --exit-code",
   "buildCommand": "pnpm --filter @neptlium/treasury build"
 }
