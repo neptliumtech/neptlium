@@ -1,11 +1,15 @@
 # Public Web apex cutover
 
-The candidate publishes `https://neptlium.com` in page canonicals, Open Graph URLs, the sitemap and robots directives. The hostname redirect belongs to the existing Vercel Web project. The intended production settings below are staged for owner approval.
+The candidate publishes `https://neptlium.com` in page canonicals, Open Graph URLs, the sitemap and robots directives. The hostname redirect belongs to the existing Vercel Web project.
 
-| Vercel Web domain | Observed December 21, 2026 | Proposed final setting |
+**Owner decision (December 25, 2026):** the canonical public host is `https://neptlium.com`. `www.neptlium.com` becomes a redirect to it. The domain change itself still requires separate authorization under the sequence below.
+
+| Vercel Web domain | Observed December 25, 2026 | Approved final setting |
 | --- | --- | --- |
-| `neptlium.com` | 308 to `https://www.neptlium.com` | Serve the approved Web Production deployment |
+| `neptlium.com` | 308 to `https://www.neptlium.com`, path and query preserved, `cache-control: public, max-age=0, must-revalidate` | Serve the approved Web Production deployment |
 | `www.neptlium.com` | Serves Web Production | 308 to `https://neptlium.com`, preserving path and query |
+
+Both names use Vercel DNS (`ns1.vercel-dns.com`, `ns2.vercel-dns.com`); no external DNS provider change is involved. The observed `max-age=0, must-revalidate` on the current apex redirect bounds shared-cache reuse, but browsers may still retain a permanent redirect, so step 3 still applies.
 
 Project `neptlium-web` (`prj_isOU9yVNCcubt6N8pwOF14TVMDir`) is on team `neptliumtech`. Vercel reported both hostname bindings on the project; externally verify HTTPS, redirects and HSTS again before any authorized cutover. Vercel identified Web production as deployment `dpl_AqEdD72aaYYT45utdKKLWVBXVGE2`, Git SHA `ef560ffa78b87972963999472ede9a9924aca71e`, immutable origin `https://neptlium-rmf45tnd4-neptliumforge.vercel.app`. Record the actual served deployment and both domain records again immediately before the cutover. Preserve the verified DNS and TLS configuration for both names.
 
