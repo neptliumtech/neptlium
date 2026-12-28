@@ -179,9 +179,19 @@ function parseInstant(value: unknown, field: string): Date {
   if (typeof value !== 'string' || value.length > 64) {
     validationError(`${field} must be a timezone-aware ISO timestamp`);
   }
-  // Require an explicit UTC marker or numeric offset; local wall-clock values are ambiguous.
-  if (!/(Z|[+-](?:0\d|1\d|2[0-3]):[0-5]\d)$/i.test(value)) {
-    validationError(`${field} must include Z or an explicit UTC offset`);
+  // Accept only unambiguous extended ISO timestamps; Date.parse alone normalizes
+  // impossible calendar dates and accepts non-ISO strings in some runtimes.
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)(?:\\.(\\d{1,3}))?(Z|[+-](?:(?:0\\d|1[0-3]):[0-5]\\d|14:00))$/i.exec(value);
+  if (!match) {
+    validationError(`${field} must be a valid extended ISO timestamp with an explicit UTC offset`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]) {
+    validationError(`${field} must contain a real calendar date`);
   }
   const parsed = new Date(value);
   if (!Number.isFinite(parsed.getTime())) {
@@ -189,7 +199,6 @@ function parseInstant(value: unknown, field: string): Date {
   }
   return parsed;
 }
-
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown, label: string): UnknownRecord {
@@ -297,6 +306,11 @@ export function sanitizePublicMaintenance(input: unknown): PublicMaintenance {
   }
   const actualStartAt = nullableInstant(record.actual_start_at, 'actual_start_at');
   const actualEndAt = nullableInstant(record.actual_end_at, 'actual_end_at');
+  const state = enumValue(
+    record.state,
+    ['scheduled', 'in_progress', 'completed', 'cancelled'] as const,
+    'state',
+  );
   if (actualEndAt !== null && actualStartAt === null) {
     validationError('Maintenance actual_end_at requires actual_start_at');
   }
@@ -305,6 +319,16 @@ export function sanitizePublicMaintenance(input: unknown): PublicMaintenance {
     new Date(actualEndAt).getTime() <= new Date(actualStartAt as string).getTime()
   ) {
     validationError('Maintenance actual end must be after actual start');
+  }
+  const hasActualStart = actualStartAt !== null;
+  const hasActualEnd = actualEndAt !== null;
+  if (
+    (state === 'scheduled' && (hasActualStart || hasActualEnd)) ||
+    (state === 'in_progress' && (!hasActualStart || hasActualEnd)) ||
+    (state === 'completed' && (!hasActualStart || !hasActualEnd)) ||
+    (state === 'cancelled' && hasActualStart !== hasActualEnd)
+  ) {
+    validationError('Maintenance actual timestamps must be consistent with its lifecycle state');
   }
   return Object.freeze({
     id: safeIdentifier(record.public_id, 'public_id'),
