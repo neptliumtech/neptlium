@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
+import { loadPublicStatus, normalizePublicStatus } from '../app/public-status.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const page = readFileSync(resolve(root, 'app/page.tsx'), 'utf8');
@@ -15,4 +16,90 @@ test('status page does not fabricate uptime or an operational state', () => {
 test('status page exposes only public service categories', () => {
   for (const service of ['Neptlium Website','Neptlium Capital','Neptlium Treasury','Neptlium API','Neptlium Pay','Provider Ingress','Notifications','Documents']) assert.match(page, new RegExp(service));
   assert.doesNotMatch(page, /postgres|supabase|vercel function|circle api key|alchemy key/i);
+});
+
+
+test('public status client accepts only the public allowlist and keeps missing services Unknown', () => {
+  const snapshot = normalizePublicStatus({
+    generated_at: '2026-12-28T16:00:00.000Z',
+    overall: 'operational',
+    services: [
+      {
+        id: 'website',
+        name: 'Attacker supplied label is ignored',
+        status: 'operational',
+        checked_at: '2026-12-28T15:59:00.000Z',
+        host: 'private.internal.example',
+        database: 'ready',
+      },
+      {
+        id: 'capital',
+        status: 'operational',
+        checked_at: null,
+      },
+      {
+        id: 'treasury',
+        status: 'unexpected',
+        checked_at: '2026-12-28T15:59:00.000Z',
+      },
+    ],
+  });
+
+  assert.equal(snapshot.overall, 'unknown');
+  assert.equal(snapshot.services.length, 8);
+  assert.equal(snapshot.services[0].name, 'Neptlium Website');
+  assert.equal(snapshot.services[0].status, 'operational');
+  assert.equal(snapshot.services[1].status, 'unknown');
+  assert.equal(snapshot.services[2].status, 'unknown');
+  assert.equal(snapshot.services[3].status, 'unknown');
+  assert.deepEqual(Object.keys(snapshot.services[0]).sort(), ['checked_at', 'id', 'name', 'status']);
+});
+
+test('public status client rejects malformed timestamps and duplicate service identities', () => {
+  assert.equal(normalizePublicStatus({ generated_at: 'not-a-date', services: [] }), null);
+  assert.equal(normalizePublicStatus({
+    generated_at: '2026-12-28T16:00:00.000Z',
+    services: [
+      { id: 'website', status: 'operational', checked_at: '2026-12-28T16:00:00.000Z' },
+      { id: 'website', status: 'degraded', checked_at: '2026-12-28T16:00:00.000Z' },
+    ],
+  }), null);
+});
+
+test('public status loader makes a bounded, uncached, read-only server request', async () => {
+  let url;
+  let options;
+  const snapshot = await loadPublicStatus(async (requestUrl, requestOptions) => {
+    url = requestUrl;
+    options = requestOptions;
+    return {
+      ok: true,
+      json: async () => ({
+        generated_at: '2026-12-28T16:00:00.000Z',
+        services: [
+          { id: 'api', status: 'operational', checked_at: '2026-12-28T16:00:00.000Z' },
+        ],
+      }),
+    };
+  });
+
+  assert.equal(url, 'https://api.neptlium.com/v1/public/status');
+  assert.equal(options.method, 'GET');
+  assert.equal(options.cache, 'no-store');
+  assert.equal(options.headers.accept, 'application/json');
+  assert.ok(options.signal instanceof AbortSignal);
+  assert.equal(snapshot.overall, 'unknown', 'unsupported services prevent a false all-operational summary');
+
+  assert.equal(await loadPublicStatus(async () => ({ ok: false })), null);
+  assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }), null);
+});
+
+test('status experience uses NXS tokens and does not consume raw internal health endpoints', () => {
+  const styles = readFileSync(resolve(root, 'app/global.css'), 'utf8');
+  const loader = readFileSync(resolve(root, 'app/public-status.mjs'), 'utf8');
+  assert.match(styles, /@neptlium\\/ui\\/styles\\/tokens\\.css/);
+  assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\\b/i);
+  assert.match(page, /loadPublicStatus/);
+  assert.doesNotMatch(loader, /\\/v1\\/(health|status)(['"`])/);
+  assert.match(loader, /\\/v1\\/public\\/status/);
 });
