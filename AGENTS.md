@@ -32,6 +32,10 @@ These surfaces share one Neptlium identity. They must not be visually or operati
 
 - Do not reintroduce any retired authentication provider, dependency, middleware, environment variable, webhook, identity mapper, or hosted auth UI.
 - Do not introduce another third-party identity system without explicit architecture approval.
+- Privy is a selected customer-controlled embedded-wallet provider target only; it is not a Neptlium authentication provider, session authority, or principal resolver. Supabase Auth remains the sole customer/operator authentication authority.
+- Never add Privy user IDs, DIDs, wallet addresses, or Privy JWTs as alternate Neptlium login identities or as SUPABASE_AUTH subject mappings. Resolve the authenticated Supabase subject to the existing immutable Neptlium principal first; bind Privy wallet evidence to that principal through a separately reviewed server-owned record.
+- Privy wallet evidence must be environment- and app-scoped and must bind the verified principal, Supabase subject, Privy user, wallet, address, chain, and current customer-only owner quorum. Provider identity or address alone is not ownership proof.
+- Privy observations are noncanonical and non-authorizing. Do not provision wallets, sign, mint sessions, activate funding routes, move value, credit balances, or post ledger entries until each operation has its own reviewed implementation, durable ownership evidence, provider acceptance, and explicit release authorization.
 - Browser applications may use only the Supabase project URL and publishable client key. Service-role credentials and provider secrets are server-only.
 - Authentication proves identity only. It never grants financial, administrative, treasury, organization, or provider-execution authority by itself.
 - Authorization remains server-owned through immutable Neptlium principals, role/membership/policy state, governed API commands, RLS where applicable, and the financial authority chain.
