@@ -4,7 +4,7 @@
 
 ## Public contract
 
-The public Status application consumes only `GET https://api.neptlium.com/v1/public/status`. The route is unauthenticated, read-only, subject to the API's existing read rate limit, and returns non-cacheable JSON. The Status application fetches it server-side with a four-second timeout and `cache: no-store`; browser code receives only the normalized public projection.
+The public Status application consumes only `GET /v1/public/status` from its configured API origin. Production Vercel defaults to `https://api.neptlium.com`; Preview and local environments require an explicit `NEPTLIUM_PUBLIC_STATUS_API_URL` and never fall back to production. Configured remote origins must use HTTPS and the exact public-status path; plain HTTP is accepted only for localhost during local development. The route is unauthenticated, read-only, subject to the API's existing read rate limit, and returns non-cacheable JSON. The Status application fetches it server-side with a four-second timeout and `cache: no-store`; browser code receives only the normalized public projection.
 
 The response is an allowlist with:
 
