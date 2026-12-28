@@ -1,10 +1,10 @@
 # Public Status Operations
 
-**Status:** CURRENT — read-only public health projection implemented on branch `feat/public-status-foundation-20261228`; production configuration and deployment are not verified by this source change.
+**Status:** TRANSITION — implementation is in draft PR #330; it is not merged or deployed. Production configuration and runtime behavior are not verified by this source change.
 
 ## Public contract
 
-The public Status application consumes only `GET /v1/public/status` from its configured API origin. Production Vercel defaults to `https://api.neptlium.com`; Preview and local environments require an explicit `NEPTLIUM_PUBLIC_STATUS_API_URL` and never fall back to production. Configured remote origins must use HTTPS and the exact public-status path; plain HTTP is accepted only for localhost during local development. The route is unauthenticated, read-only, subject to the API's existing read rate limit, and returns non-cacheable JSON. The Status application fetches it server-side with a four-second timeout and `cache: no-store`; browser code receives only the normalized public projection.
+The public Status application consumes only `GET /v1/public/status` from its configured API origin. Production Vercel defaults to `https://api.neptlium.com`; Preview and local environments require an explicit `NEPTLIUM_PUBLIC_STATUS_API_URL` and never fall back to production. Configured remote origins must use HTTPS and the exact public-status path; plain HTTP is accepted only for localhost during local development. The route is unauthenticated, read-only, subject to the API's existing read rate limit, and returns non-cacheable JSON. The Status application fetches it server-side with a seven-second timeout and `cache: no-store`; a per-instance 15-second success cache, five-second failure cache and single-flight request coalesce page traffic. Browser code receives only the normalized public projection. The API applies a dedicated 300-requests-per-minute read bucket for this endpoint, separate from the general API read bucket.
 
 The response is an allowlist with:
 
@@ -43,14 +43,15 @@ The public route reuses `createProductHealthMonitor` from `apps/api/src/product-
 
 - Probe targets remain optional server-side `NEPTLIUM_PRODUCT_HEALTH_TARGETS` entries; no endpoint is hard-coded or inferred.
 - Only HTTPS targets without embedded credentials are accepted by the existing parser.
-- Existing target probe timeout: 3 seconds.
-- Existing cache TTL: 60 seconds.
+- Existing target probe timeout: 3 seconds; the shared API readiness check has a 5-second deadline.
+- Existing monitor cache TTL: 60 seconds. The Status server's 7-second fetch deadline allows the bounded readiness check to complete.
+- The Status app's per-instance cache is 15 seconds for valid snapshots and 5 seconds for unavailable snapshots; concurrent requests share one in-flight fetch.
 - A public `operational` or `degraded` result requires a fresh observation and a valid observation timestamp.
 - Stale, missing, unconfigured, invalid, timed-out, or failed observations become `unknown`.
 - Probes remain GET-only and discard response bodies. The implementation adds no provider SDK or provider-specific API operation; operators must configure only Neptlium-owned application health endpoints, never provider endpoints. Probes do not execute payments, create wallets, mutate customer records, or alter financial state.
 - The public projection independently checks that a timestamp is not in the future and is no older than the monitor's 60-second TTL. The Status server normalizer repeats the 60-second age check before rendering a non-Unknown state.
 
-The API's internal `GET /v1/health` and `GET /v1/status` contracts are unchanged and are not consumed by the public Status page. Their raw payloads must never be forwarded to public clients.
+The API's internal `GET /v1/health` and `GET /v1/status` contracts are unchanged and are not consumed by the public Status page. The API row is labelled **Reachable** in the UI to distinguish route reachability from database, financial-storage or provider readiness. Their raw payloads must never be forwarded to public clients.
 
 ## Incidents and maintenance
 
