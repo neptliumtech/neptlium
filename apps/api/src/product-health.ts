@@ -167,6 +167,16 @@ export interface ProductHealthReader {
   read(): Promise<ProductHealthSnapshot>;
 }
 
+export function productHealthReaderKey(
+  config: Pick<Config, 'PRODUCT_HEALTH_TARGETS' | 'SUPABASE_URL' | 'databaseConfigured'>,
+): string {
+  return JSON.stringify([
+    config.PRODUCT_HEALTH_TARGETS,
+    config.SUPABASE_URL ?? null,
+    config.databaseConfigured,
+  ]);
+}
+
 let sharedProductHealth: { key: string; reader: ProductHealthReader } | undefined;
 
 /**
