@@ -1,5 +1,9 @@
 const PRODUCTION_API_ENDPOINT = 'https://api.neptlium.com/v1/public/status';
 const allowedStates = new Set(['operational', 'degraded', 'unknown']);
+const SUCCESS_CACHE_TTL_MS = 15_000;
+const FAILURE_CACHE_TTL_MS = 5_000;
+let cachedSnapshot;
+let inflightSnapshot;
 const serviceDefinitions = [
   { id: 'website', name: 'Neptlium Website' },
   { id: 'capital', name: 'Neptlium Capital' },
@@ -81,16 +85,37 @@ export function normalizePublicStatus(payload) {
 
 export async function loadPublicStatus(request = fetch, endpoint = resolvePublicStatusEndpoint()) {
   if (!endpoint) return null;
+
+  const now = Date.now();
+  if (cachedSnapshot?.endpoint === endpoint && now < cachedSnapshot.expiresAt)
+    return cachedSnapshot.value;
+  if (inflightSnapshot?.endpoint === endpoint) return inflightSnapshot.promise;
+
+  const promise = (async () => {
+    try {
+      const response = await request(endpoint, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { accept: 'application/json' },
+        signal: AbortSignal.timeout(7_000),
+      });
+      if (!response.ok) return null;
+      return normalizePublicStatus(await response.json());
+    } catch {
+      return null;
+    }
+  })();
+
+  inflightSnapshot = { endpoint, promise };
   try {
-    const response = await request(endpoint, {
-      method: 'GET',
-      cache: 'no-store',
-      headers: { accept: 'application/json' },
-      signal: AbortSignal.timeout(4_000),
-    });
-    if (!response.ok) return null;
-    return normalizePublicStatus(await response.json());
-  } catch {
-    return null;
+    const value = await promise;
+    cachedSnapshot = {
+      endpoint,
+      value,
+      expiresAt: Date.now() + (value ? SUCCESS_CACHE_TTL_MS : FAILURE_CACHE_TTL_MS),
+    };
+    return value;
+  } finally {
+    if (inflightSnapshot?.promise === promise) inflightSnapshot = undefined;
   }
 }
