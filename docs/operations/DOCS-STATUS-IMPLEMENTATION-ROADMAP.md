@@ -62,7 +62,7 @@ Gaps to close:
 - The current public contract contains `contract_version` and capability `id`, `state`, `boundary`, and `evidence`; it does not contain prerequisites or last-verified timestamps. Define a documentation-safe projection from fields that actually exist. Do not invent metadata.
 - Treat freshness as not measurable until an explicit, reviewed verification timestamp/version field is added to the contract. Until then, omit stale-state logic and show the contract version/provenance.
 - Render the Docs capability table from that contract or a generated, version-controlled snapshot with explicit provenance.
-- Fail closed when a capability is missing, unknown, stale, or contradictory; never default to Available.
+- Fail closed when a capability is missing, unknown, or contradictory; never default to Available. Apply stale-state handling only after the canonical contract exposes a verifiable freshness field.
 - Keep sensitive internal capability evidence out of public output.
 
 **Acceptance**
@@ -265,7 +265,7 @@ This roadmap does not authorize:
 - changing provider credentials, secrets, webhooks, or live-mode settings;
 - real payments, transfers, wallet provisioning, or financial execution;
 - publishing incident or availability claims without validated evidence;
-- changes to the Sovereign Mineral design system.
+- changes to the canonical NXS design-system authority itself (`docs/experience/DESIGN_SYSTEM.md` and `packages/ui/src/styles/tokens.css`).
 
 The NPT-OPS-001 deployment-governance work is a separate engineering track and is not a dependency or deliverable of this Docs/Status roadmap. Its live status and evidence belong in PR #327 and its review record, not in this document's baseline or delivery gates.
 
