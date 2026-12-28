@@ -13,7 +13,8 @@ const services = [
   { id: 'documents', name: 'Documents' },
 ] as const;
 
-function stateLabel(state: string) {
+function stateLabel(state: string, serviceId?: string) {
+  if (state === 'operational' && serviceId === 'api') return 'Reachable';
   if (state === 'operational') return 'Operational';
   if (state === 'degraded') return 'Degraded';
   return 'Unknown';
@@ -32,7 +33,7 @@ export default async function StatusPage() {
   return (
     <main className="status-shell">
       <header className="status-header">
-        <div className="status-brand" aria-label="Neptlium">NEPTLIUM</div>
+        <div className="status-brand">NEPTLIUM</div>
         <p className="status-eyebrow">SERVICE INFORMATION</p>
         <h1 className="status-title">Neptlium Status</h1>
         <p className="status-copy">
@@ -42,7 +43,7 @@ export default async function StatusPage() {
         </p>
       </header>
 
-      <section className="status-overall" aria-labelledby="overall-heading" aria-live="polite">
+      <section className="status-overall" aria-labelledby="overall-heading">
         <div>
           <span className="status-overline" id="overall-heading">Overall service state</span>
           <strong className={`status-overall-value status-state-${overall}`}>
@@ -72,11 +73,13 @@ export default async function StatusPage() {
                 <div className="status-row-meta">
                   <span className={`status-state status-state-${state}`}>
                     <span className="status-indicator" aria-hidden="true" />
-                    {stateLabel(state)}
+                    {stateLabel(state, service.id)}
                   </span>
-                  <time dateTime={item?.checked_at ?? undefined}>
-                    {formatTimestamp(item?.checked_at) ?? 'No current public signal'}
-                  </time>
+                  {item?.checked_at ? (
+                    <time dateTime={item.checked_at}>{formatTimestamp(item.checked_at)}</time>
+                  ) : (
+                    <span className="status-no-signal">No current public signal</span>
+                  )}
                 </div>
               </div>
             );
