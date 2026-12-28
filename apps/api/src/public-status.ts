@@ -1,0 +1,75 @@
+import type { ProductHealthEntry, ProductHealthSnapshot } from './product-health.js';
+
+export const PUBLIC_STATUS_SERVICES = [
+  { id: 'website', name: 'Neptlium Website', probeId: 'web' },
+  { id: 'capital', name: 'Neptlium Capital', probeId: 'capital' },
+  { id: 'treasury', name: 'Neptlium Treasury', probeId: 'treasury' },
+  { id: 'api', name: 'Neptlium API', probeId: null },
+  { id: 'pay', name: 'Neptlium Pay', probeId: 'pay' },
+  { id: 'provider_ingress', name: 'Provider Ingress', probeId: null },
+  { id: 'notifications', name: 'Notifications', probeId: null },
+  { id: 'documents', name: 'Documents', probeId: 'docs' },
+] as const;
+
+export type PublicServiceState = 'operational' | 'degraded' | 'unknown';
+export interface PublicServiceStatus {
+  readonly id: (typeof PUBLIC_STATUS_SERVICES)[number]['id'];
+  readonly name: string;
+  readonly status: PublicServiceState;
+  readonly checked_at: string | null;
+}
+export interface PublicStatusSnapshot {
+  readonly generated_at: string;
+  readonly overall: PublicServiceState;
+  readonly services: readonly PublicServiceStatus[];
+}
+
+function validTimestamp(value: string | null): string | null {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value))
+    ? new Date(value).toISOString()
+    : null;
+}
+
+function publicState(entry: ProductHealthEntry | undefined): PublicServiceState {
+  if (!entry || entry.freshness !== 'fresh' || !validTimestamp(entry.checked_at))
+    return 'unknown';
+  if (entry.state === 'reachable') return 'operational';
+  if (entry.state === 'http_error') return 'degraded';
+  return 'unknown';
+}
+
+/**
+ * Projects private product-health observations into a strict public allowlist.
+ * Hostnames, HTTP codes, latency, reasons, readiness and provider details are
+ * intentionally discarded. Stale and unsupported signals remain Unknown.
+ */
+export function buildPublicStatusSnapshot(
+  snapshot: ProductHealthSnapshot,
+  now: () => Date = () => new Date(),
+): PublicStatusSnapshot {
+  const generatedAt = now().toISOString();
+  const byId = new Map(snapshot.products.map((entry) => [entry.id, entry]));
+
+  const services: PublicServiceStatus[] = PUBLIC_STATUS_SERVICES.map((service) => {
+    if (service.id === 'api') {
+      // This route has completed successfully; expose no internal API readiness details.
+      return { id: service.id, name: service.name, status: 'operational', checked_at: generatedAt };
+    }
+    const entry = service.probeId ? byId.get(service.probeId) : undefined;
+    const status = publicState(entry);
+    return {
+      id: service.id,
+      name: service.name,
+      status,
+      checked_at: status === 'unknown' ? null : validTimestamp(entry?.checked_at ?? null),
+    };
+  });
+
+  const overall: PublicServiceState = services.some((service) => service.status === 'degraded')
+    ? 'degraded'
+    : services.every((service) => service.status === 'operational')
+      ? 'operational'
+      : 'unknown';
+
+  return { generated_at: generatedAt, overall, services };
+}
