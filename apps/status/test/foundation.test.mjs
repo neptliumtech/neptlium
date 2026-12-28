@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { loadPublicStatus, normalizePublicStatus } from '../app/public-status.mjs';
+import {
+  loadPublicStatus,
+  normalizePublicStatus,
+  resolvePublicStatusEndpoint,
+} from '../app/public-status.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const page = readFileSync(resolve(root, 'app/page.tsx'), 'utf8');
@@ -88,7 +92,7 @@ test('public status loader makes a bounded, uncached, read-only server request',
         ],
       }),
     };
-  });
+  }, 'https://api.neptlium.com/v1/public/status');
 
   assert.equal(url, 'https://api.neptlium.com/v1/public/status');
   assert.equal(options.method, 'GET');
@@ -97,7 +101,23 @@ test('public status loader makes a bounded, uncached, read-only server request',
   assert.ok(options.signal instanceof AbortSignal);
   assert.equal(snapshot.overall, 'unknown', 'unsupported services prevent a false all-operational summary');
 
-  assert.equal(await loadPublicStatus(async () => ({ ok: false })), null);
+  assert.equal(await loadPublicStatus(async () => ({ ok: false }), 'https://api.neptlium.com/v1/public/status'), null);
+  assert.equal(await loadPublicStatus(async () => ({ ok: true, json: async () => ({}) }), null), null);
+  assert.equal(resolvePublicStatusEndpoint({ VERCEL_ENV: 'production' }), 'https://api.neptlium.com/v1/public/status');
+  assert.equal(resolvePublicStatusEndpoint({ VERCEL_ENV: 'preview', NODE_ENV: 'production' }), null);
+  assert.equal(resolvePublicStatusEndpoint({
+    VERCEL_ENV: 'preview',
+    NEPTLIUM_PUBLIC_STATUS_API_URL: 'https://preview-api.example/v1/public/status',
+  }), 'https://preview-api.example/v1/public/status');
+  assert.equal(resolvePublicStatusEndpoint({
+    VERCEL_ENV: 'preview',
+    NODE_ENV: 'production',
+    NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://preview-api.example/v1/public/status',
+  }), null);
+  assert.equal(resolvePublicStatusEndpoint({
+    NODE_ENV: 'development',
+    NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://localhost:4000/v1/public/status',
+  }), 'http://localhost:4000/v1/public/status');
   assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }), null);
 });
 
