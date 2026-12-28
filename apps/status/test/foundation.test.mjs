@@ -115,6 +115,14 @@ test('public status loader makes a bounded, uncached, read-only server request',
     NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://preview-api.example/v1/public/status',
   }), null);
   assert.equal(resolvePublicStatusEndpoint({
+    VERCEL_ENV: 'preview',
+    NEPTLIUM_PUBLIC_STATUS_API_URL: 'https://user:pass@preview-api.example/v1/public/status',
+  }), null);
+  assert.equal(resolvePublicStatusEndpoint({
+    VERCEL_ENV: 'preview',
+    NEPTLIUM_PUBLIC_STATUS_API_URL: 'https://preview-api.example/v1/health',
+  }), null);
+  assert.equal(resolvePublicStatusEndpoint({
     NODE_ENV: 'development',
     NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://localhost:4000/v1/public/status',
   }), 'http://localhost:4000/v1/public/status');
