@@ -23,7 +23,8 @@ MAX_PATHS = 40
 # Reasoning tokens count against max_output_tokens. High effort over a bounded
 # context of up to MAX_CONTEXT bytes needs headroom above the final report.
 MAX_OUTPUT_TOKENS = 32000
-PATH_RE = re.compile(r"[A-Za-z0-9_.@/+-]+")
+# Route groups are literal Git path segments, not shell syntax or path traversal.
+PATH_RE = re.compile(r"(?:[A-Za-z0-9_.@+-]+|\([A-Za-z0-9_@+-]+\))(?:/(?:[A-Za-z0-9_.@+-]+|\([A-Za-z0-9_@+-]+\)))*")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 # Approved review models are immutable dated snapshots, or an undated ID that
 # OpenAI publishes as the model's only identifier and that has been reviewed
@@ -242,7 +243,7 @@ INSTRUCTIONS = (
 
 def safe_path(path):
     return (type(path) is str and bool(PATH_RE.fullmatch(path)) and not path.startswith("/")
-            and path not in (".", "..") and ".." not in path.split("/")
+            and not any(part in (".", "..") for part in path.split("/"))
             and not SENSITIVE_PATH.search(path))
 
 def screen(data):
