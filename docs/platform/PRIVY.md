@@ -81,6 +81,17 @@ Any future wallet observation must return normalized, noncanonical, non-authoriz
 5. Implement the reviewed server-side provider adapter and authenticated API boundary; keep browser code on the existing Supabase session. Add rate limits, audit, cross-user/tenant, replay, concurrency, revocation, restart, wrong-environment, and ambiguous-timeout tests.
 6. Integrate any Stripe sandbox session and Alchemy delivery/finality work only after wallet ownership and destination binding are independently accepted. Keep canonical ledger writes and all LIVE operations disabled until separately authorized.
 
+## Official provider references
+
+Use the current official provider documentation when implementing the candidate. These references do not certify Neptlium's app configuration or response compatibility:
+
+- [Privy custom authentication setup](https://docs.privy.io/authentication/user-authentication/jwt-based-auth/setup)
+- [Privy read-only app secrets](https://docs.privy.io/basics/get-started/dashboard/app-secrets)
+- [Privy user lookup by custom auth](https://docs.privy.io/api-reference/users/get-by-custom-auth)
+- [Privy wallet retrieval](https://docs.privy.io/api-reference/wallets/get)
+- [Privy key-quorum retrieval](https://docs.privy.io/api-reference/key-quorums/get)
+- [Stripe Crypto Onramp session creation](https://docs.stripe.com/api/crypto/onramp_sessions/create)
+
 ## Related authority
 
 - [Identity and Access](IDENTITY.md)
