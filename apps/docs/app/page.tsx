@@ -65,8 +65,9 @@ export default async function DeveloperDocsHome() {
               <h2 id="capabilities-title">What exists now</h2>
             </div>
             <p>
-              Available means a production contract exists. Beta means the implemented boundary is
-              limited. Planned and Unavailable never imply live capability.
+              Available means a public product contract is declared; it does not imply runtime or provider
+              readiness. Beta means the implemented boundary is limited. Planned and Unavailable
+              never imply live capability.
             </p>
           </div>
           <div className="capability-table" role="table" aria-label="Platform capabilities">
