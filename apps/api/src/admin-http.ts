@@ -13,7 +13,12 @@ import { MemoryRateLimiter, SupabaseRateLimiter, type RateLimiter } from './secu
 import { readApiReadiness } from './api-health.js';
 import { SupabaseRepository } from './supabase-repository.js';
 import { SupabaseFinancialRepository } from './financial-repository.js';
-import { createProductHealthMonitor, getSharedProductHealthReader, type ProductHealthReader } from './product-health.js';
+import {
+  createProductHealthMonitor,
+  getSharedProductHealthReader,
+  productHealthReaderKey,
+  type ProductHealthReader,
+} from './product-health.js';
 import {
   DisabledTreasuryDestinationRepository,
   SupabaseTreasuryDestinationRepository,
@@ -59,12 +64,8 @@ function repositoryFor(config: Config): AdminRepository {
   return repository;
 }
 
-function productHealthFor(config: Config): ProductHealthReader {
-  const key = JSON.stringify([
-    config.PRODUCT_HEALTH_TARGETS,
-    config.SUPABASE_URL ?? null,
-    config.databaseConfigured,
-  ]);
+export function productHealthFor(config: Config): ProductHealthReader {
+  const key = productHealthReaderKey(config);
   return getSharedProductHealthReader(key, () => {
     const url = config.SUPABASE_URL;
     const serverKey = config.SUPABASE_SERVICE_ROLE_KEY;
