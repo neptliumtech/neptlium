@@ -1,4 +1,4 @@
-const API_ENDPOINT = 'https://api.neptlium.com/v1/public/status';
+const PRODUCTION_API_ENDPOINT = 'https://api.neptlium.com/v1/public/status';
 const allowedStates = new Set(['operational', 'degraded', 'unknown']);
 const serviceDefinitions = [
   { id: 'website', name: 'Neptlium Website' },
@@ -13,6 +13,23 @@ const serviceDefinitions = [
 
 function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function resolvePublicStatusEndpoint() {
+  const configured = process.env.NEPTLIUM_PUBLIC_STATUS_API_URL?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      const localDevelopment =
+        process.env.NODE_ENV === 'development' &&
+        (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+      return url.protocol === 'https:' || localDevelopment ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+  // Preview and local environments never fall back to the production API.
+  return process.env.VERCEL_ENV === 'production' ? PRODUCTION_API_ENDPOINT : null;
 }
 
 function timestamp(value) {
@@ -58,9 +75,10 @@ export function normalizePublicStatus(payload) {
   return { generated_at: generatedAt, overall, services };
 }
 
-export async function loadPublicStatus(request = fetch) {
+export async function loadPublicStatus(request = fetch, endpoint = resolvePublicStatusEndpoint()) {
+  if (!endpoint) return null;
   try {
-    const response = await request(API_ENDPOINT, {
+    const response = await request(endpoint, {
       method: 'GET',
       cache: 'no-store',
       headers: { accept: 'application/json' },
