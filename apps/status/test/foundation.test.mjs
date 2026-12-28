@@ -98,9 +98,12 @@ test('public status loader makes a bounded, uncached, read-only server request',
 test('status experience uses NXS tokens and does not consume raw internal health endpoints', () => {
   const styles = readFileSync(resolve(root, 'app/global.css'), 'utf8');
   const loader = readFileSync(resolve(root, 'app/public-status.mjs'), 'utf8');
+  const layout = readFileSync(resolve(root, 'app/layout.tsx'), 'utf8');
   assert.match(styles, /@neptlium\/ui\/styles\/tokens\.css/);
   assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\b/i);
   assert.match(page, /loadPublicStatus/);
+  assert.match(layout, /ThemeProvider/);
+  assert.match(layout, /themeBootScript/);
   assert.doesNotMatch(loader, /\/v1\/(health|status)(['"`])/);
   assert.match(loader, /\/v1\/public\/status/);
 });
