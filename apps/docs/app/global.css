@@ -185,6 +185,20 @@ a:focus-visible {
 .capability-row strong {
   font-size: 14px;
 }
+.capability-id {
+  display: block;
+  margin-top: 6px;
+  color: var(--tertiary);
+  font-size: 10px;
+  font-weight: 400;
+}
+.capability-row small {
+  display: block;
+  margin-top: 6px;
+  color: var(--tertiary);
+  font-size: 11px;
+  line-height: 1.5;
+}
 .capability-row p {
   margin: 0;
   color: var(--muted);
@@ -210,7 +224,8 @@ a:focus-visible {
   color: #c6d0cb;
 }
 .docs-status-planned,
-.docs-status-unavailable {
+.docs-status-unavailable,
+.docs-status-unknown {
   color: var(--amber);
   border-color: rgb(212 168 91 / 28%);
 }
