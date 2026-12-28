@@ -11,7 +11,7 @@ import {
 } from '../dist/governed-status-domain.js';
 
 const incident = (overrides = {}) => ({
-  id: 'inc_01HZX4',
+  public_id: 'pub_inc_01HZX4',
   title: 'API latency',
   summary: 'Some API requests are taking longer than expected.',
   severity: 'major',
@@ -26,7 +26,7 @@ const incident = (overrides = {}) => ({
 });
 
 const maintenance = (overrides = {}) => ({
-  id: 'mnt_01HZX4',
+  public_id: 'pub_mnt_01HZX4',
   title: 'Database maintenance',
   summary: 'A planned maintenance window for the API.',
   state: 'scheduled',
@@ -153,7 +153,7 @@ test('public incident projection rejects unsafe text, unknown services and inval
   assert.throws(() => sanitizePublicIncident(incident({ title: 'bad\nline' })));
   assert.throws(() => sanitizePublicIncident(incident({ affected_services: ['api', 'internal_admin'] })));
   assert.throws(() => sanitizePublicIncident(incident({ state: 'draft' })));
-  assert.throws(() => sanitizePublicIncident(incident({ id: 'private id with spaces' })));
+  assert.throws(() => sanitizePublicIncident(incident({ public_id: 'private id with spaces' })));
   assert.throws(() => sanitizePublicIncident(incident({ resolved_at: '2026-12-28T08:00:00Z' })));
 });
 
