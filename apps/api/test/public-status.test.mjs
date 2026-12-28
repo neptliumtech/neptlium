@@ -6,7 +6,11 @@ import { loadConfig } from '../dist/config.js';
 const config = loadConfig({ NODE_ENV: 'test' });
 const generatedAt = '2026-12-28T16:00:00.000Z';
 
-function byIdTimestamp(services, id) {\n  return services.find((service) => service.id === id)?.checked_at;\n}\n\nfunction productHealthSnapshot() {
+function byIdTimestamp(services, id) {
+  return services.find((service) => service.id === id)?.checked_at;
+}
+
+function productHealthSnapshot() {
   return {
     ttl_seconds: 60,
     configured_targets: 4,
