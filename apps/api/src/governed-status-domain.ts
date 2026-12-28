@@ -230,7 +230,7 @@ function enumValue<const T extends readonly string[]>(
   allowed: T,
   field: string,
 ): T[number] {
-  if (typeof value !== 'string' || !allowed.includes(value)) {
+  if (typeof value !== 'string' || !allowed.some((candidate) => candidate === value)) {
     validationError(`${field} is not an allowed value`);
   }
   return value as T[number];
