@@ -127,6 +127,38 @@ test('public status fails closed when observations are absent or stale', async (
   }));
 });
 
+test('public status treats malformed and duplicate probe observations as Unknown', async () => {
+  for (const products of [
+    null,
+    [
+      {
+        id: 'web', state: 'reachable', freshness: 'fresh',
+        checked_at: generatedAt, host: 'private-a.internal.example',
+      },
+      {
+        id: 'web', state: 'http_error', freshness: 'fresh',
+        checked_at: generatedAt, host: 'private-b.internal.example',
+      },
+      null,
+      { state: 'reachable', freshness: 'fresh', checked_at: generatedAt },
+    ],
+  ]) {
+    const app = await buildApp({
+      config,
+      productHealth: {
+        read: async () => ({ ttl_seconds: 60, configured_targets: 1, invalid_entries: 0, products }),
+      },
+    });
+    const response = await app.inject({ method: 'GET', url: '/v1/public/status' });
+    const body = response.json();
+    assert.equal(response.statusCode, 200);
+    assert.equal(body.services.find((service) => service.id === 'website').status, 'unknown');
+    assert.equal(body.services.find((service) => service.id === 'website').checked_at, null);
+    assert.equal(JSON.stringify(body).includes('private-a.internal.example'), false);
+    assert.equal(JSON.stringify(body).includes('private-b.internal.example'), false);
+  }
+});
+
 test('public status does not change the existing internal health and funding status contracts', async () => {
   const app = await buildApp({ config });
   const health = await app.inject({ method: 'GET', url: '/v1/health' });
