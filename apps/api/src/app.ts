@@ -24,7 +24,7 @@ import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
 import { createProductHealthMonitor, type ProductHealthReader } from './product-health.js';
-import { buildPublicStatusSnapshot } from './public-status.mjs';
+import { buildPublicStatusSnapshot } from './public-status.js';
 import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
