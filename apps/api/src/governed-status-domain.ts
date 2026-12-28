@@ -207,7 +207,9 @@ function safeText(value: unknown, field: string, maxLength: number): string {
     normalized.length > maxLength ||
     /[\u0000-\u001f\u007f]/u.test(normalized) ||
     /<\/?[a-z][^>]*>/iu.test(normalized) ||
-    /(?:https?:\\/\\/|www\\.)/iu.test(normalized) || /\\]\\(/u.test(normalized)
+    normalized.toLowerCase().includes('http://') ||
+    normalized.toLowerCase().includes('https://') ||
+    normalized.toLowerCase().includes('www.') || normalized.includes('](')
   ) {
     validationError(`${field} must be bounded plain text without markup, control characters, or URLs`);
   }
