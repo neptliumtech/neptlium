@@ -135,6 +135,12 @@ test('public status treats malformed and duplicate probe observations as Unknown
     [
       {
         id: 'web', state: 'reachable', freshness: 'fresh',
+        checked_at: '2026-12-28T14:00:00.000Z', host: 'old-but-marked-fresh.internal.example',
+      },
+    ],
+    [
+      {
+        id: 'web', state: 'reachable', freshness: 'fresh',
         checked_at: generatedAt, host: 'private-a.internal.example',
       },
       {
