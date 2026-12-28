@@ -118,7 +118,7 @@ test('public status loader makes a bounded, uncached, read-only server request',
     NODE_ENV: 'development',
     NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://localhost:4000/v1/public/status',
   }), 'http://localhost:4000/v1/public/status');
-  assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }), null);
+  assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }, 'https://api.neptlium.com/v1/public/status'), null);
 });
 
 test('status experience uses NXS tokens and does not consume raw internal health endpoints', () => {
