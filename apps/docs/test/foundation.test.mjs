@@ -91,6 +91,26 @@ test('capability loader uses a bounded, uncached, read-only request and fails cl
   assert.equal(unavailable.available, false);
 });
 
+test('duplicate capability identifiers invalidate the complete snapshot', () => {
+  const snapshot = normalizePlatformCapabilities({
+    contract_version: 'v1',
+    capabilities: [
+      { id: 'same.capability', state: 'available', boundary: 'First.' },
+      { id: 'same.capability', state: 'beta', boundary: 'Conflicting.' },
+    ],
+  });
+  assert.equal(snapshot.available, false);
+  assert.deepEqual(snapshot.capabilities, []);
+});
+
+test('capability loader converts transport failures into an unavailable snapshot', async () => {
+  const snapshot = await loadPlatformCapabilities(async () => {
+    throw new Error('private network detail must not escape');
+  });
+  assert.equal(snapshot.available, false);
+  assert.deepEqual(snapshot.capabilities, []);
+});
+
 test('developer docs preserve one shared API boundary and contain no real secrets', () => {
   assert.match(page, /api\.neptlium\.com/);
   assert.match(page, /GET \/v1\/platform\/capabilities/);
