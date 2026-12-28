@@ -6,7 +6,7 @@ import { loadConfig } from '../dist/config.js';
 import { getSharedProductHealthReader } from '../dist/product-health.js';
 
 const config = loadConfig({ NODE_ENV: 'test' });
-const generatedAt = '2026-12-28T16:00:00.000Z';
+const generatedAt = new Date().toISOString();
 
 function byIdTimestamp(services, id) {
   return services.find((service) => service.id === id)?.checked_at;
