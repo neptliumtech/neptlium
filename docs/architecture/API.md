@@ -45,6 +45,8 @@ Privy is the selected target for customer-controlled embedded-wallet ownership a
 
 Any future Privy observation must start from the verified Supabase subject and active Neptlium principal, validate a server-owned app/user/wallet/address/chain/owner-quorum binding, and remain noncanonical and non-authorizing. It cannot create a deposit route, credit funds, or bypass the ledger and reconciliation boundary.
 
+Provider responses expose Neptlium domain models and provider-observed state, not raw SDK objects or canonical balances.
+
 ## Webhooks
 
 The generic boundary enforces raw-body size limits, provider-specific verification, provider event IDs, payload digests, replay conflict detection, deduplicated inbox persistence, safe logging, and request correlation.
