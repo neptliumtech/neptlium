@@ -25,6 +25,12 @@ The API example additionally declares: `NODE_ENV`, `API_HOST`, `API_PORT`, `API_
 
 Provider keys, entity secrets and webhook signing material are server-only secrets. Environment/capability booleans are server-only gates. Origins, ports, logging and build identifiers are server runtime/build configuration. Presence never proves a live capability.
 
+## Privy configuration status
+
+The current main API config and API environment example do not parse or declare Privy settings. Pull request #302 proposed PRIVY_APP_ID and PRIVY_READ_ONLY_APP_SECRET for a restricted development-only read path, but those names are candidate documentation, not current runtime configuration. Do not add them to shared environment templates or production scopes until a reviewed implementation consumes them, the actual development app/custom-auth configuration is verified, and the exact Preview-to-Dev binding is accepted. Never place a Privy app secret, signing key, or wallet secret in browser variables.
+
+The Circle variables still present in the API template correspond to legacy source that remains in main while the provider decision is retirement. Their presence is not approval to configure or reactivate Circle; see the [provider registry](../platform/PROVIDERS.md).
+
 ## Supabase naming
 
 Browser applications use `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. The API prefers `SUPABASE_PUBLISHABLE_KEY` for Supabase Auth requests and `SUPABASE_SECRET_KEY` for privileged server requests. The legacy `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` remain fallbacks. User session tokens stay in the Authorization header on Auth requests. Modern secret keys are sent as `apikey` on privileged PostgREST requests; legacy service role JWTs retain their bearer header. Keep all server credentials scoped to the matching Supabase project.
