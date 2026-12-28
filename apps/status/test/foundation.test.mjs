@@ -14,7 +14,7 @@ const page = readFileSync(resolve(root, 'app/page.tsx'), 'utf8');
 test('status page does not fabricate uptime or an operational state', () => {
   assert.match(page, /Status data unavailable/);
   assert.match(page, /missing or stale signals remain Unknown/);
-  assert.match(page, /does not establish service availability/);
+  assert.match(page, /does not establish\\s+service\\s+availability/);
   assert.doesNotMatch(page, /99\.9|99\.99|99\.999|All systems operational/i);
 });
 
@@ -101,7 +101,7 @@ test('public status loader makes a bounded, uncached, read-only server request',
   assert.ok(options.signal instanceof AbortSignal);
   assert.equal(snapshot.overall, 'unknown', 'unsupported services prevent a false all-operational summary');
 
-  assert.equal(await loadPublicStatus(async () => ({ ok: false }), 'https://api.neptlium.com/v1/public/status'), null);
+  assert.equal(await loadPublicStatus(async () => ({ ok: false }), 'https://failure-api.neptlium.com/v1/public/status'), null);
   assert.equal(await loadPublicStatus(async () => ({ ok: true, json: async () => ({}) }), null), null);
   assert.equal(resolvePublicStatusEndpoint({ VERCEL_ENV: 'production' }), 'https://api.neptlium.com/v1/public/status');
   assert.equal(resolvePublicStatusEndpoint({ VERCEL_ENV: 'preview', NODE_ENV: 'production' }), null);
@@ -126,7 +126,7 @@ test('public status loader makes a bounded, uncached, read-only server request',
     NODE_ENV: 'development',
     NEPTLIUM_PUBLIC_STATUS_API_URL: 'http://localhost:4000/v1/public/status',
   }), 'http://localhost:4000/v1/public/status');
-  assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }, 'https://api.neptlium.com/v1/public/status'), null);
+  assert.equal(await loadPublicStatus(async () => { throw new Error('private network detail'); }, 'https://network-api.neptlium.com/v1/public/status'), null);
 });
 
 test('status experience uses NXS tokens and does not consume raw internal health endpoints', () => {
@@ -140,4 +140,30 @@ test('status experience uses NXS tokens and does not consume raw internal health
   assert.match(layout, /themeBootScript/);
   assert.doesNotMatch(loader, /\/v1\/(health|status)(['"`])/);
   assert.match(loader, /\/v1\/public\/status/);
+});
+
+
+test('public status loader coalesces concurrent requests and caches a snapshot briefly', async () => {
+  let calls = 0;
+  const endpoint = 'https://cache-api.neptlium.test/v1/public/status';
+  const request = async () => {
+    calls += 1;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return {
+      ok: true,
+      json: async () => ({
+        generated_at: '2026-12-28T16:00:00.000Z',
+        services: [{ id: 'api', status: 'operational', checked_at: '2026-12-28T16:00:00.000Z' }],
+      }),
+    };
+  };
+
+  const [first, concurrent] = await Promise.all([
+    loadPublicStatus(request, endpoint),
+    loadPublicStatus(request, endpoint),
+  ]);
+  const cached = await loadPublicStatus(request, endpoint);
+  assert.equal(calls, 1);
+  assert.deepEqual(concurrent, first);
+  assert.deepEqual(cached, first);
 });
