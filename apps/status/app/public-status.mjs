@@ -23,9 +23,11 @@ function timestamp(value) {
 
 /** Accept only the public allowlist; missing, stale and malformed values stay Unknown. */
 export function normalizePublicStatus(payload) {
-  if (!isRecord(payload) || !timestamp(payload.generated_at) || !Array.isArray(payload.services))
+  const generatedAt = timestamp(payload?.generated_at);
+  if (!isRecord(payload) || !generatedAt || !Array.isArray(payload.services) || payload.services.length > 32)
     return null;
 
+  const generatedAtMs = Date.parse(generatedAt);
   const entries = new Map();
   for (const entry of payload.services) {
     if (!isRecord(entry) || typeof entry.id !== 'string') continue;
@@ -37,11 +39,13 @@ export function normalizePublicStatus(payload) {
     const entry = entries.get(definition.id);
     const status = allowedStates.has(entry?.status) ? entry.status : 'unknown';
     const checkedAt = status === 'unknown' ? null : timestamp(entry?.checked_at);
+    const ageMs = checkedAt ? generatedAtMs - Date.parse(checkedAt) : Number.POSITIVE_INFINITY;
+    const fresh = ageMs >= 0 && ageMs <= 60_000;
     return {
       id: definition.id,
       name: definition.name,
-      status: checkedAt ? status : 'unknown',
-      checked_at: checkedAt,
+      status: checkedAt && fresh ? status : 'unknown',
+      checked_at: checkedAt && fresh ? checkedAt : null,
     };
   });
 
@@ -51,7 +55,7 @@ export function normalizePublicStatus(payload) {
       ? 'operational'
       : 'unknown';
 
-  return { generated_at: timestamp(payload.generated_at), overall, services };
+  return { generated_at: generatedAt, overall, services };
 }
 
 export async function loadPublicStatus(request = fetch) {
