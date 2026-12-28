@@ -31,6 +31,11 @@ Privy is the selected target for customer-controlled embedded wallet ownership a
 
 Privy is **not implemented on main**. The open #300, #302, and #304 candidates are not merged and do not provide a durable binding, mounted route, customer provisioning, signing, funding, or settlement. Any future wallet observation remains noncanonical until separate chain evidence and Neptlium reconciliation are complete. See the [Privy architecture](../platform/PRIVY.md).
 
+- Wallet IDs and address references may be consumed only through a reviewed server-side Neptlium workflow; never trust browser-supplied wallet metadata as ownership evidence.
+- Provider observations remain evidence, not canonical spendable balance or settlement.
+- Privy app secrets, signing material, and recovery material remain server-only and must never enter browser code.
+- Wallet provisioning, signing, and economic execution remain disabled until separately implemented, reviewed, and authorized.
+
 ### Balance authority
 
 Canonical customer capital comes from the Neptlium ledger after the required governed posting and reconciliation lifecycle. Provider observations, pending funding intents, deposit instructions, and UI completion states are not substitutes for canonical availability.
