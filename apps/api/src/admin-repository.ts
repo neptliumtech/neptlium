@@ -96,8 +96,13 @@ export class SupabaseAdminRepository implements AdminRepository {
     const offset = Math.max(0, page) * 50;
     const response = await this.rest(path, { headers: { prefer: 'count=exact', range: `${offset}-${offset + 49}` } });
     if (!response.ok) throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
-    const total = Number(response.headers.get('content-range')?.split('/')[1] ?? 0);
-    return { rows: (await response.json()) as Row[], total: Number.isFinite(total) ? total : 0 };
+    const exactCount = response.headers.get('content-range')?.match(/^(?:\d+-\d+|\*)\/(\d+)$/);
+    const total = exactCount ? Number(exactCount[1]) : Number.NaN;
+    const rows = (await response.json()) as Row[];
+    // Unknown totals must not become zero (especially for the executive approval queues).
+    if (!Array.isArray(rows) || !Number.isSafeInteger(total) || total < rows.length)
+      throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
+    return { rows, total };
   }
 
   private async profileMap(ids: string[]) {
