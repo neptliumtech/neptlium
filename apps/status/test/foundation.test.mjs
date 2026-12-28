@@ -43,6 +43,11 @@ test('public status client accepts only the public allowlist and keeps missing s
         status: 'unexpected',
         checked_at: '2026-12-28T15:59:00.000Z',
       },
+      {
+        id: 'pay',
+        status: 'operational',
+        checked_at: '2026-12-28T14:00:00.000Z',
+      },
     ],
   });
 
@@ -52,6 +57,7 @@ test('public status client accepts only the public allowlist and keeps missing s
   assert.equal(snapshot.services[0].status, 'operational');
   assert.equal(snapshot.services[1].status, 'unknown');
   assert.equal(snapshot.services[2].status, 'unknown');
+  assert.equal(snapshot.services[4].status, 'unknown', 'old timestamps cannot remain operational');
   assert.equal(snapshot.services[3].status, 'unknown');
   assert.deepEqual(Object.keys(snapshot.services[0]).sort(), ['checked_at', 'id', 'name', 'status']);
 });
