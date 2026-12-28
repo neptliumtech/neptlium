@@ -31,7 +31,7 @@ See the [Privy implementation contract](PRIVY.md).
 
 The current provider decision is explicit: **Circle is being retired and is not an active or planned dependency for new wallet work.** The main branch still contains the legacy Circle adapter, configuration parsing, webhook code, and SDK dependency. This is unresolved source/configuration debt, not permission to reactivate Circle or extend it.
 
-Preserve existing financial records and immutable migrations. Remove the remaining Circle runtime/configuration/dependency paths only through a focused, reviewed retirement change after auditing callers, deployed bindings, historical evidence, and rollback requirements. Do not delete provider resources or credentials as part of source cleanup.
+Previously documented Wallets v2 signature verification and evidence-only inbox ingress are legacy local/unreleased groundwork, not an approved future capability; no configuration is enabled. Residual Circle credentials and entity secrets remain server-only while the source is retired. Preserve existing financial records and immutable migrations. Remove the remaining Circle runtime/configuration/dependency paths only through a focused, reviewed retirement change after auditing callers, deployed bindings, historical evidence, and rollback requirements. Do not delete provider resources or credentials as part of source cleanup.
 
 ## Alchemy
 
