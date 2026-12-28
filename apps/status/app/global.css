@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@neptlium/ui/styles/tokens.css';
+@import '@neptlium/ui/styles/fonts.css';
 
 * {
   box-sizing: border-box;
