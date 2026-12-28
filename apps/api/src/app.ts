@@ -23,7 +23,7 @@ import { createPrincipalAuthenticator } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
-import { createProductHealthMonitor, type ProductHealthReader } from './product-health.js';
+import { createProductHealthMonitor, getSharedProductHealthReader, type ProductHealthReader } from './product-health.js';
 import { buildPublicStatusSnapshot } from './public-status.js';
 import {
   DisabledIdentityVerificationProvider,
@@ -133,10 +133,18 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
-  const productHealth = deps.productHealth ?? createProductHealthMonitor({
-    targets: config.PRODUCT_HEALTH_TARGETS,
-    readiness: () => readApiReadiness({ config, repository, financialRepository }),
-  });
+  const productHealthKey = JSON.stringify([
+    config.PRODUCT_HEALTH_TARGETS,
+    config.SUPABASE_URL ?? null,
+    config.databaseConfigured,
+  ]);
+  const productHealth = deps.productHealth ?? getSharedProductHealthReader(
+    productHealthKey,
+    () => createProductHealthMonitor({
+      targets: config.PRODUCT_HEALTH_TARGETS,
+      readiness: () => readApiReadiness({ config, repository, financialRepository }),
+    }),
+  );
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
