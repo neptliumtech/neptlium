@@ -181,7 +181,7 @@ function parseInstant(value: unknown, field: string): Date {
   }
   // Accept only unambiguous extended ISO timestamps; Date.parse alone normalizes
   // impossible calendar dates and accepts non-ISO strings in some runtimes.
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T([01]\\d|2[0-3]):([0-5]\\d):([0-5]\\d)(?:\\.(\\d{1,3}))?(Z|[+-](?:(?:0\\d|1[0-3]):[0-5]\\d|14:00))$/i.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?(Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/i.exec(value);
   if (!match) {
     validationError(`${field} must be a valid extended ISO timestamp with an explicit UTC offset`);
   }
