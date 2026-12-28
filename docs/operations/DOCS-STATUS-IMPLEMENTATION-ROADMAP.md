@@ -1,9 +1,9 @@
 # Developer Documentation and Public Status Implementation Roadmap
 
-**Status:** Proposed implementation plan  
-**Owner:** Neptlium platform engineering  
-**Baseline:** `main` at `da9368e68f5ccb5eefe2747b8c036fc345b56165`  
-**Scope:** `apps/docs`, `apps/status`, API contract documentation, public health reporting  
+**Status:** Proposed implementation plan
+**Owner:** Neptlium platform engineering
+**Baseline:** `main` at `da9368e68f5ccb5eefe2747b8c036fc345b56165`
+**Scope:** `apps/docs`, `apps/status`, API contract documentation, public health reporting
 **Safety:** This plan does not authorize production configuration changes, deployments, migrations, provider calls, live financial operations, or changes to the Sovereign Mineral design system.
 
 ## 1. Objective
