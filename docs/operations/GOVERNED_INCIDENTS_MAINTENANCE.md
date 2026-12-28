@@ -279,3 +279,142 @@ This design does not authorize:
 - merging PR #330 or changing PR #327.
 
 Any of those requires a separate explicit authorization after review of the relevant scoped proposal.
+
+
+## 14. Review-driven normative clarifications (B3-D1 revision)
+
+This section supersedes any less-specific or conflicting lifecycle, authorization, publication, cache, replay, or time-handling language above. These are design requirements, not implemented behavior.
+
+### 14.1 Separate B3 authorization path
+
+The current single-`super_admin` Admin gate cannot provide two independent eligible operators. B3 must not add incident capabilities behind that gate and claim dual control is thereby achieved.
+
+Before implementation, define a separately scoped platform-operations authorization path for both API and console. It must:
+- retain verified Supabase identity, stable-principal resolution, and AAL2 session assurance;
+- evaluate B3 capabilities server-side, scoped to the B3 resource/action, with explicit grant, expiry, revocation, delegation and deny-by-default behavior;
+- avoid granting or requiring a second general `super_admin` role;
+- leave existing Admin routes and protections unchanged;
+- demonstrate, in isolated tests, that two distinct eligible principals can author/review/publish without either receiving general administrator authority.
+
+AAL2 is not recent reauthentication. If a high-impact action requires freshness, define and enforce a separate maximum authentication age and step-up rule. No emergency bypass is enabled by this proposal.
+
+### 14.2 Approval eligibility and contribution tracking
+
+Independent review is required for every public revision by default. Risk classes may add controls, but must not weaken this baseline without a separately approved policy.
+
+Each immutable candidate revision records all contributing principals (author, editors, submitter and any person who materially changed the public snapshot). None may approve that revision. Approval must re-check, at the publication transaction:
+- reviewer identity and current capability;
+- reviewer independence from all contributors;
+- current policy and risk classification;
+- approval expiry and exact candidate version/digest;
+- expected active public revision.
+
+Revoked, expired, superseded or policy-invalid approvals cannot publish. A rejected revision remains private; resubmission creates a new candidate revision and requires a new review.
+
+### 14.3 Immutable revisions and active public pointer
+
+Model content revisions as immutable candidates and publication as a separate active pointer per record.
+
+- Draft/edit creates a candidate revision; it never mutates an existing revision.
+- Review records explicit approve/reject decisions against the exact normalized public snapshot digest.
+- Publication atomically compare-and-swaps the expected active revision to the approved candidate and commits audit/idempotency state.
+- Withdrawal atomically compare-and-swaps the expected active revision to none and commits its audit/idempotency state.
+- Rejection of a candidate never removes a previously active revision. The old active revision remains public until explicitly replaced or withdrawn.
+- A replacement candidate remains private while pending review. If a previously published item is materially changed, the currently active revision remains visible until replacement succeeds or a separately authorized withdrawal occurs.
+- A delayed publish cannot restore content after a newer withdrawal; stale expected-active-revision values conflict.
+- Approval and publication are distinct decisions, with publication an explicit second command. Both decisions are audited.
+
+### 14.4 Public visibility, cache and result semantics
+
+Version one must send `Cache-Control: no-store` on the public incident/maintenance API and Status responses. Do not serve stale content as fallback.
+
+Withdrawal's visibility guarantee is bounded by the request/response transaction: after a successful withdrawal response, subsequent origin reads must not return the withdrawn revision. The implementation must prevent stale replicas, in-flight refreshes and process-local caches from repopulating it; if this guarantee cannot be met, withdrawal must fail rather than report success. Browser/CDN caching must be disabled for these responses.
+
+Return explicit envelope outcomes:
+- `ok`: complete, verified current projection (including a genuinely empty list);
+- `partial`: some records were omitted due to invalid data, with a non-sensitive degraded indicator and correlation ID; never imply the list is complete;
+- `unavailable`: projection cannot be verified; no notice payload is served.
+
+A malformed record must not silently turn the response into a verified empty list. No unverifiable stale notice is served during origin failure. Log detailed diagnostics only in the protected internal channel.
+
+### 14.5 Idempotency claim and replay ordering
+
+For each command, atomically claim a unique tuple of stable principal, authorization scope, command type and idempotency-key digest. Compute a server-side canonical request digest over command type, target ID, expected record version, expected active revision and normalized command payload. Do not trust a client-supplied digest.
+
+Processing order:
+1. Authenticate and resolve the stable principal; enforce current AAL2 and current authorization before disclosing any stored result.
+2. Atomically claim or load the scoped idempotency tuple.
+3. If the tuple exists with a matching server-computed digest and committed result, return that original result before evaluating current-version staleness.
+4. If the tuple exists with a different digest, return conflict.
+5. For a new claim, validate expected record and active-public-revision versions, execute one transition, persist one result and one canonical success event in the same transaction.
+6. Serialize simultaneous claims using a unique constraint/transactional lock; only one transition may win.
+
+Define a documented retention window covering the maximum supported retry period. After expiry, old keys must not be silently treated as safe retries; use a tombstone or explicit expired-key conflict policy. Failed/denied attempts are separate security-attempt records and must not be represented as committed lifecycle events.
+
+### 14.6 Denied attempts, audit attribution and review events
+
+Separate security-attempt telemetry from committed domain transitions. A denied or rolled-back command has no resulting record version and must not fabricate one. Record the authenticated principal when available, request/correlation ID, action, denial/failure reason code and timestamp in a protected security log. If identity resolution fails, actor is explicitly absent/unknown.
+
+Committed audit events record both:
+- the stable Neptlium principal ID used for authorization; and
+- the authenticated provider/Auth subject identifier, with an explicit mapping/version reference.
+
+Do not assume these identifiers are interchangeable. The existing `platform_audit_events.actor_user_id` references `auth.users`; a future B3 schema must preserve both identities without changing the meaning of that existing field.
+
+Add explicit committed event types for publication approval, rejection, publication, replacement and withdrawal, plus maintenance approval/rejection/withdrawal. Record reviewer, decision, reason, candidate revision, normalized snapshot digest and approval expiry. Audit outage denies the command; it does not create a successful transition.
+
+### 14.7 Explicit transition rules
+
+All unlisted transitions are denied. The implementation contract must encode these edges and test actor, capability, evidence, reason, audit and publication effects.
+
+| Aggregate | From | To | Rule |
+| --- | --- | --- | --- |
+| Incident | draft | investigating | incident.create or incident.update; accountable owner and initial evidence/reason |
+| Incident | investigating | identified | incident.update; impact/services assessed; root cause may remain unknown |
+| Incident | identified | monitoring | incident.update; mitigation and monitoring evidence |
+| Incident | monitoring | identified | incident.update; new impact/evidence invalidates prior monitoring assertion |
+| Incident | identified | investigating | incident.update; scope/cause assessment reopened with reason |
+| Incident | monitoring | resolved | incident.resolve; resolution evidence and impact-ended timestamp |
+| Incident | resolved | investigating | incident.reopen; new lifecycle event and reason; never rewrite prior events |
+| Incident | resolved | closed | incident.close; follow-up owner and closure evidence |
+| Incident | closed | investigating | incident.reopen; elevated capability, reason and new lifecycle event |
+| Incident | any non-closed active state | false_alarm | incident.disposition_false_alarm; evidence/reason; never claim mitigation or restoration |
+| Maintenance | draft | scheduled | maintenance.schedule; validated window, owner and reviewed impact |
+| Maintenance | scheduled | in_progress | maintenance.start; actual start timestamp and evidence |
+| Maintenance | in_progress | completed | maintenance.complete; actual end and completion evidence |
+| Maintenance | scheduled | cancelled | maintenance.cancel; reason; existing public notice remains until an explicit reviewed cancellation revision is published or withdrawn |
+| Maintenance | in_progress | cancelled | maintenance.cancel; reason and actual end if work stopped; same public visibility rule |
+| Maintenance | scheduled | scheduled | maintenance.reschedule; preserve old window; fresh review required for changed public content |
+| Maintenance | in_progress | in_progress | maintenance.extend; explicit reason and actual progress; preserve prior planned window and actuals |
+
+Incident closure is private administrative disposition; public incident state remains `resolved` until an explicit reviewed withdrawal. False-alarm disposition is internal and does not imply mitigation. Reopening creates a new event/version and returns the operational state to investigating; any public update is a new candidate revision.
+
+### 14.8 Maintenance time and publication rules
+
+Parse local input using the supplied IANA timezone and explicit UTC offset. Reject:
+- nonexistent spring-forward local times;
+- ambiguous fall-back local times unless the operator explicitly selects the intended offset/fold;
+- offsets inconsistent with the IANA zone at that instant;
+- invalid zones and end instants not strictly after start.
+
+Persist UTC instants plus original IANA zone and selected offset/fold evidence. Rescheduling is allowed only while scheduled. An in-progress window may be extended only through the separate extension transition; preserve original planned window and all actual timestamps.
+
+A changed or cancelled published maintenance notice requires a fresh candidate revision and independent review. The prior active notice remains visible until the new revision is explicitly published or the old one is explicitly withdrawn. Operational cancellation must never depend on public publisher availability; it commits privately and creates a publication task/state separately.
+
+### 14.9 Public snapshot privacy and approval binding
+
+Public title, summary and identifiers are separate from internal fields. Both incident and maintenance use opaque public-safe IDs unrelated to internal primary keys. Version one permits no URLs.
+
+Normalize text once before review, enforce length and Unicode/control-character policy, and store the canonical normalized snapshot. Do not perform a second transformation that changes meaning at projection time. Projection validates the stored snapshot and exact digest; any drift fails closed and is observable.
+
+Approval digest covers the complete public snapshot, including title, summary, severity/state, affected services and all public timestamps/windows. `updated_at` is the public revision's publication/update timestamp, not a private editing timestamp. Require explicit privacy review for content and affected-service selection; plain text alone does not prevent disclosure of customer names, account identifiers, hostnames or other private details.
+
+### 14.10 Source qualification for B1/B2
+
+The B1/B2 Public API status row in draft PR #330 represents successful completion of the public status route, not internal readiness. It must be labelled as public-route reachability and must not be described as a comprehensive internal API readiness signal. The service IDs in the B3 proposed projection match the B1/B2 draft allowlist at the reviewed revision.
+
+### 14.11 Implementation gates
+
+B3-D1 is not complete until the transition table, authorization path, approval rules, active-revision semantics, idempotency ordering, privacy snapshot and public result semantics above receive independent review and explicit governance approval.
+
+B3-I1 may proceed only after a separate implementation authorization. B3-I2 requires explicit migration authorization and isolated disposable-database tests. No part of this addendum authorizes production access, migration, runtime changes, configuration, deployment, public publication, customer notification, merge, or changes to PR #327 or #330.
