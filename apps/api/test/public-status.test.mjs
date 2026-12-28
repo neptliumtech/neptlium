@@ -3,7 +3,6 @@ import test from 'node:test';
 import { buildApp, productHealthReaderForApp } from '../dist/app.js';
 import { productHealthFor } from '../dist/admin-http.js';
 import { loadConfig } from '../dist/config.js';
-import { getSharedProductHealthReader } from '../dist/product-health.js';
 
 const config = loadConfig({ NODE_ENV: 'test' });
 const generatedAt = new Date().toISOString();
