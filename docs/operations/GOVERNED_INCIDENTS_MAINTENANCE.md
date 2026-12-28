@@ -481,3 +481,30 @@ Define the eligible relevance window before applying response limits: include ac
 The server must detect both count-limit and serialized-byte-limit truncation. If any otherwise eligible item is omitted due to either limit, return `partial` with a non-sensitive `truncated: true` indicator and stable continuation cursor or an explicit statement that no cursor is available. `ok` is permitted only when every eligible item in the evaluated snapshot is included. Invalid-record omission also returns `partial`; if both invalid records and truncation occur, report both non-sensitive indicators. Snapshot-consistent pagination, if implemented, must bind the cursor to a stable snapshot/revision and reject expired cursors rather than silently skipping records.
 
 Required tests cover 0, exactly-at-limit, limit-plus-one, byte-limit truncation, invalid records, and concurrent updates during pagination.
+
+
+## 16. Third-review corrections — withdrawal authorization and v1 pagination
+
+This section is normative and supersedes any conflicting withdrawal or pagination language above.
+
+### 16.1 Withdrawal is a separately reviewed command workflow
+
+Withdrawal is not authorized by the original content-approval decision. It is a new governed action with its own intent, reviewer decision and execution preconditions. For each aggregate type, define these distinct capabilities:
+
+- `incident.withdraw_request` / `maintenance.withdraw_request`: create a private withdrawal intent; the requester must provide a bounded reason.
+- `incident.withdraw_review` / `maintenance.withdraw_review`: approve or reject the exact withdrawal intent; the reviewer must be a different stable principal from the requester and from every contributor to the active candidate. The reviewer must hold current review capability at decision time.
+- `incident.withdraw` / `maintenance.withdraw`: execute an approved withdrawal; this is not a review capability and cannot approve its own intent.
+
+A withdrawal intent is immutable and binds to the aggregate ID, active candidate revision ID, current publication generation, reason digest, requester principal, policy version and expiry. Approval binds to that exact intent digest and records reviewer principal, decision, timestamp and expiry. Rejection leaves the active public pointer unchanged. Editing the reason or changing the target requires a new intent and review.
+
+At execution, re-check requester/reviewer eligibility, current execution capability, approval expiry and policy, the active candidate ID and publication generation. Clear the pointer and advance the generation atomically with the committed audit and idempotency result. If the active candidate or generation changed while approval was pending—including replacement of A by B—return conflict and leave the current pointer untouched; a new withdrawal intent must target the currently active candidate. A successful withdrawal must never clear a replacement candidate that was not included in the approved intent.
+
+Required tests: requester cannot review own withdrawal; contributor cannot review withdrawal; revoked/expired reviewer cannot authorize execution; reason or target mutation invalidates approval; replacement of A by B while withdrawal of A is pending conflicts and preserves B; successful withdrawal advances generation exactly once.
+
+### 16.2 Public pagination is disabled in version one
+
+Version one returns a single bounded response and does not issue continuation cursors or page tokens. When count or serialized-byte limits omit eligible records, return `partial` with `truncated: true` and an explicit `pagination: "not_available"` indicator. Never imply that a truncated response is complete.
+
+This deliberately avoids serving a historical cursor snapshot after a notice has been withdrawn. Any future pagination feature requires a separate design and review. At minimum, it must revalidate current visibility before every page response, invalidate or reject snapshots affected by withdrawal, and force a restart on generation conflict. A cursor created before withdrawal must never expose the withdrawn revision on a later page.
+
+Required tests: request page two after withdrawal is impossible in v1 because no cursor is emitted; clients receive an explicit no-pagination indicator with truncation; any future pagination implementation must test withdrawal between pages before it can be enabled.
