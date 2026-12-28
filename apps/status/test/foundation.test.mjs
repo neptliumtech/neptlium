@@ -14,7 +14,7 @@ const page = readFileSync(resolve(root, 'app/page.tsx'), 'utf8');
 test('status page does not fabricate uptime or an operational state', () => {
   assert.match(page, /Status data unavailable/);
   assert.match(page, /missing or stale signals remain Unknown/);
-  assert.match(page, /does not establish\\s+service\\s+availability/);
+  assert.match(page, /does not establish\s+service\s+availability/);
   assert.doesNotMatch(page, /99\.9|99\.99|99\.999|All systems operational/i);
 });
 
