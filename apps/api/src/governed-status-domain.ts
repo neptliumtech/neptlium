@@ -274,7 +274,7 @@ export function sanitizePublicIncident(input: unknown): PublicIncident {
     validationError('Only a resolved public incident may expose resolved_at');
   }
   return Object.freeze({
-    id: safeIdentifier(record.id, 'id'),
+    id: safeIdentifier(record.public_id, 'public_id'),
     title: safeText(record.title, 'title', 120),
     summary: safeText(record.summary, 'summary', 500),
     severity: enumValue(record.severity, ['minor', 'major', 'critical'] as const, 'severity'),
@@ -305,7 +305,7 @@ export function sanitizePublicMaintenance(input: unknown): PublicMaintenance {
     validationError('Maintenance actual end must be after actual start');
   }
   return Object.freeze({
-    id: safeIdentifier(record.id, 'id'),
+    id: safeIdentifier(record.public_id, 'public_id'),
     title: safeText(record.title, 'title', 120),
     summary: safeText(record.summary, 'summary', 500),
     state: enumValue(
