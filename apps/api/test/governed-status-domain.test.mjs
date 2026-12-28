@@ -199,4 +199,53 @@ test('public maintenance projection enforces time ordering and strips private fi
       }),
     ),
   );
+  assert.throws(() => sanitizePublicMaintenance(maintenance({
+    state: 'scheduled',
+    actual_start_at: '2026-12-29T01:00:00Z',
+  })));
+  assert.throws(() => sanitizePublicMaintenance(maintenance({
+    state: 'in_progress',
+    actual_start_at: null,
+  })));
+  assert.throws(() => sanitizePublicMaintenance(maintenance({
+    state: 'completed',
+    actual_start_at: '2026-12-29T01:00:00Z',
+    actual_end_at: null,
+  })));
+  assert.doesNotThrow(() => sanitizePublicMaintenance(maintenance({
+    state: 'in_progress',
+    actual_start_at: '2026-12-29T01:05:00Z',
+  })));
+  assert.doesNotThrow(() => sanitizePublicMaintenance(maintenance({
+    state: 'completed',
+    actual_start_at: '2026-12-29T01:05:00Z',
+    actual_end_at: '2026-12-29T01:55:00Z',
+  })));
+  assert.doesNotThrow(() => sanitizePublicMaintenance(maintenance({
+    state: 'cancelled',
+  })));
+  assert.doesNotThrow(() => sanitizePublicMaintenance(maintenance({
+    state: 'cancelled',
+    actual_start_at: '2026-12-29T01:05:00Z',
+    actual_end_at: '2026-12-29T01:55:00Z',
+  })));
+});
+
+test('strict ISO timestamp parsing rejects normalized calendar dates and invalid components', () => {
+  const invalidTimestamps = [
+    '2026-02-30T08:00:00Z',
+    '2026-13-01T08:00:00Z',
+    '2026-12-01T24:00:00Z',
+    '2026-12-01T08:60:00Z',
+    '2026-12-01T08:00:60Z',
+    '2026-12-01 08:00:00Z',
+    '2026-12-01T08:00:00+14:01',
+    '2026-12-01T08:00:00',
+  ];
+  for (const timestamp of invalidTimestamps) {
+    assert.throws(() => sanitizePublicIncident(incident({ updated_at: timestamp })), timestamp);
+  }
+  assert.doesNotThrow(() =>
+    sanitizePublicIncident(incident({ updated_at: '2024-02-29T08:00:00.123+01:00' })),
+  );
 });
