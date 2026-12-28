@@ -26,17 +26,22 @@ export function normalizePlatformCapabilities(payload) {
   if (
     !isRecord(payload) ||
     typeof payload.contract_version !== 'string' ||
+    !payload.contract_version.trim() ||
     !Array.isArray(payload.capabilities)
   ) {
     return unavailableCapabilitySnapshot();
   }
 
   const capabilities = [];
+  const seenIds = new Set();
   for (const item of payload.capabilities) {
     if (!isRecord(item) || typeof item.id !== 'string' || !item.id.trim() ||
         typeof item.boundary !== 'string' || !item.boundary.trim()) {
       return unavailableCapabilitySnapshot();
     }
+
+    if (seenIds.has(item.id)) return unavailableCapabilitySnapshot();
+    seenIds.add(item.id);
 
     const state = allowedStates.has(item.state) ? item.state : 'unknown';
     capabilities.push({
