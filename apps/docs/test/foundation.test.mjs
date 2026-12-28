@@ -64,6 +64,10 @@ test('missing or malformed capability contracts fail closed', () => {
     }).available,
     false,
   );
+  assert.equal(
+    normalizePlatformCapabilities({ contract_version: 'v1', capabilities: [] }).available,
+    false,
+  );
 });
 
 test('capability loader uses a bounded, uncached, read-only request and fails closed', async () => {
