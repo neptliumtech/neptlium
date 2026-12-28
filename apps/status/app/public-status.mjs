@@ -15,21 +15,25 @@ function isRecord(value) {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
-export function resolvePublicStatusEndpoint() {
-  const configured = process.env.NEPTLIUM_PUBLIC_STATUS_API_URL?.trim();
+export function resolvePublicStatusEndpoint(env = process.env) {
+  const configured = env.NEPTLIUM_PUBLIC_STATUS_API_URL?.trim();
   if (configured) {
     try {
       const url = new URL(configured);
       const localDevelopment =
-        process.env.NODE_ENV === 'development' &&
+        env.NODE_ENV === 'development' &&
         (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
-      return url.protocol === 'https:' || localDevelopment ? url.toString() : null;
+      const approvedPath = url.pathname === '/v1/public/status';
+      const noCredentials = !url.username && !url.password;
+      return approvedPath && noCredentials && (url.protocol === 'https:' || localDevelopment)
+        ? url.toString()
+        : null;
     } catch {
       return null;
     }
   }
   // Preview and local environments never fall back to the production API.
-  return process.env.VERCEL_ENV === 'production' ? PRODUCTION_API_ENDPOINT : null;
+  return env.VERCEL_ENV === 'production' ? PRODUCTION_API_ENDPOINT : null;
 }
 
 function timestamp(value) {
