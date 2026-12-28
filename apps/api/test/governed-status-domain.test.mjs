@@ -150,6 +150,7 @@ test('public incident projection copies only allowlisted fields and normalizes t
 test('public incident projection rejects unsafe text, unknown services and invalid lifecycle fields', () => {
   assert.throws(() => sanitizePublicIncident(incident({ title: '<script>alert(1)</script>' })));
   assert.throws(() => sanitizePublicIncident(incident({ summary: 'Visit https://example.com' })));
+  assert.throws(() => sanitizePublicIncident(incident({ summary: '[status](javascript:alert(1))' })));
   assert.throws(() => sanitizePublicIncident(incident({ title: 'bad\nline' })));
   assert.throws(() => sanitizePublicIncident(incident({ affected_services: ['api', 'internal_admin'] })));
   assert.throws(() => sanitizePublicIncident(incident({ state: 'draft' })));
