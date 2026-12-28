@@ -27,7 +27,8 @@ export function normalizePlatformCapabilities(payload) {
     !isRecord(payload) ||
     typeof payload.contract_version !== 'string' ||
     !payload.contract_version.trim() ||
-    !Array.isArray(payload.capabilities)
+    !Array.isArray(payload.capabilities) ||
+    payload.capabilities.length === 0
   ) {
     return unavailableCapabilitySnapshot();
   }
