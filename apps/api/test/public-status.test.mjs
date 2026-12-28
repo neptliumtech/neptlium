@@ -60,15 +60,22 @@ function productHealthSnapshot() {
 
 test('public status is unauthenticated, read-only and exposes only the eight approved service categories', async () => {
   let reads = 0;
+  const rateLimitCalls = [];
   const app = await buildApp({
     config,
+    rateLimiter: { consume: async (...args) => { rateLimitCalls.push(args); } },
     productHealth: { read: async () => { reads += 1; return productHealthSnapshot(); } },
   });
-  const response = await app.inject({ method: 'GET', url: '/v1/public/status' });
+  const response = await app.inject({
+    method: 'GET',
+    url: '/v1/public/status',
+    clientAddress: 'status-server',
+  });
   const body = response.json();
 
   assert.equal(response.statusCode, 200);
   assert.equal(reads, 1);
+  assert.deepEqual(rateLimitCalls, [['status-server:public_status', 300, 60_000]]);
   assert.equal(response.headers['cache-control'], 'no-store');
   assert.equal(response.headers['x-content-type-options'], 'nosniff');
   assert.ok(Number.isFinite(Date.parse(body.generated_at)));
