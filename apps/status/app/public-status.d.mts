@@ -11,4 +11,8 @@ export interface PublicStatusSnapshot {
   readonly services: readonly PublicServiceStatus[];
 }
 export declare function normalizePublicStatus(payload: unknown): PublicStatusSnapshot | null;
-export declare function loadPublicStatus(request?: typeof fetch): Promise<PublicStatusSnapshot | null>;
+export declare function resolvePublicStatusEndpoint(): string | null;
+export declare function loadPublicStatus(
+  request?: typeof fetch,
+  endpoint?: string | null,
+): Promise<PublicStatusSnapshot | null>;
