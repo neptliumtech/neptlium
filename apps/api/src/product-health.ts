@@ -167,6 +167,22 @@ export interface ProductHealthReader {
   read(): Promise<ProductHealthSnapshot>;
 }
 
+let sharedProductHealth: { key: string; reader: ProductHealthReader } | undefined;
+
+/**
+ * Reuses one in-process monitor/cache across public Status and the Admin overview.
+ * Serverless instances retain their own bounded in-memory cache, as before.
+ */
+export function getSharedProductHealthReader(
+  key: string,
+  create: () => ProductHealthReader,
+): ProductHealthReader {
+  if (sharedProductHealth?.key === key) return sharedProductHealth.reader;
+  const reader = create();
+  sharedProductHealth = { key, reader };
+  return reader;
+}
+
 export interface ProductHealthMonitorOptions {
   readonly targets: ProductHealthTargets;
   /** The API's own readiness (shared with `GET /v1/health`). */
