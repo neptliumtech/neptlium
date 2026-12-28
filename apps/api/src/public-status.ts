@@ -48,14 +48,27 @@ export function buildPublicStatusSnapshot(
   now: () => Date = () => new Date(),
 ): PublicStatusSnapshot {
   const generatedAt = now().toISOString();
-  const byId = new Map(snapshot.products.map((entry) => [entry.id, entry]));
+  const byId = new Map<string, ProductHealthEntry>();
+  const ambiguous = new Set<string>();
+  const entries = Array.isArray(snapshot?.products) ? snapshot.products : [];
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string') continue;
+    if (byId.has(entry.id)) {
+      byId.delete(entry.id);
+      ambiguous.add(entry.id);
+      continue;
+    }
+    if (!ambiguous.has(entry.id)) byId.set(entry.id, entry);
+  }
 
   const services: PublicServiceStatus[] = PUBLIC_STATUS_SERVICES.map((service) => {
     if (service.id === 'api') {
       // This route has completed successfully; expose no internal API readiness details.
       return { id: service.id, name: service.name, status: 'operational', checked_at: generatedAt };
     }
-    const entry = service.probeId ? byId.get(service.probeId) : undefined;
+    const entry = service.probeId && !ambiguous.has(service.probeId)
+      ? byId.get(service.probeId)
+      : undefined;
     const status = publicState(entry);
     return {
       id: service.id,
