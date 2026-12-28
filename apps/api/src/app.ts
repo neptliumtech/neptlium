@@ -23,6 +23,8 @@ import { createPrincipalAuthenticator } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
+import { createProductHealthMonitor, type ProductHealthReader } from './product-health.js';
+import { buildPublicStatusSnapshot } from './public-status.mjs';
 import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
@@ -48,6 +50,8 @@ export interface Dependencies {
   observer?: Observer;
   capitalProvider?: CapitalProvider;
   identityVerification?: IdentityVerificationDependencies;
+  /** Optional injection for isolated public-status contract tests. */
+  productHealth?: ProductHealthReader;
 }
 export interface Injection {
   method: string;
@@ -129,6 +133,10 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
+  const productHealth = deps.productHealth ?? createProductHealthMonitor({
+    targets: config.PRODUCT_HEALTH_TARGETS,
+    readiness: () => readApiReadiness({ config, repository, financialRepository }),
+  });
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
@@ -187,6 +195,9 @@ export async function buildApp(deps: Dependencies = {}) {
     });
     if (financialResult) return financialResult;
 
+    if (method === 'GET' && path === '/v1/public/status') {
+      return { data: buildPublicStatusSnapshot(await productHealth.read()) };
+    }
     if (method === 'GET' && (path === '/health' || path === '/v1/health')) {
       const readiness = await readApiReadiness({ config, repository, financialRepository });
       return {
