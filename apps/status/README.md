@@ -9,8 +9,8 @@ The server-rendered home route reads only `GET /v1/public/status` from the canon
 - Production Vercel defaults to `https://api.neptlium.com/v1/public/status`.
 - Preview and local environments require an explicit server-only `NEPTLIUM_PUBLIC_STATUS_API_URL`; they never silently fall back to production.
 - Remote configured endpoints must use HTTPS and the exact `/v1/public/status` path. Local development may use HTTP only for localhost.
-- The page fetches server-side with a four-second timeout and `cache: no-store`. Missing or failed sources render Unknown.
-- The server and client normalizer enforce the 60-second freshness window. Stale, missing, unsupported and malformed signals remain Unknown.
+- The page fetches server-side with a seven-second timeout and `cache: no-store`, then coalesces requests with a per-instance 15-second success cache and five-second failure cache. Missing or failed sources render Unknown.
+- The API and Status normalizer enforce the 60-second freshness window. The public API uses a dedicated read-rate bucket so Status traffic does not consume the general API read allowance. Stale, missing, unsupported and malformed signals remain Unknown.
 - Provider Ingress and Notifications remain Unknown until reviewed application-owned read-only sources exist.
 - Incident history and scheduled maintenance are not yet published. No uptime percentage or historical availability is claimed.
 
