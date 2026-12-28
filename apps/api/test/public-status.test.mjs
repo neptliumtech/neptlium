@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { buildApp } from '../dist/app.js';
 import { loadConfig } from '../dist/config.js';
+import { getSharedProductHealthReader } from '../dist/product-health.js';
 
 const config = loadConfig({ NODE_ENV: 'test' });
 const generatedAt = '2026-12-28T16:00:00.000Z';
@@ -167,4 +169,25 @@ test('public status does not change the existing internal health and funding sta
   assert.equal(typeof health.json().database, 'string');
   assert.equal(typeof health.json().governed_financial_storage, 'string');
   assert.equal(typeof status.json().capabilities, 'object');
+});
+
+
+test('public Status and Admin overview share one in-process product-health reader', () => {
+  const appSource = readFileSync(new URL('../src/app.ts', import.meta.url), 'utf8');
+  const adminSource = readFileSync(new URL('../src/admin-http.ts', import.meta.url), 'utf8');
+  assert.match(appSource, /getSharedProductHealthReader/);
+  assert.match(adminSource, /getSharedProductHealthReader/);
+
+  let factories = 0;
+  const reader = { read: async () => productHealthSnapshot() };
+  const first = getSharedProductHealthReader('public-status-shared-reader-test', () => {
+    factories += 1;
+    return reader;
+  });
+  const second = getSharedProductHealthReader('public-status-shared-reader-test', () => {
+    factories += 1;
+    return { read: async () => productHealthSnapshot() };
+  });
+  assert.strictEqual(first, second);
+  assert.equal(factories, 1);
 });
