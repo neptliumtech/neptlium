@@ -139,9 +139,9 @@ test('status experience uses NXS tokens and does not consume raw internal health
   assert.doesNotMatch(styles, /#[0-9a-f]{3,8}\b/i);
   assert.match(page, /loadPublicStatus/);
   assert.match(layout, /ThemeProvider/);
-  assert.match(postcss, /@tailwindcss\\/postcss/);
+  assert.match(postcss, /@tailwindcss\/postcss/);
   assert.ok(packageJson.devDependencies['@tailwindcss/postcss']);
-  assert.match(page, /stateLabel\\(state, service\\.id\\)/);
+  assert.match(page, /stateLabel\(state, service\.id\)/);
   assert.doesNotMatch(page, /aria-live=/);
   assert.match(page, /<time dateTime=/);
   assert.match(layout, /themeBootScript/);
