@@ -1,33 +1,6 @@
-const capabilityRows = [
-  ['Company research', 'Available', 'Identified public-source context. Not advice or execution.'],
-  ['Thesis evaluation', 'Beta', 'User-directed evaluation with inputs and outcomes kept distinct.'],
-  ['Portfolio context', 'Beta', 'Shown only when authoritative portfolio data supports it.'],
-  [
-    'Organization authority',
-    'Planned',
-    'No public production approval contract is represented as active.',
-  ],
-  [
-    'Agentic capital execution',
-    'Unavailable',
-    'AI cannot create authority or initiate unrestricted execution.',
-  ],
-  [
-    'Canonical financial state',
-    'Beta',
-    'Neptlium ledger state remains separate from provider observations.',
-  ],
-  [
-    'Provider evidence ingress',
-    'Beta',
-    'Signed, replay-safe evidence; never canonical truth by itself.',
-  ],
-  [
-    'Reconciliation',
-    'Beta',
-    'Mismatch records support review; settled remains distinct from reconciled.',
-  ],
-] as const;
+import { loadPlatformCapabilities } from './platform-capabilities.mjs';
+
+export const dynamic = 'force-dynamic';
 
 const authorityFlow = [
   'Mandate',
@@ -45,7 +18,9 @@ const navigation = [
   ['API safety', '#api-safety'],
 ] as const;
 
-export default function DeveloperDocsHome() {
+export default async function DeveloperDocsHome() {
+  const capabilitySnapshot = await loadPlatformCapabilities();
+
   return (
     <div className="docs-shell">
       <aside className="docs-nav" aria-label="Documentation navigation">
@@ -100,22 +75,38 @@ export default function DeveloperDocsHome() {
               <span role="columnheader">State</span>
               <span role="columnheader">Boundary</span>
             </div>
-            {capabilityRows.map(([name, state, detail]) => (
-              <div className="capability-row" role="row" key={name}>
-                <strong role="cell">{name}</strong>
-                <span role="cell" className={`docs-status docs-status-${state.toLowerCase()}`}>
-                  {state}
+            {capabilitySnapshot.capabilities.map((capability) => (
+              <div className="capability-row" role="row" key={capability.id}>
+                <strong role="cell">
+                  {capability.name}
+                  <span className="capability-id"><code>{capability.id}</code></span>
+                </strong>
+                <span role="cell" className={`docs-status docs-status-${capability.state}`}>
+                  {capability.state === 'unknown'
+                    ? 'Unknown'
+                    : capability.state.charAt(0).toUpperCase() + capability.state.slice(1)}
                 </span>
-                <p role="cell">{detail}</p>
+                <p role="cell">
+                  {capability.boundary}
+                  {capability.evidence ? <small>{capability.evidence}</small> : null}
+                </p>
               </div>
             ))}
           </div>
-          <p className="docs-footnote">
-            Machine-readable:{' '}
-            <a href="https://api.neptlium.com/v1/platform/capabilities">
-              <code>GET /v1/platform/capabilities</code>
-            </a>
-          </p>
+          {capabilitySnapshot.available ? (
+            <p className="docs-footnote">
+              Contract version: <code>{capabilitySnapshot.contractVersion}</code>.{' '}
+              Machine-readable:{' '}
+              <a href="https://api.neptlium.com/v1/platform/capabilities">
+                <code>GET /v1/platform/capabilities</code>
+              </a>
+            </p>
+          ) : (
+            <p className="docs-footnote" role="status" aria-live="polite">
+              Capability contract unavailable. No capability is assumed to be available until the
+              canonical API contract can be retrieved.
+            </p>
+          )}
         </section>
         <section className="docs-section" id="authority" aria-labelledby="authority-title">
           <div className="docs-section-heading">
