@@ -17,10 +17,10 @@ const apiCapabilityContract = readFileSync(
 
 test('developer docs render the canonical capability contract instead of a local status table', () => {
   assert.match(page, /loadPlatformCapabilities/);
-  assert.doesNotMatch(page, /const capabilityRows\\s*=/);
+  assert.doesNotMatch(page, /const capabilityRows\s*=/);
   assert.match(page, /AI does not create authority/);
-  assert.match(apiCapabilityContract, /id: 'authority\\.organization_policy',[\\s\\S]*?state: 'planned'/);
-  assert.match(apiCapabilityContract, /id: 'execution\\.agentic_capital',[\\s\\S]*?state: 'unavailable'/);
+  assert.match(apiCapabilityContract, /id: 'authority\.organization_policy',[\s\S]*?state: 'planned'/);
+  assert.match(apiCapabilityContract, /id: 'execution\.agentic_capital',[\s\S]*?state: 'unavailable'/);
 });
 
 test('capability projection derives names and preserves only contract-backed states', () => {
