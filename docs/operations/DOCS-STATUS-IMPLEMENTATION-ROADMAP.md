@@ -1,10 +1,10 @@
 # Developer Documentation and Public Status Implementation Roadmap
 
-**Status:** Proposed implementation plan
+**Status:** TARGET — proposed implementation plan; baseline findings are CURRENT at the stated commit
 **Owner:** Neptlium platform engineering
 **Baseline:** `main` at `da9368e68f5ccb5eefe2747b8c036fc345b56165`
 **Scope:** `apps/docs`, `apps/status`, API contract documentation, public health reporting
-**Safety:** This plan does not authorize production configuration changes, deployments, migrations, provider calls, live financial operations, or changes to the Sovereign Mineral design system.
+**Safety:** This plan does not authorize production configuration changes, deployments, migrations, provider calls, live financial operations, or changes to the NXS design system. NXS authority is `docs/experience/DESIGN_SYSTEM.md` and `packages/ui/src/styles/tokens.css`.
 
 ## 1. Objective
 
@@ -19,7 +19,7 @@ Both surfaces must reflect verified system behaviour. Neither may imply that a f
 
 ### Developer Docs (`apps/docs`)
 
-The current Next.js application provides a single-page foundation with Start, Capabilities, Authority, Financial State, and API Safety sections. Capability labels are static in `apps/docs/app/page.tsx`. Existing tests protect capability-state wording, the shared API boundary, authority sequence, financial-state distinctions, and secret redaction.
+The current Next.js application provides a single-page foundation with Start, Capabilities, Authority, Financial State, and API Safety sections. Capability labels are static in `apps/docs/app/page.tsx`. Existing tests protect capability-state wording, the shared API boundary, authority sequence, and financial-state distinctions. They include limited assertions that selected secret-like patterns are absent; they are not a comprehensive secret-redaction guarantee.
 
 Gaps to close:
 
@@ -32,12 +32,13 @@ Gaps to close:
 
 ### Public Status (`apps/status`)
 
-The current page intentionally reports status data unavailable, provider not configured, no published incident history, and no published maintenance schedule. It lists eight public service categories. Existing tests prevent fabricated uptime claims and disclosure of internal infrastructure details.
+The current page intentionally reports status data unavailable, provider not configured, no published incident history, and no published maintenance schedule. It lists eight public service categories. A five-term denylist test checks selected internal-detail strings; this is not comprehensive protection against infrastructure disclosure.
 
 Gaps to close:
 
-- No configured status data source or health-check ingestion.
-- No service-specific status model or freshness semantics.
+- No configured public Status data source or public health ingestion is wired to the page. This is distinct from API health infrastructure: `apps/api/src/product-health.ts` already implements server-side product probes with a 60-second TTL, 3-second probe timeout, bounded requests, freshness states, and server-side `NEPTLIUM_PRODUCT_HEALTH_TARGETS`; `apps/api/src/admin-overview.ts` consumes that monitor. `GET /v1/health` and `GET /v1/status` also already exist in `apps/api/src/app.ts`.
+- The existing probe IDs (`web`, `capital`, `treasury`, `pay`, `admin`, `docs`, `status`, plus the in-process API readiness entry) do not match the eight public labels (`Website`, `Capital`, `Treasury`, `API`, `Pay`, `Provider Ingress`, `Notifications`, `Documents`). B1 must own an explicit reviewed mapping, including categories without a current probe; do not create a second probe authority.
+- No public service-specific status projection or public freshness contract is wired to the Status page.
 - No incident/maintenance publishing workflow.
 - No persisted history or availability calculation.
 - No clear separation between application reachability, provider health, and financial capability.
@@ -49,7 +50,7 @@ Gaps to close:
 - Production deployment state does not prove functional readiness or financial execution authority.
 - Provider TEST/LIVE identity remains separate from deployment environment.
 - Public status must not expose internal service topology, secret names/values, provider credentials, private endpoints, database details, or security-control implementation.
-- Preserve the existing Sovereign Mineral design system and shared UI conventions.
+- The canonical design-system authority is NXS: `docs/experience/DESIGN_SYSTEM.md` and `packages/ui/src/styles/tokens.css`. Docs and Status currently have app-local CSS; implementation must migrate these surfaces to NXS tokens and approved shared UI components rather than preserve local styling.
 
 ## 3. Workstream A — Developer Docs
 
@@ -57,7 +58,9 @@ Gaps to close:
 
 **Work**
 - Identify the canonical API capability registry and its response schema.
-- Define a stable documentation-safe projection containing capability identifier, human-readable name, lifecycle state, public description, prerequisites, and last-verified metadata where available.
+- Use `apps/api/src/platform-capabilities.ts` and its contract tests (`apps/api/test/platform-capabilities.test.mjs`) as the canonical public capability contract. Do not confuse this with `docs/platform/CAPABILITIES.md`, which is the provider registry.
+- The current public contract contains `contract_version` and capability `id`, `state`, `boundary`, and `evidence`; it does not contain prerequisites or last-verified timestamps. Define a documentation-safe projection from fields that actually exist. Do not invent metadata.
+- Treat freshness as not measurable until an explicit, reviewed verification timestamp/version field is added to the contract. Until then, omit stale-state logic and show the contract version/provenance.
 - Render the Docs capability table from that contract or a generated, version-controlled snapshot with explicit provenance.
 - Fail closed when a capability is missing, unknown, stale, or contradictory; never default to Available.
 - Keep sensitive internal capability evidence out of public output.
@@ -66,19 +69,19 @@ Gaps to close:
 - Every displayed capability maps to a canonical identifier and an allowed state.
 - No independently maintained hard-coded status table remains.
 - Unknown states render as unavailable/unknown, never Available.
-- Contract tests cover missing, unknown, stale, and contradictory values.
+- Contract tests cover missing, unknown, and contradictory values; add stale-value tests only after the canonical contract gains a verifiable freshness field.
 - Documentation and API capability responses agree for the same tested revision.
 
 ### A2. Developer onboarding and authentication
 
 **Work**
 - Add prerequisites, environment setup, first API request, and a minimal end-to-end integration.
-- Explain authentication token acquisition, Authorization header usage, token validation, session expiry, and the distinction between authentication and authorization.
+- Limit the initial quickstart to the existing Supabase Auth user-session bearer-token path accepted by `apps/api/src/authentication.ts` and `apps/api/src/app.ts`. Explain token acquisition through the approved Supabase Auth client/session, Authorization header usage, server-side token verification, session expiry, and the distinction between authentication and authorization. Do not imply that Neptlium API keys or OAuth client credentials exist; any such mechanism requires separate identity architecture approval.
 - Document organization membership and authority checks without implying that a valid session grants financial authority.
 - Provide safe local/Dev setup instructions using placeholders only.
 
 **Acceptance**
-- A new developer can follow the guide against an approved non-production environment.
+- A developer with an approved Supabase Auth session can follow the guide against an approved non-production environment. If a suitable non-production identity/session path is not available, mark the quickstart BLOCKED rather than inventing API-key or OAuth setup.
 - Every example uses placeholders and contains no credentials or real customer data.
 - Unauthorized, unauthenticated, expired-token, and wrong-tenant outcomes are documented and tested where practical.
 - No production credentials or live financial operations are required for the quickstart.
@@ -98,18 +101,19 @@ Gaps to close:
 - No undocumented privileged route is presented as public.
 - API origin references are consistent with `api.neptlium.com`.
 
-### A4. Provider and event integration guides
+### A4. Neptlium-owned event and lifecycle guides
 
 **Work**
-- Write separate integration guides for Stripe, Alchemy, and Circle only to the extent supported by implemented and reviewed contracts.
-- Cover webhook signature verification, event identity, replay handling, idempotency, retries, ordering, duplicate delivery, and reconciliation.
+- Document only Neptlium-owned public events and lifecycle contracts that are implemented, reviewed, and explicitly intended for third-party integration.
+- Explain event identity, delivery semantics, idempotency, retries, ordering, duplicate delivery, and reconciliation only where the public Neptlium contract supports those behaviours.
+- Keep Stripe, Alchemy, and Circle ingress, webhook signature verification, replay controls, provider credentials, and internal adapter implementation details inside internal engineering/provider documentation; third-party developers do not integrate Neptlium's inbound provider webhooks.
 - Distinguish provider observations from accepted internal records and canonical ledger state.
-- Label incomplete or gated flows Beta, Planned, or Unavailable.
+- Label incomplete or gated Neptlium-owned event flows Beta, Planned, or Unavailable.
 
 **Acceptance**
-- Each guide links to the exact owning API/event contract and tested implementation.
-- No guide implies that provider connectivity or credentials authorize execution.
-- Duplicate, invalid-signature, replay, out-of-order, and retry scenarios are covered by tests or explicitly marked unverified.
+- Each public guide links to the exact owning Neptlium API/event contract and tested implementation.
+- No guide publishes internal provider-ingress security-control implementation or implies provider connectivity/credentials authorize execution.
+- Delivery/retry scenarios are covered by public-contract tests or explicitly marked unverified.
 - Financial examples preserve the distinction between submitted, settled, and reconciled.
 
 ### A5. Versioning, compatibility, and support
@@ -145,11 +149,13 @@ Gaps to close:
 ### B2. Health signal ingestion
 
 **Work**
-- Inventory existing health endpoints and telemetry before adding new probes.
+- Build on the existing `createProductHealthMonitor` in `apps/api/src/product-health.ts` and its `ProductHealthReader` contract; do not introduce a parallel probe/cache authority.
+- Inventory existing API readiness and health routes (`GET /v1/health`, `GET /v1/status`) and their consumers before changing anything. The current monitor already has bounded timeouts, a 60-second TTL, server-side target configuration, and freshness classification.
+- Map the eight public Status categories to the existing probe/readiness sources. Explicitly mark Provider Ingress, Notifications, and Documents as unsupported/unmapped until reviewed read-only sources exist; never infer health from a deployment or provider credential.
 - Prefer read-only, low-impact checks with bounded timeouts and rate limits.
 - Record probe identity, target service, observation time, result, and failure class.
 - Do not execute payments, create wallets, mutate data, or invoke privileged workflows as a health check.
-- Use a server-side ingestion boundary; never expose monitoring credentials to browser code.
+- Use a server-side public-status projection over approved internal signals. Never forward raw `/v1/health` or `/v1/status` payloads to the public page. In particular, `/v1/health` includes environment, version, uptime, build ID, database readiness, governed-financial-storage readiness, and provider names/readiness; these fields must never be republished on public Status. The raw `/v1/status` response also includes database/financial-storage readiness and funding capability details and must not be republished wholesale. Never expose monitoring credentials to browser code.
 
 **Acceptance**
 - Each signal is read-only and has a documented owner, timeout, cadence, and failure policy.
@@ -163,7 +169,9 @@ Gaps to close:
 - Define incident states: Investigating, Identified, Monitoring, Resolved.
 - Define incident updates, affected services, severity, timestamps, and public summaries.
 - Add scheduled maintenance records with start/end windows, affected services, and status.
-- Provide an authenticated operator workflow with audit history and role checks.
+- Assign the operator client/workflow to `apps/admin` and server-side authorization, durable persistence, and audit enforcement to `apps/api`.
+- Authenticate operators through Supabase Auth and authorize publication with server-owned roles; a valid session alone is not publication authority.
+- Durable incident/maintenance records require a reviewed forward migration and separate explicit authorization before any migration is authored or applied.
 - Require explicit human approval for public incident/maintenance publication.
 
 **Acceptance**
@@ -176,6 +184,8 @@ Gaps to close:
 
 **Work**
 - Define availability calculation windows and treatment of Unknown, maintenance, and partial service.
+- Assign observation retention, calculation provenance, and server-side access controls to `apps/api`; operator review and presentation belong to `apps/admin`.
+- Durable observation retention requires a reviewed forward migration and separate explicit authorization before schema changes.
 - Preserve raw observations and calculation version/provenance.
 - Publish historical availability only after sufficient validated data exists.
 - Avoid unsupported uptime percentages or claims.
@@ -202,7 +212,7 @@ Gaps to close:
 
 ## 5. Cross-cutting engineering requirements
 
-- Reuse shared design tokens and approved components; do not introduce an independent Docs/Status design system.
+- Migrate Docs and Status away from app-local CSS to the canonical NXS design tokens and approved shared components defined by `docs/experience/DESIGN_SYSTEM.md` and `packages/ui/src/styles/tokens.css`; do not create or preserve a separate Docs/Status design system.
 - Keep business logic out of presentation components.
 - Add unit, contract, accessibility, and browser tests appropriate to each workstream.
 - Include keyboard navigation, semantic headings, contrast, responsive layouts, and screen-reader labels.
@@ -218,9 +228,9 @@ Gaps to close:
 | 0 — Discovery | Capability registry, API schemas, health endpoints, telemetry and operator-role inventory | Source-of-truth and ownership map reviewed |
 | 1 — Docs integrity | Capability-driven Docs and contract checks | No static capability drift; unknown fails closed |
 | 2 — Developer journey | Quickstart, auth, API reference and error catalogue | Non-production quickstart passes from a clean environment |
-| 3 — Integration guides | Stripe/Alchemy/Circle event and reconciliation guides | Each guide tied to reviewed implementation evidence |
-| 4 — Status foundation | Public service model, freshness rules, read-only signal ingestion | Stale/missing signals correctly render Unknown |
-| 5 — Operations | Incident and maintenance lifecycle with audit and approval | Authorized operator workflow passes security tests |
+| 3 — Integration guides | Neptlium-owned public event and lifecycle guides | Each guide tied to a reviewed public contract; provider ingress remains internal |
+| 4 — Status foundation | Public service model and freshness-aware projection over existing API health infrastructure | Eight public categories mapped; unsupported sources remain Unknown; stale/missing signals render Unknown |
+| 5 — Operations | `apps/admin` operator workflow and `apps/api` authorization, persistence, and audit | Supabase Auth plus server-owned roles; any required forward migration separately authorized; workflow passes security tests |
 | 6 — History and release | Reproducible availability metrics, browser QA, accessibility and security review | Independent acceptance passes; publication explicitly approved |
 
 Phases may be parallelized only where dependencies and ownership are clear. Do not combine this work with the NPT-OPS-001 deployment-governance PR.
@@ -257,12 +267,12 @@ This roadmap does not authorize:
 - publishing incident or availability claims without validated evidence;
 - changes to the Sovereign Mineral design system.
 
-The existing NPT-OPS-001 / PR #327 work remains a separate active track. Its generated Production URL access evidence and hosted environment-isolation evidence remain blockers; this roadmap does not replace or waive those gates.
+The NPT-OPS-001 deployment-governance work is a separate engineering track and is not a dependency or deliverable of this Docs/Status roadmap. Its live status and evidence belong in PR #327 and its review record, not in this document's baseline or delivery gates.
 
 ## 9. Immediate next actions
 
-1. Continue PR #327 through exact-head CI and independent NEA-01 evidence review; do not merge while its release gate is blocked.
-2. Inventory the canonical capability registry and API schemas for Docs workstream A1.
-3. Inventory existing read-only health endpoints and telemetry for Status workstream B1/B2.
+1. Complete the Docs capability-contract inventory and projection design for A1.
+2. Complete the eight-category Status-to-health-source mapping for B1/B2, recording unsupported sources as Unknown.
+3. Record the `apps/admin` and `apps/api` ownership split and identify any persistence changes that would require separate migration authorization.
 4. Propose separate implementation PRs for Docs and Status only after the source-of-truth and ownership inventories are reviewed.
 5. Keep each PR narrow, independently testable, and independently reviewable.
