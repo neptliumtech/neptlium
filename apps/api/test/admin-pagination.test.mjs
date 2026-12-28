@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SupabaseAdminRepository } from '../dist/admin-repository.js';
 
-function repository(contentRange, rows = []) {
+function repository(contentRange, rows = [], opts = {}) {
   return new SupabaseAdminRepository('https://synthetic.invalid', 'sb_secret_synthetic_fixture', async (url) => {
-    if (url.includes('/profiles?')) return new Response('[]', { status: 200 });
-    return new Response(JSON.stringify(rows), {
-      status: 200, headers: contentRange === undefined ? {} : { 'content-range': contentRange },
+    if (url.includes('/profiles?') && !url.includes('order=provisioned_at')) return new Response('[]', { status: 200 });
+    return new Response(opts.body ?? JSON.stringify(rows), {
+      status: opts.status ?? 200, headers: contentRange === undefined ? {} : { 'content-range': contentRange },
     });
   });
 }
@@ -47,3 +47,47 @@ test('a total smaller than the returned rows fails closed', async () => {
     unavailable,
   );
 });
+
+
+test('numeric range cannot claim a row in an empty zero-total result', async () => {
+  await assert.rejects(() => repository('0-0/0').listAllocations(query()), unavailable);
+});
+
+for (const [range, rows] of [
+  ['1-1/42', [{ id: 'fixture' }]], ['0-1/42', [{ id: 'fixture' }]],
+  ['0-42/42', []], ['1-0/42', []], ['0-50/100', Array.from({length: 51}, () => ({id:'fixture'}))],
+  ['*/42', []], ['*/0', [{ id: 'fixture' }]], ['9007199254740993-9007199254740993/42', []],
+]) {
+  test('rejects contradictory range ' + range, async () => {
+    await assert.rejects(() => repository(range, rows).listAllocations(query()), unavailable);
+  });
+}
+
+test('malformed successful response body is sanitized even with invalid header', async () => {
+  await assert.rejects(() => repository('garbage', [], {body:'not-json'}).listAllocations(query()), unavailable);
+  await assert.rejects(() => repository('*/0', [], {body:'not-json'}).listAllocations(query()), unavailable);
+});
+
+test('valid partial success and later page retain exact totals', async () => {
+  const result = await repository('50-50/51', [{id:'fixture'}], {status:206}).listAllocations(new URLSearchParams({page:'1'}));
+  assert.equal(result.total, 51);
+  assert.equal(result.rows.length, 1);
+});
+
+test('unsuccessful upstream responses remain unavailable (including out-of-range status)', async () => {
+  await assert.rejects(() => repository('*/42', [], {status:416}).listAllocations(new URLSearchParams({page:'1'})), unavailable);
+});
+
+const listings = [
+  ['users', r => r.listUsers(query())], ['deposits', r => r.listDeposits(query())],
+  ['fundings', r => r.listCanonicalFundings(query())], ['withdrawals', r => r.listWithdrawals(query())],
+  ['canonical withdrawals', r => r.listCanonicalWithdrawals(query(),true)], ['transactions', r => r.listTransactions(query())],
+  ['allocations', r => r.listAllocations(query())], ['reconciliation runs', r => r.listReconciliationRuns(query())],
+  ['reconciliation items', r => r.listReconciliationItems(query())], ['provider webhooks', r => r.listProviderWebhooks(query())],
+];
+for (const [name, read] of listings) {
+  test(name + ' cannot turn unknown count into an empty listing', async () => {
+    await assert.rejects(() => read(repository(undefined)), unavailable);
+    assert.deepEqual(await read(repository('*/0')), {rows:[],total:0});
+  });
+}
