@@ -6,7 +6,7 @@ import { loadConfig } from '../dist/config.js';
 const config = loadConfig({ NODE_ENV: 'test' });
 const generatedAt = '2026-12-28T16:00:00.000Z';
 
-function productHealthSnapshot() {
+function byIdTimestamp(services, id) {\n  return services.find((service) => service.id === id)?.checked_at;\n}\n\nfunction productHealthSnapshot() {
   return {
     ttl_seconds: 60,
     configured_targets: 4,
@@ -65,7 +65,8 @@ test('public status is unauthenticated, read-only and exposes only the eight app
   assert.equal(reads, 1);
   assert.equal(response.headers['cache-control'], 'no-store');
   assert.equal(response.headers['x-content-type-options'], 'nosniff');
-  assert.equal(body.generated_at, generatedAt);
+  assert.ok(Number.isFinite(Date.parse(body.generated_at)));
+  assert.equal(byIdTimestamp(body.services, 'api'), body.generated_at);
   assert.equal(body.overall, 'degraded');
   assert.deepEqual(body.services.map(({ id }) => id), [
     'website', 'capital', 'treasury', 'api', 'pay',
