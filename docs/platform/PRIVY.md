@@ -12,6 +12,19 @@ All three candidates are based on an older main revision, and #302 and #304 both
 
 The current main branch has no Privy source references, runtime configuration, SDK dependency, mounted API route, or durable Privy wallet-binding schema. The current main revision inspected for this reconciliation is da9368e68f5ccb5eefe2747b8c036fc345b56165.
 
+## Architecture decision — customer ownership, Neptlium financial governance
+
+**Adopted direction:** the customer is the owner of the customer-controlled wallet; Privy supplies embedded-wallet infrastructure and provider evidence; Supabase Auth remains the sole Neptlium customer/operator identity and session authority; Neptlium independently governs access to its financial products and canonical financial records.
+
+This is a separation of authority, not a shared-ownership arrangement:
+
+- **Customer wallet ownership:** the wallet's owner quorum must establish the customer's control under an explicitly approved customer-wallet policy. For the initial customer-controlled wallet product, Neptlium should reject unapproved authorization keys, server co-owners, nested/automated authorization, or other ownership arrangements that weaken the customer's exclusive ownership. Any exception requires an explicit product-security decision and documented policy; it must not be silently accepted because Privy supports it.
+- **Neptlium financial governance:** Neptlium separately evaluates authenticated principal, organization/role, product eligibility, risk/compliance policy, transaction limits, operation state, and approval requirements before allowing a financial operation. Neptlium's server-side approval is not wallet ownership and must not be represented as an owner-quorum member.
+- **Transaction execution:** wallet ownership evidence alone never authorizes a transaction. A future operation must pass Neptlium's authorization and risk controls and then satisfy the wallet's applicable signing/approval requirements. Customer signing remains distinct from Neptlium's decision to permit the operation.
+- **Canonical financial state:** only Neptlium's governed ledger and reconciliation workflows establish canonical balances, settlement, and financial history. Privy wallet observations remain noncanonical and non-authorizing.
+
+This model is the architecture acceptance standard for reconciling #300, #302, and #304. In particular, #304's customer-only 1-of-1 quorum is suitable as the initial customer-wallet policy only after its exact semantics are verified against authenticated Privy Dev evidence. Keep the policy explicit and versioned; do not generalize it into a claim that all Privy wallets must use 1-of-1 ownership. The architecture may support other wallet classes in the future, but those require separately named products and security policies rather than weakening the customer-wallet default.
+
 ## Candidate source audit — 2026-12-28
 
 The three candidate PRs were inspected at their exact current heads. All three remain open and unmerged, each is based on older main `eec52a40d6918759ad269eb3d10593faab9eea37`, and each diverges from the audited main revision `da9368e68f5ccb5eefe2747b8c036fc345b56165` (12 commits behind, one candidate commit ahead). Do not merge them independently or assume their checks transfer to a combined/current-main candidate.
