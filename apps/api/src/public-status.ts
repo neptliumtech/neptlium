@@ -30,9 +30,15 @@ function validTimestamp(value: string | null): string | null {
     : null;
 }
 
-function publicState(entry: ProductHealthEntry | undefined): PublicServiceState {
-  if (!entry || entry.freshness !== 'fresh' || !validTimestamp(entry.checked_at))
-    return 'unknown';
+function publicState(
+  entry: ProductHealthEntry | undefined,
+  generatedAtMs: number,
+  ttlMs: number,
+): PublicServiceState {
+  const checkedAt = validTimestamp(entry?.checked_at ?? null);
+  if (!entry || entry.freshness !== 'fresh' || !checkedAt || ttlMs <= 0) return 'unknown';
+  const ageMs = generatedAtMs - Date.parse(checkedAt);
+  if (ageMs < 0 || ageMs > ttlMs) return 'unknown';
   if (entry.state === 'reachable') return 'operational';
   if (entry.state === 'http_error') return 'degraded';
   return 'unknown';
@@ -48,6 +54,9 @@ export function buildPublicStatusSnapshot(
   now: () => Date = () => new Date(),
 ): PublicStatusSnapshot {
   const generatedAt = now().toISOString();
+  const ttlMs = Number.isInteger(snapshot?.ttl_seconds) && snapshot.ttl_seconds > 0
+    ? snapshot.ttl_seconds * 1000
+    : 0;
   const byId = new Map<string, ProductHealthEntry>();
   const ambiguous = new Set<string>();
   const entries = Array.isArray(snapshot?.products) ? snapshot.products : [];
@@ -69,7 +78,7 @@ export function buildPublicStatusSnapshot(
     const entry = service.probeId && !ambiguous.has(service.probeId)
       ? byId.get(service.probeId)
       : undefined;
-    const status = publicState(entry);
+    const status = publicState(entry, Date.parse(generatedAt), ttlMs);
     return {
       id: service.id,
       name: service.name,
