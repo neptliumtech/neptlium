@@ -418,3 +418,66 @@ The B1/B2 Public API status row in draft PR #330 represents successful completio
 B3-D1 is not complete until the transition table, authorization path, approval rules, active-revision semantics, idempotency ordering, privacy snapshot and public result semantics above receive independent review and explicit governance approval.
 
 B3-I1 may proceed only after a separate implementation authorization. B3-I2 requires explicit migration authorization and isolated disposable-database tests. No part of this addendum authorizes production access, migration, runtime changes, configuration, deployment, public publication, customer notification, merge, or changes to PR #327 or #330.
+
+
+## 15. Second-review clarifications (normative; supersedes conflicting earlier text)
+
+### 15.1 Freeze the reviewed snapshot before approval
+
+The normalized public snapshot is finalized before submission for review. Its `updated_at` value is the candidate revision's server-assigned finalization timestamp and is immutable thereafter. It is not populated or changed at publication time.
+
+If publication time is useful, return a separate server-generated `published_at` envelope/metadata field. It is not part of the approved content digest and cannot alter the candidate snapshot. Delayed publication therefore does not change the reviewed digest. Any content or snapshot timestamp change requires a new candidate and review.
+
+### 15.2 Separate operational, candidate and publication-generation versions
+
+Do not overload one record version for operational edits, candidate review, and public visibility. Track these independently:
+
+- `operational_version`: monotonic version of the private operational aggregate.
+- `candidate_revision_id`: immutable unique ID for a finalized public candidate; it records the source `operational_version` and normalized snapshot digest.
+- `publication_generation`: monotonic per-aggregate counter advanced on every successful publish, replacement or withdrawal, including transitions where the active pointer becomes empty.
+- `active_candidate_revision_id`: nullable pointer to the currently visible candidate.
+
+Approval binds to candidate ID, source operational version, digest, reviewer identity, policy version, expiry, and the expected publication generation observed at approval. Approval itself does not mutate the source operational version or candidate. Publication must compare the current operational version, candidate ID/digest, approval validity, and publication generation with the approved values, then atomically advance the generation and set the active pointer. Withdrawal similarly compares the expected generation and advances it while clearing the pointer.
+
+The generation is never derived from the nullable pointer. Thus `none → A → none` advances the generation twice and an older pending publish cannot pass by observing `none` again. Re-approval is required after any operational-version or publication-generation change. Idempotency digests include candidate ID, source operational version and expected publication generation.
+
+Required tests: approval followed by publication with no edits succeeds; a stale approval after an operational edit fails; delayed publication after an intervening publish/withdraw cycle conflicts even though the pointer is empty.
+
+### 15.3 Complete capability and command coverage
+
+The B3 authorization design must define at least these distinct capabilities and enforce them server-side:
+
+| Capability | Scope |
+| --- | --- |
+| `incident.read_internal` | Read private incident aggregate and evidence metadata |
+| `incident.create` | Create an incident in draft |
+| `incident.update` | Edit permitted operational fields and submit an incident candidate |
+| `incident.resolve` / `incident.close` / `incident.reopen` | Corresponding explicit lifecycle commands |
+| `incident.disposition_false_alarm` | Record a false-alarm disposition |
+| `incident.publish_review` | Approve or reject an incident candidate; reviewer must be independent |
+| `incident.publish` | Explicitly publish an approved incident candidate |
+| `incident.withdraw` | Withdraw the active incident candidate; independent review required |
+| `maintenance.read_internal` | Read private maintenance aggregate and evidence metadata |
+| `maintenance.create` | Create maintenance in draft |
+| `maintenance.schedule` | Transition draft to scheduled |
+| `maintenance.update` | Edit allowed non-transition fields only; cannot cancel, reschedule, extend, approve, publish or withdraw |
+| `maintenance.reschedule` / `maintenance.extend` / `maintenance.start` / `maintenance.complete` / `maintenance.cancel` | Corresponding explicit lifecycle commands |
+| `maintenance.publish_review` | Approve or reject a maintenance candidate; reviewer must be independent |
+| `maintenance.publish` | Explicitly publish an approved maintenance candidate |
+| `maintenance.withdraw` | Withdraw active maintenance candidate; independent review required |
+
+Creating an aggregate is an explicit command that creates version 1 in `draft`; it is not an implicit side effect of scheduling. Candidate submission is an explicit command requiring the corresponding update capability and a finalized public snapshot. Approval and rejection are explicit commands requiring the relevant `*.publish_review` capability and an eligible source state of `pending_review`. Approval does not itself publish. Publication requires the corresponding `*.publish` capability and a currently valid approval. Withdrawal requires `*.withdraw` and an independent reviewer approval of the withdrawal intent; the actual withdrawal is a separate explicit command. No emergency bypass is defined.
+
+### 15.4 Complete false-alarm and closure visibility semantics
+
+The `false_alarm` disposition is permitted only from `investigating`, `identified` or `monitoring`. It is an internal terminal disposition with evidence and reason; it is not a claim of mitigation, recovery or service restoration. It cannot be applied from `draft`, `resolved` or `closed`. A false-alarm record may be reopened only through an explicit elevated `incident.reopen` command with new evidence and a new lifecycle event.
+
+Closing an incident is private administrative disposition. It does not change the active public pointer, public state, or publication generation. If the active pointer is `none`, it remains `none`; if it points to a public `monitoring` revision, that revision remains visible and unchanged. To show `resolved`, an operator must submit and independently review a new candidate whose public state is `resolved`, then explicitly publish it. Withdrawal of either incident or maintenance publication requires independent review of the withdrawal intent and a separately authorized withdrawal command. Operational closure/cancellation must not wait for that review or publisher availability.
+
+### 15.5 Complete bounded-list semantics
+
+Define the eligible relevance window before applying response limits: include active incidents and maintenance whose state is not terminal, plus terminal items whose public `updated_at` falls within the documented recent-history window. Define a deterministic total ordering (for example, severity rank then `updated_at` descending then opaque public ID ascending for incidents; planned start then `updated_at` descending then opaque ID ascending for maintenance). The precise history window and limits must be versioned configuration, not implicit query defaults.
+
+The server must detect both count-limit and serialized-byte-limit truncation. If any otherwise eligible item is omitted due to either limit, return `partial` with a non-sensitive `truncated: true` indicator and stable continuation cursor or an explicit statement that no cursor is available. `ok` is permitted only when every eligible item in the evaluated snapshot is included. Invalid-record omission also returns `partial`; if both invalid records and truncation occur, report both non-sensitive indicators. Snapshot-consistent pagination, if implemented, must bind the cursor to a stable snapshot/revision and reject expired cursors rather than silently skipping records.
+
+Required tests cover 0, exactly-at-limit, limit-plus-one, byte-limit truncation, invalid records, and concurrent updates during pagination.
