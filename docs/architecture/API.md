@@ -35,11 +35,15 @@ The [request router](../../apps/api/src/app.ts) and [financial routes](../../app
 
 Those unsupported operations must be implemented as atomic database transactions consistent with reviewed migrations before corresponding production capability is enabled.
 
-## Circle adapter
+## Legacy Circle adapter
 
-The provider-neutral `CapitalProvider` may select Circle when complete environment-specific configuration and capability gates are satisfied. The adapter currently supports reviewed observation/read paths for configured assets/networks. Automatic provisioning and transfer submission remain disabled where implementation is incomplete.
+The current provider decision is to retire Circle; it is not an approved dependency for new wallet work. Legacy adapter/configuration source remains in main and must not be reactivated or extended. Remove it only through a focused, reviewed retirement change after auditing callers, deployed bindings, historical evidence, and migration dependencies.
 
-Responses expose Neptlium domain models and provider-observed state, not raw SDK objects or canonical balances.
+## Privy wallet target
+
+Privy is the selected target for customer-controlled embedded-wallet ownership and read-only wallet evidence. It is not an authentication provider or a replacement for Supabase Auth. No Privy route, runtime configuration, SDK dependency, durable wallet binding, provisioning, or signing capability is implemented on main. Unmerged #300, #302, and #304 are candidate source only; see the [Privy architecture](../platform/PRIVY.md).
+
+Any future Privy observation must start from the verified Supabase subject and active Neptlium principal, validate a server-owned app/user/wallet/address/chain/owner-quorum binding, and remain noncanonical and non-authorizing. It cannot create a deposit route, credit funds, or bypass the ledger and reconciliation boundary.
 
 ## Webhooks
 
