@@ -26,7 +26,7 @@ function formatTimestamp(value: string | null | undefined) {
 
 export default async function StatusPage() {
   const snapshot = await loadPublicStatus();
-  const statusById = new Map(snapshot?.services.map((service) => [service.id, service]) ?? []);
+  const statusById = new Map(snapshot?.services.map((service) => [service.id, service] as const) ?? []);
   const overall = snapshot?.overall ?? 'unknown';
 
   return (
