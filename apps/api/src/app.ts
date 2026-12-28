@@ -190,9 +190,10 @@ export async function buildApp(deps: Dependencies = {}) {
   async function route(context: Context): Promise<{ status?: number; data: unknown }> {
     const { method, path } = context;
     const isWrite = method !== 'GET';
+    const isPublicStatusRead = method === 'GET' && path === '/v1/public/status';
     await limiter.consume(
-      `${context.clientAddress}:${isWrite ? 'write' : 'read'}`,
-      isWrite ? 30 : 120,
+      `${context.clientAddress}:${isPublicStatusRead ? 'public_status' : isWrite ? 'write' : 'read'}`,
+      isPublicStatusRead ? 300 : isWrite ? 30 : 120,
       60_000,
     );
 
