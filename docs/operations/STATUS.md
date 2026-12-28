@@ -1,0 +1,66 @@
+# Public Status Operations
+
+**Status:** CURRENT — read-only public health projection implemented on branch `feat/public-status-foundation-20261228`; production configuration and deployment are not verified by this source change.
+
+## Public contract
+
+The public Status application consumes only `GET https://api.neptlium.com/v1/public/status`. The route is unauthenticated, read-only, subject to the API's existing read rate limit, and returns non-cacheable JSON. The Status application fetches it server-side with a four-second timeout and `cache: no-store`; browser code receives only the normalized public projection.
+
+The response is an allowlist with:
+
+- `generated_at`: time the public projection was generated;
+- `overall`: `operational`, `degraded`, or `unknown`;
+- `services`: exactly eight public service records containing only `id`, `name`, `status`, and `checked_at`.
+
+Public states are deliberately narrower than incident-management states:
+
+| Public state | Meaning |
+| --- | --- |
+| `operational` | A current, fresh HTTP reachability probe returned a successful response, or the public API status route itself completed successfully. |
+| `degraded` | A current, fresh HTTP reachability probe returned an HTTP error. |
+| `unknown` | The signal is absent, unsupported, not configured, stale, unavailable, malformed, or failed. |
+
+The overall state is `degraded` when at least one mapped service has a current degraded signal; it is `operational` only when all eight services are operational; otherwise it is `unknown`. This prevents an incomplete signal set from producing an all-operational claim.
+
+## Reviewed service mapping
+
+| Public ID | Public label | Existing source | Current interpretation |
+| --- | --- | --- | --- |
+| `website` | Neptlium Website | `web` probe | Fresh reachability only |
+| `capital` | Neptlium Capital | `capital` probe | Fresh reachability only |
+| `treasury` | Neptlium Treasury | `treasury` probe | Fresh reachability only |
+| `api` | Neptlium API | Successful completion of `/v1/public/status` | API route reachability only; not database or financial readiness |
+| `pay` | Neptlium Pay | `pay` probe | Fresh reachability only |
+| `provider_ingress` | Provider Ingress | No approved public probe | Unknown |
+| `notifications` | Notifications | No approved public probe | Unknown |
+| `documents` | Documents | `docs` probe | Fresh reachability only |
+
+The existing monitor's `admin` and `status` observations are not public categories and are not published. No provider credential, deployment state, capability declaration, database readiness, governed-financial-storage readiness, provider readiness, private hostname, HTTP status code, latency, or internal failure reason is exposed.
+
+## Signal source and freshness
+
+The public route reuses `createProductHealthMonitor` from `apps/api/src/product-health.ts` through the same in-process shared reader used by the Admin overview. There is one probe/cache authority per API process, not a separate public monitor.
+
+- Probe targets remain optional server-side `NEPTLIUM_PRODUCT_HEALTH_TARGETS` entries; no endpoint is hard-coded or inferred.
+- Only HTTPS targets without embedded credentials are accepted by the existing parser.
+- Existing target probe timeout: 3 seconds.
+- Existing cache TTL: 60 seconds.
+- A public `operational` or `degraded` result requires a fresh observation and a valid observation timestamp.
+- Stale, missing, unconfigured, invalid, timed-out, or failed observations become `unknown`.
+- Probes remain GET-only and discard response bodies. They do not execute payments, create wallets, mutate customer records, invoke provider APIs, or alter financial state.
+
+The API's internal `GET /v1/health` and `GET /v1/status` contracts are unchanged and are not consumed by the public Status page. Their raw payloads must never be forwarded to public clients.
+
+## Incidents and maintenance
+
+**CURRENT:** No public incident history or maintenance schedule is published. This is not a claim that no internal incident or maintenance exists.
+
+**TARGET:** Incident and maintenance publication belongs to an authorized operator workflow in `apps/admin`, enforced and persisted by `apps/api`, with server-owned role checks, durable audit history, and explicit human publication approval. Any required forward migration needs separate authorization. Provider-originated messages cannot directly publish public incidents.
+
+## Availability history
+
+No uptime percentage, SLA, historical availability, or uptime chart is calculated or displayed by this foundation. Durable observation retention and availability calculations are a later workstream requiring separately reviewed persistence, retention, calculation provenance, and migration authorization.
+
+## Design and safety
+
+The Status application consumes the canonical NXS tokens from `@neptlium/ui/styles/tokens.css`; it does not define a local brand palette. No database migration, production environment change, provider configuration, credential, deployment, financial operation, or incident publication is included in the implementation.
