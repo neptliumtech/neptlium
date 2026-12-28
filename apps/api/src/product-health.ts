@@ -1,4 +1,5 @@
 import type { ApiReadiness } from './api-health.js';
+import type { Config } from './config.js';
 
 /**
  * Product surfaces whose public HTTP reachability may be probed. Targets are
