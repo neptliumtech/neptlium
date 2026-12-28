@@ -1,6 +1,6 @@
 # B3 — Governed Incident and Maintenance Management
 
-**Status: DESIGN PROPOSAL — NOT IMPLEMENTED.**  
+**Status: DESIGN PROPOSAL — NOT IMPLEMENTED.**
 **Scope:** architecture and contracts only. This document does not authorize schema changes, runtime implementation, production access, configuration changes, publication, customer notification, or deployment.
 
 ## 1. Purpose and boundaries
