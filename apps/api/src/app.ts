@@ -23,7 +23,12 @@ import { createPrincipalAuthenticator } from './authentication.js';
 import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
-import { createProductHealthMonitor, getSharedProductHealthReader, type ProductHealthReader } from './product-health.js';
+import {
+  createProductHealthMonitor,
+  getSharedProductHealthReader,
+  productHealthReaderKey,
+  type ProductHealthReader,
+} from './product-health.js';
 import { buildPublicStatusSnapshot } from './public-status.js';
 import {
   DisabledIdentityVerificationProvider,
@@ -115,6 +120,19 @@ function positiveInt(value: string | null, fallback: number, maximum: number) {
   return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, maximum) : fallback;
 }
 
+export function productHealthReaderForApp(
+  config: Config,
+  repository: ApiRepository,
+  financialRepository: FinancialRepository,
+): ProductHealthReader {
+  return getSharedProductHealthReader(productHealthReaderKey(config), () =>
+    createProductHealthMonitor({
+      targets: config.PRODUCT_HEALTH_TARGETS,
+      readiness: () => readApiReadiness({ config, repository, financialRepository }),
+    }),
+  );
+}
+
 export async function buildApp(deps: Dependencies = {}) {
   const config = deps.config ?? loadConfig();
   if (config.NODE_ENV === 'production' && !deps.repository)
@@ -133,18 +151,8 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
-  const productHealthKey = JSON.stringify([
-    config.PRODUCT_HEALTH_TARGETS,
-    config.SUPABASE_URL ?? null,
-    config.databaseConfigured,
-  ]);
-  const productHealth = deps.productHealth ?? getSharedProductHealthReader(
-    productHealthKey,
-    () => createProductHealthMonitor({
-      targets: config.PRODUCT_HEALTH_TARGETS,
-      readiness: () => readApiReadiness({ config, repository, financialRepository }),
-    }),
-  );
+  const productHealth = deps.productHealth ??
+    productHealthReaderForApp(config, repository, financialRepository);
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
