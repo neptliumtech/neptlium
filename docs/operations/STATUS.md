@@ -47,7 +47,8 @@ The public route reuses `createProductHealthMonitor` from `apps/api/src/product-
 - Existing cache TTL: 60 seconds.
 - A public `operational` or `degraded` result requires a fresh observation and a valid observation timestamp.
 - Stale, missing, unconfigured, invalid, timed-out, or failed observations become `unknown`.
-- Probes remain GET-only and discard response bodies. They do not execute payments, create wallets, mutate customer records, invoke provider APIs, or alter financial state.
+- Probes remain GET-only and discard response bodies. The implementation adds no provider SDK or provider-specific API operation; operators must configure only Neptlium-owned application health endpoints, never provider endpoints. Probes do not execute payments, create wallets, mutate customer records, or alter financial state.
+- The public projection independently checks that a timestamp is not in the future and is no older than the monitor's 60-second TTL. The Status server normalizer repeats the 60-second age check before rendering a non-Unknown state.
 
 The API's internal `GET /v1/health` and `GET /v1/status` contracts are unchanged and are not consumed by the public Status page. Their raw payloads must never be forwarded to public clients.
 
