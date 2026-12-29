@@ -937,7 +937,7 @@ WORKFLOWS = SCRIPT.parents[2] / ".github" / "workflows"
 APP_TOKEN_ACTION = "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc"
 NEA_JOBS = ("independent-review", "record-independent-review",
             "independent-review-failure-diagnostics")
-CEI_JOBS = ("audit", "implementation")
+CEI_JOBS = ("audit", "implementation", "treasury-codex-advice")
 OTHER_JOBS = ("validate", "publish-certification", "attest-certification",
               "treasury-reconciliation")
 
@@ -1012,6 +1012,25 @@ class WorkflowIdentity(unittest.TestCase):
                 self.assertLess(text.index("Preflight CEI identity"),
                                 text.index("openai/codex-action"))
                 self.assertIn("openai-api-key: ${{ secrets.CEI_OPENAI_API_KEY }}", text)
+
+    def test_treasury_runner_is_advisory_and_separated(self):
+        validate = self.jobs["treasury-reconciliation"]
+        advice = self.jobs["treasury-codex-advice"]
+        for job in (validate, advice):
+            self.assertIn("github.ref == 'refs/heads/main'", job)
+            self.assertIn("contents: read", job)
+            self.assertNotIn("contents: write", job)
+            self.assertNotIn("git push", job)
+            self.assertNotIn("supabase db push", job)
+        self.assertIn("pulls/322", validate)
+        self.assertIn("node --test supabase/test/treasury-authority/run.mjs", validate)
+        self.assertIn("node --test apps/api/test/treasury/upgrade.mjs", validate)
+        self.assertIn("--network none", validate)
+        self.assertIn("needs: treasury-reconciliation", advice)
+        self.assertIn("sandbox: read-only", advice)
+        self.assertIn("manifest.sha256", advice)
+        self.assertNotIn("git apply", advice)
+        self.assertNotIn("pnpm install", advice)
 
     def test_other_jobs_hold_no_engineering_identity(self):
         for job in OTHER_JOBS:
