@@ -8,8 +8,8 @@ const scenarios = {
   treasury: { title: 'Business Treasury', rows: [['Available', '300000'], ['Reserved', '75000'], ['Pending settlement', '50000']], href: '/treasury', detail: 'Pending settlement is distinct from available liquidity. No balance is connected.' },
 } as const;
 const money = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100);
-export function FinancialExperience() {
-  const [mode, setMode] = useState<'portfolio' | 'payments' | 'treasury'>('portfolio');
+export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode?: 'portfolio' | 'payments' | 'treasury' }) {
+  const [mode, setMode] = useState<'portfolio' | 'payments' | 'treasury'>(initialMode);
   const [amount, setAmount] = useState('1000');
   const id = useId();
   const valid = /^\d{1,6}(?:\.\d{1,2})?$/.test(amount) && Number(amount) > 0;

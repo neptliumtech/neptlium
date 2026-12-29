@@ -1,3 +1,4 @@
+import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
@@ -38,5 +39,5 @@ function PageContent() {
 }
 
 export default function Page() {
-  return <><PageContent /><PageContext route="/payments" /></>;
+  return <><PageContent /><ProductExperienceSection mode="payments" /><PageContext route="/payments" /></>;
 }

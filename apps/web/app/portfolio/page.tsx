@@ -1,3 +1,4 @@
+import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
@@ -48,5 +49,5 @@ function PortfolioPageContent() {
 }
 
 export default function PortfolioPage() {
-  return <><PortfolioPageContent /><PageContext route="/portfolio" /></>;
+  return <><PortfolioPageContent /><ProductExperienceSection mode="portfolio" /><PageContext route="/portfolio" /></>;
 }
