@@ -310,7 +310,7 @@ export function OverviewExperience() {
 
   return (
     <div className="op-stack op-overview">
-      <h1 className="sr-only">Overview</h1>
+      <h1 className="sr-only">Financial Overview</h1>
       <section className="op-hero" aria-labelledby="overview-capital-label">
         <div className="op-hero-primary">
           <span id="overview-capital-label">Portfolio balance</span>
