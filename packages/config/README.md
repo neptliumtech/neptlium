@@ -16,6 +16,7 @@ It centralizes reusable TypeScript, ESLint, Prettier, and Tailwind settings so e
 - `@neptlium/config/eslint.config.mjs`
 - `@neptlium/config/prettier.config.mjs`
 - `@neptlium/config/tailwind.config.ts`
+- `@neptlium/config/membership-catalog`: the single NXN-COM-001 membership price list for presentation. Every plan is `purchaseEnabled: false`; purchase and entitlement authority remain in `apps/api`.
 
 ## How to consume
 
