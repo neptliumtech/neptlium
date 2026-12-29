@@ -228,10 +228,16 @@ jobs:
   validate:
     needs: implementation
     runs-on: blacksmith-4vcpu-ubuntu-2404
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
     steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Preserve trusted rehearsal harness
+        run: cp scripts/codex/financial-rehearsal.sh /tmp/cei-financial-rehearsal.sh
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
@@ -288,7 +294,8 @@ jobs:
             feat/cei-01c-certification) test -s docs/engineering/cei-certification.md ;;
             feat/cap-ux-03-signature-experience|fix/npt-build-004c-capital-movement) pnpm --filter @neptlium/app typecheck; pnpm --filter @neptlium/app lint; pnpm --filter @neptlium/app test; pnpm --filter @neptlium/app build ;;
             feat/web-institutional-reconciliation) pnpm --filter @neptlium/web typecheck; pnpm --filter @neptlium/web lint; pnpm --filter @neptlium/web test:node; pnpm --filter @neptlium/web test:unit; pnpm --filter @neptlium/web build ;;
-            fix/npt-build-004d-organization-authority|fix/npt-build-004a-full-schema-certification) echo 'Database rehearsal required; candidate not certified by this runner'; exit 1 ;;
+            fix/npt-build-004a-full-schema-certification) bash /tmp/cei-financial-rehearsal.sh ;;
+            fix/npt-build-004d-organization-authority) echo 'Database rehearsal required; candidate not certified by this runner'; exit 1 ;;
             *) exit 1 ;;
           esac
       - name: Validate cross-platform consumers
