@@ -46,6 +46,9 @@ jobs:
           git write-tree > /tmp/cei-reconstructed/tree
           git rev-parse HEAD > /tmp/cei-reconstructed/base
           git diff --cached --name-status > /tmp/cei-reconstructed/paths
+          # Export the exact staged source objects without publishing or executing them.
+          git diff --cached --name-only -z | python3 -c 'import sys,json,subprocess; paths=sys.stdin.buffer.read().split(bytes([0])); entries=[]; index=subprocess.check_output(["git","ls-files","-s","-z"]).split(bytes([0])); records={x.split(bytes([9]),1)[1]:x.split(bytes([9]),1)[0].split() for x in index if x}; exec("for p in paths:\n if not p: continue\n assert p.startswith(b\x27apps/app/\x27)\n assert p in records and records[p][0]==b\x27100644\x27\n entries.append(dict(path=p.decode(),mode=\x27100644\x27,type=\x27blob\x27,content=subprocess.check_output([\x27git\x27,\x27show\x27,\x27:\x27+p.decode()]).decode()))"); print(json.dumps(entries))' > /tmp/cei-reconstructed/tree-entries.json
+          sha256sum /tmp/cei-reconstructed/tree-entries.json > /tmp/cei-reconstructed/tree-entries.sha256
           (cd /tmp/cei-reconstructed && sha256sum candidate.patch tree base paths > manifest.sha256)
       - name: Preserve reconstructed candidate evidence
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
