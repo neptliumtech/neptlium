@@ -143,3 +143,21 @@ export function getTransferCapabilities() {
 export function getTransferActivity() {
   return apiRequest<{ state: 'VALUE' | 'EMPTY'; data: readonly TransferActivity[] }>('/v1/treasury/transfers');
 }
+
+/** Records a request only; never implies approval, submission or settlement. */
+export function createTransferRequest(input: {
+  readonly capability: string;
+  readonly aliasId: string;
+  readonly amountAtomic: string;
+  readonly idempotencyKey: string;
+}) {
+  return apiRequest<TransferActivity & { readonly replayed: boolean }>('/v1/treasury/transfers', {
+    method: 'POST',
+    headers: { 'idempotency-key': input.idempotencyKey },
+    body: JSON.stringify({
+      capability: input.capability,
+      alias_id: input.aliasId,
+      amount_atomic: input.amountAtomic,
+    }),
+  });
+}
