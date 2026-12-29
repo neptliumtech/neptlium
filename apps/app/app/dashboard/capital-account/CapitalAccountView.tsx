@@ -11,7 +11,7 @@ import type {
   TransferActivity,
   TransferAlias,
 } from '@/lib/api/financial';
-import { createTransferAliasAction, requestMovementAction } from './actions';
+import { createTransferAliasAction, requestMovementAction, recoverMovementAction } from './actions';
 import { useDepositInstructions } from './useDepositInstructions';
 import { signInToContinueHref } from '@/lib/funding/outcome';
 import {
@@ -200,6 +200,8 @@ export function CapitalAccountView({
   const [selectedAliasId, setSelectedAliasId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
   const [movement, setMovement] = useState<{ key: string; capability: string; alias: string; amount: string; scope: string } | null>(null);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<TransferActivity | null>(null);
   const [movementResult, setMovementResult] = useState('');
   const [movementPending, startMovement] = useTransition();
   const [movementRecorded, setMovementRecorded] = useState(false);
@@ -208,6 +210,8 @@ export function CapitalAccountView({
   useEffect(() => {
     setMovementStorageReady(false);
     setMovement(null);
+    setReceiptId(null);
+    setReceipt(null);
     setMovementRecorded(false);
     setMovementResult('');
     try {
@@ -216,6 +220,8 @@ export function CapitalAccountView({
         const saved = JSON.parse(raw);
         if (saved.scope !== operationScope || !/^[0-9a-f-]{36}$/i.test(saved.key) || !/^[0-9a-f-]{36}$/i.test(saved.alias) || !/^[1-9][0-9]{0,77}$/.test(saved.amount) || typeof saved.capability !== 'string') throw new Error('Invalid recovery record');
         setMovement(saved);
+        const id = sessionStorage.getItem(movementStorageKey + '.receipt');
+        if (id && /^[0-9a-f-]{36}$/i.test(id)) { setReceiptId(id); setMovementRecorded(true); }
         setMovementResult('An earlier movement request may exist. Review activity before retrying the same asset, destination and amount.');
       }
       setMovementStorageReady(true);
@@ -297,11 +303,41 @@ export function CapitalAccountView({
       try {
         const result = await requestMovementAction(request.scope, request.capability, request.alias, request.amount, request.key);
         setMovementResult(result.ok ? 'Request recorded: ' + result.id + ' · ' + result.state + '. This does not confirm settlement.' : result.error);
-        if (result.ok) setMovementRecorded(true);
+        if (result.ok) {
+          setMovementRecorded(true);
+          setReceiptId(result.id);
+          sessionStorage.setItem(movementStorageKey + '.receipt', result.id);
+        }
       } catch {
         setMovementResult('Outcome unknown. Review activity or retry the same request reference.');
       }
     });
+  }
+  function refreshReceipt() {
+    if (!receiptId || !movement || movement.scope !== operationScope || movementPending) return;
+    startMovement(async () => {
+      try {
+        const result = await recoverMovementAction(operationScope, receiptId);
+        if (result.ok && result.receipt.alias_id === movement.alias && result.receipt.amount_atomic === movement.amount && result.receipt.rail === movement.capability) {
+          setReceipt(result.receipt);
+          setMovementResult('Request status retrieved. Settlement is shown only when recorded by the API.');
+        } else setMovementResult('Receipt could not be verified against the original request.');
+      } catch { setMovementResult('Receipt unavailable. Try again.'); }
+    });
+  }
+  function startAnotherMovement() {
+    if (!receipt || receipt.id !== receiptId || movementPending || movement?.scope !== operationScope) return;
+    try {
+      sessionStorage.removeItem(movementStorageKey + '.receipt');
+      sessionStorage.removeItem(movementStorageKey);
+      if (sessionStorage.getItem(movementStorageKey) !== null) throw new Error('Recovery record retained');
+      setMovement(null);
+      setReceipt(null);
+      setReceiptId(null);
+      setMovementRecorded(false);
+      setTransferAmount('');
+      setMovementResult('');
+    } catch { setMovementResult('Could not clear the recorded request safely.'); }
   }
   const latestFunding = fundingActivity[0];
   const latestTransfer = transferActivity[0];
@@ -916,6 +952,18 @@ export function CapitalAccountView({
                 <Button className="mt-4" disabled={!canReviewMovement || movementPending || movementRecorded} onClick={submitMovement}>
                   {movementPending ? 'Recording request…' : movementRecorded ? 'Request recorded' : movement ? 'Retry same request' : 'Confirm movement request'}
                 </Button>
+                {receiptId && movement?.scope === operationScope && (
+                  <div className="mt-4 space-y-3 border-y border-border-hairline py-4">
+                    <p className="break-all text-sm">Request reference: {receiptId}</p>
+                    <Button disabled={movementPending} onClick={refreshReceipt}>Refresh receipt</Button>
+                    {receipt && <div className="space-y-2">
+                      <p className="text-sm">Recorded status: {receipt.state}</p>
+                      <p className="text-sm">Amount: <FinancialValue valueAtomic={receipt.amount_atomic} asset={receipt.asset} /></p>
+                      <p className="text-xs text-text-muted">Created: {receipt.created_at}</p>
+                      <Button disabled={movementPending} onClick={startAnotherMovement}>Start another request</Button>
+                    </div>}
+                  </div>
+                )}
                 {movementResult && <p className="mt-3 break-all text-sm" role="status">{movementResult}</p>}
                 <p className="mt-2 text-xs text-text-muted">Review the destination and amount before confirming. Fees are not quoted here. Execution remains subject to server authorization.</p>
               </div>
