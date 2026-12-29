@@ -203,6 +203,26 @@ export function CapitalAccountView({
   const [movementResult, setMovementResult] = useState('');
   const [movementPending, startMovement] = useTransition();
   const [movementRecorded, setMovementRecorded] = useState(false);
+  const [movementStorageReady, setMovementStorageReady] = useState(false);
+  const movementStorageKey = 'neptlium.movement.v1.' + operationScope;
+  useEffect(() => {
+    setMovementStorageReady(false);
+    setMovement(null);
+    setMovementRecorded(false);
+    setMovementResult('');
+    try {
+      const raw = sessionStorage.getItem(movementStorageKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.scope !== operationScope || !/^[0-9a-f-]{36}$/i.test(saved.key) || !/^[0-9a-f-]{36}$/i.test(saved.alias) || !/^[1-9][0-9]{0,77}$/.test(saved.amount) || typeof saved.capability !== 'string') throw new Error('Invalid recovery record');
+        setMovement(saved);
+        setMovementResult('An earlier movement request may exist. Review activity before retrying the same asset, destination and amount.');
+      }
+      setMovementStorageReady(true);
+    } catch {
+      setMovementResult('Request recovery is unavailable. No new movement can be submitted.');
+    }
+  }, [movementStorageKey, operationScope]);
 
   const [aliasName, setAliasName] = useState('');
   const [destinationType, setDestinationType] = useState('crypto_address');
@@ -255,12 +275,21 @@ export function CapitalAccountView({
   const parts = transferAmount.match(/^(\d{1,78})(?:\.(\d+))?$/);
   const atomicAmount = parts && decimals !== undefined && Number.isInteger(decimals) && decimals >= 0 && decimals <= 78 && (parts[2]?.length ?? 0) <= decimals
     ? (parts[1] + (parts[2] ?? '').padEnd(decimals, '0')).replace(/^0+/, '') : '';
-  const canReviewMovement = !balanceError && !aliasError && !transferCapabilityError && selectedTransfer?.state === 'ENABLED' && !!selectedAlias && !!selectedTransferBalance && selectedTransferBalance.decimals === decimals && /^[1-9][0-9]{0,77}$/.test(atomicAmount) && /^\d+$/.test(selectedTransferBalance.available_atomic) && BigInt(atomicAmount) <= BigInt(selectedTransferBalance.available_atomic);
+  const canReviewMovement = movementStorageReady && !balanceError && !aliasError && !transferCapabilityError && selectedTransfer?.state === 'ENABLED' && !!selectedAlias && !!selectedTransferBalance && selectedTransferBalance.decimals === decimals && /^[1-9][0-9]{0,77}$/.test(atomicAmount) && /^\d+$/.test(selectedTransferBalance.available_atomic) && BigInt(atomicAmount) <= BigInt(selectedTransferBalance.available_atomic);
   function submitMovement() {
     if (!canReviewMovement || !selectedTransfer || !selectedAlias || movementRecorded || movementPending) return;
     const request = movement ?? { key: crypto.randomUUID(), capability: selectedTransfer.code, alias: selectedAlias.id, amount: atomicAmount, scope: operationScope };
     if (request.scope !== operationScope || request.capability !== selectedTransfer.code || request.alias !== selectedAlias.id || request.amount !== atomicAmount) {
       setMovementResult('An earlier request may exist. Review activity before starting another request.');
+      return;
+    }
+    try {
+      const raw = sessionStorage.getItem(movementStorageKey);
+      if (raw && raw !== JSON.stringify(request)) throw new Error('Existing request');
+      sessionStorage.setItem(movementStorageKey, JSON.stringify(request));
+      if (sessionStorage.getItem(movementStorageKey) !== JSON.stringify(request)) throw new Error('Recovery write failed');
+    } catch {
+      setMovementResult('Request reference could not be safely stored. No request sent.');
       return;
     }
     setMovement(request);
