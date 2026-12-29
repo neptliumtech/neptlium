@@ -41,3 +41,16 @@ jobs:
           test "$(git write-tree)" = 20df8bcd599486db5a15f8f43ee33d51003d0767
           git diff --cached --stat
           echo 'Exact candidate tree reconstructed; independent acceptance remains required.' >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p /tmp/cei-reconstructed
+          git diff --cached --binary > /tmp/cei-reconstructed/candidate.patch
+          git write-tree > /tmp/cei-reconstructed/tree
+          git rev-parse HEAD > /tmp/cei-reconstructed/base
+          git diff --cached --name-status > /tmp/cei-reconstructed/paths
+          (cd /tmp/cei-reconstructed && sha256sum candidate.patch tree base paths > manifest.sha256)
+      - name: Preserve reconstructed candidate evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cei-reconstructed-148
+          path: /tmp/cei-reconstructed/
+          retention-days: 90
+          if-no-files-found: error
