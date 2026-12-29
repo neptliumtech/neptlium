@@ -232,6 +232,19 @@ begin
         and message_digest = a->>'p_message_digest' and nonce_digest = a->>'p_nonce_digest'
         and expires_at = (a->>'p_expires_at')::timestamptz;
     if not found then raise exception 'challenge binding mismatch'; end if;
+    -- The destination row lock serializes both verification outcomes.
+    -- A key committed for one outcome cannot authorize the opposite outcome.
+    if exists (select from public.treasury_destination_events e
+      where e.treasury_destination_id = destination
+        and e.idempotency_key = a->>'p_idempotency_key'
+        and e.operation in ('destination.verification_succeeded', 'destination.verification_failed')
+        and (e.operation is distinct from case op
+          when 'consume_treasury_destination_challenge' then 'destination.verification_succeeded'
+          when 'record_treasury_destination_verification_failure' then 'destination.verification_failed'
+        end or e.metadata->>'challenge_id' is distinct from challenge::text
+          or e.metadata->>'request_digest' is distinct from a->>'p_request_digest')) then
+      raise exception 'idempotency conflict';
+    end if;
     -- Allow only the corresponding operation's existing receipt to reach
     -- its idempotency check. Neither legacy proofs nor races can add attempts.
     if not exists (select from public.treasury_destination_events e
