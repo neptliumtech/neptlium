@@ -159,6 +159,8 @@ jobs:
         env:
           TARGET: ${{ inputs.target }}
           MISSION: ${{ inputs.mission }}
+          EXPECTED_HEAD: ${{ inputs.review_head }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$TARGET" in
             feat/cei-01c-certification|feat/cap-ux-03-signature-experience|fix/npt-build-004c-capital-movement|fix/npt-build-004d-organization-authority|fix/npt-build-004a-full-schema-certification|feat/web-institutional-reconciliation) ;;
@@ -166,6 +168,16 @@ jobs:
           esac
           test -n "$MISSION"
           test "${#MISSION}" -le 12000
+          case "$TARGET" in
+            fix/npt-build-004c-capital-movement) pr=343 ;;
+            fix/npt-build-004d-organization-authority) pr=344 ;;
+            fix/npt-build-004a-full-schema-certification) pr=342 ;;
+            *) pr='' ;;
+          esac
+          if [ -n "$pr" ]; then
+            [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" | jq -e --arg repo "$GITHUB_REPOSITORY" --arg target "$TARGET" --arg head "$EXPECTED_HEAD" '.state == "open" and .head.repo.full_name == $repo and .head.ref == $target and .head.sha == $head' >/dev/null
+          fi
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
@@ -174,7 +186,12 @@ jobs:
         env:
           MISSION: ${{ inputs.mission }}
           TARGET: ${{ inputs.target }}
+          EXPECTED_HEAD: ${{ inputs.review_head }}
         run: |
+          set -euo pipefail
+          case "$TARGET" in
+            fix/npt-build-004*) test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD" ;;
+          esac
           mkdir -p /tmp/cei-evidence
           git rev-parse HEAD > /tmp/cei-evidence/base
           printf '%s\n' "$TARGET" > /tmp/cei-evidence/target
