@@ -264,7 +264,12 @@ jobs:
           import os, subprocess, re
           target = os.environ['TARGET']
           paths = subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().strip('\0').split('\0')
+          assert paths and all(paths), 'Empty candidate'
           for p in paths:
+              if target == 'fix/npt-build-004a-full-schema-certification' and p.startswith('supabase/test/ledger-integrity/'):
+                  # Existing certification assertions are immutable in funded candidates.
+                  exists = subprocess.run(['git','cat-file','-e','HEAD:'+p],capture_output=True).returncode == 0
+                  assert not exists, 'Existing financial certification test cannot be changed: '+p
               if target == 'fix/npt-build-004d-organization-authority':
                   allowed = p.startswith(('apps/treasury/', 'apps/api/', 'supabase/test/', 'docs/financial/'))
               elif target == 'fix/npt-build-004a-full-schema-certification':
