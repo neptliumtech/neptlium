@@ -2,7 +2,7 @@
 -- Disposable schema only; provider states are synthetic.
 begin;
 -- Separate network from the reservation fixture to avoid synthetic unbacked seed.
-insert into auth.users(id) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+insert into auth.users(id,email) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','financial-rehearsal@example.invalid');
 insert into public.transfer_aliases_v2(id,owner_id,alias,destination_type,destination_reference) values ('50000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','test','wallet','synthetic');
 insert into public.funding_intents(id,owner_id,asset,network,amount_atomic,state,rail,environment,idempotency_key,request_digest) values ('30000000-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','USDC','base',100,'created','crypto','test','funding-test','synthetic');
 do $$
