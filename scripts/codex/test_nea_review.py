@@ -939,7 +939,7 @@ NEA_JOBS = ("independent-review", "record-independent-review",
             "independent-review-failure-diagnostics")
 CEI_JOBS = ("audit", "implementation", "treasury-codex-advice")
 OTHER_JOBS = ("validate", "publish-certification", "attest-certification",
-              "treasury-reconciliation")
+              "treasury-reconciliation", "treasury-candidate-validation")
 
 def workflow_jobs(text):
     body = text.split("\njobs:\n", 1)[1]
@@ -1031,6 +1031,23 @@ class WorkflowIdentity(unittest.TestCase):
         self.assertIn("manifest.sha256", advice)
         self.assertNotIn("git apply", advice)
         self.assertNotIn("pnpm install", advice)
+
+    def test_treasury_candidate_validation_is_separate(self):
+        job = self.jobs["treasury-candidate-validation"]
+        self.assertIn("needs: [treasury-reconciliation, treasury-codex-advice]", job)
+        self.assertIn("github.ref == 'refs/heads/main'", job)
+        self.assertIn("contents: read", job)
+        self.assertNotIn("contents: write", job)
+        self.assertNotIn("openai/codex-action", job)
+        self.assertIn("GITHUB_RUN_ATTEMPT", job)
+        self.assertIn("git write-tree", job)
+        self.assertIn("python3 /tmp/trusted-treasury-patch.py", job)
+        self.assertLess(job.index("cp scripts/codex/treasury_patch.py"), job.index("git switch --detach"))
+        self.assertLess(job.index("python3 /tmp/trusted-treasury-patch.py"), job.index("pnpm install"))
+        self.assertIn("node --test supabase/test/treasury-authority/run.mjs", job)
+        self.assertIn("node --test apps/api/test/treasury/upgrade.mjs", job)
+        self.assertIn("--network none", job)
+        self.assertIn("name: treasury-validated", job)
 
     def test_other_jobs_hold_no_engineering_identity(self):
         for job in OTHER_JOBS:
