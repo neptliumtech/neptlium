@@ -8,6 +8,20 @@ export type PageContext = {
 };
 
 export const PAGE_CONTEXT = {
+  '/personal': {
+    title: 'Choose the right personal financial context.',
+    introduction: 'Personal brings Capital, digital asset Portfolio and separate Investments into one customer journey.',
+    sections: [{ title: 'Understand your assets', body: 'Distinguish cash availability from digital asset valuations and investment research.' }, { title: 'Prepare for account access', body: 'Review eligibility, identity requirements and applicable terms before relying on financial capabilities.' }],
+    questions: [{ question: 'Does registration enable transactions?', answer: 'No. Financial permissions and product eligibility are assessed separately.' }],
+    links: [{ label: 'Capital', href: '/capital' }, { label: 'Digital asset Portfolio', href: '/portfolio' }, { label: 'Investments', href: '/investments' }],
+  },
+  '/business': {
+    title: 'Organize financial operations around your business.',
+    introduction: 'Business connects operating capital, payment workflows, digital assets and Treasury without combining their distinct financial states.',
+    sections: [{ title: 'Establish organizational authority', body: 'Account access alone does not authorize an individual to move organization funds.' }, { title: 'Plan around liquidity', body: 'Separate available funds, reserves, obligations and pending settlement before preparing financial instructions.' }],
+    questions: [{ question: 'Can every organization execute payments?', answer: 'No. Approved services, jurisdiction, organization permissions and eligibility determine availability.' }],
+    links: [{ label: 'Treasury', href: '/treasury' }, { label: 'Payments', href: '/payments' }, { label: 'Digital asset Portfolio', href: '/portfolio' }],
+  },
   '/': {
     title: 'Find the right starting point.',
     introduction: 'Neptlium brings personal capital and organizational finance into one platform. Choose the financial context you need before opening an account or exploring a workflow.',
@@ -29,7 +43,7 @@ export const PAGE_CONTEXT = {
       { title: 'Review the next decision', body: 'For any supported Add Funds, Transfer or Withdraw journey, review the source, destination, amount, fees and restrictions presented in the application. Keep the resulting activity record until the outcome is clear. A submitted request is not proof that the destination has received funds.' },
     ],
     questions: [
-      { question: 'How is Capital different from Portfolio?', answer: 'Capital explains the personal financial position and the role of cash and movement. Portfolio focuses on the investments, exposures and relationships within that position.' },
+      { question: 'How is Capital different from Portfolio?', answer: 'Capital explains the personal financial position and the role of cash and movement. Portfolio focuses on digital assets, stablecoins, networks and wallet relationships. Investments is a separate domain.' },
       { question: 'Can I assume every displayed amount is withdrawable?', answer: 'No. Invested, reserved, pending and externally reported amounts can have different restrictions. Use the supported availability and withdrawal information for the relevant account.' },
     ],
     links: [{ label: 'Understand your portfolio', href: '/portfolio' }, { label: 'Explore allocation', href: '/allocation' }, { label: 'Read about risk', href: '/risk-disclosure' }],

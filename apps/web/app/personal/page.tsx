@@ -1,3 +1,4 @@
+import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -216,5 +217,6 @@ export default function PersonalPage() {
     </section>
 
     <section className={styles.disclosure} data-npt-surface="carbon" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
+  <PageContext route="personal" />
   </div>;
 }

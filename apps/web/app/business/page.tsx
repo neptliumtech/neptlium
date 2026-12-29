@@ -1,3 +1,4 @@
+import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { TreasuryCommandVisual, TreasuryStateVisual, PaymentLifecycleVisual, ApprovalPolicyVisual, PreflightVisual, RiskEvidenceVisual, AuditTrailVisual } from '@/components/unified-product-visuals';
@@ -36,5 +37,6 @@ export default function BusinessPage() {
     <section className={styles.section} data-npt-surface="white" aria-labelledby="ai-title"><div className={styles.shell}><div className={styles.sectionHead}><p className={styles.eyebrow}>AI · Concept</p><div><h2 id="ai-title">Intelligence without authority.</h2><p>Where intelligent assistance is introduced, its role must remain bounded. This is a product principle, not a claim that every capability shown is currently live.</p></div></div><div className={styles.aiRules}><div><h3>AI may</h3><ul><li>Explain</li><li>Summarize</li><li>Detect</li><li>Prepare</li><li>Recommend</li></ul></div><div><h3>AI may not</h3><ul><li>Approve</li><li>Sign</li><li>Override policy</li><li>Change ledger truth</li><li>Modify audit history</li></ul></div></div></div></section>
 
     <section className={styles.disclosure} data-npt-surface="white" aria-label="Business product disclosure"><div className={styles.shell}><p>{DISCLOSURES.business}</p></div></section>
+  <PageContext route="business" />
   </div>;
 }
