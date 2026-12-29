@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { SolutionArt, ArtworkNote } from '@/components/solution-art';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { COLLECTIONS } from '@/lib/content/invest';
@@ -34,9 +34,10 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
           <span aria-current="page">{item.title}</span>
         </nav>
       </div>
-      <section className={styles.discoveryHero}>
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div>
+      <section className={`${styles.discoveryHero} ${styles.artSurface} ${styles.artHero}`}>
+        <SolutionArt kind={item.slug} />
+        <div className={styles.shell}>
+          <div className={styles.artHeroCopy}>
             <p className={styles.eyebrow}>{item.eyebrow} / Research only</p>
             <h1>{item.title}</h1>
             <p className={styles.lead}>{item.summary}</p>
@@ -49,20 +50,8 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
                 <li key={topic}>{topic}</li>
               ))}
             </ul>
+            <ArtworkNote industry />
           </div>
-          <figure className={styles.featureImage}>
-            <picture>
-              <source type="image/webp" srcSet={`${item.image.replace("-1280.webp", "-640.webp")} 640w, ${item.image} 1280w`} sizes="(max-width: 760px) 100vw, 50vw" />
-            <Image
-              src={item.image}
-              alt={item.alt}
-              fill
-              unoptimized
-              loading="eager"
-            />
-            </picture>
-            <figcaption>Conceptual industry imagery / {item.title}</figcaption>
-          </figure>
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`}>

@@ -1,6 +1,6 @@
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
-import { SolutionArt } from '@/components/solution-art';
+import { SolutionArt, ArtworkNote } from '@/components/solution-art';
 import styles from '../home-elite.module.css';
 import { createPageMetadata } from '@/lib/seo';
 
@@ -32,10 +32,10 @@ function IntelligencePageContent() {
 export default function IntelligencePage() {
   return <><IntelligencePageContent />
     <div className={styles.page}>
-      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="intelligence-research-title">
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>Research and perspective</p><h2 id="intelligence-research-title">Make the context behind a decision visible.</h2><p className={styles.lead}>Explore the evidence, questions and uncertainty behind the financial ideas you are considering.</p><Link className={styles.textLink} href="/investments">Explore investment research →</Link></div>
-          <SolutionArt kind="capital-intelligence" />
+      <section className={`${styles.section} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane="platinum" aria-labelledby="intelligence-research-title">
+        <SolutionArt kind="capital-intelligence" />
+        <div className={styles.shell}>
+          <div className={styles.artHeroCopy}><p className={styles.eyebrow}>Research and perspective</p><h2 id="intelligence-research-title">Make the context behind a decision visible.</h2><p className={styles.lead}>Explore the evidence, questions and uncertainty behind the financial ideas you are considering.</p><Link className={styles.textLink} href="/investments">Explore investment research →</Link><ArtworkNote /></div>
         </div>
       </section>
     </div>

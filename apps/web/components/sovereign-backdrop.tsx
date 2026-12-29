@@ -1,16 +1,6 @@
-import Image from 'next/image';
-import styles from './sovereign-backdrop.module.css';
+import { SolutionArt } from './solution-art';
 
-const artwork = '/marketing/sovereign/home-architecture';
-
-/** Original NXN-inspired architectural composition, not a second brand mark. */
+/** The homepage uses the same full-bleed background contract as other editorial surfaces. */
 export function SovereignBackdrop() {
-  return (
-    <div className={styles.field} data-nxn-backdrop data-hero-artwork aria-hidden="true">
-      <picture className={styles.art}>
-        <source media="(max-width: 760px)" srcSet={`${artwork}-640.webp`} type="image/webp" />
-        <Image src={`${artwork}-1280.webp`} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" decoding="async" unoptimized />
-      </picture>
-    </div>
-  );
+  return <SolutionArt kind="home-architecture" home />;
 }

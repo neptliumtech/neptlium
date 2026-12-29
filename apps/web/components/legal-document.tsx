@@ -92,7 +92,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
 
       <Section tone="surface">
         <div className={styles.layout}>
-          <aside className={styles.aside}>
+          <div className={styles.aside}>
             <DocumentStatus doc={doc} />
             <nav className={styles.contents} aria-label="On this page">
               <details>
@@ -113,7 +113,7 @@ export function LegalDocument({ doc }: { doc: LegalDoc }) {
                 </ol>
               </details>
             </nav>
-          </aside>
+          </div>
 
           <article className={styles.article} aria-label={doc.title}>
             {doc.status === 'draft' && (

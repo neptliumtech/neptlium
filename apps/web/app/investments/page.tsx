@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SolutionArt } from '@/components/solution-art';
+import { SolutionArt, ArtworkNote } from '@/components/solution-art';
 import { InvestCollections } from '@/components/invest-collections';
 import { COLLECTIONS, PLAN_FAMILIES, INVEST_FAQS } from '@/lib/content/invest';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -14,9 +14,10 @@ export const metadata = createPageMetadata({
 export default function InvestmentsPage() {
   return (
     <div className={styles.page}>
-      <section className={styles.discoveryHero} data-sovereign-plane="obsidian">
-        <div className={`${styles.shell} ${styles.split}`}>
-          <div>
+      <section className={`${styles.discoveryHero} ${styles.artSurface} ${styles.artHero}`} data-sovereign-plane="obsidian">
+        <SolutionArt kind="capital-investments" />
+        <div className={styles.shell}>
+          <div className={styles.artHeroCopy}>
           <p className={styles.eyebrow}>Neptlium Invest / Discovery</p>
           <h1>Discover investments with a clearer view of the details.</h1>
           <p className={styles.lead}>
@@ -37,12 +38,13 @@ export default function InvestmentsPage() {
               </Link>
             ))}
           </nav>
+          <Link className={styles.textLink} href="#plans">Compare proposed investment objectives →</Link>
           <p className={styles.note}>
             Research is available to read here. Collections are educational, not purchasable
             products. Account creation does not guarantee investment access.
           </p>
+          <ArtworkNote />
           </div>
-          <SolutionArt kind="capital-investments" priority />
         </div>
       </section>
       <section id="collections" className={`${styles.section} ${styles.tonal}`}>
@@ -71,10 +73,11 @@ export default function InvestmentsPage() {
                 <span>Proposed · Not available</span>
                 <h3>{plan.name}</h3>
                 <p>{plan.objective}</p>
-                <p>{plan.considerations}</p>
+                <dl className={styles.planFacts}><dt>Objective context</dt><dd>{plan.context}</dd><dt>Key considerations</dt><dd>{plan.considerations}</dd><dt>Costs and liquidity</dt><dd>Not established for this proposed concept.</dd></dl>
               </article>
             ))}
           </div>
+          <nav aria-label="Investment objective resources" className={styles.relatedLinks}><Link className={styles.textLink} href="/allocation">Understand allocation →</Link><Link className={styles.textLink} href="/pricing#investments">Understand costs and terms →</Link></nav>
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`}>

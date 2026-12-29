@@ -249,6 +249,7 @@ export const NAVIGATION = [
     { label: 'Our approach', href: '/company#our-approach', description: 'Clarity, responsibility and thoughtful technology.' },
     { label: 'Leadership & partnerships', href: '/company/leadership', description: 'Responsibilities, governance and collaboration.' },
     { label: 'Trust and responsibility', href: '/trust', description: 'Privacy, security, limitations and financial risk.' },
+    { label: 'Access and pricing', href: '/pricing', description: 'Compare account access and applicable commercial conditions.' },
     { label: 'Contact', href: '/contact', description: 'Speak with Neptlium.' },
   ], groups: [
     { label: 'Resources', links: LEARNING_RESOURCES },
@@ -378,8 +379,8 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
   '/icon.svg': 'generated-metadata-asset',
   '/capital-account': 'legacy-redirect',
   '/portfolio-intelligence': 'legacy-redirect',
-  '/performance': 'dead-obsolete',
-  '/capital-universe': 'dead-obsolete',
+  '/performance': 'legacy-redirect',
+  '/capital-universe': 'legacy-redirect',
   '/capital-activity': 'legacy-redirect',
   '/neptlium-link': 'legacy-redirect',
 } as const;
