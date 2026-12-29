@@ -1,3 +1,4 @@
+import { FinancialExperience } from '@/components/financial-experience';
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
@@ -59,6 +60,13 @@ export default function HomePage() {
             { label: 'Business', href: '/business', description: 'Discover business financial operations, payments and Treasury.' },
             { label: 'Institutional', href: '/institutional', description: 'Explore our developing institutional direction.' },
           ]} />
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="experience-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Experience Neptlium</p>
+          <h2 id="experience-title">Explore financial decisions before taking action.</h2>
+          <FinancialExperience />
         </div>
       </section>
       <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
