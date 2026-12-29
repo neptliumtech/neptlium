@@ -35,7 +35,7 @@ export function StatCard({
         <p className="text-label font-medium text-text-secondary">{label}</p>
         {icon && <span className="text-text-disabled">{icon}</span>}
       </div>
-      <p className="mt-2.5 break-words font-mono text-xl font-medium leading-tight tracking-tight text-text-primary">
+      <p className="mt-2.5 break-words font-numeric tabular-nums text-xl font-medium leading-tight tracking-tight text-text-primary" data-numeric>
         {value}
       </p>
       {delta && (

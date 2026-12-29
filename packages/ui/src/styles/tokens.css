@@ -3,7 +3,7 @@
  * Single runtime authority for Marketing, Capital, Treasury and shared product UI.
  * Do not introduce application-local palettes, spacing scales, radii or status colors.
  */
-@theme {
+@theme static {
   /* Core canvas */
   --n-absolute: #000000;
   /* NXN corporate artwork roles; operational status tokens remain independent. */
@@ -128,7 +128,9 @@
   --color-sidebar-border-strong: var(--color-border-strong);
   --color-topnav: rgb(9 12 17 / 94%);
 
-  /* Typography */
+  /* Typography — every surface serves the unmodified local font subsets. */
+  --font-geist: 'Neptlium Geist';
+  --font-geist-mono: 'Neptlium Geist Mono';
   --font-sans: var(--font-geist, var(--font-inter-sans, Inter)), "Helvetica Neue", Arial, system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-mono: var(--font-geist-mono, var(--font-ibm-plex-mono, "IBM Plex Mono")), ui-monospace, "SFMono-Regular", monospace;

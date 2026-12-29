@@ -14,6 +14,8 @@ A public payment token or UI completion state is presentation evidence only. Pay
 
 This document does not implement Pay functionality or activate Stripe, Circle, Mercuryo, or any other provider.
 
+The root entry without a payment token must remain non-executing, show no invoice details, tell a visitor to ask the sender for the secure link, and provide a safe return to the public Neptlium website. It must not expose authenticated financial or operator navigation. The recovery aid does not establish payment capability.
+
 ## Registered P2 mission — Unified Payments, Checkout & Authorized Funding
 
 Begin after Capital and Web Production acceptance. Proposed branch feat/pay-stripe-collections; reconcile existing branches and November 29 audit before creating it. Keep non-executing cross-chain work separate unless reviewed justification exists.

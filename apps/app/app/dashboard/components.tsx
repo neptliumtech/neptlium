@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { cn } from '@neptlium/ui';
+import { cn, ExperienceHeading } from '@neptlium/ui';
 
 export function PageHeader({
   title,
@@ -14,14 +14,16 @@ export function PageHeader({
   readonly actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-4 border-b border-border-hairline pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        {eyebrow && <p className="neptlium-meta">{eyebrow}</p>}
-        <h1 className="mt-2 max-w-4xl text-text-primary">{title}</h1>
-        {description && <p className="mt-2.5 max-w-3xl text-sm leading-6 text-text-secondary">{description}</p>}
-      </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
-    </header>
+    <ExperienceHeading
+      title={title}
+      eyebrow={eyebrow}
+      description={description}
+      actions={actions}
+      className="border-b border-border-hairline pb-6"
+      eyebrowClassName="neptlium-meta"
+      titleClassName="mt-2 max-w-4xl text-text-primary"
+      descriptionClassName="mt-2.5 max-w-3xl text-sm leading-6 text-text-secondary"
+    />
   );
 }
 
@@ -66,12 +68,12 @@ export function MetricRow({
   return (
     <div className="flex min-h-10 items-center justify-between gap-4 border-b border-border-hairline py-2 last:border-0">
       <span className="min-w-0 text-sm text-text-secondary">
-        <span className="block truncate">{label}</span>
-        {detail && <span className="block truncate text-xs text-text-muted">{detail}</span>}
+        <span className="block break-words">{label}</span>
+        {detail && <span className="block break-words text-xs text-text-muted">{detail}</span>}
       </span>
       <span
         className={cn(
-          'max-w-[55%] truncate text-right text-sm tabular-nums',
+          'max-w-[55%] min-w-0 break-words text-right text-sm tabular-nums',
           tone === 'muted'
             ? 'text-text-muted'
             : tone === 'success'

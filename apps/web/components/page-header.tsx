@@ -1,3 +1,4 @@
+import { ExperienceHeading } from '@neptlium/ui';
 import { Breadcrumb, type Crumb } from '@/components/breadcrumb';
 
 export function PageHeader({
@@ -16,9 +17,14 @@ export function PageHeader({
       <div className="container-page route-page-header-inner">
         <div className="route-page-header-content">
           {crumbs && <Breadcrumb items={crumbs} />}
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h1>{title}</h1>
-          {intro && <p className="route-page-intro">{intro}</p>}
+          <ExperienceHeading
+            title={title}
+            eyebrow={eyebrow}
+            description={intro}
+            density="editorial"
+            eyebrowClassName="eyebrow"
+            descriptionClassName="route-page-intro"
+          />
         </div>
       </div>
     </section>

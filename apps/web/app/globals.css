@@ -1539,11 +1539,11 @@ button {
   color: var(--color-text-secondary);
 }
 .reveal {
-  opacity: 0;
-  transform: translateY(1rem);
+  opacity: 1;
+  transform: none;
   transition:
-    opacity 400ms ease,
-    transform 400ms ease;
+    opacity var(--motion-duration-slow) var(--motion-ease-out),
+    transform var(--motion-duration-slow) var(--motion-ease-out);
 }
 .reveal.is-visible {
   opacity: 1;

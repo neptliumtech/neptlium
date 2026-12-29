@@ -1,5 +1,7 @@
 @import '@neptlium/ui/styles/brand.css';
-@import '@neptlium/ui/styles/tokens.css';
+/* Browser-ready projection of the canonical token source; no Tailwind compiler required. */
+@import '@neptlium/ui/styles/tokens.runtime.css';
+@import '@neptlium/ui/styles/fonts.css';
 
 :root {
   --app-black: var(--color-canvas);
@@ -503,21 +505,23 @@ button:focus-visible {
 }
 .treasury-auth-form input {
   min-height: 46px;
-  border: 1px solid var(--app-line);
+  border: 1px solid var(--color-text-muted);
   border-radius: 6px;
   padding: 0 12px;
   background: var(--color-surface-inset);
   color: var(--app-text);
   outline: none;
 }
-.treasury-auth-form input:focus {
-  border-color: var(--app-teal);
+.treasury-auth-form input:focus-visible {
+  border-color: var(--color-border-focus);
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 .treasury-auth-form button {
   min-height: 46px;
   border: 0;
   border-radius: 6px;
-  background: var(--app-teal);
+  background: var(--color-accent-primary);
   color: var(--color-accent-primary-foreground);
   font-weight: 700;
   cursor: pointer;

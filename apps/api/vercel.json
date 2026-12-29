@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "design/nxs-refinement-003": false } },
   "framework": null,
   "builds": [
     {

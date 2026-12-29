@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CapitalRails, NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
+import { CapitalRails, ExperienceHeading, NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 import { SignOutButton } from '@/app/auth/sign-out-button';
 
 const navigation = [
@@ -375,13 +375,14 @@ function PageHeading({ page }: { readonly page: string }) {
     'This capability is not configured.',
   ];
   return (
-    <div className="treasury-page-heading">
-      <div>
-        <p className="treasury-eyebrow">{title}</p>
-        <h1>{headline}</h1>
-      </div>
-      <p>{copy}</p>
-    </div>
+    <ExperienceHeading
+      title={headline}
+      eyebrow={title}
+      description={copy}
+      split
+      className="treasury-page-heading"
+      eyebrowClassName="treasury-eyebrow"
+    />
   );
 }
 
