@@ -7,6 +7,8 @@ on:
       - 'scripts/test-cei-publication.py'
       - 'scripts/codex/nea_review.py'
       - 'scripts/codex/test_nea_review.py'
+      - 'scripts/codex/treasury_patch.py'
+      - 'scripts/codex/test_treasury_patch.py'
   push:
     branches: [feat/cei-01c-governed-runner]
 permissions:
@@ -25,6 +27,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/codex -p 'test_nea_review.py' -v
           python3 scripts/codex/nea_review.py --self-test
+      - name: Test Treasury patch validator in disposable Git repositories
+        run: python3 -m unittest discover -s scripts/codex -p 'test_treasury_patch.py' -v
       - name: Parse workflow YAML
         run: |
           ruby -e 'require "yaml"; YAML.parse_file(ARGV.fetch(0))' .github/workflows/codex-engineering.yml
