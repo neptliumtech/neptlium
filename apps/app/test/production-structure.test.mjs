@@ -182,7 +182,13 @@ test('legacy detailed capital workspace remains governed and provider-neutral', 
   const view = read('app/dashboard/capital-account/CapitalAccountView.tsx');
   const actions = read('app/dashboard/capital-account/actions.ts');
   assert.match(view, /productStateFromCapability/);
-  assert.match(view, /No execution action is exposed here/);
+  assert.match(view, /A request does not confirm approval or settlement/);
+  assert.match(view, /disabled=\{!canReviewMovement \|\| movementPending \|\| movementRecorded\}/);
+  assert.match(view, /selectedTransfer\?\.state === 'ENABLED'/);
+  assert.match(actions, /checkFundingOperationScope\(scope\) !== 'MATCH'/);
+  assert.match(actions, /route\.state === 'ENABLED'/);
+  assert.match(actions, /createTransferRequest\(\{ capability, aliasId, amountAtomic, idempotencyKey: key \}\)/);
+  assert.doesNotMatch(actions, /settleTransfer|submitToProvider|approveTransfer/);
   assert.match(view, /Reviewing a movement does not reserve or move capital/);
   assert.doesNotMatch(actions, /\/v1\//);
   assert.doesNotMatch(actions, /circle|alchemy|stripe|supabase/i);
