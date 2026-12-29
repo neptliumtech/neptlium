@@ -25,7 +25,7 @@ export default function PersonalPage() {
       <div className={`${styles.shell} ${styles.heroGrid}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>Neptlium Personal</p>
-          <h2 id="personal-title">Build your financial future with clarity.</h2>
+          <h1 id="personal-title">Build your financial future with clarity.</h1>
           <p className={styles.heroLead}>Explore capital management, digital assets and separate investment research in one personal financial environment. Financial operations depend on eligibility and approved capabilities.</p>
           <div className={styles.actions}>
             <a className={styles.primaryAction} href={SITE.personalSignUpUrl}>Get started <ArrowRight aria-hidden="true" /></a>

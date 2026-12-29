@@ -191,11 +191,11 @@ test.describe('Neptlium unified marketing release', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('legacy product identities redirect to canonical Capital and Treasury', async ({ page }) => {
+  test('Personal and Business discovery retain distinct public destinations', async ({ page }) => {
     await page.goto('/personal');
-    await expect(page).toHaveURL(/\/capital\/?$/);
+    await expect(page).toHaveURL(/\/personal\/?$/);
     await page.goto('/business');
-    await expect(page).toHaveURL(/\/treasury\/?$/);
+    await expect(page).toHaveURL(/\/business\/?$/);
   });
 
   test('about remains the intentional company alias', async ({ page }) => {

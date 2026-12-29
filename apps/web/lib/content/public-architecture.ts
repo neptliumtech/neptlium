@@ -241,8 +241,8 @@ export type NavigationGroup = { readonly label: string; readonly links: readonly
 // Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION = [
   { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS, groups: [
-    { label: 'For individuals', links: CAPITAL_CAPABILITIES },
-    { label: 'For businesses', links: TREASURY_CAPABILITIES },
+    { label: 'For individuals', links: [{ label: 'Personal', href: '/personal', description: 'Explore your personal financial workspace.' }, ...CAPITAL_CAPABILITIES] },
+    { label: 'For businesses', links: [{ label: 'Business', href: '/business', description: 'Explore business financial operations.' }, ...TREASURY_CAPABILITIES] },
   ] as readonly NavigationGroup[] },
   { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
@@ -284,6 +284,8 @@ export const FOOTER_UTILITY_LINKS = [
 
 export const INDEXABLE_ROUTES = [
   '/',
+  '/personal',
+  '/business',
   '/capital',
   '/institutional',
   '/intelligence',
@@ -312,8 +314,8 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
     COLLECTIONS.map(({ slug }) => [`/investments/${slug}`, 'canonical-indexable' as const]),
   ),
   '/': 'canonical-indexable',
-  '/personal': 'legacy-redirect',
-  '/business': 'legacy-redirect',
+  '/personal': 'canonical-indexable',
+  '/business': 'canonical-indexable',
   '/capital': 'canonical-indexable',
   '/institutional': 'canonical-indexable',
   '/intelligence': 'canonical-indexable',

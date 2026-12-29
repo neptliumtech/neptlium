@@ -75,8 +75,8 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
 });
 
 test('personal and business journeys remain differentiated but share product truth', () => {
-  assert.equal((personal.match(/<h1/g) ?? []).length, 0);
-  assert.equal((business.match(/<h1/g) ?? []).length, 0);
+  assert.equal((personal.match(/<h1/g) ?? []).length, 1);
+  assert.equal((business.match(/<h1/g) ?? []).length, 1);
   for (const copy of [
     'Neptlium Capital',
     'Capital',
