@@ -7,6 +7,7 @@ import {
   createTransferAlias,
   createTransferRequest,
   getTransferCapabilities,
+  getTransferRequest,
   getDepositInstructionsForIntent,
   type TransferAlias,
 } from '@/lib/api/financial';
@@ -188,5 +189,18 @@ export async function requestMovementAction(scope: string, capability: string, a
     return { ok: true as const, id: result.id, state: result.state };
   } catch {
     return { ok: false as const, error: 'Request outcome could not be confirmed. Review activity before retrying with the same reference.' };
+  }
+}
+
+export async function recoverMovementAction(scope: string, id: string) {
+  if (!isFundingIntentId(id) || await checkFundingOperationScope(scope) !== 'MATCH') {
+    return { ok: false as const, error: 'Account or request reference could not be verified.' };
+  }
+  try {
+    const receipt = await getTransferRequest(id);
+    if (receipt.id !== id) throw new Error('Receipt mismatch');
+    return { ok: true as const, receipt };
+  } catch {
+    return { ok: false as const, error: 'Request status unavailable. Try again without creating another request.' };
   }
 }
