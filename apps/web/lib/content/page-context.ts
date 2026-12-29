@@ -50,10 +50,10 @@ export const PAGE_CONTEXT = {
   },
   '/portfolio': {
     title: 'Read the position behind the total.',
-    introduction: 'A useful portfolio view connects what you own with concentration, liquidity, valuation and the reasons for holding it. Those dimensions can change even when the headline value barely moves.',
+    introduction: 'Digital asset Portfolio connects token holdings, networks, wallet relationships, liquidity and valuation. Conventional investment research belongs to the separate Investments domain.',
     sections: [
-      { title: 'Composition and concentration', body: 'Look across positions as well as within each one. Several holdings may depend on the same company, sector, currency or economic condition. Category labels help organize a view, but they do not by themselves establish diversification or reduce risk.' },
-      { title: 'Valuation and change', body: 'Interpret a value alongside its source and date. Deposits and withdrawals change portfolio value without being investment returns. Compare periods only when the scope, currency, cash flows and calculation method are consistent.' },
+      { title: 'Composition and concentration', body: 'Look across positions as well as within each one. Several tokens may depend on the same issuer, network, protocol, currency or economic condition. Category labels help organize a view, but they do not by themselves establish diversification or reduce risk.' },
+      { title: 'Valuation and change', body: 'Interpret a value alongside its source and date. Digital asset transfers can change observed portfolio value without constituting a market gain or loss. Compare periods only when the scope, currency, cash flows and calculation method are consistent.' },
     ],
     questions: [
       { question: 'Does a portfolio view recommend what to buy?', answer: 'No. Composition and analysis provide context. A target allocation or illustrative grouping is not personalized advice or an instruction to trade.' },
@@ -325,7 +325,7 @@ export const PAGE_CONTEXT = {
     title: 'Choose a financial context, then explore its capabilities.',
     introduction: 'The platform combines specialized perspectives without turning each perspective into a separate customer identity or financial system.',
     sections: [
-      { title: 'Capital and its connected perspectives', body: 'Capital addresses the personal financial picture. Portfolio describes composition, Investments provides research context and Allocation describes an intended distribution. These are connected questions about the same resources, not interchangeable operations.' },
+      { title: 'Capital and its connected perspectives', body: 'Capital addresses the personal financial picture. Portfolio describes digital asset composition, Investments provides separate research context and Allocation describes an intended distribution. These are connected questions about the same resources, not interchangeable operations.' },
       { title: 'Organization and infrastructure needs', body: 'Treasury addresses organizational liquidity and controls. Institutional describes more complex future requirements. Infrastructure explains the technical surfaces through which supported capabilities may be accessed.' },
     ],
     questions: [

@@ -17,3 +17,21 @@ test('public financial experience switches scenarios and calculates synthetic pa
   await expect(section.getByText('$300,000.00', { exact: false })).toBeVisible();
   await expect(section.getByText('Illustrative experience', { exact: false })).toBeVisible();
 });
+
+
+test('price and obligation scenarios remain separate from baseline financial states', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('section[aria-labelledby="experience-title"]');
+  await section.getByRole('button', { name: '-20%', exact: true }).click();
+  await expect(section.getByLabel('Modeled digital asset value: $22,000.00')).toBeVisible();
+  await expect(section.getByText('$25,000.00', { exact: true }).first()).toBeVisible();
+  await section.getByRole('button', { name: '+20%', exact: true }).click();
+  await expect(section.getByLabel('Modeled digital asset value: $28,000.00')).toBeVisible();
+  await section.getByRole('button', { name: 'Treasury', exact: true }).click();
+  await section.getByLabel('Hypothetical obligation in USD').fill('350000');
+  await expect(section.getByText('$50,000.00', { exact: true })).toBeVisible();
+  await expect(section.getByText('$0.00', { exact: true })).toBeVisible();
+  await expect(section.getByText('$425,000.00', { exact: true })).toBeVisible();
+  await section.getByLabel('Hypothetical obligation in USD').fill('-1');
+  await expect(section.getByText('Enter a valid obligation to calculate an example.')).toBeVisible();
+});
