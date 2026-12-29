@@ -45,9 +45,21 @@ jobs:
           export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
-          psql -X -v ON_ERROR_STOP=1 -f "$root/docs/financial/financial-integrity-consolidated-review.sql"
+          "$cli" migration new --help
+          "$cli" migration new financial_integrity_and_account_concurrency
+          candidate=$(find supabase/migrations -name '*_financial_integrity_and_account_concurrency.sql')
+          test -f "$candidate"
+          {
+            echo 'begin;'
+            sed -E '/^(begin|commit);$/d' "$root/docs/financial/financial-integrity-consolidated-review.sql"
+            sed -E '/^(begin|commit);$/d' "$root/docs/financial/ledger-account-concurrency-review.sql"
+            echo 'commit;'
+          } > "$candidate"
+          sha256sum "$candidate"
+          "$cli" migration up --help
+          "$cli" migration up --local
+          "$cli" migration list --local
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
-          psql -X -v ON_ERROR_STOP=1 -f "$root/docs/financial/ledger-account-concurrency-review.sql"
           python3 "$root/supabase/test/ledger-integrity/first-account-concurrency.py"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-lifecycle.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-journal.sql"
