@@ -76,6 +76,7 @@ jobs:
     steps:
       - uses: useblacksmith/checkout@v1
       - run: node --test supabase/test/canonical-balances.test.mjs
+      - run: node --test supabase/test/ledger-integrity-candidate.test.mjs
       - name: Canonical balances database contract
         env:
           PGPASSWORD: postgres
