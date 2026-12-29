@@ -543,10 +543,10 @@ test('Treasury reads and lifecycle changes stay in the runtime environment', asy
     );
   assert.deepEqual(JSON.parse((await call('GET', '')).body), []);
   assert.equal((await call('GET', '/foreign')).statusCode, 404);
-  for (const op of ['suspend', 'retire']) {
+  for (const op of ['suspend', 'retire', 'activate', 'challenges']) {
     const response = await call('POST', '/foreign/' + op);
-    assert.equal(response.statusCode, 409);
-    assert.equal(JSON.parse(response.body).error.code, 'treasury_environment_mismatch');
+    assert.equal(response.statusCode, 404);
+    assert.equal(JSON.parse(response.body).error.code, 'treasury_destination_not_found');
   }
   assert.equal(mutations, 0);
 });
@@ -574,6 +574,7 @@ test('Treasury filters before the PostgREST row cap and reports database race ou
       },
     );
     assert.deepEqual(await repo.list('test'), [rows[1]]);
+    assert.deepEqual(await repo.get('destination', 'test'), rows[1]);
     await assert.rejects(
       repo.verify({ __accessToken: 'user' }),
       (err) => err.status === status && err.code === code,
