@@ -694,3 +694,112 @@ jobs:
           path: /tmp/treasury-advice/
           retention-days: 7
           if-no-files-found: error
+
+  treasury-candidate-validation:
+    needs: [treasury-reconciliation, treasury-codex-advice]
+    if: github.ref == 'refs/heads/main' && inputs.task == 'treasury-remediation'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: useblacksmith/checkout@v1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: treasury-reconciliation
+          path: /tmp/treasury-input
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: treasury-codex-advice
+          path: /tmp/treasury-advice
+      - name: Verify evidence and reconstruct exact tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cp scripts/codex/treasury_patch.py /tmp/trusted-treasury-patch.py
+          input=/tmp/treasury-input
+          advice=/tmp/treasury-advice
+          (cd "$input" && test "$(sha256sum head main tree reconciliation.patch treasury.patch)" = "$(cat manifest.sha256)")
+          (cd "$advice" && test "$(sha256sum report.md input-manifest.sha256 head main tree run attempt)" = "$(cat advice.sha256)")
+          for f in head main tree; do
+            grep -Ex '[0-9a-f]{40}' "$input/$f" >/dev/null
+            cmp "$input/$f" "$advice/$f"
+          done
+          cmp "$input/manifest.sha256" "$advice/input-manifest.sha256"
+          test "$(cat "$input/main")" = "$GITHUB_SHA"
+          test "$(cat "$advice/run")" = "$GITHUB_RUN_ID"
+          test "$(cat "$advice/attempt")" = "$GITHUB_RUN_ATTEMPT"
+          head=$(cat "$input/head")
+          [[ "$head" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/pulls/322" | jq -e --arg repo "$GITHUB_REPOSITORY" --arg head "$head" --arg base "$GITHUB_SHA" '.state == "open" and .head.sha == $head and .base.sha == $base and .base.ref == "main" and .head.ref == "fix/npt-prod-002-treasury-authority" and .head.repo.full_name == $repo' >/dev/null
+          git switch --detach "$head"
+          git -c core.hooksPath=/dev/null -c user.name=validator -c user.email=validator@users.noreply.github.com merge --no-commit --no-ff "$GITHUB_SHA"
+          test "$(git write-tree)" = "$(cat "$input/tree")"
+          git diff --cached --binary | cmp - "$input/reconciliation.patch"
+          git diff --cached --binary "$GITHUB_SHA" | cmp - "$input/treasury.patch"
+      - name: Apply bounded candidate using trusted validator
+        run: |
+          set -euo pipefail
+          mkdir /tmp/treasury-validated
+          python3 /tmp/trusted-treasury-patch.py /tmp/treasury-advice/report.md "$(cat /tmp/treasury-input/tree)" > /tmp/treasury-validated/tree
+          test "$(git write-tree)" = "$(cat /tmp/treasury-validated/tree)"
+          git diff --cached --binary > /tmp/treasury-validated/candidate.patch
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Validate reconciled API without provider credentials
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm --filter @neptlium/api typecheck
+          pnpm --filter @neptlium/api lint
+          pnpm --filter @neptlium/api test
+          pnpm --filter @neptlium/api build
+          test "$(git write-tree)" = "$(cat /tmp/treasury-validated/tree)"
+          git diff --exit-code
+      - name: Rehearse old and new Treasury clients against local PostgreSQL 17 and PostgREST
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d /tmp/treasuryXXXXXXXX)"
+          export PGHOST="$work/socket" PGUSER=postgres
+          mkdir "$PGHOST"
+          rest=$(docker create postgrest/postgrest@sha256:5f4ce744539bbba786b4e24dbbd95bdb2a956dcf568c5374995a0ff4a68f5bd2)
+          docker cp -L "$rest:/bin/postgrest" "$work/postgrest"
+          docker rm "$rest"
+          export PATH="$work:$PATH"
+          db=$(docker run -d --rm --network none --tmpfs /var/lib/postgresql/data \
+            -v "$PGHOST:/var/run/postgresql" -e POSTGRES_HOST_AUTH_METHOD=trust \
+            postgres@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57 \
+            -c listen_addresses='')
+          trap 'docker stop "$db" >/dev/null' EXIT
+          for i in {1..60}; do
+            if docker logs "$db" 2>&1 | grep -q 'init process complete' && pg_isready -q; then break; fi
+            sleep 1
+          done
+          pg_isready
+          node --test supabase/test/treasury-authority/run.mjs
+          node --test apps/api/test/treasury/upgrade.mjs
+      - name: Export validated tree evidence
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = "$(cat /tmp/treasury-validated/tree)"
+          git diff --exit-code
+          git diff --cached --binary | cmp - /tmp/treasury-validated/candidate.patch
+          cp /tmp/treasury-input/head /tmp/treasury-input/main /tmp/treasury-validated/
+          cp /tmp/treasury-advice/advice.sha256 /tmp/treasury-validated/
+          printf '%s\n' "$GITHUB_RUN_ID" > /tmp/treasury-validated/run
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > /tmp/treasury-validated/attempt
+          (cd /tmp/treasury-validated && sha256sum tree candidate.patch head main advice.sha256 run attempt > manifest.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: treasury-validated
+          path: /tmp/treasury-validated/
+          retention-days: 7
+          if-no-files-found: error
