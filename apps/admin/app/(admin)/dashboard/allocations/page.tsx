@@ -59,7 +59,7 @@ export default async function AllocationsPage({
 
       {/* Pending queue */}
       {pending.length > 0 && (
-        <div className="mb-6 rounded-lg border border-warning-border bg-surface-card overflow-hidden">
+        <div className="mb-6 rounded-lg border border-warning bg-card overflow-hidden">
           <div className="flex items-center gap-2 border-b border-border-hairline px-5 py-4">
             <h2 className="text-[14px] font-semibold text-text-primary">Pending Review</h2>
             <Badge tone="warning">{pending.length}</Badge>
@@ -123,7 +123,7 @@ export default async function AllocationsPage({
       )}
 
       {/* History */}
-      <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+      <div className="rounded-lg border border-border-default bg-card overflow-hidden">
         <div className="border-b border-border-hairline px-5 py-4">
           <h2 className="text-[14px] font-semibold text-text-primary">All Allocations</h2>
         </div>

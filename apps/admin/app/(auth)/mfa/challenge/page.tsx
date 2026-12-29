@@ -105,7 +105,7 @@ export default function MfaChallengePage() {
         <button className="mt-3 w-full px-4 py-2 text-xs font-medium text-text-muted hover:text-text-primary disabled:opacity-60" disabled={busy} onClick={startChallenge} type="button">
           Request a new challenge
         </button>
-        {error ? <p className="mt-4 text-sm text-danger-text" role="alert">{error}</p> : null}
+        {error ? <p className="mt-4 text-sm text-danger" role="alert">{error}</p> : null}
       </section>
     </main>
   );

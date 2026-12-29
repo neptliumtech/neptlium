@@ -8,7 +8,7 @@ Current specialized workflows:
 - **Authentication Cutover Guard Contract** (`retired-auth-contract`): enforces Supabase Auth-only source policy.
 - **Platform Core Validation**: API and platform-core migration authority checks.
 - **Neptlium Product Family Validation** — Treasury, Pay, Docs, Status, Web and shared product hierarchy validation.
-- **Web Production Browser QA** — production-build browser QA for Web when relevant paths change.
+- **Web Production Browser QA** — independent Blacksmith jobs for the standalone Public Web production suite and the Wealth account-entry smoke. The Web job requires only the Web server. The Wealth job verifies the production sign-in and sign-up forms, logged-out routing and the shared appearance contract without an Auth session. Review the reports and rendered artifacts against the candidate revision.
 
 Web validation in **CI** and **Neptlium Product Family Validation** runs two separate commands: `pnpm --filter @neptlium/web test:node` for architecture/source contracts and `pnpm --filter @neptlium/web test:unit` for executable Vitest coverage. Both must pass. The Web `test` command retains its Node-suite behavior. Playwright remains a separate production-browser gate; Vitest does not replace it or the Next.js build.
 

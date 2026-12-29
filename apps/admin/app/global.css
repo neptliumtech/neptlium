@@ -2,6 +2,7 @@
 @import "@neptlium/ui/styles/brand.css";
 @import "@neptlium/ui/styles/tokens.css";
 @import "@neptlium/design-system/utilities.css";
+@import "@neptlium/ui/styles/fonts.css";
 
 @source "../../../packages/design-system/src";
 @source "../../../packages/ui/src";

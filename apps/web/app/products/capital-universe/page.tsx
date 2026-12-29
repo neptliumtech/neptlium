@@ -3,7 +3,7 @@ import { EditorialPage } from '@/components/editorial-page';
 import { createPageMetadata } from '@/lib/seo';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
 
-export const metadata = createPageMetadata({ title: 'Capital Universe: organize capital by purpose | Neptlium', description: 'Organize capital by the purpose it serves (reserve, core, growth, opportunity or restricted) without implying that any specific asset, account or market is available.', path: '/products/capital-universe' });
+export const metadata = createPageMetadata({ title: 'Capital Universe: organize capital by purpose | Neptlium', description: 'Organize capital by the purpose it serves (reserve, core, growth, opportunity or restricted) without implying that any specific asset, account or market is available.', path: '/products/capital-universe', index: false });
 
 const roles = [
   { title: 'Reserve', body: 'Capital set aside for resilience, liquidity or known obligations.' },

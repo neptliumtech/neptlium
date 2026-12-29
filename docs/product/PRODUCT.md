@@ -140,3 +140,8 @@ Marketing can be cinematic and category-defining. The authenticated product shou
 New assets, providers, funding rails, identity capabilities, and execution systems should extend stable Neptlium primitives rather than redefine them.
 
 Every product decision should improve understanding, control, financial correctness, operational capability, security, or auditability without silently weakening another.
+
+
+## Membership commercial direction
+
+[NXN-COM-001](../../packages/config/membership-catalog.ts) defines Essential (free), Premium ($600 annually), Private ($1,500 annually), Signature ($2,500 annually) and Institutional (custom contractual pricing). Prices are in USD. The catalog is the shared Web and Wealth presentation configuration. Membership availability, customer purchase eligibility, active billing and enforceable entitlements each require their own approved evidence. This catalog exposes no purchase path. Existing provider and ledger records remain governed by the separate provider recovery work.

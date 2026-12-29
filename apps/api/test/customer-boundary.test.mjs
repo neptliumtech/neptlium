@@ -70,3 +70,12 @@ test('customer mutations do not accept unauthenticated callers', async () => {
     assert.equal(response.statusCode, 401, url);
   }
 });
+
+test('draft account agreements block enrollment through both customer completion routes', async () => {
+  const app = await createApp();
+  for (const url of ['/v1/account/provision', '/v1/account/onboarding']) {
+    const response = await app.inject({ method: 'POST', url, headers: auth });
+    assert.equal(response.statusCode, 409, url);
+    assert.equal(response.json().error.code, 'enrollment_paused');
+  }
+});

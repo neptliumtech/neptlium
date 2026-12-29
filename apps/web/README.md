@@ -41,4 +41,4 @@ pnpm --filter @neptlium/web test:unit
 pnpm --filter @neptlium/web build
 ```
 
-Use GitHub-hosted Ubuntu for Playwright and validate at 360, 390, 768, 1280 and 1440 CSS pixels. Do not merge or deploy without review and approval.
+Use the Blacksmith Ubuntu workflow for Playwright and validate at 360, 390, 768, 1280 and 1440 CSS pixels. Do not merge or deploy without review and approval.

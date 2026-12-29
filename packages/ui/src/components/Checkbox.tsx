@@ -13,12 +13,12 @@ export const Checkbox = forwardRef<
     <CheckboxPrimitive.Root
       ref={ref}
       className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded-xs border border-border-default bg-surface-2 transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-ring)] data-[state=checked]:border-accent-emerald data-[state=checked]:bg-accent-emerald",
+        "flex size-4 shrink-0 items-center justify-center rounded-xs border border-border-default bg-surface-2 transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:shadow-[var(--shadow-focus-ring)] data-[state=checked]:border-accent-primary data-[state=checked]:bg-accent-primary",
         className
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator className="text-accent-emerald-foreground">
+      <CheckboxPrimitive.Indicator className="text-accent-primary-foreground">
         <Check className="size-3" aria-hidden="true" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

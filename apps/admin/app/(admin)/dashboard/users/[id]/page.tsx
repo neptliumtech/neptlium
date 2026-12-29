@@ -63,7 +63,7 @@ export default async function UserDetailPage({
         {/* Left column: Profile + Role + Actions */}
         <div className="space-y-5">
           {/* Profile details */}
-          <div className="rounded-lg border border-border-default bg-surface-card p-5">
+          <div className="rounded-lg border border-border-default bg-card p-5">
             <h2 className="text-[13px] font-semibold text-text-primary mb-4">Profile</h2>
             <dl className="space-y-3">
               {[
@@ -83,7 +83,7 @@ export default async function UserDetailPage({
           </div>
 
           {/* Role management */}
-          <div className="rounded-lg border border-border-default bg-surface-card p-5">
+          <div className="rounded-lg border border-border-default bg-card p-5">
             <h2 className="text-[13px] font-semibold text-text-primary mb-4">Role</h2>
             <UserRolePicker
               userId={user.id}
@@ -94,7 +94,7 @@ export default async function UserDetailPage({
           </div>
 
           {/* Account actions */}
-          <div className="rounded-lg border border-border-default bg-surface-card p-5">
+          <div className="rounded-lg border border-border-default bg-card p-5">
             <h2 className="text-[13px] font-semibold text-text-primary mb-4">Account</h2>
             <div className="flex flex-col gap-2">
               {isSuspended ? (
@@ -130,7 +130,7 @@ export default async function UserDetailPage({
         {/* Right column: Transactions + Login history */}
         <div className="lg:col-span-2 space-y-5">
           {/* Recent transactions */}
-          <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+          <div className="rounded-lg border border-border-default bg-card overflow-hidden">
             <div className="border-b border-border-hairline px-5 py-4">
               <h2 className="text-[13px] font-semibold text-text-primary">Recent Transactions</h2>
             </div>
@@ -164,7 +164,7 @@ export default async function UserDetailPage({
           </div>
 
           {/* Login history */}
-          <div className="rounded-lg border border-border-default bg-surface-card overflow-hidden">
+          <div className="rounded-lg border border-border-default bg-card overflow-hidden">
             <div className="border-b border-border-hairline px-5 py-4">
               <h2 className="text-[13px] font-semibold text-text-primary">Login History</h2>
             </div>

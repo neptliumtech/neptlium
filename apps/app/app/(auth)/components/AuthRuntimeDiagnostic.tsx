@@ -1,7 +1,7 @@
 function RuntimeNotice({ detail }: { readonly detail: string }) {
   return (
     <div
-      className="w-full border border-border-subtle bg-surface-primary px-4 py-3"
+      className="w-full border border-border-hairline bg-surface-primary px-4 py-3"
       role="status"
       aria-live="polite"
       data-auth-runtime-state="server-verified"

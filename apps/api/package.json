@@ -17,6 +17,7 @@
     "vercel-build": "node build-vercel.mjs"
   },
   "dependencies": {
+    "@neptlium/config": "workspace:*",
     "@circle-fin/developer-controlled-wallets": "^10.8.0",
     "bip322-js": "3.0.0",
     "bitcoinjs-lib": "7.0.1",

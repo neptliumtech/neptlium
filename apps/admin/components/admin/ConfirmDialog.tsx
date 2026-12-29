@@ -90,7 +90,7 @@ export function ConfirmDialog({
                   disabled={isPending}
                   className="w-full rounded-md border border-border-default bg-surface-1 px-3 py-2 text-[13px] text-text-primary placeholder:text-text-muted focus:border-border-focus focus:outline-none resize-none"
                 />
-                {error && <p className="mt-1 text-[12px] text-danger-text">{error}</p>}
+                {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
               </div>
             )}
 

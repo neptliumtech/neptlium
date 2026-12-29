@@ -1,5 +1,6 @@
 'use server';
 
+import capitalEnrollment from '@neptlium/config/capital-enrollment';
 import { onboardingPayloadSchema, type ProvisioningPayload } from '@neptlium/lib/validation';
 import { requireUser } from '@/lib/auth';
 import {
@@ -33,6 +34,7 @@ export async function getOnboardingDraft(): Promise<OnboardingDraft> {
 
 export async function saveOnboardingDraft(draft: OnboardingDraft): Promise<ProvisioningResult> {
   await requireUser();
+  if (!capitalEnrollment.open) return unavailable(capitalEnrollment.message);
   const parsed = onboardingPayloadSchema.partial().safeParse(draft.data);
   if (!parsed.success || draft.stepIndex < 0 || draft.stepIndex > 7) return unavailable('Your progress could not be saved.');
 
@@ -49,6 +51,7 @@ export async function saveOnboardingDraft(draft: OnboardingDraft): Promise<Provi
 
 export async function submitProvisioning(input: ProvisioningPayload): Promise<ProvisioningResult> {
   await requireUser();
+  if (!capitalEnrollment.open) return unavailable(capitalEnrollment.message);
   const parsed = onboardingPayloadSchema.safeParse(input);
   if (!parsed.success) return unavailable('Review the required information and try again.');
   try {
