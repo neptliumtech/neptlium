@@ -161,3 +161,7 @@ export function createTransferRequest(input: {
     }),
   });
 }
+
+export function getTransferRequest(id: string) {
+  return apiRequest<TransferActivity>(`/v1/treasury/transfers/${encodeURIComponent(id)}`);
+}
