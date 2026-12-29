@@ -4,6 +4,8 @@ alter type public.transfer_execution_state add value 'settled';
 alter type public.transfer_execution_state add value 'failed';
 alter type public.transfer_execution_state add value 'cancelled';
 alter type public.transfer_execution_state add value 'submitted';
+alter type public.transfer_execution_state add value 'pending_approval';
+alter type public.transfer_execution_state add value 'approved';
 alter table public.capital_reservations add column state text not null default 'active', add column settled_at timestamptz, add column released_at timestamptz;
 create table public.funding_intents(id uuid primary key, owner_id uuid not null, asset text not null, network text, amount_atomic numeric(78,0), state text not null, updated_at timestamptz default now());
 create or replace function public.ensure_treasury_ledger_account(
@@ -281,4 +283,26 @@ begin
   if public.canonical_liability_balance(o,'capital:available','USDC','base') <> 60 or public.canonical_liability_balance(o,'capital:reserved','USDC','base') <> 0 then raise exception 'FAIL: final balances'; end if;
   perform public.assert_omnibus_backing('USDC','base');
   raise notice 'PASS: funding pending, availability, settlement, replay and backing';
+end $$;
+
+do $$
+declare o uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; t uuid := '40000000-0000-4000-8000-000000000002'; j uuid; b record;
+begin
+  insert into public.transfer_executions(id,owner_id,asset,network,amount_atomic) values(t,o,'USDC','base',20);
+  perform public.reserve_transfer_capital(t,'test','base-release');
+  j := public.release_transfer_reservation(t,'test','cancelled');
+  if j is distinct from public.release_transfer_reservation(t,'retry','cancelled') then raise exception 'FAIL: release replay'; end if;
+  if public.canonical_liability_balance(o,'capital:available','USDC','base') <> 60 or public.canonical_liability_balance(o,'capital:reserved','USDC','base') <> 0 then raise exception 'FAIL: release balances'; end if;
+  begin
+    perform public.post_balanced_journal(o,'test-unbacked',gen_random_uuid(),'test',null,jsonb_build_array(
+      jsonb_build_object('account_id',public.ensure_canonical_ledger_account(o,'test:asset','USDC','base','asset'),'direction','debit','amount_atomic','1','asset','USDC','network','base'),
+      jsonb_build_object('account_id',public.ensure_canonical_ledger_account(o,'capital:available','USDC','base','liability'),'direction','credit','amount_atomic','1','asset','USDC','network','base')));
+    perform public.assert_omnibus_backing('USDC','base');
+    raise exception 'FAIL: unbacked claim accepted';
+  exception when raise_exception then
+    if sqlerrm <> 'customer settled claims exceed reconciled treasury assets' then raise; end if;
+  end;
+  if exists(select 1 from public.ledger_journals where source_type='test-unbacked') then raise exception 'FAIL: backing rollback'; end if;
+  perform public.assert_omnibus_backing('USDC','base');
+  raise notice 'PASS: reservation release, replay, insufficient backing rejection and rollback';
 end $$;
