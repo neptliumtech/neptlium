@@ -45,3 +45,54 @@ test('Capital and Treasury consume the shared token authority', () => {
   assert.doesNotMatch(treasuryCss, /--app-teal:\s*#[0-9a-f]/i);
   assert.doesNotMatch(treasuryCss, /--app-black:\s*#[0-9a-f]/i);
 });
+
+function declarations(block: string): Map<string, string> {
+  return new Map(Array.from(block.matchAll(/(--[\w-]+):\s*([^;]+);/g), ([, name, value]) => [name, value.trim()]));
+}
+
+function resolveColor(values: Map<string, string>, name: string, seen = new Set<string>()): string {
+  assert.ok(!seen.has(name), `Cyclic token: ${name}`);
+  seen.add(name);
+  const value = values.get(name);
+  assert.ok(value, `Missing token: ${name}`);
+  const alias = /^var\((--[\w-]+)\)$/.exec(value);
+  if (alias) return resolveColor(values, alias[1], seen);
+  assert.match(value, /^#[0-9a-f]{6}$/i, `Expected opaque color for ${name}`);
+  return value;
+}
+
+function luminance(hex: string): number {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+
+function contrast(a: string, b: string): number {
+  const values = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test('Sovereign semantic text, filled status pairs and focus meet contrast thresholds in both themes', () => {
+  const foundation = /@theme\s*\{([^}]+)\}/.exec(tokens);
+  const light = /html\[data-theme='light'\]\s*\{([^}]+)\}/.exec(tokens);
+  assert.ok(foundation && light);
+  const darkValues = declarations(foundation[1]);
+  const lightValues = new Map([...darkValues, ...declarations(light[1])]);
+  const surfaces = ['canvas', 'surface-1', 'surface-2', 'surface-3', 'card', 'panel', 'surface-inset', 'surface-interactive', 'sidebar', 'sidebar-surface-secondary', 'sidebar-surface-raised'];
+  const roles = ['success', 'danger', 'warning', 'info', 'financial-positive', 'financial-negative', 'financial-neutral', 'status-offline', 'status-pending', 'status-processing', 'status-complete', 'status-failed', 'status-restricted', 'status-reconciling', 'text-muted'];
+  for (const [theme, values] of [['dark', darkValues], ['light', lightValues]] as const) {
+    const check = (foreground: string, background: string, minimum: number) => {
+      const ratio = contrast(resolveColor(values, `--color-${foreground}`), resolveColor(values, `--color-${background}`));
+      assert.ok(ratio >= minimum, `${theme}: ${foreground} on ${background}: ${ratio.toFixed(2)} < ${minimum}`);
+    };
+    for (const surface of surfaces) {
+      for (const role of roles) check(role, surface, 4.5);
+      check('border-focus', surface, 3);
+      check('chart-projected', surface, 3);
+    }
+    for (const role of ['success', 'danger', 'warning', 'info']) check(`${role}-foreground`, role, 4.5);
+    check('accent-primary-foreground', 'accent-primary', 4.5);
+  }
+});
