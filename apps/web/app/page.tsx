@@ -49,6 +49,11 @@ export default function HomePage() {
           <p className={styles.eyebrow}>Our solutions</p>
           <h2 id="solutions-title">Different needs. One financial perspective.</h2>
           <SolutionStories />
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="audience-title">
+        <div className={styles.shell}>
+          <h2 id="audience-title">Find your financial workspace.</h2>
           <CapabilityGrid links={[
             { label: 'Personal', href: '/personal', description: 'Explore capital, digital assets and investment research.' },
             { label: 'Business', href: '/business', description: 'Discover business financial operations, payments and Treasury.' },

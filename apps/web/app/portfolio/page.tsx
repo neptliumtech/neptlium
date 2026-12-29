@@ -31,6 +31,11 @@ function PortfolioPageContent() {
         { title: 'Separate Investments', body: 'Explore conventional investment research separately from digital asset holdings.', href: '/investments', link: 'Explore Investments' },
         { title: 'Liquidity relationship', body: 'Keep invested exposure and more liquid capital visible as distinct parts of the position.' },
       ] },
+      { kind: 'rows', eyebrow: 'Stablecoins', title: 'Understand digital dollars and euros.', lead: 'Stablecoins are digital assets, not insured bank deposits. Access depends on supported networks and approved providers.', items: [
+        { title: 'USDC', body: 'A dollar-denominated stablecoin issued by Circle. Holding USDC does not imply a direct Circle partnership or guaranteed redemption access.' },
+        { title: 'EURC', body: 'A euro-denominated stablecoin. Network support and conversion eligibility must be verified separately.' },
+        { title: 'Transfers', body: 'Confirm the asset, network, destination, fees and authorization before any transfer. Cross-chain availability is conditional.' },
+      ] },
       { kind: 'steps', eyebrow: 'Change and activity', title: 'Understand what changed around the composition.', items: [
         { title: 'Composition', body: 'Exposure structure is reviewed as a whole.' },
         { title: 'Activity', body: 'Review recorded activity to understand changes.' },

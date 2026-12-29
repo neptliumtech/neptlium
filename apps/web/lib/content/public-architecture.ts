@@ -30,7 +30,7 @@ export const CAPITAL_LINKS = [
   {
     label: 'Portfolio',
     href: '/portfolio',
-    description: 'See what makes up a portfolio and understand how its parts relate.',
+    description: 'Explore digital asset holdings, stablecoins, networks and wallet relationships.',
   },
   {
     label: 'Allocation',
@@ -99,7 +99,7 @@ export const COMMERCIAL_SOLUTIONS = [
   { label: 'Financial Operations', href: '/solutions/treasury-coordination', description: 'Connect financial context, approvals and operating workflows.' },
   { label: 'Investment Solutions', href: '/investments', description: 'Explore investment research, objectives and risk context.' },
   { label: 'Hedge Fund Solutions', href: '/institutional', description: 'Discuss complex mandates and institutional reporting requirements.' },
-  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore portfolio composition and capital visibility.' },
+  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore digital asset exposure and capital visibility.' },
   { label: 'Tokenized Assets', href: '/infrastructure', description: 'Discuss digital-asset infrastructure requirements and eligibility.' },
 ] as const satisfies readonly NavigationLink[];
 
