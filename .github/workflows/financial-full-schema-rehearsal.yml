@@ -47,6 +47,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/docs/financial/financial-integrity-consolidated-review.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/docs/financial/ledger-account-concurrency-review.sql"
+          python3 "$root/supabase/test/ledger-integrity/first-account-concurrency.py"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-lifecycle.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-journal.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-concurrency-seed.sql"
