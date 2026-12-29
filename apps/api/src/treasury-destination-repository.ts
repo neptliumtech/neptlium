@@ -6,8 +6,8 @@ export type TreasuryDestinationRow = Record<string, unknown>;
 
 export interface TreasuryDestinationRepository {
   list(environment: string): Promise<TreasuryDestinationRow[]>;
-  get(id: string): Promise<TreasuryDestinationRow>;
-  getChallenge(id: string): Promise<TreasuryDestinationRow>;
+  get(id: string, environment?: string): Promise<TreasuryDestinationRow>;
+  getChallenge(id: string, destinationId?: string): Promise<TreasuryDestinationRow>;
   create(input: Record<string, unknown>): Promise<TreasuryDestinationRow>;
   issueChallenge(input: Record<string, unknown>): Promise<TreasuryDestinationRow>;
   verify(input: Record<string, unknown>): Promise<TreasuryDestinationRow>;
@@ -146,9 +146,9 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
       `treasury_destinations?environment=eq.${encodeURIComponent(environment)}&select=*&order=created_at.desc`,
     );
   }
-  async get(id: string) {
+  async get(id: string, environment?: string) {
     const row = (
-      await this.rows(`treasury_destinations?id=eq.${encodeURIComponent(id)}&select=*&limit=1`)
+      await this.rows(`treasury_destinations?id=eq.${encodeURIComponent(id)}${environment ? `&environment=eq.${encodeURIComponent(environment)}` : ''}&select=*&limit=1`)
     )[0];
     if (!row)
       throw new ApiError(
@@ -158,10 +158,10 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
       );
     return row;
   }
-  async getChallenge(id: string) {
+  async getChallenge(id: string, destinationId?: string) {
     const row = (
       await this.rows(
-        `treasury_destination_challenges?id=eq.${encodeURIComponent(id)}&select=*&limit=1`,
+        `treasury_destination_challenges?id=eq.${encodeURIComponent(id)}${destinationId ? `&treasury_destination_id=eq.${encodeURIComponent(destinationId)}` : ''}&select=*&limit=1`,
       )
     )[0];
     if (!row)
