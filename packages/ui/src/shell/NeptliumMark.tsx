@@ -46,7 +46,11 @@ export function NeptliumWordmark({ width = 100, className, decorative = false, i
       className={className} style={{ flexShrink: 0, maxWidth: '100%' }}
       role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : 'Neptlium'}
       aria-hidden={decorative || undefined} xmlns="http://www.w3.org/2000/svg">
-      <path d={identity === 'keystone-candidate' ? KEYSTONE_WORDMARK_PATH : NXN_WORDMARK_PATH} fillRule={identity === 'keystone-candidate' ? 'evenodd' : 'nonzero'} fill="currentColor" />
+      {identity === 'keystone-candidate' ? (
+        <path d={KEYSTONE_WORDMARK_PATH} fillRule="evenodd" fill="currentColor" />
+      ) : (
+        <path d={NXN_WORDMARK_PATH} fill="currentColor" />
+      )}
     </svg>
   );
 }

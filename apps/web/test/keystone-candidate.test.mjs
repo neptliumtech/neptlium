@@ -7,7 +7,7 @@ test('shared identity components expose Keystone without changing the default NX
  assert.equal((source.match(/identity = 'nxn'/g)||[]).length,2);
  for(const role of ['MARK_PATH','VIEWBOX','WORDMARK_PATH','WORDMARK_VIEWBOX']) assert.ok(source.includes('KEYSTONE_'+role));
  assert.ok(source.includes("16 / 170"));
- assert.ok(source.includes("'evenodd'"));
+ assert.ok(source.includes('fillRule="evenodd"'));
  assert.ok(source.includes('aria-hidden={decorative || undefined}'));
 });
 test('Keystone reference assets retain explicit accessible vector geometry',()=>{
