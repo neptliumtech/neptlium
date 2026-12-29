@@ -98,9 +98,9 @@ for (const preference of ['light', 'dark', 'system'] as const) {
 test('approved editorial planes survive appearance changes and Geist is loaded', async ({ page }) => {
   const planes = [
     ['/', 'obsidian', 'rgb(16, 18, 20)'],
-    ['/capital', 'capital', 'rgb(0, 92, 87)'],
+    ['/capital', 'capital', 'rgb(21, 43, 50)'],
     ['/treasury', 'platinum', 'rgb(231, 234, 237)'],
-    ['/institutional', 'institutional', 'rgb(0, 43, 41)'],
+    ['/institutional', 'institutional', 'rgb(16, 18, 20)'],
     ['/company', 'paper', 'rgb(255, 255, 255)'],
   ] as const;
   for (const preference of ['light', 'dark']) {
