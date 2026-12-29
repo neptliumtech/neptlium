@@ -6,13 +6,13 @@ import styles from './personal.module.css';
 
 export const metadata = createPageMetadata({
   title: 'Personal — Neptlium Capital',
-  description: 'See capital, portfolio context, allocation, activity, companies and records in one clear personal financial environment.',
+  description: 'Explore capital, digital asset Portfolio, separate Investments and financial records.',
   path: '/personal',
 });
 
 const world = [
   ['Capital', 'See the role and state of capital without reducing the experience to one headline balance.'],
-  ['Portfolio', 'Understand composition, exposure and relationships across the investments you are reviewing.'],
+  ['Portfolio', 'Understand digital asset holdings, stablecoins, networks and wallet relationships.'],
   ['Allocation', 'See how capital is arranged across categories, liquidity needs and concentration.'],
   ['Activity', 'Follow meaningful changes and keep financial events in context.'],
   ['Companies', 'Connect portfolio exposure with useful company and market context.'],
@@ -21,12 +21,12 @@ const world = [
 
 export default function PersonalPage() {
   return <div className={styles.personalPage}>
-    <section className={styles.hero} data-npt-surface="ivory" aria-labelledby="personal-title">
+    <section className={styles.hero} data-npt-surface="white" aria-labelledby="personal-title">
       <div className={`${styles.shell} ${styles.heroGrid}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>Neptlium Personal</p>
-          <h2 id="personal-title">See your capital clearly.</h2>
-          <p className={styles.heroLead}>Understand where capital sits, how it is arranged, what changed, and what deserves a closer look — without turning your financial life into a trading screen.</p>
+          <h2 id="personal-title">Build your financial future with clarity.</h2>
+          <p className={styles.heroLead}>Explore capital management, digital assets and separate investment research in one personal financial environment. Financial operations depend on eligibility and approved capabilities.</p>
           <div className={styles.actions}>
             <a className={styles.primaryAction} href={SITE.personalSignUpUrl}>Get started <ArrowRight aria-hidden="true" /></a>
             <Link className={styles.secondaryAction} href="/platform">Explore the platform</Link>
@@ -131,7 +131,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="ivory" aria-labelledby="companies-title">
+    <section className={styles.section} data-npt-surface="white" aria-labelledby="companies-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
         <div className={styles.sectionCopy}>
           <p className={styles.kicker}>Companies + context</p>
