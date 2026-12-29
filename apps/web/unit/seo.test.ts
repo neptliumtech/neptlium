@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { ROUTE_POLICY } from '../lib/content/public-architecture';
 import { describe, expect, it } from 'vitest';
 import { createPageMetadata } from '@/lib/seo';
 
@@ -51,3 +54,12 @@ describe('createPageMetadata', () => {
     expect(metadata.openGraph?.url).toBe(url);
   });
 });
+
+// Supporting product pages must not contradict the public route inventory.
+for (const route of ['/products', '/products/performance', '/products/capital-universe'] as const) {
+  it(`keeps ${route} out of search indexes`, () => {
+    expect(ROUTE_POLICY[route]).toBe('public-supporting-noindex');
+    const source = readFileSync(resolve(import.meta.dirname, '..', `app${route}/page.tsx`), 'utf8');
+    expect(source).toMatch(/index:\s*false/);
+  });
+}
