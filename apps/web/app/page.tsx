@@ -1,3 +1,4 @@
+import { FinancialGoals } from '@/components/financial-goals';
 import { FinancialExperience } from '@/components/financial-experience';
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
@@ -60,6 +61,13 @@ export default function HomePage() {
             { label: 'Business', href: '/business', description: 'Discover business financial operations, payments and Treasury.' },
             { label: 'Institutional', href: '/institutional', description: 'Explore our developing institutional direction.' },
           ]} />
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="goals-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Your financial objectives</p>
+          <h2 id="goals-title">Start with what you want to achieve.</h2>
+          <FinancialGoals />
         </div>
       </section>
       <section className={styles.section} aria-labelledby="experience-title">
