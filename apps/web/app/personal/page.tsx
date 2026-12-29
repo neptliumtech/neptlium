@@ -217,6 +217,6 @@ export default function PersonalPage() {
     </section>
 
     <section className={styles.disclosure} data-npt-surface="carbon" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
-  <PageContext route="personal" />
+  <PageContext route="/personal" />
   </div>;
 }
