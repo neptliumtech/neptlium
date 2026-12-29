@@ -12,7 +12,10 @@ test('audience selection gives truthful next steps without submitting data', asy
     await guide.getByRole('radio', { name: new RegExp('^' + audience) }).check();
     await expect(guide.getByRole('heading', { name: audience + ' next steps' })).toBeVisible();
     await expect(guide.getByRole('link', { name: 'Explore ' + audience, exact: true })).toHaveAttribute('href', explore);
-    await expect(guide.getByRole('link', { name: action })).toHaveAttribute('href', destination);
+    // Compare the complete literal destination, never a URL regular expression.
+    const actionLink = guide.getByRole('link', { name: action, exact: true });
+    await expect(actionLink).toBeVisible();
+    await expect.poll(() => actionLink.getAttribute('href')).toBe(destination);
   }
   await expect(guide.getByText('This is a planned offering.', { exact: false }).first()).toBeVisible();
   await guide.getByRole('button', { name: 'Clear selection' }).click();
