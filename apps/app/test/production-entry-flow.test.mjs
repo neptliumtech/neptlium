@@ -27,11 +27,11 @@ test('sign-in and sign-up use the shared Supabase Auth form', () => {
   assert.match(callback, /resolveReturnDestination/);
 });
 
-test('individual entry exposes the canonical investor navigation and truthful Invest route', () => {
+test('individual entry exposes the canonical investor navigation and truthful Investments route', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const invest = read('app/dashboard/invest/page.tsx');
   const experience = read('components/product/OperatingExperience.tsx');
-  for (const label of ['Overview', 'Portfolio', 'Invest', 'Capital', 'Activity']) {
+  for (const label of ['Home', 'Portfolio', 'Investments', 'Capital', 'Activity']) {
     assert.match(nav, new RegExp(`label: '${label}'`));
   }
   assert.match(invest, /InvestExperience/);
