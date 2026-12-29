@@ -1,0 +1,43 @@
+name: CEI exact candidate recovery
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/cei-candidate-recovery.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 15
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: 5b47e0889f44c0e0c5185d97868cfaec38263c79
+          persist-credentials: false
+      - name: Retrieve and reconstruct historical candidate without executing candidate code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = neptliumtech/neptlium
+          test "$(git rev-parse HEAD)" = 5b47e0889f44c0e0c5185d97868cfaec38263c79
+          work=$(mktemp -d)
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18135792162/zip" > "$work/candidate.zip"
+          echo "787eb696270f862b399cc9bcf823e369a9b66ba8fed0fc4ae6888caa9bfdd20e  $work/candidate.zip" | sha256sum -c -
+          cd "$work"
+          unzip -q candidate.zip
+          sha256sum -c manifest.sha256
+          test "$(cat base)" = 5b47e0889f44c0e0c5185d97868cfaec38263c79
+          test "$(cat target)" = fix/npt-build-004c-capital-movement
+          test "$(cat run)" = 52498887746
+          test "$(cat attempt)" = 1
+          test "$(cat tree)" = 20df8bcd599486db5a15f8f43ee33d51003d0767
+          cd "$GITHUB_WORKSPACE"
+          git apply --check --index "$work/candidate.patch"
+          git apply --index "$work/candidate.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = 20df8bcd599486db5a15f8f43ee33d51003d0767
+          git diff --cached --stat
+          echo 'Exact candidate tree reconstructed; independent acceptance remains required.' >> "$GITHUB_STEP_SUMMARY"
