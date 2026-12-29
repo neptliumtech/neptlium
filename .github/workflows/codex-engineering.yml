@@ -143,6 +143,7 @@ jobs:
     timeout-minutes: ${{ fromJSON(inputs.minutes) }}
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - name: Preflight CEI identity (fail closed)
         env:
@@ -162,6 +163,7 @@ jobs:
             *) exit 1 ;;
           esac
           test -n "$MISSION"
+          test "${#MISSION}" -le 12000
       - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
@@ -190,6 +192,11 @@ jobs:
           git add -N -- .
           git diff --check
           git diff --binary HEAD > /tmp/cei-evidence/candidate.patch
+          git add --all
+          git write-tree > /tmp/cei-evidence/tree
+          printf '%s\n' "$GITHUB_RUN_ID" > /tmp/cei-evidence/run
+          printf '%s\n' "$GITHUB_RUN_ATTEMPT" > /tmp/cei-evidence/attempt
+          (cd /tmp/cei-evidence && sha256sum base target tree run attempt candidate.patch > manifest.sha256)
           test -s /tmp/cei-evidence/candidate.patch
           test "$(wc -c < /tmp/cei-evidence/candidate.patch)" -le 2000000
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -221,9 +228,13 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$(cat /tmp/cei-candidate/base)"
           test "$TARGET" = "$(cat /tmp/cei-candidate/target)"
+          (cd /tmp/cei-candidate && sha256sum -c manifest.sha256)
+          test "$(cat /tmp/cei-candidate/run)" = "$GITHUB_RUN_ID"
+          test "$(cat /tmp/cei-candidate/attempt)" = "$GITHUB_RUN_ATTEMPT"
           git apply --check --index /tmp/cei-candidate/candidate.patch
           git apply --index /tmp/cei-candidate/candidate.patch
           git diff --cached --check
+          test "$(git write-tree)" = "$(cat /tmp/cei-candidate/tree)"
           python3 - <<'PY'
           import os, subprocess, re
           target = os.environ['TARGET']
@@ -263,7 +274,12 @@ jobs:
           pnpm --filter @neptlium/docs test
           pnpm --filter @neptlium/status test
       - name: Record validation
-        run: echo 'Candidate validation passed; independent review still required.' >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -euo pipefail
+          test "$(git write-tree)" = "$(cat /tmp/cei-candidate/tree)"
+          git diff --exit-code
+          git diff --cached --binary | cmp - /tmp/cei-candidate/candidate.patch
+          echo 'Candidate validation passed; independent review still required.' >> "$GITHUB_STEP_SUMMARY"
 
   publish-certification:
     needs: [validate, attest-certification]
