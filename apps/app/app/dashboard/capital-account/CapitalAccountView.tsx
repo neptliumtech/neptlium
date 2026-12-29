@@ -11,7 +11,7 @@ import type {
   TransferActivity,
   TransferAlias,
 } from '@/lib/api/financial';
-import { createTransferAliasAction } from './actions';
+import { createTransferAliasAction, requestMovementAction } from './actions';
 import { useDepositInstructions } from './useDepositInstructions';
 import { signInToContinueHref } from '@/lib/funding/outcome';
 import {
@@ -199,6 +199,10 @@ export function CapitalAccountView({
   );
   const [selectedAliasId, setSelectedAliasId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
+  const [movement, setMovement] = useState<{ key: string; capability: string; alias: string; amount: string; scope: string } | null>(null);
+  const [movementResult, setMovementResult] = useState('');
+  const [movementPending, startMovement] = useTransition();
+  const [movementRecorded, setMovementRecorded] = useState(false);
 
   const [aliasName, setAliasName] = useState('');
   const [destinationType, setDestinationType] = useState('crypto_address');
@@ -247,6 +251,29 @@ export function CapitalAccountView({
       ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
     [fundingActivity, transferActivity],
   );
+  const decimals = selectedTransfer?.decimals;
+  const parts = transferAmount.match(/^(\d{1,78})(?:\.(\d+))?$/);
+  const atomicAmount = parts && decimals !== undefined && Number.isInteger(decimals) && decimals >= 0 && decimals <= 78 && (parts[2]?.length ?? 0) <= decimals
+    ? (parts[1] + (parts[2] ?? '').padEnd(decimals, '0')).replace(/^0+/, '') : '';
+  const canReviewMovement = !balanceError && !aliasError && !transferCapabilityError && selectedTransfer?.state === 'ENABLED' && !!selectedAlias && !!selectedTransferBalance && selectedTransferBalance.decimals === decimals && /^[1-9][0-9]{0,77}$/.test(atomicAmount) && /^\d+$/.test(selectedTransferBalance.available_atomic) && BigInt(atomicAmount) <= BigInt(selectedTransferBalance.available_atomic);
+  function submitMovement() {
+    if (!canReviewMovement || !selectedTransfer || !selectedAlias || movementRecorded || movementPending) return;
+    const request = movement ?? { key: crypto.randomUUID(), capability: selectedTransfer.code, alias: selectedAlias.id, amount: atomicAmount, scope: operationScope };
+    if (request.scope !== operationScope || request.capability !== selectedTransfer.code || request.alias !== selectedAlias.id || request.amount !== atomicAmount) {
+      setMovementResult('An earlier request may exist. Review activity before starting another request.');
+      return;
+    }
+    setMovement(request);
+    startMovement(async () => {
+      try {
+        const result = await requestMovementAction(request.scope, request.capability, request.alias, request.amount, request.key);
+        setMovementResult(result.ok ? 'Request recorded: ' + result.id + ' · ' + result.state + '. This does not confirm settlement.' : result.error);
+        if (result.ok) setMovementRecorded(true);
+      } catch {
+        setMovementResult('Outcome unknown. Review activity or retry the same request reference.');
+      }
+    });
+  }
   const latestFunding = fundingActivity[0];
   const latestTransfer = transferActivity[0];
 
@@ -854,9 +881,14 @@ export function CapitalAccountView({
                   </ProductStateMessage>
                 ) : (
                   <ProductStateMessage state="READY" title="Movement capability enabled" compact>
-                    The current backend capability response permits this route. No execution action is exposed here.
+                    The current backend capability response permits this route. A request does not confirm approval or settlement.
                   </ProductStateMessage>
                 )}
+                <Button className="mt-4" disabled={!canReviewMovement || movementPending || movementRecorded} onClick={submitMovement}>
+                  {movementPending ? 'Recording request…' : movementRecorded ? 'Request recorded' : movement ? 'Retry same request' : 'Confirm movement request'}
+                </Button>
+                {movementResult && <p className="mt-3 break-all text-sm" role="status">{movementResult}</p>}
+                <p className="mt-2 text-xs text-text-muted">Review the destination and amount before confirming. Fees are not quoted here. Execution remains subject to server authorization.</p>
               </div>
             </div>
           </div>
