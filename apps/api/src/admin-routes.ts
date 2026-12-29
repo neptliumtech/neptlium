@@ -176,17 +176,13 @@ export async function handleAdminRoute(
   if (method === 'POST' && challengeIssue?.[1]) {
     const idempotencyKey = requireIdempotencyKey(context);
     const destination = await deps.treasuryRepository.get(decodeURIComponent(challengeIssue[1]));
+    if (destination.environment !== deps.environment.toLowerCase())
+      throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
     if (destination.custody_model !== 'self_custody' || destination.controller_type !== 'neptlium')
       throw new ApiError(
         409,
         'treasury_challenge_not_applicable',
         'Ownership challenges apply only to Neptlium-controlled self-custody destinations',
-      );
-    if (destination.environment !== deps.environment.toLowerCase())
-      throw new ApiError(
-        409,
-        'treasury_environment_mismatch',
-        'Destination environment does not match runtime',
       );
     const stored = await deps.treasuryRepository.issueChallenge({
       __accessToken: deps.accessToken,
@@ -220,10 +216,10 @@ export async function handleAdminRoute(
     const idempotencyKey = requireIdempotencyKey(context);
     const destinationId = decodeURIComponent(challengeVerify[1]);
     const challengeId = decodeURIComponent(challengeVerify[2]);
-    const [destination, challenge] = await Promise.all([
-      deps.treasuryRepository.get(destinationId),
-      deps.treasuryRepository.getChallenge(challengeId),
-    ]);
+    const destination = await deps.treasuryRepository.get(destinationId);
+    if (destination.environment !== deps.environment.toLowerCase())
+      throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
+    const challenge = await deps.treasuryRepository.getChallenge(challengeId);
     if (
       challenge.treasury_destination_id !== destinationId ||
       destination.id !== destinationId ||
@@ -339,7 +335,7 @@ export async function handleAdminRoute(
           destination.environment,
           destination.normalized_address,
           challengeId,
-          challenge.expires_at,
+          new Date(String(challenge.expires_at)).toISOString(),
           sha256(nonce),
           sha256(message),
           sha256(signature),
@@ -356,11 +352,7 @@ export async function handleAdminRoute(
     const idempotencyKey = requireIdempotencyKey(context);
     const destination = await deps.treasuryRepository.get(decodeURIComponent(transition[1]));
     if (destination.environment !== deps.environment.toLowerCase())
-      throw new ApiError(
-        409,
-        'treasury_environment_mismatch',
-        'Destination environment does not match runtime',
-      );
+      throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
     if (transition[2] === 'activate')
       throw new ApiError(
         409,
