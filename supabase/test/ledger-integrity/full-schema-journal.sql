@@ -1,0 +1,37 @@
+\set ON_ERROR_STOP on
+begin;
+insert into auth.users(id,email) values ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','journal-rehearsal@example.invalid');
+insert into public.ledger_accounts(id,owner_id,account_code,asset,network,account_class) values
+('10000000-0000-4000-8000-000000000001','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','test:journal:available','USDC','ethereum','liability'),
+('10000000-0000-4000-8000-000000000002','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','test:journal:reserved','USDC','ethereum','liability'),
+('10000000-0000-4000-8000-000000000003','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','test:journal:reserved','USDC','base','liability');
+do $$
+declare
+  owner uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  original uuid;
+  postings jsonb := '[{"account_id":"10000000-0000-4000-8000-000000000001","direction":"debit","amount_atomic":"100","asset":"USDC","network":"ethereum"},{"account_id":"10000000-0000-4000-8000-000000000002","direction":"credit","amount_atomic":"100","asset":"USDC","network":"ethereum"}]';
+  invalid jsonb;
+begin
+  original := public.post_balanced_journal(owner,'test',gen_random_uuid(),'test',null,postings);
+  invalid := jsonb_set(jsonb_set(postings,'{1,account_id}','"10000000-0000-4000-8000-000000000003"'),'{1,network}','"base"');
+  begin
+    perform public.post_balanced_journal(owner,'test',gen_random_uuid(),'test',null,invalid);
+    raise exception 'FAIL: cross-network journal accepted';
+  exception when raise_exception then
+    if sqlerrm not like 'unbalanced journal for asset %' then raise; end if;
+  end;
+  postings := jsonb_set(jsonb_set(postings,'{0,direction}','"credit"'),'{1,direction}','"debit"');
+  perform public.post_balanced_journal(owner,'reversal',gen_random_uuid(),'test',original,postings);
+  begin
+    perform public.post_balanced_journal(owner,'reversal',gen_random_uuid(),'test',original,postings);
+    raise exception 'FAIL: duplicate reversal accepted';
+  exception when unique_violation then
+    if not exists(select 1 from public.ledger_journals where reversal_of=original) then raise; end if;
+  end;
+  if (select count(*) from public.ledger_journals where owner_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') <> 2 then raise exception 'FAIL: journal rollback'; end if;
+  if (select count(*) from public.ledger_postings p join public.ledger_journals j on j.id=p.journal_id where j.owner_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') <> 4 then raise exception 'FAIL: posting rollback'; end if;
+  if has_function_privilege('authenticated','public.post_balanced_journal(uuid,text,uuid,text,uuid,jsonb)','EXECUTE') or has_function_privilege('anon','public.post_balanced_journal(uuid,text,uuid,text,uuid,jsonb)','EXECUTE') then raise exception 'FAIL: browser execution'; end if;
+  raise notice 'PASS: journal conservation, reversal uniqueness, rollback and grants';
+end $$;
+
+rollback;
