@@ -85,6 +85,7 @@ jobs:
             exit 1
           fi
       - uses: useblacksmith/checkout@v1
+        id: audit_checkout
         with:
           persist-credentials: false
           fetch-depth: 1
@@ -95,7 +96,14 @@ jobs:
         run: |
           mkdir -p /tmp/neptlium-evidence
           git rev-parse HEAD > /tmp/neptlium-evidence/sha
-          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title,headRefName,headRefOid,baseRefName,isDraft,mergeStateStatus,url > /tmp/neptlium-evidence/prs.json || { rm -f /tmp/neptlium-evidence/prs.json; echo BLOCKED > /tmp/neptlium-evidence/pr-status; }
+          if gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -F per_page=100 > /tmp/neptlium-prs-raw.json && jq -e 'type == "array"' /tmp/neptlium-prs-raw.json >/dev/null; then
+            jq '[.[] | {number,title,headRefName:.head.ref,headRefOid:.head.sha,baseRefName:.base.ref,baseRefOid:.base.sha,isDraft:.draft,url:.html_url}]' /tmp/neptlium-prs-raw.json > /tmp/neptlium-evidence/prs.json
+            echo BOUNDED_REST_INVENTORY > /tmp/neptlium-evidence/pr-status
+          else
+            rm -f /tmp/neptlium-evidence/prs.json
+            echo BLOCKED > /tmp/neptlium-evidence/pr-status
+          fi
+          rm -f /tmp/neptlium-prs-raw.json
       - name: Prepare reviewed prompt
         env:
           TASK: ${{ inputs.task }}
@@ -116,7 +124,7 @@ jobs:
           safety-strategy: drop-sudo
           effort: medium
       - name: Verify checkout unchanged
-        if: always()
+        if: always() && steps.audit_checkout.conclusion == 'success'
         run: |
           test -z "$(git status --porcelain)"
       - name: Upload report
