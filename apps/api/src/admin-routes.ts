@@ -162,7 +162,7 @@ export async function handleAdminRoute(
 
   const destinationRead = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)$/);
   if (method === 'GET' && destinationRead?.[1]) {
-    const row = await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1]));
+    const row = await deps.treasuryRepository.get(decodeURIComponent(destinationRead[1]), deps.environment.toLowerCase());
     if (row.environment !== deps.environment.toLowerCase())
       throw new ApiError(
         404,
@@ -175,7 +175,7 @@ export async function handleAdminRoute(
   const challengeIssue = path.match(/^\/v1\/admin\/treasury-destinations\/([^/]+)\/challenges$/);
   if (method === 'POST' && challengeIssue?.[1]) {
     const idempotencyKey = requireIdempotencyKey(context);
-    const destination = await deps.treasuryRepository.get(decodeURIComponent(challengeIssue[1]));
+    const destination = await deps.treasuryRepository.get(decodeURIComponent(challengeIssue[1]), deps.environment.toLowerCase());
     if (destination.environment !== deps.environment.toLowerCase())
       throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
     if (destination.custody_model !== 'self_custody' || destination.controller_type !== 'neptlium')
@@ -216,10 +216,10 @@ export async function handleAdminRoute(
     const idempotencyKey = requireIdempotencyKey(context);
     const destinationId = decodeURIComponent(challengeVerify[1]);
     const challengeId = decodeURIComponent(challengeVerify[2]);
-    const destination = await deps.treasuryRepository.get(destinationId);
+    const destination = await deps.treasuryRepository.get(destinationId, deps.environment.toLowerCase());
     if (destination.environment !== deps.environment.toLowerCase())
       throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
-    const challenge = await deps.treasuryRepository.getChallenge(challengeId);
+    const challenge = await deps.treasuryRepository.getChallenge(challengeId, destinationId);
     if (
       challenge.treasury_destination_id !== destinationId ||
       destination.id !== destinationId ||
@@ -350,7 +350,7 @@ export async function handleAdminRoute(
   );
   if (method === 'POST' && transition?.[1] && transition[2]) {
     const idempotencyKey = requireIdempotencyKey(context);
-    const destination = await deps.treasuryRepository.get(decodeURIComponent(transition[1]));
+    const destination = await deps.treasuryRepository.get(decodeURIComponent(transition[1]), deps.environment.toLowerCase());
     if (destination.environment !== deps.environment.toLowerCase())
       throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');
     if (transition[2] === 'activate')
