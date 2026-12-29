@@ -84,7 +84,7 @@ jobs:
             echo '::error::CEI BLOCKED: environment secret CEI_OPENAI_API_KEY is not provisioned in GitHub environment cei-implementation. No OpenAI call was attempted. See docs/engineering/GITHUB_GOVERNANCE.md (Engineering identities).'
             exit 1
           fi
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         id: audit_checkout
         with:
           persist-credentials: false
@@ -96,9 +96,9 @@ jobs:
         run: |
           mkdir -p /tmp/neptlium-evidence
           git rev-parse HEAD > /tmp/neptlium-evidence/sha
-          if gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -F per_page=100 > /tmp/neptlium-prs-raw.json && jq -e 'type == "array"' /tmp/neptlium-prs-raw.json >/dev/null; then
-            jq '[.[] | {number,title,headRefName:.head.ref,headRefOid:.head.sha,baseRefName:.base.ref,baseRefOid:.base.sha,isDraft:.draft,url:.html_url}]' /tmp/neptlium-prs-raw.json > /tmp/neptlium-evidence/prs.json
-            echo BOUNDED_REST_INVENTORY > /tmp/neptlium-evidence/pr-status
+          if gh api --paginate --slurp --method GET "repos/$GITHUB_REPOSITORY/pulls" -f state=open -F per_page=100 > /tmp/neptlium-prs-raw.json && jq -e 'type == "array" and all(.[]; type == "array")' /tmp/neptlium-prs-raw.json >/dev/null; then
+            jq '[.[][] | {number,title,headRefName:.head.ref,headRefOid:.head.sha,baseRefName:.base.ref,baseRefOid:.base.sha,isDraft:.draft,url:.html_url}]' /tmp/neptlium-prs-raw.json > /tmp/neptlium-evidence/prs.json
+            echo PAGINATED_REST_INVENTORY > /tmp/neptlium-evidence/pr-status
           else
             rm -f /tmp/neptlium-evidence/prs.json
             echo BLOCKED > /tmp/neptlium-evidence/pr-status
@@ -161,7 +161,7 @@ jobs:
             *) exit 1 ;;
           esac
           test -n "$MISSION"
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -205,7 +205,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -340,7 +340,7 @@ jobs:
     outputs:
       binding: ${{ steps.bind.outputs.binding }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           ref: ${{ inputs.target }}
           persist-credentials: false
@@ -392,7 +392,7 @@ jobs:
       # Preserved from this source attempt when only the record job is rerun.
       artifact: ${{ steps.artifact.outputs.name }}
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -478,7 +478,7 @@ jobs:
       # Read-only access to this run's own job conclusions (upstream_succeeded).
       actions: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
       - name: Require source review artifact name
@@ -532,7 +532,7 @@ jobs:
         run: |
           printf '%s\n' 'NEA NOT CERTIFIED: the upstream review was not successful.' >> "$GITHUB_STEP_SUMMARY"
           printf '%s\n' 'Use the bounded artifacts for diagnostics only. Do not infer PASS, merge eligibility or deployment authority.' >> "$GITHUB_STEP_SUMMARY"
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
       - name: Preflight NEA identity (fail closed)
@@ -567,7 +567,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -655,7 +655,7 @@ jobs:
         env:
           CEI_OPENAI_API_KEY_PRESENT: ${{ secrets.CEI_OPENAI_API_KEY != '' }}
         run: test "$CEI_OPENAI_API_KEY_PRESENT" = true
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -712,7 +712,7 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
         with:
           persist-credentials: false
           fetch-depth: 0
