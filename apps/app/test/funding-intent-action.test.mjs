@@ -41,6 +41,7 @@ async function loadAction() {
     export async function getDepositInstructionsForIntent(id) { calls.instructions.push(id); return behavior.instructions(id); }
     export async function createTransferAlias() { throw new Error('unused'); }
     export async function getTransferCapabilities() { calls.capabilities++; return behavior.capabilities(); }
+    export async function getTransferRequest(id) { return behavior.receipt(id); }
     export async function createTransferRequest(input) { calls.transfers.push(input); return behavior.transfer(input); }`,
   );
   writeFileSync(
@@ -351,5 +352,16 @@ test('movement rejects invalid amounts without querying capabilities', async () 
     assert.equal((await action.requestMovementAction(SCOPE, 'USDC_BASE', INTENT_ID, amount, KEY)).ok, false);
   }
   assert.equal(financial.calls.capabilities, 0);
+  assert.equal(financial.calls.transfers.length, 0);
+});
+
+test('receipt recovery is read only and bound to the authenticated principal', async () => {
+  const { action, financial, scope } = await loadAction();
+  let reads = 0;
+  financial.behavior.receipt = async id => { reads++; return { id, state: 'REQUESTED' }; };
+  assert.equal((await action.recoverMovementAction(SCOPE, INTENT_ID)).ok, true);
+  scope.session.result = 'MISMATCH';
+  assert.equal((await action.recoverMovementAction(SCOPE, INTENT_ID)).ok, false);
+  assert.equal(reads, 1);
   assert.equal(financial.calls.transfers.length, 0);
 });
