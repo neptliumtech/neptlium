@@ -15,7 +15,9 @@ function declarations(source) {
 }
 
 function themeColors(theme) {
-  const colors = declarations(tokens.match(/@theme\s*\{([\s\S]*?)\n\}/)[1]);
+  const block = tokens.match(/@theme(?:\s+static)?\s*\{([\s\S]*?)\n\}/);
+  assert.ok(block, 'Expected canonical Tailwind theme declaration');
+  const colors = declarations(block[1]);
   if (theme === 'light') {
     for (const match of tokens.matchAll(/html\[data-theme='light'\]\s*\{([^}]+)\}/g)) {
       Object.assign(colors, declarations(match[1]));
@@ -49,11 +51,13 @@ function luminance(color, canvas) {
 for (const theme of ['dark', 'light']) {
   test(`${theme} authenticated desktop and mobile header text meets AA contrast`, () => {
     const color = themeColors(theme);
-    assert.match(shell, /<header className="[^"\n]*bg-topnav/);
+    assert.equal([...shell.matchAll(/<header className="[^"\n]*bg-surface-1 text-text-primary/g)].length, 2);
+    assert.match(shell, /<NeptliumMark size=\{21\} tone=\{brandTone\}/);
     const backgrounds = [
+      '--color-surface-1',
       product.match(
         /\.neptlium-environment\s*>\s*div\s*>\s*header\s*\{[^}]*background:\s*var\((--[\w-]+)\)/,
-      )?.[1] ?? '--color-topnav',
+      )?.[1] ?? '--color-surface-1',
       mobile.match(/\.product-mobile-header\s*\{[^}]*background:\s*var\((--[\w-]+)\)/)?.[1],
     ];
     for (const background of backgrounds) {

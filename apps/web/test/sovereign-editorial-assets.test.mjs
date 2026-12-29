@@ -21,12 +21,33 @@ test('editorial masters and responsive derivatives are traceable and bounded', (
   }
 });
 
-test('editorial artwork is responsive, explicitly conceptual and deferred below the fold', () => {
+test('conceptual artwork is a responsive background template, not an in-flow image', () => {
   const component = read('components/solution-art.tsx').toString();
-  assert.match(component, /srcSet/);
-  assert.match(component, /alt=""/);
+  const css = read('components/sovereign-backdrop.module.css').toString();
+  const layout = read('app/home-elite.module.css').toString();
+  assert.match(component, /aria-hidden="true"/);
+  assert.match(component, /data-artwork-backdrop="true"/);
   assert.match(component, /Conceptual artwork/);
-  assert.match(component, /priority \? 'eager' : 'lazy'/);
+  assert.doesNotMatch(component, /<figure|<picture|<Image|<img/);
+  assert.match(css, /position: absolute/);
+  assert.match(css, /background-image:/);
+  assert.match(css, /background-size: cover/);
+  assert.match(css, /pointer-events: none/);
+  assert.match(css, /image-set\(/);
+  assert.match(layout, /isolation: isolate/);
+  assert.match(layout, /\.artHeroCopy/);
+  for (const asset of assets) {
+    for (const derivative of asset.derivatives) {
+      assert.ok(css.includes('/' + derivative.path.replace('public/', '')), asset.id);
+    }
+  }
+  for (const path of ['components/financial-journey.tsx','components/editorial-page.tsx','components/solution-stories.tsx','components/capability-discovery.tsx','components/invest-collections.tsx','app/company/page.tsx','app/learn/page.tsx','app/intelligence/page.tsx','app/investments/page.tsx','app/investments/[slug]/page.tsx']) {
+    const content = read(path).toString();
+    assert.match(content, /styles.artSurface/, path);
+    assert.match(content, /<SolutionArt/, path);
+    assert.match(content, /<ArtworkNote/, path);
+    assert.doesNotMatch(content, /<figure|<picture|<Image|<img/, path);
+  }
   assert.match(read('components/marketing-icon.tsx').toString(), /aria-hidden="true" focusable="false"/);
 });
 

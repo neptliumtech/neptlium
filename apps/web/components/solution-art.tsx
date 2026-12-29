@@ -1,18 +1,14 @@
-import Image from 'next/image';
-import styles from '@/app/home-elite.module.css';
+import styles from './sovereign-backdrop.module.css';
 
-export type EditorialArtKind = 'capital' | 'treasury' | 'institutional' | 'company' | 'capital-investments' | 'capital-portfolio' | 'capital-allocation' | 'capital-intelligence' | 'treasury-payments' | 'treasury-operations' | 'treasury-visibility';
+export type EditorialArtKind = 'home-architecture' | 'capital' | 'treasury' | 'institutional' | 'company' | 'capital-investments' | 'capital-portfolio' | 'capital-allocation' | 'capital-intelligence' | 'treasury-payments' | 'treasury-operations' | 'treasury-visibility' | 'ai-compute' | 'cloud-software' | 'digital-infrastructure' | 'energy-power' | 'global-innovation';
 
-/** Conceptual editorial imagery; never evidence of a facility, product or performance. */
-export function SolutionArt({ kind, priority = false, wide = false }: { kind: EditorialArtKind; priority?: boolean; wide?: boolean }) {
-  const path = `/marketing/sovereign/${kind}`;
-  return (
-    <figure className={`${styles.solutionArt}${wide ? ` ${styles.wideArt}` : ''}`} data-kind={kind}>
-      <picture>
-        <source type="image/webp" srcSet={`${path}-640.webp 640w, ${path}-1280.webp 1280w`} sizes={wide ? '(max-width: 760px) 100vw, 1200px' : '(max-width: 760px) 100vw, 50vw'} />
-        <Image src={`${path}-1280.webp`} width={1280} height={853} alt="" loading={priority ? 'eager' : 'lazy'} decoding="async" unoptimized />
-      </picture>
-      <figcaption>Conceptual artwork</figcaption>
-    </figure>
-  );
+/** Decorative background for a containing editorial surface, never an image or evidence of a real facility. */
+export function SolutionArt({ kind, home = false, tile = false }: { kind: EditorialArtKind; home?: boolean; tile?: boolean }) {
+  return <span className={styles.field} data-kind={kind} data-artwork-backdrop="true"
+    data-artwork-tile={tile ? 'true' : undefined} data-nxn-backdrop={home ? 'true' : undefined} data-hero-artwork={home ? 'true' : undefined} aria-hidden="true" />;
+}
+
+/** Keep the conceptual nature explicit in the genuine foreground reading order. */
+export function ArtworkNote({ industry = false }: { industry?: boolean }) {
+  return <p className={styles.note} data-artwork-disclosure>{industry ? 'Conceptual industry imagery' : 'Conceptual artwork'}</p>;
 }

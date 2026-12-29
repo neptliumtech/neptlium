@@ -97,23 +97,27 @@ export const PLAN_FAMILIES = [
   {
     name: 'Reserve',
     objective: 'Explore liquidity and capital-preservation objectives.',
+    context: 'Access to capital and shorter-horizon needs.',
     considerations:
       'Liquidity constraints, credit quality and inflation risk. Capital is not guaranteed.',
   },
   {
     name: 'Income',
     objective: 'Explore an emphasis on potential distributions.',
+    context: 'Potential distributions and their reliability over time.',
     considerations: 'Credit, interest-rate and distribution risk. Income is not guaranteed.',
   },
   {
     name: 'Balanced',
     objective: 'Explore a mix of growth and income objectives.',
+    context: 'Trade-offs across income, growth and diversification.',
     considerations:
       'Allocation, correlation and market risk. Diversification does not prevent loss.',
   },
   {
     name: 'Growth',
     objective: 'Explore long-term capital-appreciation objectives.',
+    context: 'Longer-horizon growth and sensitivity to market changes.',
     considerations:
       'Volatility, concentration and loss risk. A longer horizon does not assure returns.',
   },

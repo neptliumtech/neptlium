@@ -18,6 +18,9 @@ test.describe('legal documents', () => {
       expect(response?.status()).toBe(200);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('h1')).toHaveText(title);
+      await expect(page.getByRole('main').getByRole('complementary')).toHaveCount(0);
+      const renderedTitle = await page.title();
+      expect(renderedTitle.match(/\bNeptlium\b/gi) ?? []).toHaveLength(1);
       await expect(page.getByRole('definition').first()).toBeVisible();
       await expect(page.getByLabel('Document status')).toContainText('Version');
       await expect(page.getByRole('navigation', { name: 'On this page' })).toBeVisible();
@@ -53,8 +56,9 @@ test.describe('legal documents', () => {
     const contents = page.getByRole('navigation', { name: 'On this page' });
     const target = contents.getByRole('link', { name: 'Governing law and disputes' });
     // Collapsed on small screens; expanded in the wide-screen sidebar.
-    if (!(await target.isVisible())) await contents.locator('summary').click();
-    await target.click();
+    if (!(await target.isVisible())) await contents.locator('summary').press('Enter');
+    await expect(target).toBeVisible();
+    await target.press('Enter');
     await expect(page).toHaveURL(/\/terms#law$/);
     await expect(page.locator('#law')).toBeInViewport();
   });

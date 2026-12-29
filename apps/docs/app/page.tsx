@@ -1,3 +1,5 @@
+import { ExperienceBrand, ExperienceHeading } from '@neptlium/ui';
+
 const capabilityRows = [
   ['Company research', 'Available', 'Identified public-source context. Not advice or execution.'],
   ['Thesis evaluation', 'Beta', 'User-directed evaluation with inputs and outcomes kept distinct.'],
@@ -50,7 +52,7 @@ export default function DeveloperDocsHome() {
     <div className="docs-shell">
       <aside className="docs-nav" aria-label="Documentation navigation">
         <a className="docs-brand" href="#start" aria-label="Neptlium Developers home">
-          NEPTLIUM<span>Developers</span>
+          <ExperienceBrand decorative /><span>Developers</span>
         </a>
         <nav>
           {navigation.map(([label, href]) => (
@@ -66,14 +68,16 @@ export default function DeveloperDocsHome() {
       </aside>
       <main className="docs-main">
         <section className="docs-hero" id="start" aria-labelledby="docs-title">
-          <p className="docs-eyebrow">Neptlium Infrastructure</p>
-          <h1 className="docs-title" id="docs-title">
-            Build against financial truth.
-          </h1>
-          <p className="docs-copy">
-            Neptlium exposes governed product boundaries without turning provider configuration,
-            interface state, or intelligence into financial authority.
-          </p>
+          <ExperienceHeading
+            title="Build against financial truth."
+            titleId="docs-title"
+            density="editorial"
+            eyebrow="Neptlium Infrastructure"
+            description="Neptlium exposes governed product boundaries without turning provider configuration, interface state, or intelligence into financial authority."
+            titleClassName="docs-title"
+            eyebrowClassName="docs-eyebrow"
+            descriptionClassName="docs-copy"
+          />
           <div className="docs-callout">
             <span>Governing principle</span>
             <strong>

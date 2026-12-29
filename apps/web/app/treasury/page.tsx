@@ -15,7 +15,7 @@ export default function TreasuryPage() {
       plane="platinum"
       eyebrow="Neptlium Treasury / For businesses"
       title="Bring business finances into focus."
-      intro="Explore a financial experience designed around the relationship between your business's liquidity, obligations, payments and responsibilities."
+      intro="Explore how your business can understand cash needs, coordinate upcoming payments and clarify who reviews financial decisions."
       art="treasury"
       objectiveTitle="See your business finances in context."
       objectives={[
@@ -32,6 +32,7 @@ export default function TreasuryPage() {
       questions={[
         { question: 'Who is Treasury designed for?', answer: 'Businesses and organizations seeking better context around liquidity, payments and financial operations.' },
         { question: 'Can every business make payments immediately?', answer: 'No. Payment availability depends on the organization, jurisdiction, supported services and operating requirements.' },
+        { question: 'What are the costs and requirements?', answer: 'Discuss the organization’s requirements, supported services, currencies, applicable fees and eligibility with Neptlium before proceeding.' },
         { question: 'I already have Treasury access. Where do I go?', answer: 'Use the Treasury access link. Your personal Capital account remains separate from your organization workspace.' },
       ]}
       closing="Start a conversation about your business finances."

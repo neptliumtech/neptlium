@@ -1,3 +1,4 @@
+import '@neptlium/ui/styles/nts.css';
 import type { Metadata } from 'next';
 import './global.css';
 

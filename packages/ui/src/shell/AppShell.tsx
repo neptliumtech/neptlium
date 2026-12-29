@@ -49,15 +49,15 @@ export function AppShell({
       </aside>
 
       <div className="flex min-h-screen flex-col lg:pl-[68px] xl:pl-[228px]">
-        <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-border-hairline bg-topnav lg:hidden">
+        <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-border-hairline bg-surface-1 text-text-primary lg:hidden">
           {mobileNav ?? (
             <div className="flex h-full items-center px-4">
-              <NeptliumMark size={21} tone={brandTone === 'paper' ? 'ink' : brandTone} />
+              <NeptliumMark size={21} tone={brandTone} />
             </div>
           )}
         </header>
 
-        <header className="sticky top-0 z-20 hidden h-[64px] shrink-0 items-center justify-between gap-6 border-b border-border-hairline bg-topnav px-6 lg:flex xl:px-9">
+        <header className="sticky top-0 z-20 hidden h-[64px] shrink-0 items-center justify-between gap-6 border-b border-border-hairline bg-surface-1 text-text-primary px-6 lg:flex xl:px-9">
           <div className="min-w-0 flex-1">{header}</div>
           <div className="shrink-0">{utility}</div>
         </header>

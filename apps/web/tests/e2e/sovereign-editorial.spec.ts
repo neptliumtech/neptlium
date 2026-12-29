@@ -1,8 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 const routes = [
-  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence', 'treasury-payments', 'treasury-operations', 'treasury-visibility']],
-  ['/investments', ['capital-investments']],
+  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence', 'treasury-payments', 'treasury-operations', 'treasury-visibility', 'ai-compute', 'cloud-software', 'digital-infrastructure']],
+  ['/investments', ['capital-investments', 'ai-compute', 'cloud-software', 'digital-infrastructure', 'energy-power', 'global-innovation']],
+  ['/investments/ai-compute', ['ai-compute']],
+  ['/investments/cloud-software', ['cloud-software']],
+  ['/investments/digital-infrastructure', ['digital-infrastructure']],
+  ['/investments/energy-power', ['energy-power']],
+  ['/investments/global-innovation', ['global-innovation']],
+  ['/learn', ['capital-intelligence']],
   ['/portfolio', ['capital-portfolio']],
   ['/allocation', ['capital-allocation']],
   ['/intelligence', ['capital-intelligence']],
@@ -41,11 +47,27 @@ for (const appearance of ['light', 'dark'] as const) {
           await expect(dialog).toBeHidden();
         }
         await expect(page.locator('footer')).toBeVisible();
+        await expect(page.locator('img[src*="/marketing/sovereign/"], picture source[srcset*="/marketing/sovereign/"]')).toHaveCount(0);
         for (const id of assets) {
-          const figure = page.locator(`figure[data-kind="${id}"]`).first();
-          await figure.scrollIntoViewIfNeeded();
-          await expect(figure.locator('figcaption')).toHaveText('Conceptual artwork');
-          await expect.poll(() => figure.locator('img').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+          const backdrop = page.locator(`[data-artwork-backdrop][data-kind="${id}"]`).first();
+          await backdrop.scrollIntoViewIfNeeded();
+          await expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+          await expect(backdrop).toHaveCSS('position', 'absolute');
+          await expect(backdrop).toHaveCSS('background-size', /^cover(?:, cover)*$/);
+          await expect(backdrop).toHaveCSS('pointer-events', 'none');
+          await expect(backdrop.locator('img, picture, figure')).toHaveCount(0);
+          const surface = backdrop.locator('..');
+          await expect(surface.locator('[data-artwork-disclosure]').first()).toHaveText(/Conceptual (artwork|industry imagery)/);
+          const bounds = await backdrop.boundingBox();
+          const parentBounds = await surface.boundingBox();
+          expect(bounds).not.toBeNull();
+          expect(parentBounds).not.toBeNull();
+          expect(Math.abs(bounds!.width - parentBounds!.width)).toBeLessThanOrEqual(2);
+          expect(Math.abs(bounds!.height - parentBounds!.height)).toBeLessThanOrEqual(2);
+          expect(Math.abs(bounds!.x - parentBounds!.x)).toBeLessThanOrEqual(2);
+          expect(Math.abs(bounds!.y - parentBounds!.y)).toBeLessThanOrEqual(2);
+          expect(await backdrop.evaluate(node => getComputedStyle(node).backgroundImage)).toContain(`/marketing/sovereign/${id}-`);
+          await expect.poll(() => page.evaluate(kind => performance.getEntriesByType('resource').some(entry => entry.name.includes(`/marketing/sovereign/${kind}-`)), id)).toBe(true);
         }
         await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2)).toBe(true);

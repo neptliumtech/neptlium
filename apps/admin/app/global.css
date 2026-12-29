@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@neptlium/ui/styles/brand.css";
 @import "@neptlium/ui/styles/tokens.css";
+@import "@neptlium/ui/styles/fonts.css";
 @import "@neptlium/design-system/utilities.css";
 
 @source "../../../packages/design-system/src";
@@ -9,38 +10,38 @@
 @layer base {
   html {
     color-scheme: light;
-    --color-canvas: #ffffff;
+    --color-canvas: var(--nxn-porcelain);
     --color-surface-1: #ffffff;
-    --color-surface-2: #fafafa;
-    --color-surface-3: #f3f4f4;
-    --color-surface-inset: #f6f6f5;
-    --color-text-primary: #101214;
-    --color-text-secondary: #343a3f;
+    --color-surface-2: #f4f1eb;
+    --color-surface-3: #e9e6e0;
+    --color-surface-inset: #ece9e3;
+    --color-text-primary: var(--nxn-obsidian);
+    --color-text-secondary: var(--nxn-graphite);
     --color-text-muted: #686d71;
     --color-text-disabled: #9da1a4;
-    --color-border-hairline: #eceeed;
-    --color-border-default: #dfe2e1;
-    --color-border-strong: #c8ccca;
-    --color-accent-primary: #101214;
-    --color-accent-primary-hover: #1b1e21;
-    --color-primary: #101214;
-    --color-border-interactive: #343a3f;
-    --color-border-focus: #101214;
-    --color-border-selected: #101214;
-    --color-info: #343a3f;
+    --color-border-hairline: #e9e6e0;
+    --color-border-default: #d3d0ca;
+    --color-border-strong: #bcb9b3;
+    --color-accent-primary: var(--nxn-obsidian);
+    --color-accent-primary-hover: var(--nxn-graphite);
+    --color-primary: var(--nxn-obsidian);
+    --color-border-interactive: var(--nxn-graphite);
+    --color-border-focus: var(--nxn-obsidian);
+    --color-border-selected: var(--nxn-obsidian);
+    --color-info: var(--nxn-graphite);
     --color-topnav: #ffffff;
     --color-sidebar: #ffffff;
-    --color-sidebar-surface-secondary: #fafafa;
-    --color-sidebar-surface-raised: #f3f4f4;
-    --color-sidebar-text-primary: #101214;
-    --color-sidebar-text-secondary: #343a3f;
+    --color-sidebar-surface-secondary: #f4f1eb;
+    --color-sidebar-surface-raised: #e9e6e0;
+    --color-sidebar-text-primary: var(--nxn-obsidian);
+    --color-sidebar-text-secondary: var(--nxn-graphite);
     --color-sidebar-text-muted: #686d71;
-    --color-sidebar-border-hairline: #eceeed;
-    --color-sidebar-border-default: #dfe2e1;
-    --color-sidebar-border-strong: #c8ccca;
+    --color-sidebar-border-hairline: #e9e6e0;
+    --color-sidebar-border-default: #d3d0ca;
+    --color-sidebar-border-strong: #bcb9b3;
     --font-sans: var(--n-font-product);
     --font-numeric: var(--n-font-product);
-    --shadow-focus-ring: 0 0 0 3px rgb(16 18 20 / 16%);
+    --shadow-focus-ring: 0 0 0 3px rgb(24 25 28 / 16%);
   }
 
   body {
@@ -99,8 +100,8 @@
   }
 
   ::selection {
-    background: rgb(16 18 20 / 12%);
-    color: #101214;
+    background: rgb(24 25 28 / 12%);
+    color: var(--nxn-obsidian);
   }
 
   * {

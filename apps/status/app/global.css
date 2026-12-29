@@ -1,18 +1,20 @@
 @import '@neptlium/ui/styles/brand.css';
+@import '@neptlium/ui/styles/tokens.runtime.css';
+@import "@neptlium/ui/styles/fonts.css";
 
 :root {
   color-scheme: dark;
-  --canvas: #050505;
-  --panel: #111111;
-  --text: #f7f7f3;
-  --muted: #9b9b96;
-  --tertiary: #70706b;
-  --line: rgb(255 255 255 / 8%);
-  --teal: #35d5c1;
-  --ok: #5dbb8a;
+  --canvas: var(--color-canvas);
+  --panel: var(--color-surface-1);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --tertiary: var(--color-text-muted);
+  --line: var(--color-border-default);
+  --teal: var(--color-brand-emphasis);
+  --ok: var(--color-success);
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+body { margin: 0; background: var(--canvas); color: var(--text); font-family: var(--font-sans); }
 .status-shell { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 80px; }
 .status-brand { font-size: 13px; letter-spacing: .08em; font-weight: 700; }
 .status-title { margin: 34px 0 8px; font-size: 38px; letter-spacing: -.035em; }

@@ -1,15 +1,17 @@
 @import '@neptlium/ui/styles/brand.css';
+@import '@neptlium/ui/styles/tokens.runtime.css';
+@import "@neptlium/ui/styles/fonts.css";
 :root {
   color-scheme: dark;
-  --canvas: #050606;
-  --panel: #0d100f;
-  --panel-2: #121615;
-  --text: #f4f6f2;
-  --muted: #9ba39f;
-  --tertiary: #6f7773;
-  --line: rgb(255 255 255 / 10%);
-  --teal: #35d5c1;
-  --amber: #d4a85b;
+  --canvas: var(--color-canvas);
+  --panel: var(--color-surface-1);
+  --panel-2: var(--color-surface-2);
+  --text: var(--color-text-primary);
+  --muted: var(--color-text-secondary);
+  --tertiary: var(--color-text-muted);
+  --line: var(--color-border-default);
+  --teal: var(--color-brand-emphasis);
+  --amber: var(--color-warning);
 }
 * {
   box-sizing: border-box;
@@ -22,7 +24,7 @@ body {
   margin: 0;
   background: var(--canvas);
   color: var(--text);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 a {
   color: inherit;
@@ -46,7 +48,7 @@ a:focus-visible {
   flex-direction: column;
   border-right: 1px solid var(--line);
   padding: 28px 22px;
-  background: #080a09;
+  background: var(--color-surface-inset);
 }
 .docs-brand {
   margin-bottom: 40px;
@@ -207,7 +209,7 @@ a:focus-visible {
   border-color: rgb(53 213 193 / 30%);
 }
 .docs-status-beta {
-  color: #c6d0cb;
+  color: var(--color-text-secondary);
 }
 .docs-status-planned,
 .docs-status-unavailable {
@@ -220,7 +222,7 @@ a:focus-visible {
 }
 code,
 pre {
-  font-family: 'SFMono-Regular', Consolas, monospace;
+  font-family: var(--font-mono);
 }
 .authority-flow {
   display: grid;
@@ -303,7 +305,7 @@ pre {
   border: 1px solid var(--line);
   background: var(--panel);
   padding: 22px;
-  color: #cdd5d1;
+  color: var(--color-text-secondary);
   font-size: 12px;
   line-height: 1.7;
 }
