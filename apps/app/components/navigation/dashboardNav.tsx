@@ -16,7 +16,7 @@ export interface RoleAwareNavItem extends NavItem {
 
 export const dashboardNavItems: readonly RoleAwareNavItem[] = [
   {
-    label: 'Overview',
+    label: 'Home',
     href: '/dashboard',
     minRole: 'user',
     group: 'Capital',
@@ -30,7 +30,7 @@ export const dashboardNavItems: readonly RoleAwareNavItem[] = [
     icon: <Briefcase className="size-4" />,
   },
   {
-    label: 'Invest',
+    label: 'Investments',
     href: '/dashboard/invest',
     minRole: 'user',
     group: 'Capital',
@@ -71,7 +71,7 @@ export const dashboardSecondaryNavItems: readonly RoleAwareNavItem[] = [
 
 export const dashboardMobilePrimaryNavItems: readonly RoleAwareNavItem[] = [
   {
-    label: 'Overview',
+    label: 'Home',
     href: '/dashboard',
     minRole: 'user',
     icon: <LayoutDashboard className="size-4" />,
@@ -83,7 +83,7 @@ export const dashboardMobilePrimaryNavItems: readonly RoleAwareNavItem[] = [
     icon: <Briefcase className="size-4" />,
   },
   {
-    label: 'Invest',
+    label: 'Investments',
     href: '/dashboard/invest',
     minRole: 'user',
     icon: <Search className="size-4" />,
