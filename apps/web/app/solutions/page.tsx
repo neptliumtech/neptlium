@@ -1,3 +1,4 @@
+import { AcquisitionGuide } from '@/components/acquisition-guide';
 import { MarketingLink } from '@/components/marketing-link';
 import { PageContext } from '@/components/page-context';
 import { SolutionStories } from '@/components/solution-stories';
@@ -16,6 +17,13 @@ export default function SolutionsPage() {
           <h1 id="solutions-title">Financial solutions for real objectives.</h1>
           <p className={styles.lead}>Find the Neptlium experience that fits your needs. Specific financial services depend on eligibility, jurisdiction and availability.</p>
           <SolutionStories headingLevel={2} />
+        </div>
+      </section>
+      <section className={styles.section} data-sovereign-plane="paper" aria-labelledby="acquisition-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Find your starting point</p>
+          <h2 id="acquisition-title">Choose the experience that fits your needs.</h2>
+          <AcquisitionGuide />
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`}>

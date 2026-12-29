@@ -2,6 +2,14 @@ import { expect, test } from '@playwright/test';
 
 const releaseRoutes = [
   '/',
+  '/personal',
+  '/business',
+  '/intelligence',
+  '/infrastructure',
+  '/company/leadership',
+  '/accessibility',
+  '/solutions/capital-visibility',
+  '/solutions/treasury-coordination',
   '/platform',
   '/investments',
   '/investments/ai-compute',

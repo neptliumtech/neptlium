@@ -107,7 +107,7 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     aria-current={
-                      path === item.href ? 'page' : item.links.some((link) => path === link.href || path.startsWith(`${link.href}/`)) ? 'true' : undefined
+                      path === item.href ? 'page' : [...item.links, ...item.groups.flatMap((group) => group.links)].some((link) => path === link.href || path.startsWith(`${link.href}/`)) ? 'true' : undefined
                     }
                   >
                     {item.label}
@@ -141,7 +141,7 @@ export function SiteHeader() {
                             <small>{item.description}</small>
                           </Link>
                           {item.links.filter((link) => link.href !== item.href).map((link) => (
-                            <Link href={link.href} key={link.href}>
+                            <Link href={link.href} key={link.href} aria-current={path === link.href ? 'page' : undefined}>
                               <span>{link.label}</span>
                               <small>{link.description}</small>
                             </Link>
@@ -151,7 +151,7 @@ export function SiteHeader() {
                           <div className="command-nav-column" key={group.label}>
                             <p>{group.label}</p>
                             {group.links.map((link) => (
-                              <Link href={link.href} key={link.href}>
+                              <Link href={link.href} key={link.href} aria-current={path === link.href ? 'page' : undefined}>
                                 <span>{link.label}</span>
                                 <small>{link.description}</small>
                               </Link>
