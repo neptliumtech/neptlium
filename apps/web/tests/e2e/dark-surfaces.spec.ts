@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Public family surfaces. /institutional is a FinancialJourney with a fixed editorial plane, covered below.
-const routes = ['/infrastructure', '/intelligence', '/products'] as const;
+// Public family surfaces. /institutional is a FinancialJourney with a fixed editorial plane, and
+// /products is the shared platform index, both covered below.
+const routes = ['/infrastructure', '/intelligence'] as const;
 const preferences = ['dark', 'light', 'system'] as const;
 const before = process.env.NEPTLIUM_VISUAL_PHASE === 'before';
 
@@ -72,11 +73,11 @@ for (const route of routes) {
       if (testInfo.project.use.viewport!.width >= 980) {
         expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
       }
-      const actionSelector = route === '/products' ? '.family-card > a' : '.family-action-primary';
+      const actionSelector = '.family-action-primary';
       const action = page.locator(actionSelector).first();
       const actionBox = await action.boundingBox();
       expect(actionBox?.height).toBeGreaterThanOrEqual(44);
-      if (route !== '/products') {
+      {
         expect(await contrast(page, actionSelector, actionSelector)).toBeGreaterThanOrEqual(4.5);
         await action.hover();
         expect(await contrast(page, actionSelector, actionSelector)).toBeGreaterThanOrEqual(4.5);
@@ -182,6 +183,35 @@ for (const preference of preferences) {
       await page.emulateMedia({ colorScheme: 'dark' });
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       await expect(hero).toHaveCSS('background-color', institutionalPlane);
+    }
+  });
+}
+
+for (const preference of preferences) {
+  test(`/products ${preference}: platform index surfaces, availability and responsive layout`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.addInitScript((preference) => localStorage.setItem('neptlium-theme', preference), preference);
+    await page.goto('/products', { waitUntil: 'networkidle' });
+    if (before) return;
+
+    const resolved = preference === 'light' ? 'light' : 'dark';
+    await expect(page.locator('html')).toHaveAttribute('data-theme', resolved);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('h1')).toHaveText('One platform. Purpose-built experiences.');
+    const index = page.locator('main [class*="platformIndex"]');
+    await expect(index.getByRole('heading', { level: 2 })).toHaveText(['Neptlium Capital', 'Neptlium Treasury', 'Neptlium Infrastructure', 'Neptlium Institutional']);
+    await expect(index.locator('[data-availability="planned"]')).toHaveText('Planned');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
+    expect(await contrast(page, 'main [class*="platformFamily"] h2', 'main section[data-sovereign-plane="obsidian"]')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrast(page, 'main [class*="platformFamily"] > p:not([class*="platformMeta"])', 'main section[data-sovereign-plane="obsidian"]')).toBeGreaterThanOrEqual(4.5);
+    const action = index.getByRole('link', { name: 'Explore Neptlium Capital' });
+    await expect(action).toHaveAttribute('href', '/capital');
+    expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await action.focus();
+    await expect(action).toHaveCSS('outline-style', 'solid');
+    await expect(page.locator('.site-header')).toHaveCSS('background-color', surfaces.dark.canvas);
+    if (testInfo.project.use.viewport!.width >= 980) {
+      expect(await contrast(page, '.desktop-command-nav a', '.site-header')).toBeGreaterThanOrEqual(4.5);
     }
   });
 }

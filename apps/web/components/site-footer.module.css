@@ -1,0 +1,44 @@
+/*
+ * Footer directory (NXN-WEB-EXCELLENCE-002): identity, four domains and account access.
+ * Desktop shows the full directory; phones collapse the four domains into native disclosures.
+ */
+@media (min-width: 1181px) {
+  :global(html[data-neptlium-surface='web']) .directory.directory { grid-template-columns: minmax(15rem, 1.6fr) repeat(5, minmax(0, 1fr)); }
+}
+.contact {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: .25em;
+}
+.contact:hover { color: var(--color-text-primary); }
+.mobileDirectory { display: none; }
+
+@media (max-width: 760px) {
+  :global(html[data-neptlium-surface='web']) .directory.directory { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-8) var(--space-6); }
+  :global(html[data-neptlium-surface='web']) .directory .desktopGroup { display: none; }
+  .mobileDirectory { display: block; border-top: 1px solid var(--color-border-hairline); }
+  .mobileDirectory details { border-bottom: 1px solid var(--color-border-hairline); }
+  :global(html[data-neptlium-surface='web']) .mobileDirectory summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.25rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  .mobileDirectory summary::-webkit-details-marker { display: none; }
+  .mobileDirectory summary svg { width: 1rem; height: 1rem; color: var(--color-text-secondary); transition: transform 180ms var(--web-ease, ease); }
+  .mobileDirectory details[open] summary svg { transform: rotate(180deg); }
+  .mobileDirectory summary:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: 2px; }
+  :global(html[data-neptlium-surface='web']) .mobileDirectory nav { display: grid; gap: 0; padding: 0 0 var(--space-3); }
+  :global(html[data-neptlium-surface='web']) .directory .accountGroup { gap: 0 var(--space-5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobileDirectory summary svg { transition: none; }
+}

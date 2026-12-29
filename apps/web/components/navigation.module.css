@@ -1,0 +1,188 @@
+/*
+ * Public masthead, mega menu and mobile sheet (NXN-WEB-EXCELLENCE-002).
+ * Component-owned refinements layered on the global masthead grammar; canonical tokens only.
+ * Selectors carry the Web surface scope so they resolve above the legacy global layers.
+ */
+
+/* Masthead: one height authority (--header-marketing: 72px desktop, 64px phone). */
+:global(html[data-neptlium-surface='web']) .header.header { height: var(--header-marketing); }
+:global(html[data-neptlium-surface='web']) .header :global(.desktop-command-nav) { gap: clamp(.25rem, 1.2vw, 1rem); }
+:global(html[data-neptlium-surface='web']) .header :global(.command-nav-group) { position: static; }
+:global(html[data-neptlium-surface='web']) .header :global(.command-nav-group) > a { min-height: 44px; padding-inline: .25rem; }
+:global(html[data-neptlium-surface='web']) .header :global(.command-actions) { gap: var(--space-2); }
+:global(html[data-neptlium-surface='web']) .header .primaryAction,
+:global(html[data-neptlium-surface='web']) .header .contactAction,
+:global(html[data-neptlium-surface='web']) .header .headerEntry {
+  min-height: 2.75rem !important;
+  padding-inline: 1.125rem !important;
+}
+:global(html[data-neptlium-surface='web']) .header .headerEntry { padding-inline: 1rem !important; font-size: .9375rem; }
+:global(html[data-neptlium-surface='web']) .header .menuTrigger { width: 2.75rem; height: 2.75rem; }
+
+/* Mega menu: full-width, anchored to the masthead, opening with a short fade and rise. */
+:global(html[data-neptlium-surface='web']) .header .mega {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  width: auto;
+  padding: 0;
+  transform: none;
+  border-bottom: 1px solid var(--color-border-default);
+  background: var(--color-canvas);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 32%);
+}
+:global(html[data-neptlium-surface='web']) .header .mega[data-open='true'] { animation: mega-enter 200ms var(--web-ease, ease) both; }
+:global(html[data-neptlium-surface='web']) .header .mega > .megaInner {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) repeat(var(--mega-columns, 2), minmax(0, 19rem));
+  justify-content: start;
+  gap: var(--space-6) var(--space-8);
+  width: min(calc(100% - (var(--page-gutter) * 2)), var(--container-wide));
+  margin-inline: auto;
+  padding: var(--space-6) 0 var(--space-7);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:global(html[data-neptlium-surface='web']) .header .mega[data-density='compact'] > .megaInner { grid-template-columns: minmax(14rem, 18rem) repeat(2, minmax(0, 15rem)); }
+:global(html[data-neptlium-surface='web']) .header .mega:has(.megaColumn:nth-child(4)) > .megaInner { --mega-columns: 3; }
+:global(html[data-neptlium-surface='web']) .header .megaIntro {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding-right: var(--space-6);
+  border-right: 1px solid var(--color-border-hairline);
+}
+:global(html[data-neptlium-surface='web']) .header .megaIntro > p { margin: 0; color: var(--color-text-primary); font-size: var(--text-h3); font-weight: 550; letter-spacing: -.02em; }
+:global(html[data-neptlium-surface='web']) .header .megaIntro > span { color: var(--color-text-secondary); font-size: var(--text-body-sm); font-weight: 400; line-height: 1.55; }
+:global(html[data-neptlium-surface='web']) .header .megaIntro > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+  color: var(--color-text-primary);
+  font-weight: 550;
+}
+:global(html[data-neptlium-surface='web']) .header .megaIntro > a:hover { background: transparent; color: var(--color-brand-emphasis); }
+:global(html[data-neptlium-surface='web']) .header .megaIntro > a svg { width: 1rem; height: 1rem; transition: transform 180ms var(--web-ease, ease); }
+:global(html[data-neptlium-surface='web']) .header .megaIntro > a:hover svg { transform: translateX(3px); }
+:global(html[data-neptlium-surface='web']) .header .megaColumn { display: grid; align-content: start; gap: 0; padding: 0; border: 0; }
+:global(html[data-neptlium-surface='web']) .header .megaColumn > p { margin: 0; padding: 0 0 var(--space-2); color: var(--color-text-secondary); font-size: var(--text-caption); font-weight: 500; letter-spacing: normal; text-transform: none; }
+:global(html[data-neptlium-surface='web']) .header .megaColumn a {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 44px;
+  align-content: center;
+  margin-inline: calc(var(--space-3) * -1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  transition: background-color 160ms var(--web-ease, ease);
+}
+:global(html[data-neptlium-surface='web']) .header .megaColumn a span { color: var(--color-text-primary); font-size: var(--web-type-navigation); font-weight: 500; }
+:global(html[data-neptlium-surface='web']) .header .megaColumn a small { color: var(--color-text-secondary); font-size: var(--text-caption); line-height: 1.5; }
+:global(html[data-neptlium-surface='web']) .header .megaColumn a[aria-current='page'] span { color: var(--color-brand-emphasis); }
+@media (max-width: 1180px) and (min-width: 981px) {
+  :global(html[data-neptlium-surface='web']) .header .contactAction { display: none; }
+  :global(html[data-neptlium-surface='web']) .header .mega > .megaInner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :global(html[data-neptlium-surface='web']) .header .megaIntro { grid-column: 1 / -1; padding: 0 0 var(--space-4); border-right: 0; border-bottom: 1px solid var(--color-border-hairline); }
+}
+
+/* Mobile sheet: compact root rows, a focused secondary view and account access at the end. */
+:global(html[data-neptlium-surface='web']) .sheetWrap { animation: sheet-fade 200ms var(--web-ease, ease) both; }
+:global(html[data-neptlium-surface='web']) .sheetHead {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: calc(var(--header-marketing) + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+:global(html[data-neptlium-surface='web']) .sheet .sheetNav { display: flex; flex-direction: column; padding: 0 0 max(var(--space-5), env(safe-area-inset-bottom)); }
+.view { animation: view-enter 200ms var(--web-ease, ease) both; }
+:global(html[data-neptlium-surface='web']) .rootList { padding: var(--space-3) var(--space-5) 0; }
+:global(html[data-neptlium-surface='web']) .rootList > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+}
+:global(html[data-neptlium-surface='web']) .rootList > button svg { flex-shrink: 0; width: 1.125rem; color: var(--color-text-secondary); }
+:global(html[data-neptlium-surface='web']) .sheet .detail { padding: var(--space-3) var(--space-5) var(--space-5); }
+:global(html[data-neptlium-surface='web']) .detail h2 { margin: var(--space-3) 0 var(--space-4); font-size: 1.75rem; font-weight: 550; line-height: 1.2; letter-spacing: -.025em; }
+:global(html[data-neptlium-surface='web']) .detail :global(.mobile-nav-detail-links) a {
+  min-height: 3rem;
+  padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+  font-weight: 550;
+}
+:global(html[data-neptlium-surface='web']) .detail :global(.mobile-nav-detail-group) { margin-top: var(--space-6); }
+:global(html[data-neptlium-surface='web']) .detail :global(.mobile-nav-detail-group) h3 { margin: 0 0 var(--space-1); color: var(--color-text-secondary); font-size: var(--text-caption); font-weight: 500; letter-spacing: normal; text-transform: none; }
+:global(html[data-neptlium-surface='web']) .detail :global(.mobile-nav-detail-group) a {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--color-border-hairline);
+  font-size: var(--text-body);
+}
+:global(html[data-neptlium-surface='web']) .detail a[aria-current='page'] span { color: var(--color-brand-emphasis); }
+:global(html[data-neptlium-surface='web']) .sheet .account {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-6) var(--space-5) 0;
+  border-top: 0;
+  background: transparent;
+}
+:global(html[data-neptlium-surface='web']) .sheet .account > a {
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-primary);
+  font-size: var(--web-type-button);
+  font-weight: 500;
+}
+:global(html[data-neptlium-surface='web']) .sheet .account > a.accountPrimary {
+  border-color: transparent;
+  background: var(--color-text-primary);
+  color: var(--color-text-inverse);
+}
+.accountLinks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+:global(html[data-neptlium-surface='web']) .accountLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-text-secondary);
+  font-size: var(--text-body-sm);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: .25em;
+}
+:global(html[data-neptlium-surface='web']) .accountLinks a:hover { color: var(--color-text-primary); }
+
+@keyframes mega-enter { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes view-enter { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :global(html[data-neptlium-surface='web']) .header .mega[data-open='true'],
+  :global(html[data-neptlium-surface='web']) .sheetWrap,
+  .view { animation: none; }
+  :global(html[data-neptlium-surface='web']) .header .megaIntro > a svg { transition: none; }
+}

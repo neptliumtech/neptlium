@@ -35,8 +35,8 @@ test('homepage is a distinct brand story rather than a copied product index', ()
     'Find the right direction for your finances',
   ])
     assert.match(home, new RegExp(copy, 'i'));
-  assert.match(home, /<SolutionStories/);
-  assert.match(home, /href="\/solutions"/);
+  assert.match(home, /<PlatformIndex/);
+  assert.match(home, /href="\/products"/);
   assert.doesNotMatch(
     home,
     /STEP ONE|STEP TWO|FEATURE 0[1-9]|POWERFUL FEATURES|EVERYTHING YOU NEED|HOW IT WORKS|THE FUTURE OF FINANCE/i,
@@ -127,7 +127,7 @@ test('insights uses a truthful editorial standard without invented publications'
 });
 
 test('canonical public navigation uses progressive product discovery', () => {
-  for (const label of ['Solutions', 'Company', 'Institutional', 'Insights'])
+  for (const label of ['Products', 'Solutions', 'Resources', 'Company', 'Institutional', 'Insights'])
     assert.match(architecture, new RegExp(label));
   for (const route of ['/capital','/portfolio','/investments','/treasury','/intelligence','/infrastructure'])
     assert.match(architecture, new RegExp(route.replaceAll('/', '\\\/')));

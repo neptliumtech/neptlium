@@ -1,8 +1,10 @@
 import { PageContext } from '@/components/page-context';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { MarketingLink } from '@/components/marketing-link';
+import { MarketingIcon } from '@/components/marketing-icon';
+import { PlatformIndex } from '@/components/platform-index';
 import { createPageMetadata } from '@/lib/seo';
-import { CAPITAL_LINKS, PRODUCTS, TREASURY_LINKS } from '@/lib/content/public-architecture';
+import { SITE } from '@/lib/content/site';
+import styles from '../home-elite.module.css';
 
 export const metadata = createPageMetadata({
   title: 'Products — Neptlium',
@@ -12,33 +14,23 @@ export const metadata = createPageMetadata({
 
 function ProductsPageContent() {
   return (
-    <div className="family-page">
-      <div className="family-shell">
-        <section className="family-hero" aria-labelledby="products-title">
-          <div>
-            <p className="family-label">Products</p>
-            <h1 className="np-hero" id="products-title">Invest personally. Manage business finances.</h1>
+    <div className={styles.page}>
+      <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="obsidian" aria-labelledby="products-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Products</p><h1 id="products-title">One platform. Purpose-built experiences.</h1></div>
+            <div>
+              <p className={styles.lead}>Neptlium Capital for individuals, Neptlium Treasury for organizations and the infrastructure beneath them, with a developing institutional direction.</p>
+              <div className={styles.actions}>
+                <MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink>
+                <MarketingLink variant="secondary" href="/contact">Contact us</MarketingLink>
+              </div>
+            </div>
           </div>
-          <div className="family-hero-copy">
-            <p>Explore two distinct financial experiences, built around the needs of individuals and businesses.</p>
-          </div>
-        </section>
-        <section className="family-grid" aria-label="Neptlium products">
-          {PRODUCTS.map((product) => (
-            <article className="family-card" key={product.href}>
-              <span>{product.href === '/capital' ? 'For individuals' : 'For businesses'}</span>
-              <h2>{product.label}</h2>
-              <p>{product.description}</p>
-              <Link href={product.href}>Explore {product.label}<ArrowRight aria-hidden="true" /></Link>
-              <nav aria-label={`${product.label} capabilities`}>
-                {(product.href === '/capital' ? CAPITAL_LINKS : TREASURY_LINKS)
-                  .filter((link) => link.href !== product.href)
-                  .map(({ label, href }) => <Link key={href} href={href}>{label}<ArrowRight aria-hidden="true" /></Link>)}
-              </nav>
-            </article>
-          ))}
-        </section>
-      </div>
+          <PlatformIndex headingLevel={2} />
+          <p className={styles.note}>Availability labels describe how each experience is accessed today. They are not a statement that every capability, asset or rail is available to every user.</p>
+        </div>
+      </section>
     </div>
   );
 }
