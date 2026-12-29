@@ -263,7 +263,7 @@ jobs:
           python3 - <<'PY'
           import os, subprocess, re
           target = os.environ['TARGET']
-          paths = subprocess.check_output(['git','diff','--cached','--name-only','-z']).decode().strip('\0').split('\0')
+          paths = subprocess.check_output(['git','diff','--cached','--no-renames','--name-only','-z']).decode().strip('\0').split('\0')
           assert paths and all(paths), 'Empty candidate'
           for p in paths:
               if target == 'fix/npt-build-004a-full-schema-certification' and p.startswith('supabase/test/ledger-integrity/'):
