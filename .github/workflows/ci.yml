@@ -81,6 +81,16 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f supabase/test/canonical-balances/run.sql
+      - name: Execute financial integrity candidate in separate disposable database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          createdb -h localhost -U postgres ledger_integrity_test
+          psql -h localhost -U postgres -d ledger_integrity_test -X -v ON_ERROR_STOP=1 -f supabase/test/ledger-integrity/run.sql
+          psql -h localhost -U postgres -d ledger_integrity_test -X -v ON_ERROR_STOP=1 -f supabase/test/ledger-integrity/reservation.sql
+          python3 supabase/test/ledger-integrity/concurrency.py
+          psql -h localhost -U postgres -d ledger_integrity_test -X -v ON_ERROR_STOP=1 -f supabase/test/ledger-integrity/lifecycle.sql
+          psql -h localhost -U postgres -d ledger_integrity_test -X -v ON_ERROR_STOP=1 -f supabase/test/ledger-integrity/full-schema-grants.sql
 
   validate-admin:
     runs-on: blacksmith-4vcpu-ubuntu-2604
