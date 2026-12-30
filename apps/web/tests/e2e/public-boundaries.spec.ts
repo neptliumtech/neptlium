@@ -51,6 +51,8 @@ for (const preference of ['light', 'dark', 'system'] as const) {
       await page.addInitScript((value) => {
         window.localStorage.setItem('neptlium-theme', value);
       }, preference);
+      const runtimeErrors: string[] = [];
+      page.on('pageerror', error => runtimeErrors.push(error.message));
       const response = await page.goto(route, { waitUntil: 'networkidle' });
       expect(response?.status()).toBe(200);
       const root = page.locator('html');
@@ -74,9 +76,25 @@ for (const preference of ['light', 'dark', 'system'] as const) {
       if (ROUTE_POLICY[route] === 'public-supporting-noindex') {
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
       }
+      expect(runtimeErrors, `Uncaught errors on ${route}`).toEqual([]);
       // Capture the actual initial appearance, including System after its round trip.
       if (route === '/' || route === '/infrastructure' ||
           (preference !== 'system' && ['desktop-1440', 'mobile-390'].includes(testInfo.project.name))) {
+        const observation = await page.evaluate(() => {
+          const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+          return {
+            title: document.title,
+            canonical: document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? null,
+            description: document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content ?? null,
+            viewport: { width: innerWidth, height: innerHeight },
+            domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
+            loadMs: navigation?.loadEventEnd ?? null,
+            transferBytes: navigation?.transferSize ?? null,
+            imageCount: document.images.length,
+            missingAlt: Array.from(document.images).filter(img => !img.hasAttribute('alt')).length,
+          };
+        });
+        await testInfo.attach('route-observation', { body: JSON.stringify({ route, preference, ...observation }), contentType: 'application/json' });
         await page.screenshot({
           path: testInfo.outputPath(`css-baseline-appearance-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '-')}-${preference}-${testInfo.project.name}.png`),
           fullPage: true,

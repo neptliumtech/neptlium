@@ -1,3 +1,4 @@
+import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -16,7 +17,7 @@ const world = [
   ['Portfolio', 'Understand digital asset holdings, stablecoins, networks and wallet relationships.'],
   ['Allocation', 'See how capital is arranged across categories, liquidity needs and concentration.'],
   ['Activity', 'Follow meaningful changes and keep financial events in context.'],
-  ['Companies', 'Connect portfolio exposure with useful company and market context.'],
+  ['Investments', 'Research companies, funds and market themes separately from digital asset holdings.'],
   ['Documents', 'Keep records close to the capital, activity and decisions they describe.'],
 ] as const;
 
@@ -38,7 +39,7 @@ export default function PersonalPage() {
           <div className={styles.workspace}>
             <aside className={styles.workspaceNav} aria-hidden="true">
               <strong className={styles.workspaceBrand}>Neptlium</strong>
-              <ul><li>Capital</li><li>Portfolio</li><li>Allocation</li><li>Activity</li><li>Companies</li><li>Documents</li></ul>
+              <ul><li>Capital</li><li>Portfolio</li><li>Allocation</li><li>Activity</li><li>Investments</li><li>Documents</li></ul>
             </aside>
             <div className={styles.workspaceMain}>
               <div className={styles.workspaceTop}><strong>Personal overview</strong><span className={styles.demoTag}>Illustrative interface</span></div>
@@ -73,7 +74,7 @@ export default function PersonalPage() {
               <p className={styles.overviewStatement}>A clearer view of what you have, what changed, and what it connects to.</p>
               <ul className={styles.contextList}><li><span>Capital</span><strong>State and purpose</strong></li><li><span>Portfolio</span><strong>Composition and exposure</strong></li><li><span>Records</span><strong>Activity and documents</strong></li></ul>
             </div>
-            <div className={styles.overviewAside}><div><span>Activity</span><strong>Recent changes</strong></div><div><span>Context</span><strong>Companies</strong></div><div><span>Record</span><strong>Documents</strong></div></div>
+            <div className={styles.overviewAside}><div><span>Activity</span><strong>Recent changes</strong></div><div><span>Context</span><strong>Investment research</strong></div><div><span>Record</span><strong>Documents</strong></div></div>
           </div>
         </div>
       </div>
@@ -84,15 +85,15 @@ export default function PersonalPage() {
         <div className={styles.productStage} aria-label="Illustrative portfolio composition">
           <div className={styles.stageTop}><strong>Portfolio context</strong><span className={styles.demoTag}>Illustrative structure</span></div>
           <div className={styles.portfolioLayout}>
-            <div className={styles.portfolioRow}><div><span>Core exposure</span><strong>Long-term positions and relationships</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '76%' } as React.CSSProperties} /></div>
-            <div className={styles.portfolioRow}><div><span>Liquid exposure</span><strong>Capital intended to remain more accessible</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '54%' } as React.CSSProperties} /></div>
-            <div className={styles.portfolioRow}><div><span>Other exposure</span><strong>Additional categories requiring context</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '34%' } as React.CSSProperties} /></div>
+            <div className={styles.portfolioRow}><div><span>Digital assets</span><strong>Asset and network relationships</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '76%' } as React.CSSProperties} /></div>
+            <div className={styles.portfolioRow}><div><span>Stablecoins</span><strong>Issuer, liquidity and redemption context</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '54%' } as React.CSSProperties} /></div>
+            <div className={styles.portfolioRow}><div><span>Wallet relationships</span><strong>Custody and transaction context</strong></div><div className={styles.portfolioMarker} style={{ '--marker': '34%' } as React.CSSProperties} /></div>
           </div>
         </div>
         <div className={styles.sectionCopy}>
           <p className={styles.kicker}>Portfolio</p>
           <h2 id="portfolio-title">Understand what you own.</h2>
-          <p>See composition, exposure and relationships without pretending that an illustrative marketing view is a live portfolio statement or a performance report.</p>
+          <p>Explore digital asset composition, stablecoins and wallet relationships. This illustrative structure is not a live balance or a performance report.</p>
           <Link className={styles.textAction} href="/portfolio">Explore Portfolio <ArrowRight aria-hidden="true" /></Link>
         </div>
       </div>
@@ -135,9 +136,9 @@ export default function PersonalPage() {
     <section className={styles.section} data-npt-surface="white" aria-labelledby="companies-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
         <div className={styles.sectionCopy}>
-          <p className={styles.kicker}>Companies + context</p>
+          <p className={styles.kicker}>Investments · Research</p>
           <h2 id="companies-title">See the companies behind the exposure.</h2>
-          <p>Company context can help connect an investment view with the businesses, sectors and relationships around it. Illustrative examples do not imply that a company is held in any customer portfolio.</p>
+          <p>Company and fund research is separate from digital asset Portfolio. Explore business models, sectors, objectives and risks without implying ownership, dealing access or an investment recommendation.</p><Link className={styles.textAction} href="/investments">Explore Investments <ArrowRight aria-hidden="true" /></Link>
         </div>
         <div className={styles.productStage} aria-label="Illustrative company context map">
           <div className={styles.stageTop}><strong>Company context</strong><span className={styles.demoTag}>Illustrative relationships</span></div>
@@ -217,6 +218,7 @@ export default function PersonalPage() {
     </section>
 
     <section className={styles.disclosure} data-npt-surface="carbon" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
+    <ProductExperienceSection mode="portfolio" />
   <PageContext route="/personal" />
   </div>;
 }
