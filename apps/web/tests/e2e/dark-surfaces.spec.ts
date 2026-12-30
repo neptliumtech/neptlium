@@ -111,7 +111,7 @@ for (const route of routes) {
             maxDiffPixelRatio: 0.005,
           });
         } finally {
-          await isolation.evaluate(element => element.remove());
+          await isolation.evaluate(element => { element.parentNode?.removeChild(element); });
         }
       }
       if (preference === 'system') {
