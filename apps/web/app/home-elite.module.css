@@ -679,3 +679,17 @@
 .institutionalIndex { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding-top:var(--space-5); }
 .institutionalIndex h3,.institutionalIndex p { margin:0; }
 @media(max-width:760px) { .audienceEditorial { grid-template-columns:1fr; gap:var(--space-4); } .institutionalIndex { align-items:flex-start; flex-direction:column; gap:var(--space-2); } }
+
+/* Corporate editorial rhythm: scoped to the shared page composition. */
+.editorialPage > .section:not(.editorialHero) { padding-block: var(--web-section-space, var(--space-8)); }
+.editorialPage .editorialHero .split > :only-child { grid-column: 1 / -1; max-width: 65ch; }
+.editorialPage .editorialHero .actions { flex-wrap: wrap; }
+.editorialPage .editorialRows article { min-width: 0; overflow-wrap: anywhere; }
+.editorialPage .solutionArt { min-width: 0; }
+.homeLanding > .section > [role="region"] { padding-block: var(--space-6) 0; margin-top: var(--space-6); border-top: 1px solid var(--color-border-hairline); }
+@media (max-width: 760px) {
+ .editorialPage .split { gap: var(--space-5); }
+ .editorialPage .alignEnd { margin-bottom: var(--space-5); }
+ .editorialPage .capabilityGrid, .editorialPage .steps { row-gap: var(--space-5); }
+ .homeLanding > .section > [role="region"] { padding-block-start: var(--space-4); margin-top: var(--space-4); }
+}

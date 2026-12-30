@@ -84,7 +84,7 @@ function Block({ block, id }: { block: EditorialBlock; id: string }) {
 
 /** Shared Sovereign editorial composition for supporting public routes: hero, chapters, disclosure. */
 export function EditorialPage({ eyebrow, title, lead, primary, secondary, plane = 'obsidian', art, aside, blocks, disclosure }: EditorialPageProps) {
-  return <div className={styles.page}>
+  return <div className={`${styles.page} ${styles.editorialPage}`}>
     <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane={plane} aria-labelledby="editorial-title">
       <div className={`${styles.shell} ${styles.split}`}>
         <div>
