@@ -7,3 +7,10 @@
 .disclosure{font-size:var(--text-body-sm)}
 .choices button:focus-visible,.detail a:focus-visible{outline:2px solid var(--color-border-focus);outline-offset:4px}
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:760px){
+ .layout{gap:16px}
+ .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .choices button{padding:10px 12px;font-size:.875rem;min-height:48px;border-radius:8px;overflow-wrap:anywhere}
+ .detail{padding:16px;border-radius:12px}
+}
