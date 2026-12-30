@@ -661,3 +661,9 @@
 /* Opening depth is intentionally generous; subsequent sections remain compact. */
 .homeLanding .sovereignHeroGrid { min-height:clamp(520px,64vh,740px); }
 @media(max-width:760px) { .homeLanding .sovereignHeroGrid { min-height:0; padding-bottom:clamp(210px,32vh,300px); } }
+
+/* The opening flows into the audience index without a second hero. */
+.homeLanding [data-depth-transition] { position:relative; border-top:0; background:var(--color-surface-1); }
+.homeLanding [data-depth-transition]::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,#152B32,#829A96,#BFC5CB); }
+.homeLanding [data-depth-transition] .capabilityGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media(max-width:760px) { .homeLanding [data-depth-transition] .capabilityGrid { grid-template-columns:1fr; } }

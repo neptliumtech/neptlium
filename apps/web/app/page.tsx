@@ -46,7 +46,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="audience-title">
+      <section className={styles.section} aria-labelledby="audience-title" data-depth-transition>
         <div className={styles.shell}>
           <h2 id="audience-title">Choose your financial workspace.</h2>
           <CapabilityGrid links={[
