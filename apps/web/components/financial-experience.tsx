@@ -12,6 +12,7 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
   const [mode, setMode] = useState<'portfolio' | 'payments' | 'treasury'>(initialMode);
   const [amount, setAmount] = useState('1000');
   const [marketChange, setMarketChange] = useState(0);
+  const [stablecoinChange, setStablecoinChange] = useState(0);
   const [obligation, setObligation] = useState('25000');
   const id = useId();
   const valid = /^\d{1,6}(?:\.\d{1,2})?$/.test(amount) && Number(amount) > 0;
@@ -21,7 +22,9 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
   const obligationValid = /^\d{1,6}(?:\.\d{1,2})?$/.test(obligation) && Number(obligation) > 0;
   const obligationCents = obligationValid ? Math.round(Number(obligation) * 100) : 0;
   // Independent educational models: never read account data or send an instruction.
-  const modeledAssetValue = 1000000 + Math.round(1500000 * (100 + marketChange) / 100);
+  const modeledStablecoinValue = Math.round(1000000 * (100 + stablecoinChange) / 100);
+  const modeledOtherValue = Math.round(1500000 * (100 + marketChange) / 100);
+  const modeledAssetValue = modeledStablecoinValue + modeledOtherValue;
   const remainingLiquidity = 30000000 - obligationCents;
   const total = scenario?.rows.reduce((sum, [, value]) => sum + Number(value) * 100, 0) ?? 0;
   return <div className={styles.experience}>
@@ -32,11 +35,16 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
     <div className={styles.panel} aria-live="polite">
       {scenario ? <><h3>{scenario.title}</h3><p className={styles.total}><span>{mode === 'portfolio' ? 'Total illustrative digital asset value' : 'Illustrative liquidity across states'}</span><strong>{money(total)}</strong></p><dl>{scenario.rows.map(([label, value]) => { const valueCents = Number(value) * 100; const proportion = valueCents / total * 100; return <div key={label} className={styles.breakdown}><dt>{label}</dt><dd>{money(valueCents)} <small>({proportion.toFixed(1)}%)</small></dd><dd className={styles.chart} aria-hidden="true"><svg className={styles.bar} viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="100" height="4" className={styles.track}/><rect width={proportion} height="4" className={styles.fill}/></svg></dd></div>; })}</dl><p>{scenario.detail}</p>{mode === 'portfolio' ? <div className={styles.model}>
         <h4>Explore a price-change scenario</h4>
-        <p>Change the illustrative value of other digital assets while holding the stablecoin example constant. This is a simplified model, not a forecast; stablecoins can also lose value.</p>
+        <p>Change the illustrative value of other digital assets and separately model a stablecoin price deviation. This simplified model is not a forecast, redemption quote or assessment of any issuer.</p>
         <div className={styles.controls} role="group" aria-label="Other digital asset price change">
           {[-20, 0, 20].map(change => <button key={change} type="button" aria-pressed={marketChange === change} onClick={() => setMarketChange(change)}>{change > 0 ? '+' : ''}{change}%</button>)}
         </div>
-        <dl><div><dt>Modeled digital asset value</dt><dd aria-label={'Modeled digital asset value: ' + money(modeledAssetValue)}>{money(modeledAssetValue)} <small>modeled</small></dd></div><div><dt>Change from baseline</dt><dd>{money(modeledAssetValue - 2500000)}</dd></div></dl>
+        <p>Stablecoin price deviation from the illustrative baseline</p>
+        <div className={styles.controls} role="group" aria-label="Stablecoin price deviation">
+          {[-10, -2, 0].map(change => <button key={change} type="button" aria-pressed={stablecoinChange === change} onClick={() => setStablecoinChange(change)}>Stablecoin {change}%</button>)}
+        </div>
+        <button className={styles.reset} type="button" onClick={() => { setMarketChange(0); setStablecoinChange(0); }}>Reset price scenario</button>
+        <dl><div><dt>Modeled stablecoin value</dt><dd>{money(modeledStablecoinValue)}</dd></div><div><dt>Modeled other digital asset value</dt><dd>{money(modeledOtherValue)}</dd></div><div><dt>Modeled digital asset value</dt><dd aria-label={'Modeled digital asset value: ' + money(modeledAssetValue)}>{money(modeledAssetValue)} <small>modeled</small></dd></div><div><dt>Change from baseline</dt><dd>{money(modeledAssetValue - 2500000)}</dd></div></dl>
         <p>No holdings are bought, sold or reallocated.</p>
       </div> : <div className={styles.model}>
         <h4>Explore an upcoming obligation</h4>

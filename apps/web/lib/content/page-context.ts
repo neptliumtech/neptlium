@@ -58,6 +58,7 @@ export const PAGE_CONTEXT = {
     questions: [
       { question: 'Does a portfolio view recommend what to buy?', answer: 'No. Composition and analysis provide context. A target allocation or illustrative grouping is not personalized advice or an instruction to trade.' },
       { question: 'What if a position has incomplete data?', answer: 'Treat its value or exposure as incomplete until the relevant information is available. Missing prices, stale observations and unresolved activity should not be read as a confirmed loss, zero holding or completed sale.' },
+      { question: 'Does a stablecoin always have the same value as its reference currency?', answer: 'No. Market prices can depart from a reference value, and redemption depends on issuer terms, eligibility, network and access arrangements. A token balance is not an insured deposit, settled cash or a guarantee of redemption.' },
     ],
     links: [{ label: 'Investment context', href: '/investments' }, { label: 'Allocation decisions', href: '/allocation' }, { label: 'Performance interpretation', href: '/products/performance' }],
   },

@@ -26,3 +26,6 @@
 .model h4{font-weight:600;font-size:1.125rem}
 .model dl{margin-block:0}
 .model label{margin-bottom:0}
+
+.reset{justify-self:start;font:inherit;color:var(--color-text-primary);background:var(--color-canvas);border:1px solid var(--color-border-strong);padding:12px;min-height:44px;border-radius:4px}
+.reset:focus-visible{outline:2px solid var(--color-border-focus);outline-offset:4px}

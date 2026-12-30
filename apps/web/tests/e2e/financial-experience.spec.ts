@@ -38,3 +38,18 @@ test('price and obligation scenarios remain separate from baseline financial sta
   await section.getByLabel('Hypothetical obligation in USD').fill('-1');
   await expect(section.getByText('Enter a valid obligation to calculate an example.')).toBeVisible();
 });
+
+
+test('stablecoin price deviation and other market changes combine without changing the baseline', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('section[aria-labelledby="experience-title"]');
+  const stablecoins = section.getByRole('group', { name: 'Stablecoin price deviation' });
+  await stablecoins.getByRole('button', { name: 'Stablecoin -10%', exact: true }).click();
+  await expect(section.getByLabel('Modeled digital asset value: $24,000.00')).toBeVisible();
+  await section.getByRole('button', { name: '-20%', exact: true }).click();
+  await expect(section.getByLabel('Modeled digital asset value: $21,000.00')).toBeVisible();
+  await expect(section.getByText('$25,000.00', { exact: true }).first()).toBeVisible();
+  await section.getByRole('button', { name: 'Reset price scenario' }).click();
+  await expect(stablecoins.getByRole('button', { name: 'Stablecoin 0%', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(section.getByLabel('Modeled digital asset value: $25,000.00')).toBeVisible();
+});
