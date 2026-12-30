@@ -398,3 +398,13 @@ pre {
     scroll-behavior: auto;
   }
 }
+
+/* Sovereign Mineral candidate surface refinement. */
+:root { --canvas:#101214; --panel:#152B32; --text:#FFFFFF; --muted:#BFC5CB; --tertiary:#829A96; --teal:#829A96; }
+body { font-family: Geist, ui-sans-serif, system-ui, sans-serif; }
+.docs-hero { min-height:0; padding: 24px 0 48px; }
+.docs-title { font-size:clamp(2.5rem,5vw,4rem); line-height:1.08; }
+.docs-section { padding-block:48px; }
+.docs-callout { margin-top:32px; }
+.docs-brand img { display:block; max-width:100%; height:auto; }
+@media(max-width:800px){ .docs-nav nav { display:flex; grid-column:1/-1; overflow-x:auto; gap:8px; } .docs-nav nav a { white-space:nowrap; min-height:44px; display:flex; align-items:center; } .docs-main { padding-top:24px; } html { scroll-padding-top:9rem; } }

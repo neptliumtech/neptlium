@@ -28,3 +28,10 @@ body { margin: 0; background: var(--canvas); color: var(--text); font-family: In
 .status-unknown { color: var(--tertiary); }
 .status-empty { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 22px; color: var(--muted); line-height: 1.6; }
 .status-empty strong { color: var(--text); display: block; margin-bottom: 6px; }
+
+/* Sovereign Mineral candidate surface refinement. */
+:root { --canvas:#101214; --panel:#152B32; --text:#FFFFFF; --muted:#BFC5CB; --tertiary:#829A96; --teal:#829A96; }
+body { font-family: Geist, ui-sans-serif, system-ui, sans-serif; }
+.status-brand img { display:block; height:auto; }
+.status-title { font-size:clamp(1.8rem,4vw,2.5rem); margin-top:24px; }
+@media(max-width:480px){ .status-overall,.status-row { align-items:flex-start; flex-direction:column; gap:8px; } .status-row { padding-block:14px; } }
