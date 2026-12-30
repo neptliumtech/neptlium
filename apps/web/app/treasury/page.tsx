@@ -31,6 +31,8 @@ export default function TreasuryPage() {
         { title: 'Confirm availability', description: 'Establish the applicable services, eligibility and terms before initiating financial activity.' },
       ]}
       questions={[
+        { question: 'How should a business prepare for Treasury access?', answer: 'Identify authorized representatives, operating jurisdictions, expected currencies, payment volumes and approval responsibilities. Discuss these requirements before sharing sensitive documents through any approved onboarding channel.' },
+        { question: 'How are payment requests different from settled payments?', answer: 'A request, approval, provider submission and confirmed settlement are distinct states. Review the relevant records before treating funds as available or obligations as discharged.' },
         { question: 'Who is Treasury designed for?', answer: 'Businesses and organizations seeking better context around liquidity, payments and financial operations.' },
         { question: 'Can every business make payments immediately?', answer: 'No. Payment availability depends on the organization, jurisdiction, supported services and operating requirements.' },
         { question: 'I already have Treasury access. Where do I go?', answer: 'Use the Treasury access link. Your personal Capital account remains separate from your organization workspace.' },
