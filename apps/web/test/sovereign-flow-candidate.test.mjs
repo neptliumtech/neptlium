@@ -20,3 +20,19 @@ test('Sovereign Flow icon candidates share approved emblem geometry',()=>{
  for(const path of mark.matchAll(/d="([^"]+)"/g)) assert.ok(svg.includes(path[0]));
  }
 });
+
+test('candidate website identity selects browser and social surfaces together',()=>{
+ const web = name => readFileSync(new URL('../'+name,import.meta.url),'utf8');
+ const config=web('lib/brand-identity.ts');
+ assert.match(config,/sovereign-flow-candidate/);
+ assert.match(config,/keystone-candidate/);
+ assert.ok(config.includes('/sovereign-flow-icon.svg'));
+ assert.equal(web('public/sovereign-flow-icon.svg'),read('favicon.svg'));
+ assert.match(web('app/layout.tsx'),/logo: SITE.url \+ websiteIcon/);
+ for(const name of ['apple-icon','opengraph-image']){
+ const source=web('app/'+name+'.tsx');
+ assert.ok(source.includes('isSovereignFlow'));
+ assert.ok(source.includes('FLOW_MARK.map'));
+ assert.ok(source.includes('KEYSTONE_MARK_PATH'));
+ }
+});

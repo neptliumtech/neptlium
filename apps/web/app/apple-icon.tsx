@@ -16,7 +16,7 @@ export default function AppleIcon() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: isSovereignFlow ? '#152B32' : KEYSTONE_COLORS.ink,
+          background: isSovereignFlow ? KEYSTONE_COLORS.petroleum : KEYSTONE_COLORS.ink,
           borderRadius: isSovereignFlow ? 0 : 36,
         }}
       >
