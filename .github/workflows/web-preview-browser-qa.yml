@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/web-preview-browser-qa.yml"
       - "apps/web/**"
+      - "apps/app/**"
       - "packages/ui/**"
       - "package.json"
       - "docs/experience/DESIGN_SYSTEM.md"
@@ -50,6 +51,7 @@ jobs:
         working-directory: apps/web
         run: pnpm exec playwright install --with-deps chromium
       - name: Start Web production application
+        id: start_web
         shell: bash
         run: |
           pnpm --filter @neptlium/web exec next start -H 127.0.0.1 -p 3000 > /tmp/neptlium-web.log 2>&1 &
@@ -81,7 +83,13 @@ jobs:
             cat /tmp/neptlium-app.log
             exit 1
           fi
+      - name: Run App security browser regression
+        working-directory: apps/web
+        env:
+          NEPTLIUM_APP_BASE_URL: http://127.0.0.1:3001/auth/sign-in
+        run: pnpm exec playwright test --config playwright.app-security.config.ts
       - name: Run Playwright release QA
+        if: ${{ !cancelled() && steps.start_web.outcome == 'success' }}
         working-directory: apps/web
         run: pnpm exec playwright test
       - name: Upload canonical route visual baseline
