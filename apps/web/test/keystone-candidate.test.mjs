@@ -21,8 +21,8 @@ test('Keystone reference assets retain explicit accessible vector geometry',()=>
 
 test('public website defaults to Keystone with explicit candidate preview',()=>{
  const source=read('apps/web/components/brand.tsx');
- assert.ok(source.includes(": 'keystone-candidate'"));
- assert.ok(source.includes('NEXT_PUBLIC_NEPTLIUM_IDENTITY'));
+ assert.ok(read('apps/web/lib/brand-identity.ts').includes(": 'keystone-candidate'"));
+ assert.ok(read('apps/web/lib/brand-identity.ts').includes('NEXT_PUBLIC_NEPTLIUM_IDENTITY'));
  assert.match(source, /<NeptliumMark[^>]*identity=\{websiteIdentity\}/);
  assert.match(source, /<NeptliumWordmark[^>]*identity=\{websiteIdentity\}/);
 });
@@ -40,7 +40,7 @@ test('public browser and social metadata use the same Keystone path while preser
  const source=read('packages/ui/src/shell/keystoneGeometry.ts');
  const mark=JSON.parse(source.match(/KEYSTONE_MARK_PATH = (.*);/)[1]);
  assert.ok(read('apps/web/public/keystone-icon.svg').includes(mark));
- assert.ok(read('apps/web/app/layout.tsx').includes('/keystone-icon.svg'));
+ assert.ok(read('apps/web/lib/brand-identity.ts').includes('/keystone-icon.svg'));
  for(const file of ['apple-icon','opengraph-image']) assert.ok(read('apps/web/app/'+file+'.tsx').includes('KEYSTONE_MARK_PATH'));
  assert.ok(read('apps/web/public/icon.svg').includes('M3 28.5'));
 });

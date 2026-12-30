@@ -1,9 +1,7 @@
 import Link from 'next/link';
 import { NeptliumMark, NeptliumWordmark, type NeptliumMarkTone } from '@neptlium/ui';
 
-// Build-time candidate selection; default remains the existing website identity.
-const websiteIdentity = process.env.NEXT_PUBLIC_NEPTLIUM_IDENTITY === 'sovereign-flow-candidate'
-  ? 'sovereign-flow-candidate' : 'keystone-candidate';
+import { websiteIdentity } from '@/lib/brand-identity';
 
 export function BrandMark({
   className = '',
