@@ -55,12 +55,12 @@ test('navigation exposes canonical product discovery hierarchy', () => {
   assert.match(header, /aria-label="Primary navigation"/);
 });
 
-test('footer exposes canonical directory, legal and real status destinations', () => {
+test('footer exposes canonical directory, legal destinations without retired status promotion', () => {
   assert.match(footer, /NAVIGATION\.map/);
   assert.match(footer, /FOOTER_UTILITY_LINKS\.map/);
   for (const destination of ['Privacy','Terms','Risk disclosure','Accessibility','Cookies'])
     assert.match(footer, new RegExp(destination));
-  assert.match(footer, /SITE\.statusUrl/);
+  assert.doesNotMatch(footer, /SITE\.statusUrl/);
   assert.doesNotMatch(footer, /All systems operational/i);
 });
 

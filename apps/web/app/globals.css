@@ -2343,3 +2343,15 @@ html[data-neptlium-surface='web'] { scroll-padding-top: var(--header-marketing);
 .mobile-nav-detail-group a svg, .mobile-nav-detail-links a svg { flex-shrink: 0; }
 .mobile-nav-detail-group a span, .mobile-nav-detail-links a span { min-width: 0; overflow-wrap: anywhere; }
 .mobile-section-links a { min-height: 44px; }
+
+/* Public motion vocabulary: native transitions, no scroll interception. */
+html[data-neptlium-surface='web'] {
+  --web-motion-feedback: 120ms;
+  --web-motion-disclosure: 220ms;
+  --web-motion-editorial: 420ms;
+  --web-motion-cinematic: 800ms;
+  --web-motion-ease: cubic-bezier(.2,.7,.2,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-neptlium-surface='web'] { --web-motion-feedback: 0ms; --web-motion-disclosure: 0ms; --web-motion-editorial: 0ms; --web-motion-cinematic: 0ms; scroll-behavior: auto; }
+}

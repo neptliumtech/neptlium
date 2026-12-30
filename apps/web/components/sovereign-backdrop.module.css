@@ -47,7 +47,7 @@
 .atmosphere { background:radial-gradient(ellipse at 82% 25%,rgba(130,154,150,.22),transparent 55%); opacity:.65; }
 .field::after { z-index:2; }
 @media (prefers-reduced-motion:no-preference) {
- .atmosphere { animation: sovereign-light 4.8s ease-out both; }
+ .atmosphere { animation: sovereign-light var(--web-motion-cinematic, 800ms) var(--web-motion-ease, cubic-bezier(.2,.7,.2,1)) both; }
  .depth { animation: sovereign-depth 4.8s ease-out both; }
 }
 @keyframes sovereign-light { from { opacity:.15; transform:translateX(2%); } to { opacity:.65; transform:translateX(0); } }

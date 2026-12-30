@@ -73,5 +73,5 @@ test('primary discovery follows canonical product hierarchy and footer is comple
   for (const label of ['Capital','Portfolio','Investments','Treasury','Intelligence','Infrastructure'])
     assert.match(architecture, new RegExp(`label: '${label}'`));
   assert.match(footer, /Capital, intelligently managed/);
-  assert.match(footer, /SITE\.statusUrl/);
+  assert.doesNotMatch(footer, /SITE\.statusUrl/);
 });
