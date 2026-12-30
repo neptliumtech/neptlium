@@ -33,3 +33,12 @@ test('stablecoin education links Portfolio to a non-executing learning guide',()
  assert.ok(learn.includes('does not enable transfers, conversion or custody'));
  assert.ok(portfolio.includes('/learn#stablecoins'));
 });
+
+test('public browser and social metadata use the same Keystone path while preserving historical assets',()=>{
+ const source=read('packages/ui/src/shell/keystoneGeometry.ts');
+ const mark=JSON.parse(source.match(/KEYSTONE_MARK_PATH = (.*);/)[1]);
+ assert.ok(read('apps/web/public/keystone-icon.svg').includes(mark));
+ assert.ok(read('apps/web/app/layout.tsx').includes('/keystone-icon.svg'));
+ for(const file of ['apple-icon','opengraph-image']) assert.ok(read('apps/web/app/'+file+'.tsx').includes('KEYSTONE_MARK_PATH'));
+ assert.ok(read('apps/web/public/icon.svg').includes('M3 28.5'));
+});

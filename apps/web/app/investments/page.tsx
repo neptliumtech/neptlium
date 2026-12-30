@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SolutionArt } from '@/components/solution-art';
+import { ResearchReview } from '@/components/research-review';
 import { InvestCollections } from '@/components/invest-collections';
 import { COLLECTIONS, PLAN_FAMILIES, INVEST_FAQS } from '@/lib/content/invest';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -56,6 +57,7 @@ export default function InvestmentsPage() {
           <InvestCollections />
         </div>
       </section>
+      <ResearchReview />
       <section id="plans" className={styles.section}>
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Proposed plan families / Product concepts</p>

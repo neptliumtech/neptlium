@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { NXN_MARK_PATH, NXN_VIEWBOX, NXN_COLORS, NXN_WORDMARK_PATH, NXN_WORDMARK_VIEWBOX } from '@neptlium/ui';
+import { KEYSTONE_MARK_PATH, KEYSTONE_VIEWBOX, KEYSTONE_COLORS, KEYSTONE_WORDMARK_PATH, KEYSTONE_WORDMARK_VIEWBOX } from '@neptlium/ui';
 
 export const alt = 'Neptlium — Financial technology for a clearer way forward';
 export const size = { width: 1200, height: 630 };
@@ -15,18 +15,18 @@ export default function OpenGraphImage() {
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          background: NXN_COLORS.obsidian,
-          color: NXN_COLORS.white,
+          background: KEYSTONE_COLORS.ink,
+          color: KEYSTONE_COLORS.white,
           padding: '72px 80px',
           fontFamily: 'Arial, Helvetica, sans-serif',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-          <svg width="52" height="52" viewBox={NXN_VIEWBOX} aria-hidden="true">
-            <path fill={NXN_COLORS.platinum} d={NXN_MARK_PATH} />
+          <svg width="64" height="38" viewBox={KEYSTONE_VIEWBOX} aria-hidden="true">
+            <path fill={KEYSTONE_COLORS.platinum} d={KEYSTONE_MARK_PATH} />
           </svg>
-          <svg width="205" height="36" viewBox={NXN_WORDMARK_VIEWBOX} aria-hidden="true">
-            <path d={NXN_WORDMARK_PATH} fill={NXN_COLORS.white} />
+          <svg width="205" height="20" viewBox={KEYSTONE_WORDMARK_VIEWBOX} aria-hidden="true">
+            <path fillRule="evenodd" d={KEYSTONE_WORDMARK_PATH} fill={KEYSTONE_COLORS.white} />
           </svg>
         </div>
 
@@ -34,13 +34,13 @@ export default function OpenGraphImage() {
           <div style={{ fontSize: 76, lineHeight: 0.98, letterSpacing: '-0.055em', fontWeight: 600 }}>
             A clearer way forward in finance.
           </div>
-          <div style={{ width: 170, height: 1, background: NXN_COLORS.platinum }} />
-          <div style={{ fontSize: 28, lineHeight: 1.35, color: NXN_COLORS.platinum }}>
+          <div style={{ width: 170, height: 1, background: KEYSTONE_COLORS.platinum }} />
+          <div style={{ fontSize: 28, lineHeight: 1.35, color: KEYSTONE_COLORS.platinum }}>
             Financial technology for investing and business finances.
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22, color: NXN_COLORS.platinum }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 22, color: KEYSTONE_COLORS.platinum }}>
           <span>Capital, intelligently managed.</span>
           <span>neptlium.com</span>
         </div>

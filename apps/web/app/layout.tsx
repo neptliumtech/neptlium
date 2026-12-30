@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   creator: SITE.name,
   alternates: { canonical: '/' },
   icons: {
-    icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
+    icon: [{ url: '/keystone-icon.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/apple-icon', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
@@ -61,7 +61,7 @@ const jsonLd = {
   '@type': 'Organization',
   name: SITE.name,
   url: SITE.url,
-  logo: SITE.url + '/icon.svg',
+  logo: SITE.url + '/keystone-icon.svg',
   description: SITE.description,
   email: SITE.supportEmail,
   sameAs: SOCIAL_PROFILES.map(({ href }) => href),
