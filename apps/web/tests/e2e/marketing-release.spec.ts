@@ -116,6 +116,10 @@ test.describe('Neptlium unified marketing release', () => {
       });
       await testInfo.attach('route-link-inventory', { body: JSON.stringify({ route, viewport: testInfo.project.name, links: linkInventory, issues: linkIssues }), contentType: 'application/json' });
       expect(linkIssues, 'Rendered navigation integrity on ' + route).toEqual([]);
+      // Attach a browser-derived semantic inventory for independent human review.
+      // This is not an automated WCAG conformance result.
+      const semanticTree = await page.locator('body').ariaSnapshot();
+      await testInfo.attach('route-accessibility-tree', { body: semanticTree, contentType: 'text/plain' });
       // Collect observations in the existing isolated browser run, not field CWV or benchmark scores.
       const navigationTiming = await page.evaluate(() => {
         const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;

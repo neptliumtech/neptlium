@@ -51,3 +51,22 @@ This follow-up extends the synthetic Portfolio demonstration to separately model
 At `58c613ddc7cee7086cfee4e1103130c47dd8045c`, all 17 completed check runs succeeded, including aggregate CodeQL; Proof and Supabase Preview were skipped. The downloaded [Playwright report](https://github.com/neptliumtech/neptlium/actions/runs/52697344941/artifacts/18219496594) records 1,419 expected, 0 unexpected, 0 flaky and 6 skipped tests (1,425 total). The release suite reports 44 distinct content routes across all five configured viewports (220 route-render cases); the six skips are viewport-specific navigation contracts. The [visual baseline archive](https://github.com/neptliumtech/neptlium/actions/runs/52697344941/artifacts/18217949117) was listed but its screenshots were not independently inspected in this pass.
 
 Source inspection found the accessible-name assertions used an escaped literal backslash rather than the whitespace character class, so the prior successful run cannot demonstrate absence of unnamed links or buttons. Correct both regular expressions and require exact-head rerun; do not treat the earlier green result as coverage of this assertion. Public reference text was refreshed for Circle USDC (product explanation, eligibility and evidence links) and Mercury (business product discovery, demo and application entry). No comparative visual or performance measurements were obtained. No change to product behavior, financial authority, deployment or dependency configuration. Independent acceptance remains OPEN.
+
+
+## Institutional depth and semantic evidence — 2026-12-30 UTC
+
+Inspected head `536b2d360c05f8376d68dc1f86f362db96bd37bd`: 17 successful checks (including aggregate CodeQL), two skipped. [Local browser QA](https://github.com/neptliumtech/neptlium/actions/runs/52705747178/job/163115636107) logged 1,419 passed and 6 skipped tests. [Playwright report](https://github.com/neptliumtech/neptlium/actions/runs/52705747178/artifacts/18222167642) and [CSS route captures](https://github.com/neptliumtech/neptlium/actions/runs/52705747178/artifacts/18221543828) were listed. No independent screenshot inspection or historical alert detail verification occurred in this pass.
+
+Public textual reference refresh:
+- [Circle USDC](https://www.circle.com/usdc): claims linked to disclosures, reserves, use cases and audience-specific paths.
+- [Fidelity account discovery](https://www.fidelity.com/open-account/all-accounts): clear objective and account-type distinctions.
+- [Apple comparison](https://www.apple.com/iphone/compare/): structured feature comparison with choice support.
+- [Stripe payments pricing](https://stripe.com/payments/pricing): standard versus custom commercial paths.
+- [Mercury business banking](https://mercury.com/business-banking): demo, account explanation and explicit eligibility.
+- [BlackRock institutional insights](https://www.blackrock.com/institutions/en-us/insights/thought-leadership/institutional-investor-insights): audience-specific objectives and research.
+- [UBS US](https://www.ubs.com/us/en.html): distinct financial divisions, relationship disclosures and fraud guidance.
+- [Revolut comparison](https://www.revolut.com/pro-vs-business/): eligibility and audience differentiation.
+- [Vercel platform](https://vercel.com/platform): product taxonomy and developer routes.
+- [WCAG 2.2](https://www.w3.org/TR/WCAG22/): focus visibility and target size are independent accessibility requirements.
+
+Implementation: add distinct inquiry-only discussion topics for funds, family offices and asset managers inside the institutional journey, using its existing shared visual system. Add browser assertions for audience separation and inquiry-only behavior, and attach a browser-computed accessibility tree to every existing release-route test. This makes independent semantic review easier but does not establish accessibility compliance. Exact-head execution is pending. No dependencies, production operations, financial permissions, or service-availability claims changed. No measured competitor parity or independent certification is claimed.

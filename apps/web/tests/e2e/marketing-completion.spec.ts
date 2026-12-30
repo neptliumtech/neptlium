@@ -41,3 +41,17 @@ test('learning guides link to real chapters and onward solution pages', async ({
     await expect(page.locator(`section#${id}`)).toBeVisible();
   }
 });
+
+test('Institutional distinguishes professional audiences without offering onboarding or execution', async ({ page }) => {
+  await page.goto('/institutional');
+  const audiences = page.getByRole('region', { name: 'Different organizations, different responsibilities.' });
+  await expect(audiences.getByRole('article')).toHaveCount(3);
+  for (const audience of ['Funds', 'Family offices', 'Asset managers']) {
+    const article = audiences.getByRole('article').filter({ has: page.getByRole('heading', { name: audience, exact: true }) });
+    await expect(article).toHaveCount(1);
+    await expect(article.getByRole('listitem')).toHaveCount(3);
+  }
+  await expect(audiences).toContainText('not available institutional products or services');
+  await expect(audiences.locator('form, input, button, a')).toHaveCount(0);
+  await expect(page.locator('[aria-labelledby="journey-close"] a').first()).toHaveAttribute('href', '/contact#institutional');
+});

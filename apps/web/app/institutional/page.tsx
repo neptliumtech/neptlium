@@ -22,6 +22,11 @@ export default function InstitutionalPage() {
         { title: 'Mandates and oversight', description: 'A developing direction for examining objectives, restrictions and decision responsibilities.' },
         { title: 'Reporting and visibility', description: 'Explore future needs for reliable financial information and records.' },
       ]}
+      audiences={[
+        { title: 'Funds', description: 'Discuss how a future information environment might reflect the fund structure, investment mandate and responsibilities of appointed parties.', considerations: ['Entity and mandate boundaries', 'Liquidity and valuation sources', 'Approval and reporting responsibilities'] },
+        { title: 'Family offices', description: 'Consider how separate family entities, ownership interests and decision rights would need to remain distinguishable in consolidated information.', considerations: ['Entity-level visibility', 'Confidentiality and access boundaries', 'Cash needs and long-term objectives'] },
+        { title: 'Asset managers', description: 'Explore requirements for separating client mandates, investment restrictions, operating responsibilities and evidence of decisions.', considerations: ['Mandate-specific restrictions', 'Source and timing of reporting data', 'Oversight and exception records'] },
+      ]}
       steps={[
         { title: 'Share your requirements', description: 'Tell us about your organization, financial objectives and the challenges you are considering.' },
         { title: 'Discuss the direction', description: 'Explore potential needs around visibility, reporting and responsibilities.' },
