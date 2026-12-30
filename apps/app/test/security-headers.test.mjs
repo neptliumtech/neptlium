@@ -14,7 +14,11 @@ test('all App routes deny external framing and plugin objects', async () => {
 test('Privy candidate is report-only and retains restrictive directives', async () => {
   const rules = await config.headers();
   const headers = Object.fromEntries(rules.find(r => r.source === '/:path*').headers.map(({key,value}) => [key.toLowerCase(),value]));
-  const directives = Object.fromEntries(headers['content-security-policy-report-only'].split('; ').map(s => { const [key,...values] = s.split(' '); return [key,values]; }));
+  const entries = headers['content-security-policy-report-only'].split(';')
+    .map(part => part.trim().split(/\s+/))
+    .map(([name, ...values]) => [name.toLowerCase(), values]);
+  const directives = Object.fromEntries(entries);
+  assert.equal(Object.keys(directives).length, entries.length, 'duplicate CSP directive');
   assert.deepEqual(directives, {
   "default-src": [
     "'self'"

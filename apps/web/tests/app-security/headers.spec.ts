@@ -2,15 +2,17 @@ import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-const target = process.env.NEPTLIUM_APP_BASE_URL ?? 'http://127.0.0.1:3001';
+const target = process.env.NEPTLIUM_APP_BASE_URL ?? 'http://127.0.0.1:3001/auth/sign-in';
 
 test('App serves enforced anti-framing and report-only Privy policy', async ({ page }) => {
   const response = await page.goto(target);
   expect(response).not.toBeNull();
   expect(response!.ok()).toBe(true);
+  expect(response!.url()).toBe(new URL(target).href);
+  expect(page.url()).toBe(new URL(target).href);
   const headers = response!.headers();
   expect(headers['x-frame-options']).toBe('DENY');
-  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(headers['content-security-policy']).toBe("frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
   expect(headers['content-security-policy-report-only']).toContain('frame-src https://auth.privy.io ');
   expect(headers['content-security-policy-report-only']).toContain("default-src 'self'");
   expect(headers['content-security-policy']).not.toContain('default-src');
