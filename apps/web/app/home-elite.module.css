@@ -640,3 +640,11 @@
 .compactDiscovery article { border-top: 1px solid var(--color-border-strong); }
 .compactDiscovery .capitalDiscoveryCopy { padding-top: var(--space-3); }
 @media (max-width: 520px) { .compactDiscovery { gap: var(--space-4); } }
+
+/* Compact capability artwork retains editorial context without full-height mobile panels. */
+.compactDiscovery .solutionArt picture { aspect-ratio: 2 / 1; }
+@media (max-width: 520px) {
+  .compactDiscovery article { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .compactDiscovery .solutionArt picture { aspect-ratio: 3 / 1; }
+  .compactDiscovery .capitalDiscoveryCopy { padding-top: 0; }
+}

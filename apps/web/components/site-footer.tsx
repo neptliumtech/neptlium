@@ -25,7 +25,7 @@ export function SiteFooter() {
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
-            
+
           </div>
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>

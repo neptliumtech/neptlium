@@ -34,7 +34,7 @@ for (const [theme, foreground, symbol] of [['light', NXN_COLORS.obsidian, NXN_CO
 const icon = svg(NXN_VIEWBOX, `<rect width="40" height="40" rx="8" fill="${NXN_COLORS.obsidian}"/><g transform="translate(4 4) scale(.8)">${mark(NXN_COLORS.platinum)}</g>`);
 outputs.set(dir + 'neptlium-app-icon.svg', icon);
 outputs.set(dir + 'neptlium-app-icon-teal.svg', svg(NXN_VIEWBOX, `<rect width="40" height="40" rx="8" fill="${NXN_COLORS.teal}"/><g transform="translate(4 4) scale(.8)">${mark(NXN_COLORS.white)}</g>`));
-for (const app of ['web', 'app', 'treasury', 'pay', 'admin', 'docs', 'status']) {
+for (const app of ['web', 'app', 'treasury', 'pay', 'admin', 'docs']) {
   outputs.set(`apps/${app}/public/icon.svg`, icon);
 }
 // Public distribution copies are derived, not independently drawn. Resolve the
