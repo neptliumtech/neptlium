@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import Link from 'next/link';
 import { SolutionArt } from '@/components/solution-art';
 import { ResearchComparison } from '@/components/research-comparison';
@@ -16,6 +17,7 @@ export const metadata = createPageMetadata({
 export default function InvestmentsPage() {
   return (
     <div className={styles.page}>
+    <ProductNavigation route="/investments" />
       <section className={styles.discoveryHero} data-sovereign-plane="obsidian">
         <div className={`${styles.shell} ${styles.split}`}>
           <div>

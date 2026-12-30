@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { JourneyIndex } from '@/components/journey-index';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
@@ -16,6 +17,7 @@ export const metadata = createPageMetadata({
 
 export default function BusinessPage() {
   return <div data-npt-journey="business" className={styles.page}>
+    <ProductNavigation route="/business" />
     <section className={styles.journeyHero} data-npt-surface="mineral" data-sovereign-plane="capital" aria-labelledby="business-title"><div className={`${styles.shell} ${styles.heroGrid}`}><div className={styles.heroCopy}><div className={styles.productWordmark}><strong>NEPTLIUM</strong><span>Treasury</span></div><p className={styles.eyebrow}>Business</p><h1 id="business-title">Financial operations built around your business.</h1><p className={styles.heroLead}>Explore business accounts, payments, digital asset Portfolio and Treasury, with governed approvals and reconciliation. Availability depends on approved capabilities.</p><div className={styles.buttonRow}><a className={`${styles.button} ${styles.buttonPrimary}`} href={SITE.businessAppUrl}>Get started with Business <ArrowRight aria-hidden="true" /></a><Link className={`${styles.button} ${styles.buttonSecondary}`} href="/treasury">Explore Treasury</Link></div></div><div data-npt-product-canvas="dark"><TreasuryCommandVisual /></div></div></section>
     <JourneyIndex links={[["Treasury","treasury-title"],["Payments","payments-title"],["Approvals","approvals-title"],["Audit","audit-title"],["Interactive example","product-example"]]} />
     

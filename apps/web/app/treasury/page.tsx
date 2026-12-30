@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { FinancialJourney } from '@/components/financial-journey';
@@ -12,6 +13,7 @@ export const metadata = createPageMetadata({
 
 export default function TreasuryPage() {
   return <>
+    <ProductNavigation route="/treasury" />
     <FinancialJourney
       plane="platinum"
       eyebrow="Neptlium Treasury / For businesses"

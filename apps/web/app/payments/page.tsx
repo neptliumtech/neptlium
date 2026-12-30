@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
@@ -39,5 +40,6 @@ function PageContent() {
 }
 
 export default function Page() {
-  return <><PageContent /><ProductExperienceSection mode="payments" /><PageContext route="/payments" /></>;
+  return <>
+    <ProductNavigation route="/payments" /><PageContent /><ProductExperienceSection mode="payments" /><PageContext route="/payments" /></>;
 }

@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { JourneyIndex } from '@/components/journey-index';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
@@ -24,6 +25,7 @@ const world = [
 
 export default function PersonalPage() {
   return <div data-npt-journey="personal" className={styles.personalPage}>
+    <ProductNavigation route="/personal" />
     <section className={styles.hero} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="personal-title">
       <div className={`${styles.shell} ${styles.heroGrid}`}>
         <div className={styles.heroCopy}>

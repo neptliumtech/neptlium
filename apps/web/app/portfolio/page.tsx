@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
@@ -55,5 +56,6 @@ function PortfolioPageContent() {
 }
 
 export default function PortfolioPage() {
-  return <><PortfolioPageContent /><ProductExperienceSection mode="portfolio" /><PageContext route="/portfolio" /></>;
+  return <>
+    <ProductNavigation route="/portfolio" /><PortfolioPageContent /><ProductExperienceSection mode="portfolio" /><PageContext route="/portfolio" /></>;
 }
