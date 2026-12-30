@@ -6,7 +6,8 @@ import { recoverWebhooks, SupabaseFencedWebhookStore } from './webhook-assurance
 
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const hash = /^0x[0-9a-f]{64}$/i;
-const quantity = /^0x[0-9a-f]+$/i;
+const quantity = /^0x(?:0|[1-9a-f][0-9a-f]*)$/i;
+const addressTopic = /^0x0{24}[0-9a-f]{40}$/i;
 const unavailable = () =>
   new ApiError(503, 'provider_response_invalid', 'Chain observation could not be verified');
 
@@ -59,7 +60,7 @@ export class AlchemyInboxConsumer {
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
-    const hashes = [...new Set(activity.map((item) => item.hash))];
+    const hashes = [...new Set(activity.map((item) => item.hash?.toLowerCase()))];
     for (const txHash of hashes) {
       if (!txHash || !hash.test(txHash)) throw unavailable();
       const receipt = await rpc('eth_getTransactionReceipt', [txHash]);
@@ -81,6 +82,7 @@ export class AlchemyInboxConsumer {
       const confirmations = BigInt(head) - BigInt(receipt.blockNumber) + 1n;
       if (confirmations < 1n || confirmations > BigInt(Number.MAX_SAFE_INTEGER))
         throw unavailable();
+      const seen = new Set<bigint>();
       for (const log of receipt.logs) {
         if (
           log.address?.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
@@ -88,18 +90,22 @@ export class AlchemyInboxConsumer {
         )
           continue;
         if (
-          log.removed === true ||
+          (log.removed !== undefined && log.removed !== false) ||
+          !Array.isArray(log.topics) ||
           log.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
           log.blockHash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
           log.blockNumber !== receipt.blockNumber ||
           log.topics.length !== 3 ||
-          !hash.test(log.topics[1]) ||
-          !hash.test(log.topics[2]) ||
+          !addressTopic.test(log.topics[1]) ||
+          !addressTopic.test(log.topics[2]) ||
           !hash.test(log.data) ||
           !quantity.test(log.logIndex) ||
           BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
         )
           throw unavailable();
+        const index = BigInt(log.logIndex);
+        if (seen.has(index)) throw unavailable();
+        seen.add(index);
         const to = `0x${log.topics[2].slice(-40)}`.toLowerCase();
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();

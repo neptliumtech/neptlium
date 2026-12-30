@@ -23,6 +23,7 @@ const config = {
 };
 function fixture({
   wrongChain = false,
+  mutate = () => {},
   reorg = false,
   routes = [
     {
@@ -75,6 +76,7 @@ function fixture({
       default:
         assert.fail(`Unexpected RPC ${body.method}`);
     }
+    if (body.method === "eth_getTransactionReceipt") mutate(result.logs);
     return Response.json({ jsonrpc: '2.0', id: 1, result });
   };
   return { calls, consumer: new AlchemyInboxConsumer(config, request) };
@@ -136,4 +138,17 @@ test('missing Alchemy resolver never marks an inbox event processed', async () =
     ),
   );
   assert.equal(failures, 1);
+});
+
+test('malformed or duplicate USDC evidence cannot establish attribution', async () => {
+  for (const mutate of [
+    ([log]) => { log.topics[1] = log.topics[1].replace('0x0', '0xf'); },
+    ([log]) => { log.topics[2] = log.topics[2].replace('0x0', '0xf'); },
+    ([log]) => { log.removed = 'false'; },
+    ([log]) => { log.logIndex = '0x00'; },
+    (logs) => logs.push(structuredClone(logs[0])),
+  ]) {
+    const { consumer } = fixture({ mutate });
+    await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
+  }
 });
