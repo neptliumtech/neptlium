@@ -53,3 +53,21 @@ test('stablecoin price deviation and other market changes combine without changi
   await expect(stablecoins.getByRole('button', { name: 'Stablecoin 0%', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(section.getByLabel('Modeled digital asset value: $25,000.00')).toBeVisible();
 });
+
+
+test('synthetic payment inputs respect cent precision and the stated amount limit', async ({ page }) => {
+  await page.goto('/');
+  const section = page.locator('section[aria-labelledby="experience-title"]');
+  await section.getByRole('button', { name: 'Payments', exact: true }).click();
+  const input = section.getByLabel('Example amount in USD');
+  for (const invalid of ['0', '0.001', '1000000', '1e3', '-1', '']) {
+    await input.fill(invalid);
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(section.getByText('Illustrative recipient amount', { exact: true })).toHaveCount(0);
+  }
+  await input.fill('999999.99');
+  await expect(input).toHaveAttribute('aria-invalid', 'false');
+  await expect(section.getByText('$997,999.99', { exact: true })).toBeVisible();
+  await input.fill('2.50');
+  await expect(section.getByText('$2.49', { exact: true })).toBeVisible();
+});

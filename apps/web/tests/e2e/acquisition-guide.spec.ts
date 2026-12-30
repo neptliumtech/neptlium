@@ -9,7 +9,7 @@ test('audience selection gives truthful next steps without submitting data', asy
   const cases = [
     { audience: 'Personal', radio: /^Personal\b/, explore: '/personal', action: 'Continue to personal account access', destination: 'https://app.neptlium.com/auth/sign-up' },
     { audience: 'Business', radio: /^Business\b/, explore: '/business', action: 'Continue to business account access', destination: 'https://treasury.neptlium.com' },
-    { audience: 'Institutional', radio: /^Institutional\b/, explore: '/institutional', action: 'Discuss institutional requirements', destination: '/contact' },
+    { audience: 'Institutional', radio: /^Institutional\b/, explore: '/institutional', action: 'Discuss institutional requirements', destination: '/contact#institutional' },
   ] as const;
   for (const { audience, radio, explore, action, destination } of cases) {
     await guide.getByRole('radio', { name: radio }).check();
@@ -26,4 +26,25 @@ test('audience selection gives truthful next steps without submitting data', asy
   await expect(guide.locator('input:checked')).toHaveCount(0);
   await expect(guide.getByRole('radio', { name: /^Personal/ })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2)).toBe(true);
+});
+
+
+test('institutional acquisition reaches the intended inquiry without submitting information', async ({ page }) => {
+  await page.goto('/solutions');
+  const guide = page.getByRole('region', { name: 'Choose the experience that fits your needs.' });
+  await guide.getByRole('radio', { name: /^Personal/ }).focus();
+  await page.keyboard.press('Space');
+  await expect(guide.getByRole('heading', { name: 'Personal next steps' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Ask about Personal' })).toHaveAttribute('href', '/contact#capital');
+  await page.keyboard.press('ArrowRight');
+  await expect(guide.getByRole('heading', { name: 'Business next steps' })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Ask about Business' })).toHaveAttribute('href', '/contact#treasury');
+  await page.keyboard.press('ArrowRight');
+  await expect(guide.getByRole('heading', { name: 'Institutional next steps' })).toBeVisible();
+  await guide.getByRole('link', { name: 'Discuss institutional requirements' }).click();
+  await expect(page).toHaveURL(/\/contact#institutional$/);
+  const topic = page.locator('#institutional');
+  await expect(topic).toBeVisible();
+  await expect(topic.getByRole('link', { name: 'Email about Institutional' })).toHaveAttribute('href', /^mailto:/);
+  await expect(page.locator('form')).toHaveCount(0);
 });
