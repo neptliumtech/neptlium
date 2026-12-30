@@ -309,7 +309,6 @@ jobs:
           set -euo pipefail
           pnpm exec turbo run typecheck --filter='./apps/*'
           pnpm --filter @neptlium/docs test
-          pnpm --filter @neptlium/status test
       - name: Record validation
         run: |
           set -euo pipefail

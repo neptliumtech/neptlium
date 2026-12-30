@@ -63,7 +63,7 @@ export default function DeveloperDocsHome() {
         </nav>
         <div className="docs-links">
           <a href="https://api.neptlium.com/v1/platform/capabilities">Capability contract</a>
-          <a href="https://status.neptlium.com">System status</a>
+          <a href="https://api.neptlium.com/v1/status">API status contract</a>
         </div>
       </aside>
       <main className="docs-main">

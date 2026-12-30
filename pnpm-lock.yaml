@@ -251,37 +251,6 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
-  apps/status:
-    dependencies:
-      '@neptlium/types':
-        specifier: workspace:*
-        version: link:../../packages/types
-      '@neptlium/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
-      next:
-        specifier: ^16.0.0
-        version: 16.2.10(@babel/core@7.29.7)(@playwright/test@1.63.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      react:
-        specifier: ^19.2.0
-        version: 19.2.7
-      react-dom:
-        specifier: ^19.2.0
-        version: 19.2.7(react@19.2.7)
-    devDependencies:
-      '@types/node':
-        specifier: ^26.0.1
-        version: 26.0.1
-      '@types/react':
-        specifier: ^19.2.17
-        version: 19.2.17
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.17)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-
   apps/treasury:
     dependencies:
       '@neptlium/lib':
