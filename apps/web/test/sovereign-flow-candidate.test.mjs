@@ -36,3 +36,7 @@ test('candidate website identity selects browser and social surfaces together',(
  assert.ok(source.includes('KEYSTONE_MARK_PATH'));
  }
 });
+
+test('public evaluation vectors remain byte-identical to canonical candidate assets',()=>{
+ for(const name of ["horizontal-light","horizontal-dark","mark-light","mark-dark","wordmark-light","wordmark-dark","mark-mono-light","mark-mono-dark","app-icon","favicon"]) assert.equal(readFileSync(new URL('../public/brand/sovereign-flow-candidate/'+name+'.svg',import.meta.url),'utf8'),read(name+'.svg'));
+});

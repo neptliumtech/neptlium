@@ -108,6 +108,7 @@ test.describe('Neptlium unified marketing release', () => {
       });
       const permittedRoutes = new Set([...Object.keys(ROUTE_POLICY).filter(path => ROUTE_POLICY[path] !== 'dead-obsolete'), ...releaseRoutes]);
       const candidateDownloads = new Set(['horizontal-light','horizontal-dark','stacked-light','stacked-dark','app-icon'].map(name => '/brand/keystone-candidate/'+name+'.svg'));
+      for (const name of ["horizontal-light","horizontal-dark","mark-light","mark-dark","wordmark-light","wordmark-dark","mark-mono-light","mark-mono-dark","app-icon","favicon"]) candidateDownloads.add('/brand/sovereign-flow-candidate/'+name+'.svg');
       for (const link of linkInventory.filter(link => link.local && link.download && candidateDownloads.has(link.pathname))) {
         const asset = await page.request.get(link.pathname);
         expect(asset.status(), 'Candidate download '+link.pathname).toBe(200);
