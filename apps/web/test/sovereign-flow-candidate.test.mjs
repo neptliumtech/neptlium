@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read = name => readFileSync(new URL('../../../packages/ui/assets/brand/sovereign-flow-candidate/'+name, import.meta.url),'utf8');
-test('Sovereign Flow lockups preserve descender clearance and outlined lettering',()=>{
+test('Sovereign Flow lockups preserve uppercase alignment and outlined lettering',()=>{
  for(const tone of ['dark','light']){
  const svg=read('horizontal-'+tone+'.svg');
- assert.match(svg,/viewBox="0 0 266 55"/);
- assert.match(svg,/translate\(62 9\)/);
+ assert.match(svg,/viewBox="0 0 296 50"/);
+ assert.match(svg,/translate\(60 8\.5\)/);
  assert.doesNotMatch(svg,/<text\b/);
  const mark=read('mark-'+tone+'.svg');
  for(const path of mark.matchAll(/d="([^"]+)"/g)) assert.ok(svg.includes(path[0]));

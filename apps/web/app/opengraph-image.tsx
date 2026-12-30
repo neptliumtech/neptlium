@@ -27,7 +27,7 @@ export default function OpenGraphImage() {
           {isSovereignFlow ? <svg width="48" height="50" viewBox="0 0 96 100" aria-hidden="true">{FLOW_MARK.map((part,i)=><path key={i} {...part}/>)}</svg> : <svg width="64" height="38" viewBox={KEYSTONE_VIEWBOX} aria-hidden="true">
             <path fill={KEYSTONE_COLORS.platinum} d={KEYSTONE_MARK_PATH} />
           </svg>}
-          {isSovereignFlow ? <svg width="205" height="44" viewBox="0 0 200 42" aria-hidden="true"><g fill={KEYSTONE_COLORS.white} fillRule="evenodd">{FLOW_WORDMARK.map((part,i)=><path key={i} {...part}/>)}</g></svg> : <svg width="205" height="20" viewBox={KEYSTONE_WORDMARK_VIEWBOX} aria-hidden="true">
+          {isSovereignFlow ? <svg width="205" height="29" viewBox="0 0 236 33" aria-hidden="true"><g fill={KEYSTONE_COLORS.white} fillRule="evenodd">{FLOW_WORDMARK.map((part,i)=><path key={i} {...part}/>)}</g></svg> : <svg width="205" height="20" viewBox={KEYSTONE_WORDMARK_VIEWBOX} aria-hidden="true">
             <path fillRule="evenodd" d={KEYSTONE_WORDMARK_PATH} fill={KEYSTONE_COLORS.white} />
           </svg>}
         </div>
