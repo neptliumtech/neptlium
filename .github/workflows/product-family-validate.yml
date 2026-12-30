@@ -32,6 +32,17 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate and verify Sovereign Flow candidate distribution
+        run: |
+          node scripts/generate-sovereign-flow-candidate.mjs
+          node scripts/generate-sovereign-flow-candidate.mjs --check
+      - name: Upload candidate identity assets for independent inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-flow-candidate-distribution
+          path: packages/ui/assets/brand/sovereign-flow-candidate/distribution/
+          if-no-files-found: error
+          retention-days: 30
       - run: pnpm --filter @neptlium/types typecheck
       - run: pnpm --filter @neptlium/types lint
       - run: pnpm --filter @neptlium/treasury typecheck
