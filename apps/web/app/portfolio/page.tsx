@@ -38,6 +38,11 @@ function PortfolioPageContent() {
         { title: 'Transfers', body: 'Confirm the asset, network, destination, fees and authorization before any transfer. Cross-chain availability is conditional.' },
         { title: 'Stablecoin learning guide', body: 'Review reserve evidence, issuer terms, network identity and custody risks before considering any use.', href: '/learn#stablecoins', link: 'Read the stablecoin guide' },
       ] },
+      { kind: 'rows', eyebrow: 'Issuer evidence', title: 'Know where the evidence comes from.', lead: 'Issuer publications describe the assets themselves, not Neptlium balances, custody or service availability.', tonal: true, items: [
+        { title: 'Reserve reporting', body: 'Circle publishes reserve composition and assurance reports for USDC and EURC. Review the reporting date and scope directly with the issuer.', href: 'https://www.circle.com/transparency', link: 'View issuer transparency' },
+        { title: 'Digital dollar use cases', body: 'Explore the issuer’s educational material about holding and transferring digital dollars. These examples do not establish availability through Neptlium.', href: 'https://www.usdc.com/', link: 'Explore USDC information' },
+        { title: 'Payment readiness', body: 'Before moving assets, distinguish a supported network from an authorized account and a completed settlement.', href: '/payments', link: 'Understand Payments' },
+      ] },
       { kind: 'steps', eyebrow: 'Change and activity', title: 'Understand what changed around the composition.', items: [
         { title: 'Composition', body: 'Exposure structure is reviewed as a whole.' },
         { title: 'Activity', body: 'Review recorded activity to understand changes.' },
