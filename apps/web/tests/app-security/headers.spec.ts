@@ -7,6 +7,7 @@ const target = process.env.NEPTLIUM_APP_BASE_URL ?? 'http://127.0.0.1:3001';
 test('App serves enforced anti-framing and report-only Privy policy', async ({ page }) => {
   const response = await page.goto(target);
   expect(response).not.toBeNull();
+  expect(response!.ok()).toBe(true);
   const headers = response!.headers();
   expect(headers['x-frame-options']).toBe('DENY');
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
@@ -23,10 +24,29 @@ test('cross-origin parent cannot embed App document', async ({ page }) => {
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   try {
     await page.goto('http://127.0.0.1:' + (server.address() as AddressInfo).port);
-    const blocked = page.waitForEvent('console', { predicate: msg => /refused to (display|frame)|frame-ancestors|X-Frame-Options/i.test(msg.text()), timeout: 15000 });
-    await page.locator('#victim').evaluate((element, url) => { (element as HTMLIFrameElement).src = url; }, target);
-    await blocked;
-    await expect.poll(() => page.frames().some(frame => frame !== page.mainFrame() && frame.url().startsWith(new URL(target).origin))).toBe(false);
+    const victim = page.frames().find(frame => frame.parentFrame() === page.mainFrame());
+    if (!victim) throw new Error('Missing victim iframe');
+    const origin = new URL(target).origin;
+    const blocked = page.waitForEvent('console', {
+      predicate: message =>
+        message.type() === 'error' &&
+        message.text().includes(origin) &&
+        !/report.only/i.test(message.text()) &&
+        /frame-ancestors|X-Frame-Options/i.test(message.text()),
+      timeout: 15000,
+    });
+    const completed = page.waitForEvent('framenavigated', {
+      predicate: frame => frame === victim && frame.url() !== 'about:blank',
+      timeout: 15000,
+    });
+    await Promise.all([
+      blocked,
+      completed,
+      page.locator('#victim').evaluate((element, url) => {
+        (element as HTMLIFrameElement).src = url;
+      }, target),
+    ]);
+    expect(victim.url()).toBe('chrome-error://chromewebdata/');
   } finally {
     await page.close();
     await new Promise<void>(resolve => server.close(() => resolve()));
