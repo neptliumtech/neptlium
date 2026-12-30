@@ -22,10 +22,10 @@ export function OnboardingShell({ children, step, totalSteps }: OnboardingShellP
             <aside className="hidden lg:block">
               <p className="neptlium-meta">Account establishment</p>
               <h1 className="mt-3 text-[2rem] font-medium leading-[1.05] tracking-[-0.04em] text-text-primary">
-                Establish your operating context.
+                Set up your account.
               </h1>
               <p className="mt-4 text-sm leading-6 text-text-secondary">
-                Neptlium uses this information to shape the workspace around the account, organization, and governed operating state.
+                Provide the information needed to establish your account and, where applicable, your organization.
               </p>
               <div className="mt-8 space-y-3 border-t border-border-hairline pt-5">
                 {stepLabels.slice(0, totalSteps).map((label, index) => {
@@ -33,7 +33,7 @@ export function OnboardingShell({ children, step, totalSteps }: OnboardingShellP
                   const active = number === step;
                   const complete = number < step;
                   return (
-                    <div key={label} className="flex items-center gap-3 text-sm">
+                    <div key={label} aria-current={active ? 'step' : undefined} className="flex items-center gap-3 text-sm">
                       <span className={`flex size-6 items-center justify-center border text-[10px] font-semibold ${active ? 'border-text-primary bg-text-primary text-canvas' : complete ? 'border-text-primary text-text-primary' : 'border-border-default text-text-muted'}`}>
                         {String(number).padStart(2, '0')}
                       </span>
