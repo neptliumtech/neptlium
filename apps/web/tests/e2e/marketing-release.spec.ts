@@ -75,8 +75,10 @@ async function expectNoApplicationRuntimeErrors(page: Page, route: string) {
 test.describe('Neptlium unified marketing release', () => {
   for (const route of releaseRoutes) {
     test(`${route} renders successfully`, async ({ page }, testInfo) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('neptlium-theme', 'light'));
       await expectNoApplicationRuntimeErrors(page, route);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
       // Browser-computed accessible names, not innerText: icon-only controls may be correctly labeled.
       await expect(page.getByRole('link', { name: /^\s*$/ }), 'Unnamed exposed links on ' + route).toHaveCount(0);
       await expect(page.getByRole('button', { name: /^\s*$/ }), 'Unnamed exposed buttons on ' + route).toHaveCount(0);
@@ -140,6 +142,28 @@ test.describe('Neptlium unified marketing release', () => {
       await expect(skip).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(page.locator('main#main-content')).toBeFocused();
+      // The default route audit above runs in explicit light mode. Capture the actual
+      // user-selected dark appearance as well, without changing the site or its theme contract.
+      if (['desktop-1440', 'mobile-390'].includes(testInfo.project.name)) {
+        await page.getByLabel('Appearance').selectOption('dark');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await expectNoHorizontalOverflow(page);
+        await expect(page.locator('h1')).toBeVisible();
+        await expect(page.getByRole('link', { name: /^\s*$/ })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^\s*$/ })).toHaveCount(0);
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+          window.scrollTo(0, 0);
+        });
+        const slug = route === '/' ? 'home' : route.slice(1).replaceAll('/', '--');
+        await page.screenshot({
+          path: testInfo.outputPath(`css-baseline-route-${slug}-dark-${testInfo.project.name}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        });
+        const darkSemanticTree = await page.locator('body').ariaSnapshot();
+        await testInfo.attach('route-dark-accessibility-tree', { body: darkSemanticTree, contentType: 'text/plain' });
+      }
     });
   }
 
