@@ -22,3 +22,11 @@ Status: OPEN. Observations on 2026-12-29; not independent certification, not a c
 - Require a separate reviewer to accept every route and shared component; do not infer compliance from a green CI check or claim commercial feature parity with regulated providers.
 - Keep draft PR #345 unmerged. No deployment or activation, no production mutation, no weakening of security checks.
 - At inspected candidate `77571cb9fcd87b21df2b9c5b72e3f57bc2e6e10d`, aggregate CodeQL reported three high-severity findings. Individual annotations were unavailable via the connected API. Exact finding details and remediation evidence are mandatory before security acceptance. Existing successful analysis jobs do not override this check.
+
+## Candidate follow-up — 2026-12-29
+
+At inspected head `eaee1683b5bd156c0e529760327e54b9b0d9b1bf`, 16 checks succeeded, aggregate CodeQL failed (three high-severity findings), and Proof and Supabase Preview were skipped. Both the annotations endpoint and code-scanning alerts endpoint were refused by the connected GitHub API; the specific findings remain unverified. No dismissal, configuration change or security exception is authorized.
+
+The next candidate makes the main landmark a programmatic keyboard focus target, uses direct disclosure-trigger references for desktop Escape focus restoration, and extends the existing route-wide browser suite to exercise the skip link and desktop disclosure keyboard journey. The suite also attaches navigation timing observations per route and configured viewport to its existing report. These are isolated single-run navigation observations (not field Core Web Vitals, comparable competitor results or performance certification). The new tests have not been executed in this editing session. Review the exact resulting commit's CI and artifacts before accepting any change.
+
+Reference refresh: [Stripe product catalog](https://stripe.com/products) and [payments](https://stripe.com/payments) were inspected as public textual evidence on 2026-12-29; their category discovery, product explanation, demos and explicit next steps remain useful comparison criteria. No new competitor visual or performance acceptance is asserted. No dependencies, financial permissions or hosted environments changed in this follow-up.

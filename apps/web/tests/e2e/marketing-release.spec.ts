@@ -67,6 +67,12 @@ test.describe('Neptlium unified marketing release', () => {
     test(`${route} renders successfully`, async ({ page }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expectNoApplicationRuntimeErrors(page, route);
+      // Collect observations in the existing isolated browser run, not field CWV or benchmark scores.
+      const navigationTiming = await page.evaluate(() => {
+        const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+        return entry ? { responseStartMs: entry.responseStart, domContentLoadedMs: entry.domContentLoadedEventEnd, loadMs: entry.loadEventEnd, documentTransferBytes: entry.transferSize } : null;
+      });
+      await testInfo.attach("route-navigation-timing", { body: JSON.stringify({ route, viewport: testInfo.project.name, timing: navigationTiming }), contentType: "application/json" });
       if (['desktop-1440', 'mobile-390'].includes(testInfo.project.name)) {
         const slug = route === '/' ? 'home' : route.slice(1).replaceAll('/', '--');
         await page.screenshot({
@@ -75,6 +81,12 @@ test.describe('Neptlium unified marketing release', () => {
           animations: 'disabled',
         });
       }
+      // Exercise the actual keyboard journey on every registered public content route.
+      const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
+      await page.keyboard.press('Tab');
+      await expect(skip).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('main#main-content')).toBeFocused();
     });
   }
 
@@ -111,6 +123,13 @@ test.describe('Neptlium unified marketing release', () => {
     for (const label of ['Capital', 'Treasury', 'Institutional']) {
       await expect(nav.getByRole('link', { name: new RegExp(`^${label}`) })).toBeVisible();
     }
+    const disclosure = nav.getByRole('button', { name: 'Open Solutions menu' });
+    await nav.getByRole('link', { name: /^Institutional/ }).focus();
+    await page.keyboard.press('Escape');
+    await expect(disclosure).toBeFocused();
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
     await nav.getByRole('link', { name: /^Institutional/ }).click();
     await expect(page).toHaveURL(/\/institutional\/?$/);
   });

@@ -18,6 +18,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const menuTriggers = useRef(new Map<string, HTMLButtonElement>());
   const hoverOpened = useRef<string | null>(null);
   const lastPointerType = useRef<string | null>(null);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
@@ -46,9 +47,8 @@ export function SiteHeader() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      navRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-menu-trigger="${openMenu}"]`)
-        ?.focus();
+      // The active disclosure owns its trigger; avoid constructing a selector.
+      menuTriggers.current.get(openMenu)?.focus();
       setOpenMenu(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -120,6 +120,10 @@ export function SiteHeader() {
                       aria-expanded={openMenu === item.label}
                       aria-controls={menuId}
                       data-menu-trigger={item.label}
+                      ref={(element) => {
+                        if (element) menuTriggers.current.set(item.label, element);
+                        else menuTriggers.current.delete(item.label);
+                      }}
                       onClick={(event) => {
                         if (event.detail > 0 && lastPointerType.current === 'mouse' && hoverOpened.current === item.label && openMenu === item.label) {
                           hoverOpened.current = null;
