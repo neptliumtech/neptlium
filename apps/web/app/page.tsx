@@ -66,19 +66,19 @@ export default function HomePage() {
           <SolutionStories />
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="goals-title">
-        <div className={styles.shell}>
-          <p className={styles.eyebrow}>Your financial objectives</p>
-          <h2 id="goals-title">Start with what you want to achieve.</h2>
-          <FinancialGoals />
-        </div>
-      </section>
       <section className={styles.section} aria-labelledby="experience-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Experience Neptlium</p>
           <h2 id="experience-title">Explore financial decisions before taking action.</h2>
           <FinancialExperience />
         </div>
+      <div role="region" className={styles.section} aria-labelledby="goals-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Your financial objectives</p>
+          <h2 id="goals-title">Start with what you want to achieve.</h2>
+          <FinancialGoals />
+        </div>
+      </div>
       </section>
       <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
         <div className={styles.shell}>
@@ -89,16 +89,6 @@ export default function HomePage() {
           <CapabilityDiscovery audience="capital" compact />
         </div>
       </section>
-      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
-        <div className={styles.shell}>
-          <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Investment research</p><h2 id="research-title">A closer look at the ideas shaping markets.</h2><p className={styles.sectionLead}>Editorial collections organize questions and risks. They do not represent funds, recommendations, customer holdings or available investment products.</p></div>
-            <div className={styles.actions}><MarketingLink variant="secondary" href="/investments">All research collections</MarketingLink></div>
-          </div>
-          <InvestCollections compact />
-          <p className={styles.note}>Conceptual industry imagery. No actual companies, customer holdings, returns or investment availability are represented.</p>
-        </div>
-      </section>
       <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
@@ -107,8 +97,23 @@ export default function HomePage() {
           </div>
           <CapabilityDiscovery audience="treasury" compact />
         </div>
+      <div role="region" className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Investment research</p><h2 id="research-title">A closer look at the ideas shaping markets.</h2><p className={styles.sectionLead}>Editorial collections organize questions and risks. They do not represent funds, recommendations, customer holdings or available investment products.</p></div>
+            <div className={styles.actions}><MarketingLink variant="secondary" href="/investments">All research collections</MarketingLink></div>
+          </div>
+          <InvestCollections compact />
+          <p className={styles.note}>Conceptual industry imagery. No actual companies, customer holdings, returns or investment availability are represented.</p>
+        </div>
+      </div>
       </section>
-      <section className={styles.section} aria-labelledby="works-title">
+      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
+        <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
+          <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Clarity before complexity.</h2></div>
+          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
+        </div>
+      <div role="region" className={styles.section} aria-labelledby="works-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
             <div><p className={styles.eyebrow}>How Neptlium works</p><h2 id="works-title">Understand more. Decide with care.</h2></div>
@@ -116,12 +121,7 @@ export default function HomePage() {
           </div>
           <ol className={styles.steps}>{principles.map(([title, body], index) => <li key={title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
         </div>
-      </section>
-      <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
-        <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
-          <div><p className={styles.eyebrow}>Our approach</p><h2 id="approach-title">Clarity before complexity.</h2></div>
-          <div><p className={styles.lead}>Financial technology should make information easier to understand, decisions easier to examine and responsibilities clear. That includes being direct about privacy, security, financial risk and the limits of what is available to you.</p><div className={styles.relatedLinks}><MarketingLink variant="textLink" href="/company#our-approach">Our approach <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/trust">Trust and responsibility <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/privacy">Privacy <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href="/risk-disclosure">Risk disclosures <MarketingIcon name="forward" /></MarketingLink></div></div>
-        </div>
+      </div>
       </section>
       <section className={styles.section} aria-labelledby="resources-title">
         <div className={styles.shell}>
