@@ -60,6 +60,7 @@ export class AlchemyInboxConsumer {
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
+    const seen = new Set<string>();
     const hashes = [...new Set(activity.map((item) => item.hash?.toLowerCase()))];
     for (const txHash of hashes) {
       if (!txHash || !hash.test(txHash)) throw unavailable();
@@ -68,6 +69,8 @@ export class AlchemyInboxConsumer {
         !receipt ||
         receipt.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
         receipt.status !== '0x1' ||
+        typeof receipt.blockHash !== 'string' ||
+        typeof receipt.blockNumber !== 'string' ||
         !hash.test(receipt.blockHash) ||
         !quantity.test(receipt.blockNumber) ||
         !Array.isArray(receipt.logs)
@@ -82,8 +85,12 @@ export class AlchemyInboxConsumer {
       const confirmations = BigInt(head) - BigInt(receipt.blockNumber) + 1n;
       if (confirmations < 1n || confirmations > BigInt(Number.MAX_SAFE_INTEGER))
         throw unavailable();
-      const seen = new Set<bigint>();
       for (const log of receipt.logs) {
+        if (
+          !log || typeof log.address !== 'string' || !/^0x[0-9a-f]{40}$/i.test(log.address) ||
+          !Array.isArray(log.topics) ||
+          !log.topics.every((topic: unknown) => typeof topic === 'string' && hash.test(topic))
+        ) throw unavailable();
         if (
           log.address?.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
           log.topics?.[0]?.toLowerCase() !== transferTopic
@@ -91,19 +98,20 @@ export class AlchemyInboxConsumer {
           continue;
         if (
           (log.removed !== undefined && log.removed !== false) ||
-          !Array.isArray(log.topics) ||
           log.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
           log.blockHash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
           log.blockNumber !== receipt.blockNumber ||
           log.topics.length !== 3 ||
           !addressTopic.test(log.topics[1]) ||
           !addressTopic.test(log.topics[2]) ||
+          typeof log.data !== 'string' ||
+          typeof log.logIndex !== 'string' ||
           !hash.test(log.data) ||
           !quantity.test(log.logIndex) ||
           BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
         )
           throw unavailable();
-        const index = BigInt(log.logIndex);
+        const index = receipt.blockHash.toLowerCase() + ":" + BigInt(log.logIndex).toString();
         if (seen.has(index)) throw unavailable();
         seen.add(index);
         const to = `0x${log.topics[2].slice(-40)}`.toLowerCase();

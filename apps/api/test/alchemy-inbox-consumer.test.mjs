@@ -24,6 +24,7 @@ const config = {
 function fixture({
   wrongChain = false,
   mutate = () => {},
+  separateBlocks = false,
   reorg = false,
   routes = [
     {
@@ -48,7 +49,7 @@ function fixture({
         result = '0x15';
         break;
       case 'eth_getBlockByNumber':
-        result = { number: '0x10', hash: reorg ? `0x${'5'.repeat(64)}` : blockHash };
+        result = { number: body.params[0], hash: body.params[0] === '0x11' ? '0x' + '6'.repeat(64) : reorg ? `0x${'5'.repeat(64)}` : blockHash };
         break;
       case 'eth_getTransactionReceipt':
         result = {
@@ -76,7 +77,16 @@ function fixture({
       default:
         assert.fail(`Unexpected RPC ${body.method}`);
     }
-    if (body.method === "eth_getTransactionReceipt") mutate(result.logs);
+    if (body.method === "eth_getTransactionReceipt") {
+      result.transactionHash = body.params[0];
+      if (separateBlocks && body.params[0] !== txHash) {
+        result.blockNumber = '0x11';
+        result.blockHash = '0x' + '6'.repeat(64);
+      }
+      const { transactionHash, blockHash, blockNumber } = result;
+      Object.assign(result.logs[0], { transactionHash, blockHash, blockNumber });
+      mutate(result.logs);
+    }
     return Response.json({ jsonrpc: '2.0', id: 1, result });
   };
   return { calls, consumer: new AlchemyInboxConsumer(config, request) };
@@ -146,9 +156,20 @@ test('malformed or duplicate USDC evidence cannot establish attribution', async 
     ([log]) => { log.topics[2] = log.topics[2].replace('0x0', '0xf'); },
     ([log]) => { log.removed = 'false'; },
     ([log]) => { log.logIndex = '0x00'; },
+    ([log]) => { log.topics = {}; },
+    ([log]) => { log.topics[1] = [log.topics[1]]; },
+    ([log]) => { log.data = [log.data]; },
+    ([log]) => { log.logIndex = [log.logIndex]; },
     (logs) => logs.push(structuredClone(logs[0])),
   ]) {
     const { consumer } = fixture({ mutate });
     await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
   }
+});
+
+test('log index is unique across transactions in a block but reusable in another block', async () => {
+  const batch = structuredClone(payload);
+  batch.event.activity.push({ hash: '0x' + '5'.repeat(64) });
+  await assert.rejects(fixture().consumer.resolve(batch), { code: 'provider_response_invalid' });
+  assert.equal((await fixture({ separateBlocks: true }).consumer.resolve(batch)).length, 2);
 });
