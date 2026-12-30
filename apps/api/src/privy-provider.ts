@@ -17,11 +17,11 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
     private readonly request: typeof fetch = fetch,
   ) { super(); }
 
-  async inspectBoundWallet(walletId: string): Promise<ProviderWalletLink> {
+  async inspectBoundWallet(walletId: string, verifiedOwnerId: string): Promise<ProviderWalletLink> {
     const invalid = () => new ApiError(503, 'provider_response_invalid', 'Wallet binding could not be verified');
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(walletId)) throw invalid();
     const binding = await this.resolveBinding(walletId);
-    if (!binding || binding.providerWalletId !== walletId || !binding.ownerId ||
+    if (!binding || binding.providerWalletId !== walletId || !verifiedOwnerId || binding.ownerId !== verifiedOwnerId ||
         !/^0x[0-9a-fA-F]{40}$/.test(binding.address)) throw invalid();
     if (!this.credentials.appId || !this.credentials.appSecret) throw invalid();
     const response = await this.request('https://api.privy.io/v1/wallets/' + encodeURIComponent(walletId), {

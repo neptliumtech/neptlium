@@ -11,7 +11,7 @@ test('bound wallet inspection stays disabled and uses fixed provider origin', as
     assert.equal(options.redirect, 'error');
     return Response.json({ id: 'wallet_1', chain_type: 'ethereum', address });
   });
-  const wallet = await provider.inspectBoundWallet('wallet_1');
+  const wallet = await provider.inspectBoundWallet('wallet_1', 'account_1');
   assert.equal(wallet.status, 'disabled');
   assert.equal(wallet.environment, 'testnet');
   assert.equal(provider.supports(), false);
@@ -22,10 +22,17 @@ test('missing binding prevents outbound request', async () => {
   const provider = new PrivyReadOnlyProvider(credentials, async () => undefined, async () => {
     assert.fail('unexpected provider request');
   });
-  await assert.rejects(provider.inspectBoundWallet('wallet_1'));
+  await assert.rejects(provider.inspectBoundWallet('wallet_1', 'account_1'));
 });
 test('mismatched provider address is rejected', async () => {
   const provider = new PrivyReadOnlyProvider(credentials, async () => binding, async () =>
     Response.json({ id: 'wallet_1', chain_type: 'ethereum', address: '0x' + 'b'.repeat(40) }));
-  await assert.rejects(provider.inspectBoundWallet('wallet_1'));
+  await assert.rejects(provider.inspectBoundWallet('wallet_1', 'account_1'));
+});
+
+test('different canonical owner is rejected before provider access', async () => {
+  const provider = new PrivyReadOnlyProvider(credentials, async () => binding, async () => {
+    assert.fail('unexpected provider request');
+  });
+  await assert.rejects(provider.inspectBoundWallet('wallet_1', 'account_2'));
 });
