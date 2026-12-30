@@ -1,50 +1,32 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { ROUTE_POLICY } from '../../lib/content/public-architecture';
+import { publishedProfiles } from '../../lib/content/leadership';
 
+// Derive coverage from the public route authority, not a hand-maintained sample.
+// Published leadership entries are also represented in the sitemap.
 const releaseRoutes = [
-  '/',
-  '/personal',
-  '/business',
-  '/intelligence',
-  '/infrastructure',
-  '/company/leadership',
-  '/accessibility',
-  '/solutions/capital-visibility',
-  '/solutions/treasury-coordination',
-  '/platform',
-  '/investments',
-  '/investments/ai-compute',
-  '/investments/cloud-software',
-  '/investments/digital-infrastructure',
-  '/investments/energy-power',
-  '/investments/global-innovation',
-  '/capital',
-  '/portfolio',
-  '/allocation',
-  '/treasury',
-  '/payments',
-  '/insights',
-  '/solutions',
-  '/institutional',
-  '/security',
-  '/learn',
-  '/research',
-  '/company',
-  '/contact',
-  '/trust',
-  '/risk-disclosure',
-] as const;
+  ...Object.entries(ROUTE_POLICY)
+    .filter(([, classification]) =>
+      classification === 'canonical-indexable' || classification === 'public-supporting-noindex',
+    )
+    .map(([route]) => route),
+  ...publishedProfiles.map(({ slug }) => `/company/leadership/${slug}`),
+];
+
 
 const businessAppUrl = 'https://treasury.neptlium.com';
 
-async function expectNoHorizontalOverflow(page: any) {
+async function expectNoHorizontalOverflow(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
   );
   expect(overflow, 'Horizontal page overflow detected').toBe(false);
 }
 
-async function expectNoApplicationRuntimeErrors(page: any, route: string) {
+async function expectNoApplicationRuntimeErrors(page: Page, route: string) {
   const consoleErrors: string[] = [];
+  const runtimeErrors: string[] = [];
+  page.on('pageerror', error => runtimeErrors.push(error.message));
   const failedRequests: string[] = [];
   page.on('console', (message: any) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
@@ -55,11 +37,21 @@ async function expectNoApplicationRuntimeErrors(page: any, route: string) {
 
   const response = await page.goto(route, { waitUntil: 'networkidle' });
   expect(response).not.toBeNull();
-  expect(response!.status()).toBeLessThan(400);
+  expect(response!.status()).toBe(200);
+  expect(new URL(page.url()).pathname.replace(/\/$/, '') || '/').toBe(route);
   expect(page.url()).not.toContain('/sso-api');
   await expect(page.locator('body')).toContainText(/neptlium/i);
   await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /\S/);
+  const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
+  expect(new URL(canonical ?? '', 'https://neptlium.com').href).toBe(new URL(route, 'https://neptlium.com').href);
+  expect(canonical).toBeTruthy();
+  const robots = page.locator('meta[name="robots"]');
+  await expect(robots).toHaveAttribute('content', ROUTE_POLICY[route] === 'public-supporting-noindex' ? /\bnoindex\b/ : /(?:^|,\s*)index(?:,|$)/);
   await expectNoHorizontalOverflow(page);
+  expect(runtimeErrors, `Unhandled browser errors on ${route}`).toEqual([]);
   expect(
     consoleErrors,
     `Console errors detected on ${route}:\n${consoleErrors.join('\n')}`,
@@ -72,8 +64,17 @@ async function expectNoApplicationRuntimeErrors(page: any, route: string) {
 
 test.describe('Neptlium unified marketing release', () => {
   for (const route of releaseRoutes) {
-    test(`${route} renders successfully`, async ({ page }) => {
+    test(`${route} renders successfully`, async ({ page }, testInfo) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await expectNoApplicationRuntimeErrors(page, route);
+      if (['desktop-1440', 'mobile-390'].includes(testInfo.project.name)) {
+        const slug = route === '/' ? 'home' : route.slice(1).replaceAll('/', '--');
+        await page.screenshot({
+          path: testInfo.outputPath(`css-baseline-route-${slug}-${testInfo.project.name}.png`),
+          fullPage: true,
+          animations: 'disabled',
+        });
+      }
     });
   }
 
