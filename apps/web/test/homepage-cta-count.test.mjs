@@ -18,7 +18,14 @@ test('homepage prioritizes audience discovery before detailed solutions', () => 
  assert.match(source, /styles.homeLanding/);
 });
 
-test('homepage has nine primary sections and retains consolidated discovery regions',()=>{
- assert.equal((source.match(/<section\b/g)??[]).length,9);
- for(const id of ['goals','works','research']) assert.match(source,new RegExp('<div role="region"[^>]*aria-labelledby="'+id+'-title"'));
+test('homepage has eight primary sections and retains consolidated discovery regions',()=>{
+ assert.equal((source.match(/<section\b/g)??[]).length,8);
+ for(const id of ['goals','works','research','resources']) assert.match(source,new RegExp('<div role="region"[^>]*aria-labelledby="'+id+'-title"'));
+});
+
+test('research remains within Personal capital, not Business Treasury',()=>{
+ const personal=source.match(/<section[^>]*aria-labelledby="investors-title"[\s\S]*?<\/section>/)?.[0]??'';
+ const business=source.match(/<section[^>]*aria-labelledby="business-title"[\s\S]*?<\/section>/)?.[0]??'';
+ assert.match(personal,/aria-labelledby="research-title"/);
+ assert.doesNotMatch(business,/research-title/);
 });

@@ -88,15 +88,6 @@ export default function HomePage() {
           </div>
           <CapabilityDiscovery audience="capital" compact />
         </div>
-      </section>
-      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
-        <div className={styles.shell}>
-          <div className={`${styles.split} ${styles.alignEnd}`}>
-            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
-            <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
-          </div>
-          <CapabilityDiscovery audience="treasury" compact />
-        </div>
       <div role="region" className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
@@ -107,6 +98,15 @@ export default function HomePage() {
           <p className={styles.note}>Conceptual industry imagery. No actual companies, customer holdings, returns or investment availability are represented.</p>
         </div>
       </div>
+      </section>
+      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
+        <div className={styles.shell}>
+          <div className={`${styles.split} ${styles.alignEnd}`}>
+            <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
+            <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
+          </div>
+          <CapabilityDiscovery audience="treasury" compact />
+        </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="approach-title">
         <div className={`${styles.shell} ${styles.split} ${styles.alignStart}`}>
@@ -122,13 +122,13 @@ export default function HomePage() {
           <ol className={styles.steps}>{principles.map(([title, body], index) => <li key={title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{body}</p></li>)}</ol>
         </div>
       </div>
-      </section>
-      <section className={styles.section} aria-labelledby="resources-title">
+      <div role="region" className={styles.section} aria-labelledby="resources-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Resources</p>
           <h2 id="resources-title">Knowledge for the decisions ahead.</h2>
           <CapabilityGrid links={LEARNING_RESOURCES} />
         </div>
+      </div>
       </section>
       <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="next-title">
         <div className={`${styles.shell} ${styles.split}`}>
