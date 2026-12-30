@@ -3,6 +3,7 @@ import { FinancialExperience } from '@/components/financial-experience';
 import { MarketingLink } from '@/components/marketing-link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { SovereignBackdrop } from '@/components/sovereign-backdrop';
+import { SolutionArt } from '@/components/solution-art';
 import { SolutionStories } from '@/components/solution-stories';
 import { CapabilityDiscovery } from '@/components/capability-discovery';
 import { InvestCollections } from '@/components/invest-collections';
@@ -49,11 +50,13 @@ export default function HomePage() {
       <section className={styles.section} aria-labelledby="audience-title" data-depth-transition>
         <div className={styles.shell}>
           <h2 id="audience-title">Choose your financial workspace.</h2>
-          <CapabilityGrid links={[
-            { label: 'Personal', href: '/personal', description: 'Explore capital, digital assets and investment research.' },
-            { label: 'Business', href: '/business', description: 'Discover business financial operations, payments and Treasury.' },
-            { label: 'Institutional', href: '/institutional', description: 'Explore our developing institutional direction.' },
-          ]} />
+          <div className={styles.audienceEditorial}>
+            {([{ label: 'Personal', href: '/personal', kind: 'capital', description: 'Digital asset Portfolio and investment research, with clear financial records.' }, { label: 'Business', href: '/business', kind: 'treasury', description: 'Payments, liquidity and governed Treasury operations.' }] as const).map(item => <article key={item.href} className={styles.audienceEditorialCard}>
+              <SolutionArt kind={item.kind} wide />
+              <div className={styles.audienceEditorialCopy}><h3>{item.label}</h3><p>{item.description}</p><MarketingLink variant="textLink" href={item.href}>Explore {item.label} <MarketingIcon name="forward" /></MarketingLink></div>
+            </article>)}
+          </div>
+          <div className={styles.institutionalIndex}><div><h3>Institutional · Planned</h3><p>Explore our developing institutional direction.</p></div><MarketingLink variant="textLink" href="/institutional">Explore institutional <MarketingIcon name="forward" /></MarketingLink></div>
         </div>
       </section>
       <section className={styles.section} aria-labelledby="solutions-title">
