@@ -61,8 +61,10 @@ export default function PersonalPage() {
       </div>
     </section>
     <JourneyIndex links={[["Portfolio","portfolio-title"],["Allocation","allocation-title"],["Research","companies-title"],["Security","control-title"],["Interactive example","product-example"]]} />
-    <ProductExperienceSection mode="portfolio" />
+    
 
+
+    <ProductExperienceSection mode="portfolio" />
 
     <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="one-view-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
