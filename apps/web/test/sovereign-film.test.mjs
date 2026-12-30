@@ -11,3 +11,12 @@ test('film is opt-in, silent, motion-aware and has accessible controls',()=>{
  assert.match(film,/onError=/);
  assert.match(film,/\.pause\(\)/);
 });
+
+test('film pauses outside viewport and respects explicit pause on return',()=>{
+ const film=read('components/sovereign-film.tsx');
+ assert.match(film,/IntersectionObserver/);
+ assert.match(film,/document\.hidden/);
+ assert.match(film,/!wantsMotion\.current/);
+ assert.match(film,/observer\.disconnect\(\)/);
+ assert.match(film,/removeEventListener\('visibilitychange'/);
+});

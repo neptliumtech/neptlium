@@ -30,6 +30,25 @@ test.describe('isolated Sovereign Film candidate', () => {
     await expect(film).toHaveAttribute('data-playing', 'true');
   });
 
+  test('offscreen motion pauses and explicit pause survives scrolling', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const film = page.locator('video[data-sovereign-film]');
+    await expect(film).toHaveAttribute('data-playing', 'true', { timeout: 20000 });
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await expect(film).toHaveAttribute('data-playing', 'false');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(film).toHaveAttribute('data-playing', 'true');
+    await page.getByRole('button', { name: 'Pause background motion' }).click();
+    await expect(film).toHaveAttribute('data-playing', 'false');
+    await page.locator('footer').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(page.getByRole('button', { name: 'Play background motion' })).toBeInViewport();
+    // Allow the observer callback to run after the return scroll.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(film).toHaveAttribute('data-playing', 'false');
+  });
+
   test('reduced motion never requests film', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const requests: string[] = [];
