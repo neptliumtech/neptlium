@@ -32,12 +32,19 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
     const inertStates = siblings.map((node) => [node, node.inert] as const);
     siblings.forEach((node) => { node.inert = true; });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { onClose(); return; }
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
       if (event.key !== 'Tab') return;
       const nodes = panelRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
       if (!nodes?.length) return;
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
+      // Focus may be displaced when a detail view replaces the previous controls.
+      // Re-enter the dialog in the direction of travel rather than tabbing outside.
+      if (!panelRef.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };

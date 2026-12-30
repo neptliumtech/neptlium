@@ -221,10 +221,31 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const trigger = page.getByRole('button', { name: 'Open navigation' });
+    const masthead = page.locator('.site-header');
+    const acquisition = masthead.getByRole('link', { name: 'Get started', exact: true }).filter({ visible: true });
+    await expect(acquisition).toBeVisible();
+    await expect(acquisition).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
+    for (const control of [trigger, acquisition]) {
+      const bounds = await control.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.width).toBeGreaterThanOrEqual(44);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
+    }
     await trigger.focus();
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Close navigation' });
+    await expect(close).toBeFocused();
+    const firstControl = dialog.getByRole('link', { name: 'Neptlium home' });
+    const lastControl = dialog.getByRole('link', { name: 'Contact us' });
+    await firstControl.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(lastControl).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(firstControl).toBeFocused();
     const audience = dialog.getByRole('group', { name: 'Choose your financial journey' });
     await expect(audience.getByRole('link', { name: 'Personal', exact: true })).toHaveAttribute('href', '/personal');
     await expect(audience.getByRole('link', { name: 'Business', exact: true })).toHaveAttribute('href', '/business');
