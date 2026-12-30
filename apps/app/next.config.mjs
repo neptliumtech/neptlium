@@ -24,6 +24,15 @@ if (process.env.VERCEL_ENV === 'preview' && (
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'" },
+      ],
+    }];
+  },
   async redirects() {
     return PUBLIC_LEGAL_PATHS.map((source) => ({
       source,
