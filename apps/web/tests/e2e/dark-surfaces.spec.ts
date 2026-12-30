@@ -104,11 +104,15 @@ for (const route of routes) {
         // The full-page attachment above retains the real sticky masthead.
         // Isolate the family surface snapshot from viewport-dependent sticky overlap.
         // A prior mobile light failure was a full-width 11px masthead band, not a new baseline.
-        await expect(family).toHaveScreenshot(`${slug}-${preference}.png`, {
-          animations: 'disabled',
-          maxDiffPixelRatio: 0.005,
-          style: '.site-header { visibility: hidden !important; }',
-        });
+        const isolation = await page.addStyleTag({ content: '.site-header { visibility: hidden !important; }' });
+        try {
+          await expect(family).toHaveScreenshot(`${slug}-${preference}.png`, {
+            animations: 'disabled',
+            maxDiffPixelRatio: 0.005,
+          });
+        } finally {
+          await isolation.evaluate(element => element.remove());
+        }
       }
       if (preference === 'system') {
         await page.emulateMedia({ colorScheme: 'light' });
