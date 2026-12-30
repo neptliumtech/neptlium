@@ -107,11 +107,19 @@ test.describe('Neptlium unified marketing release', () => {
         });
       });
       const permittedRoutes = new Set([...Object.keys(ROUTE_POLICY).filter(path => ROUTE_POLICY[path] !== 'dead-obsolete'), ...releaseRoutes]);
+      const candidateDownloads = new Set(['horizontal-light','horizontal-dark','stacked-light','stacked-dark','app-icon'].map(name => '/brand/keystone-candidate/'+name+'.svg'));
+      for (const link of linkInventory.filter(link => link.local && link.download && candidateDownloads.has(link.pathname))) {
+        const asset = await page.request.get(link.pathname);
+        expect(asset.status(), 'Candidate download '+link.pathname).toBe(200);
+        expect(asset.headers()['content-type']).toContain('image/svg+xml');
+        expect(await asset.text()).toContain('<svg');
+      }
       const linkIssues = linkInventory.flatMap(link => {
         if (!link.href.trim() || link.href === '#') return ['Empty or placeholder destination: ' + link.href];
         if (!['https:', 'http:', 'mailto:', 'tel:'].includes(link.protocol)) return ['Unexpected link protocol: ' + link.protocol];
         if (!link.local) return [];
         if (link.download && /^\/brand\/neptlium-[a-z0-9-]+\.(svg|png)$/.test(link.pathname)) return [];
+        if (link.download && candidateDownloads.has(link.pathname)) return [];
         if (!permittedRoutes.has(link.pathname)) return ['Unregistered or obsolete destination: ' + link.href];
         if (!link.fragmentExists) return ['Missing same-page fragment: ' + link.href];
         return [];
