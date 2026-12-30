@@ -50,6 +50,16 @@ async function expectNoApplicationRuntimeErrors(page: Page, route: string) {
   expect(canonical).toBeTruthy();
   const robots = page.locator('meta[name="robots"]');
   await expect(robots).toHaveAttribute('content', ROUTE_POLICY[route] === 'public-supporting-noindex' ? /\bnoindex\b/ : /(?:^|,\s*)index(?:,|$)/);
+  await expect(page.locator('html')).toHaveAttribute('lang', /^en(?:-|$)/);
+  await expect(page).toHaveTitle(/\S/);
+  const imageIssues = await page.evaluate(() => Array.from(document.images).flatMap(img => {
+    const issues: string[] = [];
+    const source = img.getAttribute('src') ?? '(missing src)';
+    if (!img.hasAttribute('alt')) issues.push('Missing alternative text: ' + source);
+    if (img.complete && img.currentSrc && img.naturalWidth === 0) issues.push('Failed image: ' + source);
+    return issues;
+  }));
+  expect(imageIssues, 'Image accessibility and loaded asset integrity on ' + route).toEqual([]);
   await expectNoHorizontalOverflow(page);
   expect(runtimeErrors, `Unhandled browser errors on ${route}`).toEqual([]);
   expect(

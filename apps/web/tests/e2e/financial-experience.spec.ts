@@ -6,6 +6,9 @@ test('public financial experience switches scenarios and calculates synthetic pa
   await expect(section.getByText('$25,000.00', { exact: true })).toBeVisible();
   await expect(section.getByText('(40.0%)', { exact: true })).toBeVisible();
   await expect(section.getByText('(60.0%)', { exact: true })).toBeVisible();
+  // Decorative bars belong inside description-list values, not beside dt/dd elements.
+  await expect(section.locator('dl > div > svg')).toHaveCount(0);
+  await expect(section.locator('dl > div > dd[aria-hidden="true"] > svg[aria-hidden="true"]')).toHaveCount(2);
   await section.getByRole('button', { name: 'Payments', exact: true }).click();
   await section.getByLabel('Example amount in USD').fill('2500');
   await expect(section.getByText('$2,495.00', { exact: true })).toBeVisible();
