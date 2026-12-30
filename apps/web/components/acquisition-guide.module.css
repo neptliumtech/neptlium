@@ -1,0 +1,21 @@
+.guide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--space-6);align-items:start}
+.choices{min-width:0;margin:0;padding:0;border:0;display:grid;gap:var(--space-2)}
+.choices legend{font-weight:600;margin-bottom:1rem}
+.option{display:flex;align-items:center;gap:1rem;min-height:64px;padding:1rem;border:1px solid var(--color-border-strong);cursor:pointer}
+.option:has(input:checked){border-color:var(--color-text-primary);box-shadow:inset 0 0 0 1px var(--color-text-primary)}
+.option input{width:20px;height:20px;flex:none;accent-color:var(--color-text-primary)}
+.option span{display:grid;gap:.25rem}
+.option small{font-size:inherit;color:var(--color-text-primary)}
+.result{min-width:0;min-height:200px;padding:clamp(16px,4vw,40px);border:1px solid var(--color-border-strong)}
+.result h3,.comparison h3{font-weight:600;font-size:1.25rem;margin-bottom:1rem}
+.result p,.comparison p{margin-block:.75rem}
+.actions{display:flex;flex-wrap:wrap;gap:1rem}
+.guide a,.guide button{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:4px;color:inherit}
+.guide button{font:inherit;cursor:pointer;background:none;border:0;padding:0}
+.guide :is(a,button,input):focus-visible{outline:2px solid var(--color-border-focus);outline-offset:4px}
+.comparison{grid-column:1/-1}
+.comparison dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
+.comparison dl>div{border-top:1px solid var(--color-border-strong);padding-block:1rem}
+.comparison dt{font-size:1.125rem;font-weight:600;margin-bottom:.75rem}
+.comparison dd{margin:0;line-height:1.6}
+@media(max-width:760px){.guide,.comparison dl{grid-template-columns:minmax(0,1fr)}}

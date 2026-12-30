@@ -1,6 +1,6 @@
 .page {
-  background: var(--npt-black);
-  color: var(--npt-white);
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
   overflow: clip;
 }
 
@@ -105,8 +105,8 @@
 }
 
 .buttonPrimary {
-  background: var(--npt-teal);
-  color: var(--npt-ink);
+  background: var(--color-accent-primary);
+  color: var(--color-accent-primary-foreground);
 }
 
 .buttonSecondary {
@@ -120,8 +120,8 @@
 
 .button:focus-visible,
 .textAction:focus-visible {
-  outline: 0;
-  box-shadow: var(--npt-focus);
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 4px;
 }
 
 .section {
@@ -169,7 +169,7 @@
 .ivory .sectionHead p,
 .ivory .sticky > p,
 .ivory .journeyHead p {
-  color: #555550;
+  color: var(--npt-muted);
 }
 
 .textAction {
@@ -278,7 +278,7 @@
 .platformCore {
   grid-column: 1 / -1;
   padding: 30px;
-  background: #090909;
+  background: var(--npt-black-raised);
 }
 
 .featureList,
@@ -450,7 +450,7 @@
   min-height: 26px;
   align-items: center;
   padding: 0 9px;
-  border: 1px solid rgba(140, 232, 220, .24);
+  border: 1px solid var(--npt-line);
   border-radius: 999px;
   color: var(--npt-teal-soft);
   font-size: 9px;

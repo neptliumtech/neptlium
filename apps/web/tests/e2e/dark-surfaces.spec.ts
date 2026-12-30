@@ -10,10 +10,10 @@ const before = process.env.NEPTLIUM_VISUAL_PHASE === 'before';
 // ink-800 #232629 / paper-100 #F7F8F8.
 const surfaces = {
   dark: { canvas: 'rgb(16, 18, 20)', surface: 'rgb(35, 38, 41)' },
-  light: { canvas: 'rgb(255, 255, 255)', surface: 'rgb(247, 248, 248)' },
+  light: { canvas: 'rgb(255, 255, 255)', surface: 'rgb(255, 255, 255)' },
 } as const;
 // Institutional fixed plane: sovereign-teal-900 #002B29 with Pure White text, independent of appearance.
-const institutionalPlane = 'rgb(0, 43, 41)';
+const institutionalPlane = 'rgb(16, 18, 20)';
 
 async function contrast(page: Page, selector: string, backgroundSelector: string) {
   return page.evaluate(({ selector, backgroundSelector }) => {

@@ -8,6 +8,20 @@ export type PageContext = {
 };
 
 export const PAGE_CONTEXT = {
+  '/personal': {
+    title: 'Choose the right personal financial context.',
+    introduction: 'Personal brings Capital, digital asset Portfolio and separate Investments into one customer journey.',
+    sections: [{ title: 'Understand your assets', body: 'Distinguish cash availability from digital asset valuations and investment research.' }, { title: 'Prepare for account access', body: 'Review eligibility, identity requirements and applicable terms before relying on financial capabilities.' }],
+    questions: [{ question: 'Does registration enable transactions?', answer: 'No. Financial permissions and product eligibility are assessed separately.' }],
+    links: [{ label: 'Capital', href: '/capital' }, { label: 'Digital asset Portfolio', href: '/portfolio' }, { label: 'Investments', href: '/investments' }],
+  },
+  '/business': {
+    title: 'Organize financial operations around your business.',
+    introduction: 'Business connects operating capital, payment workflows, digital assets and Treasury without combining their distinct financial states.',
+    sections: [{ title: 'Establish organizational authority', body: 'Account access alone does not authorize an individual to move organization funds.' }, { title: 'Plan around liquidity', body: 'Separate available funds, reserves, obligations and pending settlement before preparing financial instructions.' }],
+    questions: [{ question: 'Can every organization execute payments?', answer: 'No. Approved services, jurisdiction, organization permissions and eligibility determine availability.' }],
+    links: [{ label: 'Treasury', href: '/treasury' }, { label: 'Payments', href: '/payments' }, { label: 'Digital asset Portfolio', href: '/portfolio' }],
+  },
   '/': {
     title: 'Find the right starting point.',
     introduction: 'Neptlium brings personal capital and organizational finance into one platform. Choose the financial context you need before opening an account or exploring a workflow.',
@@ -29,21 +43,22 @@ export const PAGE_CONTEXT = {
       { title: 'Review the next decision', body: 'For any supported Add Funds, Transfer or Withdraw journey, review the source, destination, amount, fees and restrictions presented in the application. Keep the resulting activity record until the outcome is clear. A submitted request is not proof that the destination has received funds.' },
     ],
     questions: [
-      { question: 'How is Capital different from Portfolio?', answer: 'Capital explains the personal financial position and the role of cash and movement. Portfolio focuses on the investments, exposures and relationships within that position.' },
+      { question: 'How is Capital different from Portfolio?', answer: 'Capital explains the personal financial position and the role of cash and movement. Portfolio focuses on digital assets, stablecoins, networks and wallet relationships. Investments is a separate domain.' },
       { question: 'Can I assume every displayed amount is withdrawable?', answer: 'No. Invested, reserved, pending and externally reported amounts can have different restrictions. Use the supported availability and withdrawal information for the relevant account.' },
     ],
     links: [{ label: 'Understand your portfolio', href: '/portfolio' }, { label: 'Explore allocation', href: '/allocation' }, { label: 'Read about risk', href: '/risk-disclosure' }],
   },
   '/portfolio': {
     title: 'Read the position behind the total.',
-    introduction: 'A useful portfolio view connects what you own with concentration, liquidity, valuation and the reasons for holding it. Those dimensions can change even when the headline value barely moves.',
+    introduction: 'Digital asset Portfolio connects token holdings, networks, wallet relationships, liquidity and valuation. Conventional investment research belongs to the separate Investments domain.',
     sections: [
-      { title: 'Composition and concentration', body: 'Look across positions as well as within each one. Several holdings may depend on the same company, sector, currency or economic condition. Category labels help organize a view, but they do not by themselves establish diversification or reduce risk.' },
-      { title: 'Valuation and change', body: 'Interpret a value alongside its source and date. Deposits and withdrawals change portfolio value without being investment returns. Compare periods only when the scope, currency, cash flows and calculation method are consistent.' },
+      { title: 'Composition and concentration', body: 'Look across positions as well as within each one. Several tokens may depend on the same issuer, network, protocol, currency or economic condition. Category labels help organize a view, but they do not by themselves establish diversification or reduce risk.' },
+      { title: 'Valuation and change', body: 'Interpret a value alongside its source and date. Digital asset transfers can change observed portfolio value without constituting a market gain or loss. Compare periods only when the scope, currency, cash flows and calculation method are consistent.' },
     ],
     questions: [
       { question: 'Does a portfolio view recommend what to buy?', answer: 'No. Composition and analysis provide context. A target allocation or illustrative grouping is not personalized advice or an instruction to trade.' },
       { question: 'What if a position has incomplete data?', answer: 'Treat its value or exposure as incomplete until the relevant information is available. Missing prices, stale observations and unresolved activity should not be read as a confirmed loss, zero holding or completed sale.' },
+      { question: 'Does a stablecoin always have the same value as its reference currency?', answer: 'No. Market prices can depart from a reference value, and redemption depends on issuer terms, eligibility, network and access arrangements. A token balance is not an insured deposit, settled cash or a guarantee of redemption.' },
     ],
     links: [{ label: 'Investment context', href: '/investments' }, { label: 'Allocation decisions', href: '/allocation' }, { label: 'Performance interpretation', href: '/products/performance' }],
   },
@@ -311,7 +326,7 @@ export const PAGE_CONTEXT = {
     title: 'Choose a financial context, then explore its capabilities.',
     introduction: 'The platform combines specialized perspectives without turning each perspective into a separate customer identity or financial system.',
     sections: [
-      { title: 'Capital and its connected perspectives', body: 'Capital addresses the personal financial picture. Portfolio describes composition, Investments provides research context and Allocation describes an intended distribution. These are connected questions about the same resources, not interchangeable operations.' },
+      { title: 'Capital and its connected perspectives', body: 'Capital addresses the personal financial picture. Portfolio describes digital asset composition, Investments provides separate research context and Allocation describes an intended distribution. These are connected questions about the same resources, not interchangeable operations.' },
       { title: 'Organization and infrastructure needs', body: 'Treasury addresses organizational liquidity and controls. Institutional describes more complex future requirements. Infrastructure explains the technical surfaces through which supported capabilities may be accessed.' },
     ],
     questions: [

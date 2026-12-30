@@ -1,3 +1,5 @@
+import { ProductComparison } from '@/components/product-comparison';
+import { AcquisitionGuide } from '@/components/acquisition-guide';
 import { MarketingLink } from '@/components/marketing-link';
 import { PageContext } from '@/components/page-context';
 import { SolutionStories } from '@/components/solution-stories';
@@ -18,6 +20,13 @@ export default function SolutionsPage() {
           <SolutionStories headingLevel={2} />
         </div>
       </section>
+      <section className={styles.section} data-sovereign-plane="paper" aria-labelledby="acquisition-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Find your starting point</p>
+          <h2 id="acquisition-title">Choose the experience that fits your needs.</h2>
+          <AcquisitionGuide />
+        </div>
+      </section>
       <section className={`${styles.section} ${styles.tonal}`}>
         <div className={`${styles.shell} ${styles.split}`}>
           <h2>Let's understand what you need.</h2>
@@ -25,6 +34,7 @@ export default function SolutionsPage() {
         </div>
       </section>
     </div>
+    <ProductComparison />
     <PageContext route="/solutions" />
   </>;
 }

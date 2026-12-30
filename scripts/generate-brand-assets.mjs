@@ -8,6 +8,11 @@ import {
   NXN_WORDMARK_VIEWBOX,
 } from '../packages/ui/src/shell/brandGeometry.ts';
 
+if (process.argv.includes('--keystone-candidate')) {
+  await import('./generate-keystone-candidate.mjs');
+  process.exit(0);
+}
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const mark = (color) => `<path fill="${color}" d="${NXN_MARK_PATH}"/>`;
