@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/web-preview-browser-qa.yml"
       - "apps/web/**"
+      - "apps/app/**"
       - "packages/ui/**"
       - "package.json"
       - "docs/experience/DESIGN_SYSTEM.md"
@@ -81,6 +82,11 @@ jobs:
             cat /tmp/neptlium-app.log
             exit 1
           fi
+      - name: Run App security browser regression
+        working-directory: apps/web
+        env:
+          NEPTLIUM_APP_BASE_URL: http://127.0.0.1:3001/auth/sign-in
+        run: pnpm exec playwright test --config playwright.app-security.config.ts
       - name: Run Playwright release QA
         working-directory: apps/web
         run: pnpm exec playwright test
