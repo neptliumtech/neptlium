@@ -83,7 +83,7 @@ export default function HomePage() {
             <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Explore digital asset Portfolio separately from investment research. Understand asset risks, financial records and eligibility before taking action. A plan is not a completed investment.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/capital">Explore Capital</MarketingLink></div>
           </div>
-          <CapabilityDiscovery audience="capital" />
+          <CapabilityDiscovery audience="capital" compact />
         </div>
       </section>
       <section className={`${styles.section} ${styles.tonal}`} aria-labelledby="research-title">
@@ -102,7 +102,7 @@ export default function HomePage() {
             <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
             <div className={styles.actions}><MarketingLink variant="primary" href="/contact#treasury">Discuss Treasury <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href={SITE.businessAppUrl}>Treasury access</MarketingLink></div>
           </div>
-          <CapabilityDiscovery audience="treasury" />
+          <CapabilityDiscovery audience="treasury" compact />
         </div>
       </section>
       <section className={styles.section} aria-labelledby="works-title">

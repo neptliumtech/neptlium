@@ -635,3 +635,8 @@
 .contactTopic:target h3 { color: var(--color-brand-emphasis); }
 /* Informational anchor destinations remain visible below the opaque masthead. */
 .page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+
+/* Home summarizes capabilities; dedicated journey pages retain full editorial art. */
+.compactDiscovery article { border-top: 1px solid var(--color-border-strong); }
+.compactDiscovery .capitalDiscoveryCopy { padding-top: var(--space-3); }
+@media (max-width: 520px) { .compactDiscovery { gap: var(--space-4); } }

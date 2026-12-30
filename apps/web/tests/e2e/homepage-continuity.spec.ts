@@ -119,3 +119,14 @@ test('approved editorial planes survive appearance changes and Geist is loaded',
     }
   }
 });
+
+ test('homepage capability overview retains every route while dedicated journeys retain imagery', async ({ page }, testInfo) => {
+  await page.goto('/');
+  for (const [id, paths] of [['investors-title', ['/investments','/portfolio','/allocation','/intelligence']], ['business-title', ['/payments','/solutions/treasury-coordination','/solutions/capital-visibility']]] as const) {
+   const region=page.locator('section[aria-labelledby="'+id+'"]');
+   for (const path of paths) await expect(region.locator('a[href="'+path+'"]')).toBeVisible();
+   await expect(region.locator('[class*="compactDiscovery"] img')).toHaveCount(0);
+  }
+  await testInfo.attach('homepage-density-observation', {body: JSON.stringify(await page.evaluate(()=>({width:innerWidth,height:document.documentElement.scrollHeight,sections:Array.from(document.querySelectorAll('main section[aria-labelledby]')).map(section=>({name:section.getAttribute('aria-labelledby'),height:Math.round(section.getBoundingClientRect().height)}))}))),contentType:'application/json'});
+  for (const route of ['/capital','/treasury']) { await page.goto(route); await expect(page.locator('section[aria-labelledby="journey-discovery"] img').first()).toBeVisible(); }
+ });
