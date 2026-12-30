@@ -35,8 +35,8 @@ test('contact destination topics have distinct email drafts and no false submiss
 test('learning guides link to real chapters and onward solution pages', async ({ page }) => {
   await page.goto('/learn');
   const library = page.getByRole('navigation', { name: 'Learning guides' });
-  await expect(library.getByRole('link')).toHaveCount(3);
-  for (const id of ['investing', 'portfolio', 'business-finances']) {
+  await expect(library.getByRole('link')).toHaveCount(4);
+  for (const id of ['investing', 'portfolio', 'stablecoins', 'business-finances']) {
     await expect(library.locator(`a[href="#${id}"]`)).toBeVisible();
     await expect(page.locator(`section#${id}`)).toBeVisible();
   }
