@@ -22,8 +22,8 @@ const world = [
 ] as const;
 
 export default function PersonalPage() {
-  return <div className={styles.personalPage}>
-    <section className={styles.hero} data-npt-surface="white" aria-labelledby="personal-title">
+  return <div data-npt-journey="personal" className={styles.personalPage}>
+    <section className={styles.hero} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="personal-title">
       <div className={`${styles.shell} ${styles.heroGrid}`}>
         <div className={styles.heroCopy}>
           <p className={styles.kicker}>Neptlium Personal</p>
@@ -60,7 +60,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="one-view-title">
+    <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="one-view-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
         <div className={styles.sectionCopy}>
           <p className={styles.kicker}>One view</p>
@@ -80,7 +80,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="cloud" aria-labelledby="portfolio-title">
+    <section className={styles.section} data-npt-surface="cloud" data-sovereign-plane="platinum" aria-labelledby="portfolio-title">
       <div className={`${styles.shell} ${styles.sectionGrid} ${styles.reverse}`}>
         <div className={styles.productStage} aria-label="Illustrative portfolio composition">
           <div className={styles.stageTop}><strong>Portfolio context</strong><span className={styles.demoTag}>Illustrative structure</span></div>
@@ -99,7 +99,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={`${styles.section} ${styles.allocationSection}`} data-npt-surface="mineral" aria-labelledby="allocation-title">
+    <section className={`${styles.section} ${styles.allocationSection}`} data-npt-surface="mineral" data-sovereign-plane="capital" aria-labelledby="allocation-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
         <div className={styles.sectionCopy}>
           <p className={styles.kicker}>Allocation</p>
@@ -114,7 +114,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="activity-title">
+    <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="activity-title">
       <div className={`${styles.shell} ${styles.sectionGrid} ${styles.reverse}`}>
         <div className={`${styles.productStage} ${styles.activityStage}`} aria-label="Illustrative personal financial activity">
           <div className={styles.stageTop}><strong>Activity</strong><span className={styles.demoTag}>Illustrative timeline</span></div>
@@ -133,7 +133,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="companies-title">
+    <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="companies-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
         <div className={styles.sectionCopy}>
           <p className={styles.kicker}>Investments · Research</p>
@@ -154,7 +154,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="cloud" aria-labelledby="decision-title">
+    <section className={styles.section} data-npt-surface="cloud" data-sovereign-plane="platinum" aria-labelledby="decision-title">
       <div className={styles.shell}>
         <div className={styles.sectionHeader}>
           <div><p className={styles.kicker}>Decision context</p><h2 id="decision-title">More context before the decision.</h2></div>
@@ -167,7 +167,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="documents-title">
+    <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="documents-title">
       <div className={`${styles.shell} ${styles.sectionGrid} ${styles.reverse}`}>
         <div className={styles.recordStage} aria-label="Illustrative personal financial record">
           <div className={styles.recordHeader}><strong>Financial record</strong><span className={styles.demoTag}>Illustrative</span></div>
@@ -181,7 +181,7 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="carbon" aria-labelledby="control-title">
+    <section className={styles.section} data-npt-surface="carbon" data-sovereign-plane="obsidian" aria-labelledby="control-title">
       <div className={`${styles.shell} ${styles.trustGrid}`}>
         <div className={styles.trustCopy}>
           <p className={styles.kicker}>Security + control</p>
@@ -196,28 +196,28 @@ export default function PersonalPage() {
       </div>
     </section>
 
-    <section className={styles.section} data-npt-surface="white" aria-labelledby="world-title">
+    <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="world-title">
       <div className={`${styles.shell} ${styles.worldLayout}`}>
         <div className={styles.worldIntro}><p className={styles.kicker}>Neptlium Personal</p><h2 id="world-title">One place to keep the picture together.</h2><p>Personal is designed around the financial objects and context an individual needs to understand repeatedly, not a dashboard full of interchangeable widgets.</p></div>
         <ul className={styles.worldList}>{world.map(([title, body]) => <li key={title}><strong>{title}</strong><span>{body}</span></li>)}</ul>
       </div>
     </section>
 
-    <section className={styles.relationship} data-npt-surface="mineral-light" aria-labelledby="relationship-title">
+    <section className={styles.relationship} data-npt-surface="mineral-light" data-sovereign-plane="platinum" aria-labelledby="relationship-title">
       <div className={`${styles.shell} ${styles.relationshipInner}`}>
         <div><p className={styles.kicker}>Personal × Neptlium</p><h2 id="relationship-title">Personal capital deserves the same clarity as operating capital.</h2><p>Neptlium Personal is the individual side of the wider Neptlium financial system: focused on understanding personal capital, while Business serves a different operating context.</p></div>
         <div className={styles.relationshipNote}><strong>One Neptlium.</strong><p>Different financial contexts, one disciplined approach to clarity, records and control.</p></div>
       </div>
     </section>
 
-    <section className={styles.closing} data-npt-surface="carbon" aria-labelledby="personal-closing-title">
+    <section className={styles.closing} data-npt-surface="carbon" data-sovereign-plane="obsidian" aria-labelledby="personal-closing-title">
       <div className={`${styles.shell} ${styles.closingInner}`}>
         <div><p className={styles.kicker}>Neptlium Personal</p><h2 id="personal-closing-title">Bring your capital into view.</h2><p>See the whole picture with a calmer, more connected way to understand personal capital.</p></div>
         <div className={styles.actions}><a className={styles.primaryAction} href={SITE.personalSignUpUrl}>Get started <ArrowRight aria-hidden="true" /></a><Link className={styles.secondaryAction} href="/platform">Explore platform</Link></div>
       </div>
     </section>
 
-    <section className={styles.disclosure} data-npt-surface="carbon" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
+    <section className={styles.disclosure} data-npt-surface="carbon" data-sovereign-plane="obsidian" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
     <ProductExperienceSection mode="portfolio" />
   <PageContext route="/personal" />
   </div>;

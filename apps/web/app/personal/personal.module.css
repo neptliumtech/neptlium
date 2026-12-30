@@ -1,7 +1,7 @@
 .personalPage {
   overflow: clip;
-  background: var(--npt-ivory);
-  color: var(--npt-ink);
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
 }
 
 .shell {
@@ -110,7 +110,7 @@
 .primaryAction:focus-visible,
 .secondaryAction:focus-visible,
 .textAction:focus-visible {
-  outline: 3px solid var(--npt-mineral-900);
+  outline: 3px solid var(--color-border-focus);
   outline-offset: 4px;
 }
 
@@ -476,15 +476,15 @@
 .allocationSection .sectionCopy h2,
 .allocationSection .sectionCopy > p,
 .allocationSection .textAction {
-  color: #f5fbf8;
+  color: var(--nxn-paper);
 }
 
 .allocationSection .sectionCopy > p {
-  color: #b5d4cd;
+  color: var(--nxn-platinum);
 }
 
 .allocationSection .kicker {
-  color: #82e5d8;
+  color: var(--nxn-platinum);
 }
 
 .allocationStage {
@@ -512,7 +512,7 @@
 }
 
 .allocationMap span {
-  color: #b5d4cd;
+  color: var(--nxn-platinum);
   font-size: 11px;
 }
 
@@ -585,6 +585,7 @@
 
 .companyNode {
   position: absolute;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -617,7 +618,7 @@
 .companyMap::after {
   content: '';
   position: absolute;
-  z-index: -1;
+  z-index: 0;
   border-top: 1px solid var(--npt-mineral-600);
   transform-origin: left center;
 }
@@ -1205,4 +1206,16 @@
   .textAction {
     transition: none;
   }
+}
+
+/* These fixed editorial sections use the shared plane roles; their product cards remain legible. */
+.allocationStage .stageTop span { color: var(--nxn-platinum); }
+.closing .kicker { color: var(--nxn-platinum); }
+.recordList li, .timeline li { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .overviewAside { grid-template-columns: 1fr; }
+  .companyMap { display: grid; gap: 12px; min-height: 0; }
+  .companyNode { position: static; width: 100%; min-height: 100px; }
+  .companyMap::before, .companyMap::after { display: none; }
+  .recordList li { grid-template-columns: minmax(0, 1fr); gap: 4px; align-content: center; }
 }
