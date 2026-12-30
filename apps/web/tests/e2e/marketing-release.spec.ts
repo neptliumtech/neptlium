@@ -77,6 +77,42 @@ test.describe('Neptlium unified marketing release', () => {
     test(`${route} renders successfully`, async ({ page }, testInfo) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expectNoApplicationRuntimeErrors(page, route);
+      // Static source scans cannot see generated links, conditional CTA destinations or DOM fragments.
+      // Audit the rendered document against the existing public route authority without following
+      // external destinations or invoking any account or financial action.
+      const linkInventory = await page.evaluate(() => {
+        const origin = window.location.origin;
+        const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+        return Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]')).map(anchor => {
+          const href = anchor.getAttribute('href') ?? '';
+          const url = new URL(anchor.href, window.location.href);
+          const local = url.origin === origin || url.hostname === 'neptlium.com' || url.hostname === 'www.neptlium.com';
+          const pathname = url.pathname.replace(/\/$/, '') || '/';
+          const fragment = url.hash.slice(1);
+          const sameDocument = local && pathname === currentPath;
+          let fragmentExists = true;
+          if (sameDocument && fragment) {
+            try {
+              fragmentExists = document.getElementById(decodeURIComponent(fragment)) !== null;
+            } catch {
+              fragmentExists = false;
+            }
+          }
+          return { href, pathname, local, protocol: url.protocol, download: anchor.hasAttribute('download'), fragmentExists };
+        });
+      });
+      const permittedRoutes = new Set([...Object.keys(ROUTE_POLICY).filter(path => ROUTE_POLICY[path] !== 'dead-obsolete'), ...releaseRoutes]);
+      const linkIssues = linkInventory.flatMap(link => {
+        if (!link.href.trim() || link.href === '#') return ['Empty or placeholder destination: ' + link.href];
+        if (!['https:', 'http:', 'mailto:', 'tel:'].includes(link.protocol)) return ['Unexpected link protocol: ' + link.protocol];
+        if (!link.local) return [];
+        if (link.download && /^\/brand\/neptlium-[a-z0-9-]+\.(svg|png)$/.test(link.pathname)) return [];
+        if (!permittedRoutes.has(link.pathname)) return ['Unregistered or obsolete destination: ' + link.href];
+        if (!link.fragmentExists) return ['Missing same-page fragment: ' + link.href];
+        return [];
+      });
+      await testInfo.attach('route-link-inventory', { body: JSON.stringify({ route, viewport: testInfo.project.name, links: linkInventory, issues: linkIssues }), contentType: 'application/json' });
+      expect(linkIssues, 'Rendered navigation integrity on ' + route).toEqual([]);
       // Collect observations in the existing isolated browser run, not field CWV or benchmark scores.
       const navigationTiming = await page.evaluate(() => {
         const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
