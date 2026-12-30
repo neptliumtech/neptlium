@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   title: 'Neptlium Capital',
   description:
     'Personal investing, portfolio and wealth context in one governed financial environment.',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: process.env.NEXT_PUBLIC_NEPTLIUM_IDENTITY === 'sovereign-flow-candidate' ? '/sovereign-flow-icon.svg' : '/icon.svg', apple: '/icon.svg' },
 };
 
 export const viewport: Viewport = {

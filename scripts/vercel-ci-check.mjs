@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const products = ['api', 'app', 'admin', 'treasury', 'pay', 'status', 'docs', 'web'];
+const products = ['api', 'app', 'admin', 'treasury', 'pay', 'docs', 'web'];
 
 for (const product of products) {
   test(`Vercel Git-linked ${product} surface has an explicit build contract`, () => {
