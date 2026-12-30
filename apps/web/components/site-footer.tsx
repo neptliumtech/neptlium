@@ -40,7 +40,7 @@ export function SiteFooter() {
           <nav className="footer-account-group" aria-label="Account access">
             <strong>Account access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <a href={SITE.personalSignUpUrl}>Open Capital</a>
+            <a href={SITE.personalSignUpUrl}>Open personal account</a>
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
@@ -67,7 +67,7 @@ export function SiteFooter() {
             {FOOTER_UTILITY_LINKS.map(({ label, href }) => (
               <Link key={href} href={href}>{label}</Link>
             ))}
-            <a href={SITE.statusUrl}>System status</a>
+            
           </nav>
           <AppearanceControl />
           <span className="neptlium-minimal-footer__copyright">

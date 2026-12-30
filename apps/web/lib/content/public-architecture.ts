@@ -266,11 +266,9 @@ export const FOOTER_NAVIGATION = [
   ] },
   { label: 'Resources', href: '/learn', links: [
     { label: 'Learn', href: '/learn' },
-    { label: 'Investment research', href: '/investments' },
     { label: 'Research', href: '/research' },
     { label: 'Insights', href: '/insights' },
     { label: 'Security', href: '/security' },
-    { label: 'Support', href: '/contact' },
   ] },
 ] as const;
 
