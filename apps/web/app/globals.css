@@ -1824,7 +1824,7 @@ button {
 .elite-menu-trigger{width:3.25rem;height:3.25rem;display:grid;place-items:center;border:1px solid var(--color-border-default);border-radius:var(--radius-pill);background:var(--color-surface-1);color:var(--color-text-primary)}
 .neptlium-minimal-footer{border-top:1px solid var(--color-border-hairline);background:var(--color-background-deep)}.neptlium-minimal-footer__shell{width:min(calc(100% - (var(--page-gutter)*2)),var(--container-wide));margin:auto;padding:var(--space-8) 0 var(--space-6)}.neptlium-minimal-footer__top,.neptlium-minimal-footer__base{display:flex;justify-content:space-between;gap:var(--space-6)}.neptlium-minimal-footer__identity p{max-width:34rem;color:var(--color-text-secondary)}.neptlium-minimal-footer__social,.neptlium-minimal-footer__legal{display:flex;flex-wrap:wrap;gap:var(--space-4);font-size:var(--text-body-sm);color:var(--color-text-muted)}.neptlium-minimal-footer__status{display:grid;align-content:start;gap:var(--space-2);font-size:var(--text-body-sm)}.neptlium-minimal-footer__base{flex-wrap:wrap;margin-top:var(--space-7);padding-top:var(--space-5);border-top:1px solid var(--color-border-hairline);color:var(--color-text-muted);font-size:var(--text-caption)}
 @media(max-width:980px){.nav-shell{grid-template-columns:1fr auto}.desktop-command-nav,.command-actions{display:none}.elite-header-actions{display:flex}}
-@media(max-width:640px){:root{--header-marketing:4.75rem}.elite-header-entry{display:inline-flex}.neptlium-minimal-footer__top,.neptlium-minimal-footer__base{display:grid}}
+@media(max-width:640px){.elite-header-entry{display:inline-flex}.neptlium-minimal-footer__top,.neptlium-minimal-footer__base{display:grid}}
 
 .mobile-command-wrap{position:fixed;inset:0;z-index:var(--z-dialog);height:100dvh;background:var(--color-surface-overlay)}
 .mobile-command-sheet{height:100dvh;display:flex;flex-direction:column;background:var(--color-canvas);color:var(--color-text-primary);padding:max(1rem,env(safe-area-inset-top)) var(--page-gutter) max(1.5rem,env(safe-area-inset-bottom))}
@@ -2269,3 +2269,31 @@ body { font-family: var(--font-sans); }
 }
 .mobile-account-actions .mobile-wide-action { grid-column: 1 / -1; }
 .mobile-account-actions { padding-top: var(--space-4); }
+
+/* NXS public shell: compact touch-safe navigation and footer, without hiding routes. */
+html[data-neptlium-surface='web'] { scroll-padding-top: var(--header-marketing); }
+.mobile-audience-entry { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-2); padding-block:var(--space-2) var(--space-4); }
+.mobile-audience-entry a { display:flex; align-items:center; justify-content:space-between; min-height:2.75rem; gap:var(--space-2); padding:var(--space-2) var(--space-3); border:1px solid var(--color-border-default); border-radius:var(--radius-sm); color:var(--color-text-primary); font-size:var(--web-type-navigation); }
+.mobile-audience-entry a[aria-current='page'] { border-color:var(--color-text-primary); }
+.mobile-audience-entry svg { width:var(--space-4); height:var(--space-4); flex:none; }
+@media(max-width:760px) {
+ .site-header .nav-shell { gap:var(--space-2); grid-template-columns:minmax(0,1fr) auto; }
+ .elite-header-actions { gap:var(--space-1); }
+ .elite-header-entry { min-height:2.75rem; padding-inline:var(--space-3); font-size:var(--web-type-button); font-weight:600; white-space:nowrap; }
+ .elite-menu-trigger, .mobile-command-head button { width:2.75rem; height:2.75rem; flex:none; }
+ .mobile-command-head { min-height:var(--header-marketing); gap:var(--space-1); }
+ .mobile-command-sheet { padding-top:env(safe-area-inset-top); }
+ .mobile-section-label { min-height:2.75rem; font-size:var(--web-type-navigation); letter-spacing:normal; }
+ .mobile-nav-grid section { padding-block:var(--space-2); }
+ .mobile-section-links { gap:0 var(--space-3); }
+ .mobile-nav-index { gap:var(--space-3); padding-block:var(--space-3); }
+ .neptlium-minimal-footer__shell { padding-block:var(--web-footer-space) var(--space-5); }
+ .neptlium-footer-directory { padding-block:0 var(--space-5); gap:var(--space-4); align-items:start; }
+ .neptlium-footer-directory nav a, .neptlium-minimal-footer__legal a { font-size:var(--web-type-footer); line-height:1.35; overflow-wrap:anywhere; text-align:start; }
+ .neptlium-footer-directory nav.footer-account-group { gap:0 var(--space-3); }
+ .neptlium-minimal-footer__base { gap:var(--space-3); margin-top:var(--space-4); padding-top:var(--space-3); }
+ .neptlium-minimal-footer__legal { gap:0 var(--space-3); }
+}
+@media(max-width:360px) {
+ .elite-header-entry { padding-inline:var(--space-2); font-size:var(--text-body-sm); }
+}

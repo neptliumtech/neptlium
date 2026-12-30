@@ -225,6 +225,9 @@ test.describe('Neptlium unified marketing release', () => {
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
+    const audience = dialog.getByRole('group', { name: 'Choose your financial journey' });
+    await expect(audience.getByRole('link', { name: 'Personal', exact: true })).toHaveAttribute('href', '/personal');
+    await expect(audience.getByRole('link', { name: 'Business', exact: true })).toHaveAttribute('href', '/business');
     await expect(dialog.getByRole('button', { name: 'Explore Company' })).toBeVisible();
     const solutions = dialog.getByRole('button', { name: 'Explore Solutions' });
     await solutions.click();

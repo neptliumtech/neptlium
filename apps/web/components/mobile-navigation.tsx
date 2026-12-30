@@ -16,6 +16,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
   const activeNavigation = activeSection
     ? NAVIGATION.find((section) => section.label === activeSection)
     : undefined;
+  const audienceLinks = NAVIGATION.flatMap((section) => section.groups.flatMap((group) => group.links)).filter((link) => link.href === '/personal' || link.href === '/business');
   const activeLinks = activeNavigation
     ? activeNavigation.links.filter((link) => link.href !== activeNavigation.href)
     : [];
@@ -103,6 +104,9 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           </div>
         ) : (
           <div className="mobile-nav-grid">
+            <div className="mobile-audience-entry" role="group" aria-label="Choose your financial journey">
+              {audienceLinks.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}<MarketingIcon name="next" /></Link>)}
+            </div>
             {NAVIGATION.map((section) => <section key={section.label}>
               <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
                 <span>{section.label}</span><MarketingIcon name="next" />
@@ -115,7 +119,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
               {NAVIGATION.flatMap((section) => section.groups).map((group) => (
                 <div key={group.label}>
                   <p>{group.label}</p>
-                  {group.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                  {group.links.filter((link) => !audienceLinks.some((audience) => audience.href === link.href)).map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
                 </div>
               ))}
             </div>

@@ -9,8 +9,8 @@
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}}
 
 @media(max-width:760px){
- .layout{gap:16px}
- .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .choices button{padding:10px 12px;font-size:.875rem;min-height:48px;border-radius:8px;overflow-wrap:anywhere}
- .detail{padding:16px;border-radius:12px}
+ .layout{gap:var(--space-4)}
+ .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+ .choices button{padding:var(--space-2) var(--space-3);font-size:var(--text-body-sm);min-height:48px;border-radius:var(--radius-md);overflow-wrap:anywhere}
+ .detail{padding:var(--space-4);border-radius:var(--radius-lg)}
 }
