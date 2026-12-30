@@ -1,3 +1,4 @@
+import { ProductComparison } from '@/components/product-comparison';
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -44,5 +45,5 @@ function ProductsPageContent() {
 }
 
 export default function ProductsPage() {
-  return <><ProductsPageContent /><PageContext route="/products" /></>;
+  return <><ProductsPageContent /><ProductComparison /><PageContext route="/products" /></>;
 }

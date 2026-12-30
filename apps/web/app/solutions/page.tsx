@@ -1,3 +1,4 @@
+import { ProductComparison } from '@/components/product-comparison';
 import { AcquisitionGuide } from '@/components/acquisition-guide';
 import { MarketingLink } from '@/components/marketing-link';
 import { PageContext } from '@/components/page-context';
@@ -33,6 +34,7 @@ export default function SolutionsPage() {
         </div>
       </section>
     </div>
+    <ProductComparison />
     <PageContext route="/solutions" />
   </>;
 }
