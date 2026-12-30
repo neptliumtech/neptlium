@@ -5,6 +5,9 @@ export interface VerifiedWalletBinding {
   providerWalletId: string;
   address: string;
   ownerId: string;
+  appId: string;
+  environment: 'testnet';
+  chainId: 84532;
 }
 
 /** Read-only testnet adapter candidate. Binding resolver must be server-authoritative.
@@ -22,19 +25,26 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(walletId)) throw invalid();
     const binding = await this.resolveBinding(walletId);
     if (!binding || binding.providerWalletId !== walletId || !verifiedOwnerId || binding.ownerId !== verifiedOwnerId ||
+        binding.appId !== this.credentials.appId || binding.environment !== 'testnet' ||
+        binding.chainId !== 84532 || /^0x0{40}$/i.test(binding.address) ||
         !/^0x[0-9a-fA-F]{40}$/.test(binding.address)) throw invalid();
-    if (!this.credentials.appId || !this.credentials.appSecret) throw invalid();
-    const response = await this.request('https://api.privy.io/v1/wallets/' + encodeURIComponent(walletId), {
-      headers: {
-        authorization: 'Basic ' + Buffer.from(this.credentials.appId + ':' + this.credentials.appSecret).toString('base64'),
-        'privy-app-id': this.credentials.appId,
-        accept: 'application/json',
-      },
-      redirect: 'error',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) throw invalid();
-    const wallet = await response.json();
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(this.credentials.appId) || !this.credentials.appSecret?.trim()) throw invalid();
+    let wallet;
+    try {
+      const response = await this.request('https://api.privy.io/v1/wallets/' + encodeURIComponent(walletId), {
+        headers: {
+          authorization: 'Basic ' + Buffer.from(this.credentials.appId + ':' + this.credentials.appSecret).toString('base64'),
+          'privy-app-id': this.credentials.appId,
+          accept: 'application/json',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw invalid();
+      wallet = await response.json();
+    } catch {
+      throw invalid();
+    }
     if (!wallet || wallet.id !== walletId || wallet.chain_type !== 'ethereum' ||
         typeof wallet.address !== 'string' || wallet.address.toLowerCase() !== binding.address.toLowerCase()) throw invalid();
     return {
