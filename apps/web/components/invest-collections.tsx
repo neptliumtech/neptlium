@@ -10,7 +10,7 @@ export function InvestCollections({ compact = false }: { compact?: boolean }) {
   return (<>
     {!compact && <div className={styles.actions}><label>Search research themes <input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label><span role="status">{items.length} collections</span></div>}
     <div className={styles.collections}>
-      {items.map((item, index) => (
+      {items.map((item) => (
         <Link className={styles.collection} href={`/investments/${item.slug}`} key={item.slug}>
           <div className={styles.collectionImage}>
             <picture>
@@ -24,7 +24,7 @@ export function InvestCollections({ compact = false }: { compact?: boolean }) {
             </picture>
           </div>
           <div className={styles.collectionBody}>
-            <span className={styles.eyebrow}>0{index + 1} / {item.eyebrow}</span>
+            <span className={styles.eyebrow}>0{COLLECTIONS.indexOf(item) + 1} / {item.eyebrow}</span>
             <h3>{item.title}</h3>
             <p>{item.summary}</p>
             <span className={styles.readLink}>
