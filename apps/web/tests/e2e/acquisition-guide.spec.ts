@@ -4,12 +4,15 @@ test('audience selection gives truthful next steps without submitting data', asy
   await page.goto('/solutions');
   const guide = page.getByRole('region', { name: 'Choose the experience that fits your needs.' });
   await expect(guide.getByRole('heading', { name: 'Choose a financial context' })).toBeVisible();
-  for (const [audience, explore, action, destination] of [
-    ['Personal', '/personal', 'Continue to personal account access', 'https://app.neptlium.com/auth/sign-up'],
-    ['Business', '/business', 'Continue to business account access', 'https://treasury.neptlium.com'],
-    ['Institutional', '/institutional', 'Discuss institutional requirements', '/contact'],
-  ]) {
-    await guide.getByRole('radio', { name: new RegExp('^' + audience) }).check();
+  // Literal role-name matchers prevent tuple values containing URLs from reaching
+  // a dynamic RegExp constructor. Preserve exact destination assertions below.
+  const cases = [
+    { audience: 'Personal', radio: /^Personal\b/, explore: '/personal', action: 'Continue to personal account access', destination: 'https://app.neptlium.com/auth/sign-up' },
+    { audience: 'Business', radio: /^Business\b/, explore: '/business', action: 'Continue to business account access', destination: 'https://treasury.neptlium.com' },
+    { audience: 'Institutional', radio: /^Institutional\b/, explore: '/institutional', action: 'Discuss institutional requirements', destination: '/contact' },
+  ] as const;
+  for (const { audience, radio, explore, action, destination } of cases) {
+    await guide.getByRole('radio', { name: radio }).check();
     await expect(guide.getByRole('heading', { name: audience + ' next steps' })).toBeVisible();
     await expect(guide.getByRole('link', { name: 'Explore ' + audience, exact: true })).toHaveAttribute('href', explore);
     // Compare the complete literal destination, never a URL regular expression.
