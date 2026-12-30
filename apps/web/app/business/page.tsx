@@ -20,7 +20,7 @@ export default function BusinessPage() {
     <ProductNavigation route="/business" />
     <section className={styles.journeyHero} data-npt-surface="mineral" data-sovereign-plane="capital" aria-labelledby="business-title"><div className={`${styles.shell} ${styles.heroGrid}`}><div className={styles.heroCopy}><div className={styles.productWordmark}><strong>NEPTLIUM</strong><span>Treasury</span></div><p className={styles.eyebrow}>Business</p><h1 id="business-title">Financial operations built around your business.</h1><p className={styles.heroLead}>Explore business accounts, payments, digital asset Portfolio and Treasury, with governed approvals and reconciliation. Availability depends on approved capabilities.</p><div className={styles.buttonRow}><a className={`${styles.button} ${styles.buttonPrimary}`} href={SITE.businessAppUrl}>Get started with Business <ArrowRight aria-hidden="true" /></a><Link className={`${styles.button} ${styles.buttonSecondary}`} href="/treasury">Explore Treasury</Link></div></div><div data-npt-product-canvas="dark"><TreasuryCommandVisual /></div></div></section>
     <JourneyIndex links={[["Treasury","treasury-title"],["Payments","payments-title"],["Approvals","approvals-title"],["Audit","audit-title"],["Interactive example","product-example"]]} />
-    
+
 
 
     <section className={`${styles.section} ${styles.ivory}`} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="treasury-title"><div className={`${styles.shell} ${styles.split}`}><div className={styles.sticky}><p className={styles.eyebrow}>Treasury</p><h2 id="treasury-title">Know where business liquidity stands.</h2><p>Available, reserved, in-transit and pending-reconciliation states describe different financial realities. Wallet observation alone is not canonical treasury truth.</p><Link className={styles.textAction} href="/treasury">Explore Treasury <ArrowRight aria-hidden="true" /></Link></div><div data-npt-product-canvas="dark"><TreasuryStateVisual /></div></div></section>
@@ -46,7 +46,7 @@ export default function BusinessPage() {
     <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="ai-title"><div className={styles.shell}><div className={styles.sectionHead}><p className={styles.eyebrow}>AI · Concept</p><div><h2 id="ai-title">Intelligence without authority.</h2><p>Where intelligent assistance is introduced, its role must remain bounded. This is a product principle, not a claim that every capability shown is currently live.</p></div></div><div className={styles.aiRules}><div><h3>AI may</h3><ul><li>Explain</li><li>Summarize</li><li>Detect</li><li>Prepare</li><li>Recommend</li></ul></div><div><h3>AI may not</h3><ul><li>Approve</li><li>Sign</li><li>Override policy</li><li>Change ledger truth</li><li>Modify audit history</li></ul></div></div></div></section>
 
     <section className={styles.disclosure} data-npt-surface="white" data-sovereign-plane="paper" aria-label="Business product disclosure"><div className={styles.shell}><p>{DISCLOSURES.business}</p></div></section>
-    
+
   <PageContext route="/business" />
   </div>;
 }

@@ -63,7 +63,7 @@ export default function PersonalPage() {
       </div>
     </section>
     <JourneyIndex links={[["Portfolio","portfolio-title"],["Allocation","allocation-title"],["Research","companies-title"],["Security","control-title"],["Interactive example","product-example"]]} />
-    
+
 
 
     <ProductExperienceSection mode="portfolio" />
@@ -226,7 +226,7 @@ export default function PersonalPage() {
     </section>
 
     <section className={styles.disclosure} data-npt-surface="carbon" data-sovereign-plane="obsidian" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
-    
+
   <PageContext route="/personal" />
   </div>;
 }

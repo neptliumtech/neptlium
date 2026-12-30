@@ -44,6 +44,12 @@ function PortfolioPageContent() {
         { title: 'Digital dollar use cases', body: 'Explore the issuer’s educational material about holding and transferring digital dollars. These examples do not establish availability through Neptlium.', href: 'https://www.usdc.com/', link: 'Explore USDC information' },
         { title: 'Payment readiness', body: 'Before moving assets, distinguish a supported network from an authorized account and a completed settlement.', href: '/payments', link: 'Understand Payments' },
       ] },
+      { kind: 'steps', eyebrow: 'Transfer readiness', title: 'Verify before moving digital assets.', lead: 'This educational sequence is not a transfer form and does not establish account eligibility.', items: [
+        { title: 'Asset identity', body: 'Confirm the issuer, token contract and network using authoritative records.' },
+        { title: 'Destination and custody', body: 'Verify the receiving address, supported network and who controls the wallet.' },
+        { title: 'Cost and authorization', body: 'Review applicable fees, account eligibility and required approvals before authorizing any movement.' },
+        { title: 'Confirmation and reconciliation', body: 'Distinguish submission, network confirmation and reconciled financial records. A pending transfer is not available liquidity.' },
+      ] },
       { kind: 'steps', eyebrow: 'Change and activity', title: 'Understand what changed around the composition.', items: [
         { title: 'Composition', body: 'Exposure structure is reviewed as a whole.' },
         { title: 'Activity', body: 'Review recorded activity to understand changes.' },
