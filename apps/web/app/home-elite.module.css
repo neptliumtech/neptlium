@@ -648,3 +648,12 @@
   .compactDiscovery .solutionArt picture { aspect-ratio: 3 / 1; }
   .compactDiscovery .capitalDiscoveryCopy { padding-top: 0; }
 }
+
+/* Landing-only density: preserve dedicated product-page editorial spacing. */
+.homeLanding > .section { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+.homeLanding .capabilityGrid, .homeLanding .solutionStories { margin-top: var(--space-5); }
+.homeLanding .solutionStories { gap: var(--space-6); }
+.homeLanding .alignEnd { margin-bottom: var(--space-5); }
+.homeLanding .capabilityGrid { row-gap: var(--space-4); }
+.homeLanding .plannedStory { padding-block: var(--space-4); }
+@media (max-width:760px) { .homeLanding .sovereignHeroGrid { padding-bottom: 190px; } .homeLanding .split { gap: var(--space-4); } .homeLanding .solutionStory { gap: var(--space-3); } .homeLanding .solutionArt picture { aspect-ratio: 2 / 1; } }

@@ -30,14 +30,14 @@ function CapabilityGrid({ links }: { links: readonly { label: string; href: stri
 
 export default function HomePage() {
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.homeLanding}`}>
       <section className={`${styles.hero} ${styles.sovereignHero}`} data-sovereign-plane="obsidian" aria-labelledby="home-title">
         <SovereignBackdrop />
         <div className={`${styles.shell} ${styles.heroGrid} ${styles.sovereignHeroGrid}`}>
           <div>
             <p className={styles.eyebrow}>NEPTLIUM / Financial technology</p>
             <h1 id="home-title" data-npt-nts="hero">A clearer way forward in finance.</h1>
-            <p className={styles.lead}>Explore ways to manage capital, understand digital assets, research investments and organize business finances.</p>
+            <p className={styles.lead}>Explore digital asset Portfolio and investment research for individuals, and payments and Treasury for businesses.</p>
             <div className={styles.actions}>
               <MarketingLink variant="primary" href="/solutions">Explore solutions <MarketingIcon name="forward" /></MarketingLink>
               <MarketingLink variant="secondary" href="/company">About Neptlium</MarketingLink>
@@ -46,21 +46,21 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="solutions-title">
-        <div className={styles.shell}>
-          <p className={styles.eyebrow}>Our solutions</p>
-          <h2 id="solutions-title">Different needs. One financial perspective.</h2>
-          <SolutionStories />
-        </div>
-      </section>
       <section className={styles.section} aria-labelledby="audience-title">
         <div className={styles.shell}>
-          <h2 id="audience-title">Find your financial workspace.</h2>
+          <h2 id="audience-title">Choose your financial workspace.</h2>
           <CapabilityGrid links={[
             { label: 'Personal', href: '/personal', description: 'Explore capital, digital assets and investment research.' },
             { label: 'Business', href: '/business', description: 'Discover business financial operations, payments and Treasury.' },
             { label: 'Institutional', href: '/institutional', description: 'Explore our developing institutional direction.' },
           ]} />
+        </div>
+      </section>
+      <section className={styles.section} aria-labelledby="solutions-title">
+        <div className={styles.shell}>
+          <p className={styles.eyebrow}>Our solutions</p>
+          <h2 id="solutions-title">Different needs. One financial perspective.</h2>
+          <SolutionStories />
         </div>
       </section>
       <section className={styles.section} aria-labelledby="goals-title">

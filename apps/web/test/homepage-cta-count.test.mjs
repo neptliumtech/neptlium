@@ -12,3 +12,8 @@ test('homepage hero keeps two focused brand and journey actions', () => {
   assert.match(page, /href="\/solutions"/);
   assert.doesNotMatch(page, /Explore the Platform|View Investment Solutions/);
 });
+
+test('homepage prioritizes audience discovery before detailed solutions', () => {
+ assert.ok(source.indexOf('aria-labelledby="audience-title"') < source.indexOf('aria-labelledby="solutions-title"'));
+ assert.match(source, /styles.homeLanding/);
+});
