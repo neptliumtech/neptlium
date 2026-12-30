@@ -78,8 +78,8 @@ test.describe('Neptlium unified marketing release', () => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expectNoApplicationRuntimeErrors(page, route);
       // Browser-computed accessible names, not innerText: icon-only controls may be correctly labeled.
-      await expect(page.getByRole('link', { name: /^\\s*$/ }), 'Unnamed exposed links on ' + route).toHaveCount(0);
-      await expect(page.getByRole('button', { name: /^\\s*$/ }), 'Unnamed exposed buttons on ' + route).toHaveCount(0);
+      await expect(page.getByRole('link', { name: /^\s*$/ }), 'Unnamed exposed links on ' + route).toHaveCount(0);
+      await expect(page.getByRole('button', { name: /^\s*$/ }), 'Unnamed exposed buttons on ' + route).toHaveCount(0);
       // Static source scans cannot see generated links, conditional CTA destinations or DOM fragments.
       // Audit the rendered document against the existing public route authority without following
       // external destinations or invoking any account or financial action.
