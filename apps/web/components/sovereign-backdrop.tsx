@@ -11,6 +11,8 @@ export function SovereignBackdrop() {
         <source media="(max-width: 760px)" srcSet={`${artwork}-640.webp`} type="image/webp" />
         <Image src={`${artwork}-1280.webp`} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" decoding="async" unoptimized />
       </picture>
+      <div className={styles.depth} data-cinematic-depth />
+      <div className={styles.atmosphere} data-cinematic-atmosphere />
     </div>
   );
 }

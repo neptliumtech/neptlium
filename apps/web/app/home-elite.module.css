@@ -657,3 +657,7 @@
 .homeLanding .capabilityGrid { row-gap: var(--space-4); }
 .homeLanding .plannedStory { padding-block: var(--space-4); }
 @media (max-width:760px) { .homeLanding .sovereignHeroGrid { padding-bottom: 190px; } .homeLanding .split { gap: var(--space-4); } .homeLanding .solutionStory { gap: var(--space-3); } .homeLanding .solutionArt picture { aspect-ratio: 2 / 1; } }
+
+/* Opening depth is intentionally generous; subsequent sections remain compact. */
+.homeLanding .sovereignHeroGrid { min-height:clamp(520px,64vh,740px); }
+@media(max-width:760px) { .homeLanding .sovereignHeroGrid { min-height:0; padding-bottom:clamp(210px,32vh,300px); } }
