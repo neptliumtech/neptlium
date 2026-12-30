@@ -19,10 +19,12 @@ test('Keystone reference assets retain explicit accessible vector geometry',()=>
  }
 });
 
-test('public website explicitly selects Keystone without changing shared defaults',()=>{
+test('public website defaults to Keystone with explicit candidate preview',()=>{
  const source=read('apps/web/components/brand.tsx');
- assert.match(source, /<NeptliumMark[^>]*identity="keystone-candidate"/);
- assert.match(source, /<NeptliumWordmark[^>]*identity="keystone-candidate"/);
+ assert.ok(source.includes(": 'keystone-candidate'"));
+ assert.ok(source.includes('NEXT_PUBLIC_NEPTLIUM_IDENTITY'));
+ assert.match(source, /<NeptliumMark[^>]*identity=\{websiteIdentity\}/);
+ assert.match(source, /<NeptliumWordmark[^>]*identity=\{websiteIdentity\}/);
 });
 
 test('stablecoin education links Portfolio to a non-executing learning guide',()=>{
