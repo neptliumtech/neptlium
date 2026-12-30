@@ -1,3 +1,4 @@
+import { JourneyIndex } from '@/components/journey-index';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
@@ -59,6 +60,9 @@ export default function PersonalPage() {
         </div>
       </div>
     </section>
+    <JourneyIndex links={[["Portfolio","portfolio-title"],["Allocation","allocation-title"],["Research","companies-title"],["Security","control-title"],["Interactive example","product-example"]]} />
+    <ProductExperienceSection mode="portfolio" />
+
 
     <section className={styles.section} data-npt-surface="white" data-sovereign-plane="paper" aria-labelledby="one-view-title">
       <div className={`${styles.shell} ${styles.sectionGrid}`}>
@@ -218,7 +222,7 @@ export default function PersonalPage() {
     </section>
 
     <section className={styles.disclosure} data-npt-surface="carbon" data-sovereign-plane="obsidian" aria-label="Investment disclosure"><div className={styles.shell}><p>{DISCLOSURES.investment} {DISCLOSURES.modeling}</p></div></section>
-    <ProductExperienceSection mode="portfolio" />
+    
   <PageContext route="/personal" />
   </div>;
 }

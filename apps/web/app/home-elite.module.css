@@ -693,3 +693,10 @@
  .editorialPage .capabilityGrid, .editorialPage .steps { row-gap: var(--space-5); }
  .homeLanding > .section > [role="region"] { padding-block-start: var(--space-4); margin-top: var(--space-4); }
 }
+
+/* Local journey navigation: all destinations wrap, including on narrow phones. */
+.journeyIndex { background: var(--color-canvas); color: var(--color-text-primary); border-block: 1px solid var(--color-border-hairline); }
+.journeyIndex ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; padding: 0; margin: 0; }
+.journeyIndex a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: .2em; }
+.journeyIndex a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#product-example { scroll-margin-top: calc(var(--header-marketing) + var(--space-4)); }
