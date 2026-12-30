@@ -18,3 +18,13 @@
 .note { font-size: .85rem; }
 .shell :is(a, button, input, select):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 @media (max-width: 760px) { .shell { grid-template-columns: minmax(0,1fr); } }
+
+.comparisonShell { max-width: 1160px; margin: auto; }
+.comparisonShell h2 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.12; letter-spacing: -.035em; margin: .75rem 0 1.25rem; }
+.comparisonShell p, .comparisonShell li { line-height: 1.6; color: #BFC5CB; }
+.comparisonShell a { color: #fff; text-decoration: underline; text-underline-offset: .2em; }
+.comparisonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 2rem; }
+.comparisonGrid h3, .comparisonGrid h4, .comparisonGrid p, .comparisonGrid ul, .comparisonGrid ol { margin: 0; }
+.comparisonGrid ul, .comparisonGrid ol { padding-inline-start: 1.4rem; }
+.comparisonShell :is(a, select):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (max-width: 760px) { .comparisonGrid { grid-template-columns: minmax(0, 1fr); } }
