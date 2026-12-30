@@ -39,7 +39,7 @@ jobs:
           mkdir -p supabase/migrations
           cp "$root"/supabase/migrations/*.sql supabase/migrations/
           sha256sum supabase/migrations/*.sql
-          "$cli" start
+          "$cli" start --exclude inbucket
           "$cli" migration list --help
           "$cli" migration list --local
           export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
