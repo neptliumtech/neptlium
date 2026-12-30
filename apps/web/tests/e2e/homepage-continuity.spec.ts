@@ -124,7 +124,7 @@ test('approved editorial planes survive appearance changes and Geist is loaded',
   await page.goto('/');
   for (const [id, paths] of [['investors-title', ['/investments','/portfolio','/allocation','/intelligence']], ['business-title', ['/payments','/solutions/treasury-coordination','/solutions/capital-visibility']]] as const) {
    const region=page.locator('section[aria-labelledby="'+id+'"]');
-   for (const path of paths) await expect(region.locator('a[href="'+path+'"]')).toBeVisible();
+   for (const path of paths) await expect(region.locator('[class*="compactDiscovery"]').locator('a[href="'+path+'"]')).toBeVisible();
    await expect(region.locator('[class*="compactDiscovery"] img')).toHaveCount(0);
   }
   await testInfo.attach('homepage-density-observation', {body: JSON.stringify(await page.evaluate(()=>({width:innerWidth,height:document.documentElement.scrollHeight,sections:Array.from(document.querySelectorAll('main section[aria-labelledby]')).map(section=>({name:section.getAttribute('aria-labelledby'),height:Math.round(section.getBoundingClientRect().height)}))}))),contentType:'application/json'});
