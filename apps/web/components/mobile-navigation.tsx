@@ -119,7 +119,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
                 <span>{section.label}</span><MarketingIcon name="next" />
               </button>
               <div className="mobile-section-links">
-                {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                {section.links.filter((link) => section.label === 'Solutions' || link.href === '/company' || link.href === '/contact').map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
               </div>
             </section>)}
 

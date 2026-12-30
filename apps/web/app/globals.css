@@ -2337,3 +2337,9 @@ html[data-neptlium-surface='web'] { scroll-padding-top: var(--header-marketing);
   .neptlium-minimal-footer__identity { align-items: flex-start; flex-direction: column; }
   .neptlium-footer-directory nav.footer-account-group strong { flex-basis: 100%; }
 }
+
+/* Keep disclosure panels readable within the viewport, including zoomed desktop. */
+.command-nav-menu { max-height: calc(100dvh - var(--header-marketing) - 1rem); overflow-y: auto; overscroll-behavior: contain; }
+.mobile-nav-detail-group a svg, .mobile-nav-detail-links a svg { flex-shrink: 0; }
+.mobile-nav-detail-group a span, .mobile-nav-detail-links a span { min-width: 0; overflow-wrap: anywhere; }
+.mobile-section-links a { min-height: 44px; }

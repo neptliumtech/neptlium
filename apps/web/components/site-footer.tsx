@@ -67,7 +67,7 @@ export function SiteFooter() {
             {FOOTER_UTILITY_LINKS.map(({ label, href }) => (
               <Link key={href} href={href}>{label}</Link>
             ))}
-            
+
           </nav>
           <AppearanceControl />
           <span className="neptlium-minimal-footer__copyright">
