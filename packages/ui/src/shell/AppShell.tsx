@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { NeptliumMark, NeptliumWordmark, type NeptliumMarkTone } from './NeptliumMark';
+import { NeptliumMark, NeptliumWordmark, type NeptliumIdentity, type NeptliumMarkTone } from './NeptliumMark';
 
 export interface AppShellProps {
   readonly children: ReactNode;
@@ -9,6 +9,7 @@ export interface AppShellProps {
   readonly utility?: ReactNode;
   readonly header?: ReactNode;
   readonly brandDescriptor?: string;
+  readonly brandIdentity?: NeptliumIdentity;
   readonly brandTone?: NeptliumMarkTone;
   readonly className?: string;
 }
@@ -21,6 +22,7 @@ export function AppShell({
   utility,
   header,
   brandDescriptor,
+  brandIdentity = 'nxn',
   brandTone = 'paper',
   className,
 }: AppShellProps): ReactElement {
@@ -28,9 +30,9 @@ export function AppShell({
     <div className={`neptlium-environment min-h-screen overflow-x-hidden text-text-primary${className ? ` ${className}` : ''}`}>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[68px] flex-col border-r border-sidebar-border-hairline bg-sidebar lg:flex xl:w-[228px]">
         <div className="flex h-[64px] shrink-0 items-center justify-center gap-2.5 border-b border-sidebar-border-hairline px-3 xl:justify-start xl:px-5">
-          <NeptliumMark size={22} tone={brandTone} />
+          <NeptliumMark identity={brandIdentity} size={22} tone={brandTone} />
           <div className="hidden min-w-0 xl:block">
-            <NeptliumWordmark width={92} className="text-sidebar-text-primary" decorative />
+            <NeptliumWordmark identity={brandIdentity} width={92} className="text-sidebar-text-primary" decorative />
             {brandDescriptor ? <p className="mt-0.5 truncate text-[10px] font-medium text-sidebar-text-muted">{brandDescriptor}</p> : null}
           </div>
         </div>
@@ -52,7 +54,7 @@ export function AppShell({
         <header className="sticky top-0 z-30 h-[60px] shrink-0 border-b border-border-hairline bg-topnav lg:hidden">
           {mobileNav ?? (
             <div className="flex h-full items-center px-4">
-              <NeptliumMark size={21} tone={brandTone === 'paper' ? 'ink' : brandTone} />
+              <NeptliumMark identity={brandIdentity} size={21} tone={brandTone === 'paper' ? 'ink' : brandTone} />
             </div>
           )}
         </header>

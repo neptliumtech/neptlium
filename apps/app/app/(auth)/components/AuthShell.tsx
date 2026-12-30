@@ -1,5 +1,6 @@
 "use client";
 
+import { appIdentity } from '@/lib/brand-identity';
 import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { TrustFooter } from "./TrustFooter";
@@ -15,8 +16,8 @@ export function AuthShell({ children }: AuthShellProps) {
       <div className="neptlium-environment flex min-h-dvh flex-col px-5 py-6 text-text-primary sm:px-8 sm:py-7 lg:px-10">
         <header className="flex h-10 shrink-0 items-center justify-between gap-6 border-b border-border-hairline pb-5">
           <div className="flex items-center gap-2.5" aria-label="Neptlium">
-            <NeptliumMark size={25} tone="teal" />
-            <NeptliumWordmark width={98} decorative />
+            <NeptliumMark identity={appIdentity} size={25} tone="teal" />
+            <NeptliumWordmark identity={appIdentity} width={98} decorative />
           </div>
           <span className="hidden text-[11px] font-medium text-text-muted sm:block">Secure access</span>
         </header>

@@ -1,3 +1,4 @@
+import { appIdentity } from '@/lib/brand-identity';
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
 import { ThemeProvider, themeBootScript } from '@neptlium/ui';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
   title: 'Neptlium Capital',
   description:
     'Personal investing, portfolio and wealth context in one governed financial environment.',
-  icons: { icon: process.env.NEXT_PUBLIC_NEPTLIUM_IDENTITY === 'sovereign-flow-candidate' ? '/sovereign-flow-icon.svg' : '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: appIdentity === 'sovereign-flow-candidate' ? '/sovereign-flow-icon.svg' : '/icon.svg', apple: '/icon.svg' },
 };
 
 export const viewport: Viewport = {

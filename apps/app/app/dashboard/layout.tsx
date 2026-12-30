@@ -1,3 +1,4 @@
+import { appIdentity } from '@/lib/brand-identity';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AppShell, Sidebar } from '@neptlium/ui';
@@ -49,6 +50,7 @@ export default async function DashboardLayout({ children }: { readonly children:
       <AppShell
         className="nxs-capital"
         brandDescriptor="Personal investing"
+        brandIdentity={appIdentity}
         brandTone="teal"
         sidebar={<Sidebar items={navItems} />}
         sidebarFooter={<Sidebar items={secondaryItems} />}
