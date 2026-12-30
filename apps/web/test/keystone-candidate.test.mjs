@@ -21,6 +21,15 @@ test('Keystone reference assets retain explicit accessible vector geometry',()=>
 
 test('public website explicitly selects Keystone without changing shared defaults',()=>{
  const source=read('apps/web/components/brand.tsx');
- assert.match(source, /<NeptliumMark[^>]*identity="keystone"/);
- assert.match(source, /<NeptliumWordmark[^>]*identity="keystone"/);
+ assert.match(source, /<NeptliumMark[^>]*identity="keystone-candidate"/);
+ assert.match(source, /<NeptliumWordmark[^>]*identity="keystone-candidate"/);
+});
+
+test('stablecoin education links Portfolio to a non-executing learning guide',()=>{
+ const learn=read('apps/web/app/learn/page.tsx');
+ const portfolio=read('apps/web/app/portfolio/page.tsx');
+ assert.ok(learn.includes("id: 'stablecoins'"));
+ assert.ok(learn.includes('Direct redemption has eligibility requirements'));
+ assert.ok(learn.includes('does not enable transfers, conversion or custody'));
+ assert.ok(portfolio.includes('/learn#stablecoins'));
 });

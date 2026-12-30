@@ -5,7 +5,7 @@ import { SolutionArt } from '@/components/solution-art';
 import { createPageMetadata } from '@/lib/seo';
 import styles from '../home-elite.module.css';
 
-export const metadata = createPageMetadata({ title: 'Learn — Financial understanding | Neptlium', description: 'Explore practical learning guides on investment research, portfolio understanding and business financial planning.', path: '/learn' });
+export const metadata = createPageMetadata({ title: 'Learn — Financial understanding | Neptlium', description: 'Explore practical learning guides on investment research, portfolio understanding, stablecoins and business financial planning.', path: '/learn' });
 
 const guides = [
   { id: 'investing', eyebrow: '01 / Investment research', title: 'Read an investment idea with care.', introduction: 'An interesting theme is a starting point for research, not a reason to invest. Begin by asking what the investment is intended to do and what might prevent it from doing so.', questions: [
@@ -18,7 +18,13 @@ const guides = [
     { title: 'Consider flexibility', body: 'What might you need access to, and when? Keep actual holdings, available funds, and hypothetical changes distinct.' },
     { title: 'Separate scenarios from outcomes', body: 'A proposed allocation is a way to examine a possible arrangement. It is not a completed transaction, a prediction or a recommendation to act.' },
   ], href: '/portfolio', action: 'Explore portfolio understanding' },
-  { id: 'business-finances', eyebrow: '03 / Business finances', title: 'Make financial obligations easier to understand.', introduction: 'A useful business finance review begins with the resources, responsibilities and obligations that need attention. Consider the timing and reliability of the information you use.', questions: [
+  { id: 'stablecoins', eyebrow: '03 / Digital asset education', title: 'Understand stablecoins before using them.', introduction: 'Stablecoins aim to track a reference value, such as a national currency. Their market price, issuer arrangements, redemption terms and supported networks can differ. They are not the same as a bank deposit.', questions: [
+    { title: 'Check the issuer and reserve evidence', body: 'For USDC, consult Circle’s published reserve reports and redemption terms. Direct redemption has eligibility requirements; third-party access may differ. A reference to USDC is not evidence of a Neptlium partnership.' },
+    { title: 'Verify the asset and network', body: 'Confirm the token contract and network with the issuer and receiving service. Similar symbols, bridged assets and unsupported networks can create distinct risks.' },
+    { title: 'Understand conversion and custody', body: 'Check fees, liquidity, redemption eligibility and custody responsibilities. Stablecoins can lose their reference value, and a blockchain transaction may be irreversible.' },
+    { title: 'Separate education from access', body: 'This guide does not enable transfers, conversion or custody. Any financial operation requires separately verified availability and authorization.' },
+  ], href: '/portfolio', action: 'Explore digital asset Portfolio' },
+  { id: 'business-finances', eyebrow: '04 / Business finances', title: 'Make financial obligations easier to understand.', introduction: 'A useful business finance review begins with the resources, responsibilities and obligations that need attention. Consider the timing and reliability of the information you use.', questions: [
     { title: 'Identify what is due', body: 'Which commitments are coming up, which are already recorded, and what information is needed to understand them?' },
     { title: 'Distinguish information from permission', body: 'Who is responsible for reviewing a payment? Seeing a request or an estimate does not mean that it is authorized or complete.' },
     { title: 'Follow the record', body: 'Check the relevant status and evidence before treating an action as completed. A planned or submitted payment is not necessarily settled.' },
@@ -30,7 +36,7 @@ export default function LearnPage() {
     <div className={styles.page}>
       <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane="paper" aria-labelledby="learn-title">
         <div className={`${styles.shell} ${styles.split}`}>
-          <div><p className={styles.eyebrow}>Neptlium / Learn</p><h1 id="learn-title">Understand more before you decide.</h1><p className={styles.lead}>Practical questions for exploring investments, understanding portfolios and making sense of business finances.</p><div className={styles.actions}><MarketingLink href="#investing" variant="primary">Start learning <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="/investments" variant="secondary">Explore investment research</MarketingLink></div></div>
+          <div><p className={styles.eyebrow}>Neptlium / Learn</p><h1 id="learn-title">Understand more before you decide.</h1><p className={styles.lead}>Practical questions for exploring investments, understanding digital assets and stablecoins, and making sense of business finances.</p><div className={styles.actions}><MarketingLink href="#investing" variant="primary">Start learning <MarketingIcon name="forward" /></MarketingLink><MarketingLink href="/investments" variant="secondary">Explore investment research</MarketingLink></div></div>
           <SolutionArt kind="capital-intelligence" priority />
         </div>
       </section>

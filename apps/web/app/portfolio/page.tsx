@@ -36,6 +36,7 @@ function PortfolioPageContent() {
         { title: 'USDC', body: 'A dollar-denominated stablecoin issued by Circle. Holding USDC does not imply a direct Circle partnership or guaranteed redemption access.' },
         { title: 'EURC', body: 'A euro-denominated stablecoin. Network support and conversion eligibility must be verified separately.' },
         { title: 'Transfers', body: 'Confirm the asset, network, destination, fees and authorization before any transfer. Cross-chain availability is conditional.' },
+        { title: 'Stablecoin learning guide', body: 'Review reserve evidence, issuer terms, network identity and custody risks before considering any use.', href: '/learn#stablecoins', link: 'Read the stablecoin guide' },
       ] },
       { kind: 'steps', eyebrow: 'Change and activity', title: 'Understand what changed around the composition.', items: [
         { title: 'Composition', body: 'Exposure structure is reviewed as a whole.' },
