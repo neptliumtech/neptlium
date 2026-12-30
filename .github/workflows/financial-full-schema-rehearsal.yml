@@ -57,4 +57,5 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-journal.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-concurrency-seed.sql"
           python3 "$root/supabase/test/ledger-integrity/full-schema-concurrency.py"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-outcomes.sql"
           echo 'PASS: local migration replay and consolidated candidate grant checks'
