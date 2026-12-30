@@ -10,3 +10,70 @@ test('all App routes deny external framing and plugin objects', async () => {
   assert.equal(headers['x-frame-options'], 'DENY');
   assert.equal(headers['content-security-policy'], "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
 });
+
+test('Privy candidate is report-only and retains restrictive directives', async () => {
+  const rules = await config.headers();
+  const headers = Object.fromEntries(rules.find(r => r.source === '/:path*').headers.map(({key,value}) => [key.toLowerCase(),value]));
+  const directives = Object.fromEntries(headers['content-security-policy-report-only'].split('; ').map(s => { const [key,...values] = s.split(' '); return [key,values]; }));
+  assert.deepEqual(directives, {
+  "default-src": [
+    "'self'"
+  ],
+  "script-src": [
+    "'self'",
+    "https://challenges.cloudflare.com"
+  ],
+  "style-src": [
+    "'self'",
+    "'unsafe-inline'"
+  ],
+  "img-src": [
+    "'self'",
+    "data:",
+    "blob:"
+  ],
+  "font-src": [
+    "'self'"
+  ],
+  "object-src": [
+    "'none'"
+  ],
+  "base-uri": [
+    "'self'"
+  ],
+  "form-action": [
+    "'self'"
+  ],
+  "frame-ancestors": [
+    "'none'"
+  ],
+  "child-src": [
+    "https://auth.privy.io",
+    "https://verify.walletconnect.com",
+    "https://verify.walletconnect.org"
+  ],
+  "frame-src": [
+    "https://auth.privy.io",
+    "https://verify.walletconnect.com",
+    "https://verify.walletconnect.org",
+    "https://challenges.cloudflare.com"
+  ],
+  "connect-src": [
+    "'self'",
+    "https://auth.privy.io",
+    "wss://relay.walletconnect.com",
+    "wss://relay.walletconnect.org",
+    "wss://www.walletlink.org",
+    "https://*.rpc.privy.systems",
+    "https://explorer-api.walletconnect.com",
+    "https://api.neptlium.com"
+  ],
+  "worker-src": [
+    "'self'"
+  ],
+  "manifest-src": [
+    "'self'"
+  ]
+});
+  assert.equal(headers['content-security-policy'], "frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+});
