@@ -13,7 +13,7 @@
 Neptlium is advanced, precise, calm, premium, financial, institutional, responsive, evidence-aware and human-controlled. Avoid generic fintech dashboards, exchange aesthetics, neon crypto styling, pervasive glassmorphism/gradients, random card grids, oversized rounded rectangles, SaaS-template composition and gamification.
 Marketing and authenticated products share one identity but intentionally differ in density. Marketing is editorial and spacious. Capital and Treasury are operational, evidence-aware and denser.
 
-Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Sovereign Teal roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
+Use the [asset authority](ASSETS.md) for original imagery, approval and production derivatives. Align media with Neptlium’s neutral and Sovereign Mineral roles, preserve legibility of overlays, plan editorial crops for mobile and wide layouts, and provide still alternatives for essential motion content.
 
 ### Capital application shell
 
@@ -26,19 +26,7 @@ Capital link and button feedback uses the shared fast motion duration and easing
 ## 2. Token authority
 
 Applications MUST consume semantic variables from `@neptlium/ui/styles/tokens.css`. Pages and feature components MUST NOT establish competing palettes, spacing scales, radii, shadows, typography scales or financial-state colors.
-The legacy operational NXS foundation remains a compatibility baseline for applications not yet migrated:
-
-- Absolute `#000000` — cinematic/deep transitions only.
-- Sovereign Obsidian `#090C11` — primary dark canvas.
-- Midnight Sovereign `#0C1625` — deep canvas.
-- Carbon Slate `#10151E` — primary surface; elevated surface `#182231`.
-- Liquid Platinum `#EEF0F3` — primary dark text; Titanium Silver `#9CA8B8` — muted text.
-- Sovereign Teal `#006E65` — light-theme accent; Ion Signature `#70C9B9` — dark-theme accent.
-- Light Canvas `#F1F2F3` — neutral light foundation. Capital inherits the shared neutral theme without green-tinted overrides.
-- Existing financial and operational status meanings remain unchanged. Existing logo and corporate positioning remain authoritative.
-- Runtime authority: `packages/ui/src/styles/tokens.css`. Legacy token names are compatibility aliases, not separate palettes.
-  Semantic tokens include background/surface/foreground, brand, border/divider, success/warning/danger/info, financial positive/negative/neutral and lifecycle states. Color is never the only status cue.
-  Subtle dark canvas signatures are defined centrally for Home, Capital, Portfolio, Allocation, Investments, Intelligence, Treasury, Institutional, Infrastructure, Security, Insights and Company. They are not independent page themes.
+Sovereign Mineral is the target palette in this review candidate: Near Black `#101214`, Petroleum `#152B32`, Platinum `#BFC5CB`, Pure White `#FFFFFF`, Titanium `#788489`, Mineral Sage `#829A96`. Ivory is retired. Neutral tonal derivatives support hierarchy and contrast. Existing token identifiers remain compatibility aliases. Financial status meanings and authentication are unchanged. Keystone remains a separate optical acceptance gate within this PR.
 
 ### Token selection
 
@@ -52,19 +40,9 @@ The legacy operational NXS foundation remains a compatibility baseline for appli
 
 Use labels or symbols alongside color for critical states. Distinguish chart series with direct labels, line patterns or accessible data tables.
 
-### Approved global Sovereign Chromatic Architecture (2026-12-06)
+### Sovereign Mineral chromatic architecture (review candidate)
 
-The immutable corporate identity is Obsidian `#101214`, Pure White `#FFFFFF`, Brushed Platinum `#BFC5CB` and Deep Teal `#005C57`. The existing NXN outline and vector wordmark are unchanged. The canonical token file defines one shared tonal family for Web and the personal application, selected by `data-neptlium-surface="web"` and `data-neptlium-surface="wealth"`. Web retains its fixed editorial planes and editorial type scale; Wealth retains compact operational density and the same status, ledger and authorization semantics. Future application upgrades must adopt these roles rather than invent another palette. Other operational applications remain on compatibility tokens until their own rendered acceptance is verified.
-
-| Public surface | Fixed hero / editorial plane |
-| --- | --- |
-| Home, footer | Obsidian |
-| Capital | Deep Teal |
-| Treasury, Contact | Platinum tint |
-| Institutional | Deep Obsidian-Teal |
-| Solutions, Company, Trust, Insights, legal | Pure White |
-
-Reading and secondary sections inherit resolved Light, Dark or System appearance except for deliberately fixed editorial planes. Scope their foreground, background, focus, border and artwork roles together through `data-sovereign-plane`. Never switch a fixed hero to an incompatible contrast scheme merely because the user changes appearance.
+Web and operational products share the canonical palette while preserving density and fixed editorial plane scopes. Petroleum replaces Deep Teal; Pure White is the light canvas. Historical NXN geometry remains active pending Keystone optical acceptance. Rendered acceptance is outstanding.
 
 ## 3. Themes
 

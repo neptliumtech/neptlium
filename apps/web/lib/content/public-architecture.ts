@@ -30,7 +30,7 @@ export const CAPITAL_LINKS = [
   {
     label: 'Portfolio',
     href: '/portfolio',
-    description: 'See what makes up a portfolio and understand how its parts relate.',
+    description: 'Explore digital asset holdings, stablecoins, networks and wallet relationships.',
   },
   {
     label: 'Allocation',
@@ -99,7 +99,7 @@ export const COMMERCIAL_SOLUTIONS = [
   { label: 'Financial Operations', href: '/solutions/treasury-coordination', description: 'Connect financial context, approvals and operating workflows.' },
   { label: 'Investment Solutions', href: '/investments', description: 'Explore investment research, objectives and risk context.' },
   { label: 'Hedge Fund Solutions', href: '/institutional', description: 'Discuss complex mandates and institutional reporting requirements.' },
-  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore portfolio composition and capital visibility.' },
+  { label: 'Wealth Infrastructure', href: '/portfolio', description: 'Explore digital asset exposure and capital visibility.' },
   { label: 'Tokenized Assets', href: '/infrastructure', description: 'Discuss digital-asset infrastructure requirements and eligibility.' },
 ] as const satisfies readonly NavigationLink[];
 
@@ -241,8 +241,8 @@ export type NavigationGroup = { readonly label: string; readonly links: readonly
 // Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION = [
   { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS, groups: [
-    { label: 'For individuals', links: CAPITAL_CAPABILITIES },
-    { label: 'For businesses', links: TREASURY_CAPABILITIES },
+    { label: 'For individuals', links: [{ label: 'Personal', href: '/personal', description: 'Explore your personal financial workspace.' }, ...CAPITAL_CAPABILITIES] },
+    { label: 'For businesses', links: [{ label: 'Business', href: '/business', description: 'Explore business financial operations.' }, ...TREASURY_CAPABILITIES] },
   ] as readonly NavigationGroup[] },
   { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },
@@ -256,7 +256,7 @@ export const NAVIGATION = [
 ] as const;
 
 export const FOOTER_NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, ...PRIMARY_SOLUTIONS] },
+  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, { label: 'Personal', href: '/personal' }, { label: 'Business', href: '/business' }, ...PRIMARY_SOLUTIONS] },
   { label: 'Capital', href: '/capital', links: CAPITAL_CAPABILITIES },
   { label: 'Treasury', href: '/treasury', links: TREASURY_CAPABILITIES },
   { label: 'Company', href: '/company', links: [
@@ -284,6 +284,8 @@ export const FOOTER_UTILITY_LINKS = [
 
 export const INDEXABLE_ROUTES = [
   '/',
+  '/personal',
+  '/business',
   '/capital',
   '/institutional',
   '/intelligence',
@@ -312,8 +314,8 @@ export const ROUTE_POLICY: Readonly<Record<string, PublicRouteClass>> = {
     COLLECTIONS.map(({ slug }) => [`/investments/${slug}`, 'canonical-indexable' as const]),
   ),
   '/': 'canonical-indexable',
-  '/personal': 'legacy-redirect',
-  '/business': 'legacy-redirect',
+  '/personal': 'canonical-indexable',
+  '/business': 'canonical-indexable',
   '/capital': 'canonical-indexable',
   '/institutional': 'canonical-indexable',
   '/intelligence': 'canonical-indexable',

@@ -3,6 +3,7 @@ import { ThemeProvider, themeBootScript } from '@neptlium/ui';
 import '@neptlium/ui/styles/nts.css';
 import './globals.css';
 import './neptlium-visual-direction.css';
+import './audience-journeys.css';
 import { SiteHeader } from '@/components/site-header';
 import { GlobalConversionCta } from '@/components/global-conversion-cta';
 import { SiteFooter } from '@/components/site-footer';
@@ -78,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           />
           <SkipLink />
           <SiteHeader />
-          <main id="main-content">{children}</main>
+          <main id="main-content" tabIndex={-1}>{children}</main>
           <GlobalConversionCta />
           <SiteFooter />
         </ThemeProvider>
