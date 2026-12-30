@@ -8,7 +8,7 @@ export function BrandMark({
   className?: string;
   tone?: NeptliumMarkTone;
 }) {
-  return <NeptliumMark className={className} size={36} tone={tone} decorative />;
+  return <NeptliumMark className={className} size={36} tone={tone} identity="keystone" decorative />;
 }
 
 export function Brand({
@@ -23,7 +23,7 @@ export function Brand({
   return (
     <Link href="/" className="brand" aria-label="Neptlium home" onClick={onClick}>
       <BrandMark className="brand-mark" tone={tone} />
-      {!compact && <NeptliumWordmark width={116} className="brand-wordmark" decorative />}
+      {!compact && <NeptliumWordmark width={116} className="brand-wordmark" identity="keystone" decorative />}
     </Link>
   );
 }

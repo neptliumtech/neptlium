@@ -18,3 +18,9 @@ test('Keystone reference assets retain explicit accessible vector geometry',()=>
  assert.ok(svg.includes(mark)); assert.ok(svg.includes('viewBox="0 0 64 38"')); assert.ok(svg.includes('aria-label="Neptlium"'));
  }
 });
+
+test('public website explicitly selects Keystone without changing shared defaults',()=>{
+ const source=read('apps/web/components/brand.tsx');
+ assert.match(source, /<NeptliumMark[^>]*identity="keystone"/);
+ assert.match(source, /<NeptliumWordmark[^>]*identity="keystone"/);
+});
