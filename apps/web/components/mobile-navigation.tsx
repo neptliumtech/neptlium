@@ -122,14 +122,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
                 {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
               </div>
             </section>)}
-            <div className="mobile-nav-index" aria-label="More from Neptlium">
-              {NAVIGATION.flatMap((section) => section.groups).map((group) => (
-                <div key={group.label}>
-                  <p>{group.label}</p>
-                  {group.links.filter((link) => !audienceLinks.some((audience) => audience.href === link.href)).map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
-                </div>
-              ))}
-            </div>
+
           </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">

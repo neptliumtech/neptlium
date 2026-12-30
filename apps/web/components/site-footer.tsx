@@ -25,7 +25,7 @@ export function SiteFooter() {
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
-            <span>Financial technology for individuals and businesses, with a developing institutional direction.</span>
+            
           </div>
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
@@ -45,7 +45,7 @@ export function SiteFooter() {
           </nav>
         </div>
         <nav className="neptlium-minimal-footer__social" aria-label="Social media">
-          <strong>Follow Neptlium</strong>
+          <strong>Connect</strong>
           <div className="footer-social-links">
             {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
               <a key={label} href={href} aria-label={label} title={label}>
