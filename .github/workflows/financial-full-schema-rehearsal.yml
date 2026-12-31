@@ -44,8 +44,13 @@ jobs:
           trap '"$cli" stop --no-backup' EXIT
           mkdir -p supabase/migrations
           cp "$root"/supabase/migrations/*.sql supabase/migrations/
-          mv supabase/migrations/20261223043639_*.sql "$work/"
-          mv supabase/migrations/20261228160000_*.sql "$work/"
+          cutover=$(node --input-type=module -e "import {cutover} from '$root/scripts/treasury-release-check.mjs'; console.log(cutover)")
+          [[ "$cutover" =~ ^[0-9]{14}$ ]]
+          mkdir "$work/upgrade"
+          for path in supabase/migrations/*.sql; do
+            name=${path##*/}
+            if (( 10#${name%%_*} >= 10#$cutover )); then mv "$path" "$work/upgrade/"; fi
+          done
           sha256sum supabase/migrations/*.sql
           "$cli" start --exclude inbucket
           "$cli" migration list --help
@@ -71,7 +76,7 @@ jobs:
           echo 'CI fixture only: simulate least privilege before testing upgrade. Hosted remediation remains unverified.'
           psql -X -v ON_ERROR_STOP=1 -c 'revoke truncate, references, trigger, maintain on public.provider_webhook_inbox from service_role'
           psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
-          mv "$work"/20261223043639_*.sql "$work"/20261228160000_*.sql supabase/migrations/
+          mv "$work"/upgrade/*.sql supabase/migrations/
           "$cli" migration up --local
           psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')"
           node "$root/scripts/treasury-release-check.mjs" > "$work/after.sql"
@@ -95,6 +100,16 @@ jobs:
           expect_catalog_rejection 'alter table provider_webhook_inbox disable row level security' 'Webhook RLS disabled'
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_inbox_id_tx_hash_log_index_key' 'Observation evidence protection drift'
           expect_catalog_rejection 'alter function public.reject_ledger_mutation() security definer' 'Observation evidence protection drift'
+          expect_catalog_rejection 'do $test$
+          declare
+            signature text := $$public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment)$$;
+            original text := pg_get_functiondef(signature::regprocedure);
+          begin
+            execute format($$drop function %s$$,signature);
+            execute replace(original,$$provider_event_id text$$,$$renamed_event_id text$$);
+            execute format($$revoke execute on function %s from public, anon, authenticated$$,signature::text);
+            execute format($$grant execute on function %s to service_role$$,signature::text);
+          end $test$' 'Webhook routine drift'
           candidate=supabase/migrations/20261229053204_financial_integrity_and_account_concurrency.sql
           cp "$root/docs/financial/20261229053204_financial_integrity_and_account_concurrency.sql" "$candidate"
           sha256sum "$candidate"

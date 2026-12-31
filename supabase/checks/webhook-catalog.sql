@@ -24,6 +24,24 @@ begin
     if item.digest is not null and not exists (
       select from pg_catalog.pg_proc p
       where p.oid = item.routine and p.prosecdef and not p.proleakproof
+        and p.prokind = 'f' and p.pronargdefaults = 0 and p.provariadic = 0
+        and p.proargnames = case p.proname
+          when 'due_scoped_provider_webhooks_v2' then
+            array['p_limit','p_provider','p_environment','provider','environment','provider_event_id']
+          when 'due_provider_webhooks_v2' then array['p_limit','provider','environment','provider_event_id']
+          when 'claim_provider_webhook_v2' then array['p_provider','p_environment','p_provider_event_id']
+          when 'renew_provider_webhook_v2' then array['p_provider','p_environment','p_provider_event_id','p_token']
+          when 'finish_provider_webhook_v2' then array['p_provider','p_environment','p_provider_event_id','p_token','p_disposition']
+          when 'fail_provider_webhook_v2' then array['p_provider','p_environment','p_provider_event_id','p_token','p_error_code']
+        end
+        and case when p.proname in ('due_provider_webhooks_v2','due_scoped_provider_webhooks_v2') then
+          p.proretset and p.prorettype = 'record'::regtype
+          and p.proargmodes = array_fill('i'::"char",array[p.pronargs::integer]) || array['t','t','t']::"char"[]
+          and p.proallargtypes[p.pronargs+1:p.pronargs+3] =
+            array['text'::regtype::oid,'public.provider_environment'::regtype::oid,'text'::regtype::oid]
+        else not p.proretset and p.prorettype = 'jsonb'::regtype
+          and p.proargmodes is null and p.proallargtypes is null
+        end
         and p.proowner = 'postgres'::regrole::oid
         and p.provolatile = 'v' and p.proparallel = 'u' and not p.proisstrict
         and p.prolang = (select oid from pg_catalog.pg_language where lanname = 'plpgsql')

@@ -29,7 +29,7 @@ for (const [file, digest] of Object.entries(pinned)) {
 
 const check = readFileSync(new URL('../checks/treasury-cutover.sql', migrations), 'utf8');
 const pause = readFileSync(new URL('../checks/treasury-pause.sql', migrations), 'utf8');
-const cutover = '20261223043639';
+export const cutover = '20261223043639';
 function generate(expected, phaseCheck) {
   const forward = expected.includes(cutover) ? `
   if exists (
