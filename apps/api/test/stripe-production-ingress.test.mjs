@@ -301,3 +301,31 @@ test('Stripe snapshot route, mode and expanded customer must agree before activa
   assert.equal(finish(replay.calls), undefined);
   assert.ok(replay.calls.some((call) => call.body.p_token === 'retry'));
 });
+
+test('paid Checkout never overrides explicit session or subscription restrictions', async () => {
+  const session = (changes) =>
+    run({ ...base, data: { object: { ...base.data.object, status: 'complete', ...changes } } });
+  for (const status of ['open', 'expired', null]) {
+    const { calls } = await session({ status });
+    assert.equal(finish(calls).p_disposition.reason, 'checkout_payment_unconfirmed');
+  }
+  for (const status of [
+    'canceled',
+    'past_due',
+    'incomplete',
+    'incomplete_expired',
+    'paused',
+    'unpaid',
+    'trialing',
+    'unknown',
+    null,
+  ]) {
+    const { calls } = await session({ subscription: { id: 'sub_test', status } });
+    assert.deepEqual(finish(calls).p_disposition, {
+      action: 'ignored',
+      reason: 'unsupported_subscription_state',
+    });
+  }
+  const { calls } = await session({ subscription: { id: 'sub_test', status: 'active' } });
+  assert.equal(finish(calls).p_disposition.command.kind, 'activate_checkout');
+});

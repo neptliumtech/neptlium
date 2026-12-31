@@ -103,7 +103,7 @@ function classifyStripeEvent(event: VerifiedStripeEvent): Exclude<StripeIngressD
       return { action: 'ignored', reason: 'stripe_capital_funding_not_enabled' };
     }
 
-    if (object.payment_status !== 'paid')
+    if (object.payment_status !== 'paid' || ('status' in object && object.status !== 'complete'))
       return { action: 'ignored', reason: 'checkout_payment_unconfirmed' };
     const meta = metadata(object);
     const plan = paidPlan(meta?.plan);
@@ -178,7 +178,7 @@ function validateSubscriptionSnapshot(event: VerifiedStripeEvent, command: Strip
   const checkout = command.kind === 'activate_checkout';
   check(snapshot, checkout ? 'checkout.session' : 'subscription');
   check(snapshot?.customer, 'customer');
-  if (!checkout) return;
+  if (!checkout) return true;
 
   const subscription = check(snapshot?.subscription, 'subscription');
   if (subscription && 'customer' in subscription) {
@@ -186,6 +186,9 @@ function validateSubscriptionSnapshot(event: VerifiedStripeEvent, command: Strip
     if (idFromExpandable(subscription.customer) !== command.customerId)
       throw new ApiError(422, 'invalid_webhook', 'Stripe subscription customer mismatch');
   }
+  // Checkout activation always posts active. Preserve restrictive and trial
+  // states for the dedicated subscription sync instead of upgrading them.
+  return !subscription || !('status' in subscription) || subscription.status === 'active';
 }
 
 export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngressDisposition {
@@ -197,7 +200,8 @@ export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngr
   if (event.payload.account != null || event.payload.context != null)
     return { action: 'ignored', reason: 'unsupported_stripe_account_scope' };
   const result = classifyStripeEvent(event);
-  if (result.action === 'subscription_update') validateSubscriptionSnapshot(event, result.command);
+  if (result.action === 'subscription_update' && !validateSubscriptionSnapshot(event, result.command))
+    return { action: 'ignored', reason: 'unsupported_subscription_state' };
   return result.action === 'subscription_update' ? { ...result, command: { ...result.command,
     eventCreated: Number(event.payload.created), eventId: event.id, environment: event.environment } } : result;
 }

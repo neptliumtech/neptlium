@@ -29,7 +29,8 @@ const user = {
 };
 const password = randomUUID();
 const access = randomUUID();
-let failed = true,
+let aliasesFailed = false,
+  failed = true,
   revoked = false,
   logins = 0,
   reads = 0;
@@ -111,17 +112,30 @@ const fixture = createServer(async (req, res) => {
     case '/v1/funding/activity':
       return failed ? reply(503) : reply(200, { state: 'EMPTY', data: [] });
     case '/v1/treasury/aliases':
+      if (aliasesFailed) return reply(503);
       return reply(200, {
         state: 'VALUE',
         data: [
           {
             id: 'verified',
+            destination_type: 'crypto_address',
+            created_at: '2025-03-01T12:00:00Z',
             alias: 'Verified recipient',
             verification_state: 'verified',
             activation_state: 'active',
           },
           {
+            id: 'bank',
+            alias: 'Bank account',
+            destination_type: 'bank_destination',
+            verification_state: 'verified',
+            activation_state: 'active',
+            created_at: '2025-03-01T12:00:00Z',
+          },
+          {
             id: 'pending',
+            destination_type: 'crypto_address',
+            created_at: '2025-03-01T12:00:00Z',
             alias: 'Pending recipient',
             verification_state: 'pending',
             activation_state: 'active',
@@ -274,6 +288,24 @@ try {
   }
   await page.reload();
   await visible('Await reconciliation');
+  aliasesFailed = true;
+  await page.reload();
+  await visible('Saved destinations could not be checked');
+  assert.ok(await page.locator('#withdraw-destination').isDisabled());
+  await page.getByRole('button', { name: 'Manage destinations' }).click();
+  assert.ok(await page.getByRole('button', { name: 'Save for verification' }).isDisabled());
+  aliasesFailed = false;
+  await page.getByRole('button', { name: 'Reload account data' }).click();
+  const choices = page.getByRole('button', { name: /^Review with / });
+  await choices.first().waitFor();
+  assert.equal(await choices.count(), 1);
+  await choices.first().press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'withdraw-amount');
+  assert.equal(await page.locator('#withdraw-destination').inputValue(), 'verified');
+  await page.locator('#withdraw-amount').fill('3');
+  await page.locator('#withdraw-destination').selectOption('');
+  assert.equal(await page.locator('#withdraw-amount').inputValue(), '');
+  process.stdout.write('PASS destination recovery, recipient filtering and review reset\n');
   await page.goto(origin + '/dashboard/deposit/crypto');
   await page.getByRole('button', { name: 'Get deposit instructions' }).click();
   await visible('Your address is not ready yet');

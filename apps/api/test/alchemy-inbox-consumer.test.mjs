@@ -24,6 +24,7 @@ const config = {
 };
 function fixture({
   wrongChain = false,
+  regress = false,
   testnet = false,
   mutate = () => {},
   separateBlocks = false,
@@ -59,7 +60,7 @@ function fixture({
         result = wrongChain ? '0x1' : testnet ? '0x14a34' : '0x2105';
         break;
       case 'eth_blockNumber':
-        result = '0x15';
+        result = regress && blockReads ? '0x14' : '0x15';
         break;
       case 'eth_getBlockByNumber':
         assert.equal(body.params[1], false);
@@ -152,7 +153,7 @@ test('receipt and governed route establish exact noncanonical USDC observation, 
   assert.equal(evidence.finalityState, 'CONFIRMING');
   assert.equal(evidence.recipient, recipient);
   assert.equal(evidence.fundingIntentId, '22222222-aaaa-4000-8000-aaaaaaaaaaaa');
-  assert.equal(renewals, 6);
+  assert.equal(renewals, 7); // Includes the closing head check under lease.
   assert.doesNotMatch(JSON.stringify(calls), /eth_send|ledger_|settle|make_funding_available/);
 });
 
@@ -562,4 +563,22 @@ test('a mismatched claimed event cannot trigger RPC resolution or completion', a
     { code: 'invalid_webhook' },
   );
   assert.equal(failed, true);
+});
+
+test('a re-mined receipt cannot replace conflicting signed activity or a removed duplicate', async () => {
+  for (const item of [
+    { blockNum: '0xff' },
+    { log: { removed: true } },
+    { log: { blockHash: secondHash } },
+    { log: { transactionHash: secondHash } },
+    { log: { blockNumber: '0xff' } },
+  ]) {
+    const event = { ...payload.event, activity: [{ hash: txHash }, { hash: txHash, ...item }] };
+    await assert.rejects(fixture().consumer.resolve({ ...payload, event }), {
+      code: 'provider_response_invalid',
+    });
+  }
+  await assert.rejects(fixture({ regress: true }).consumer.resolve(payload), {
+    code: 'provider_response_invalid',
+  });
 });

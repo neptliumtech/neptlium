@@ -48,6 +48,9 @@ function token(patch = {}) {
         iss: issuer,
         aud: 'authenticated',
         aal: 'aal2',
+        role: 'authenticated',
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        session_id: '33333333-3333-4333-8333-333333333333',
         is_anonymous: false,
         ...patch,
       }),
@@ -122,6 +125,11 @@ test('failed authentication and invalid claims cannot access binding storage', a
   for (const patch of [
     { sub: id },
     { aal: 'aal1' },
+    { role: 'service_role' },
+    { session_id: null },
+    { session_id: 'missing' },
+    { exp: 1 },
+    { exp: '9999999999' },
     { aud: 'other' },
     { iss: 'other' },
     { is_anonymous: true },
@@ -182,5 +190,50 @@ test('production composition resolves the binding exclusively from a server RPC 
       assert.equal((await run(token())).signingAuthorized, false);
     else await assert.rejects(run(token()));
     assert.equal(lookups, 1);
+  }
+});
+
+test('preflight rejects mixed credential roles and malformed bearer tokens before network access', async () => {
+  for (const patch of [
+    { SUPABASE_ANON_KEY: 'sb_secret_wrong' },
+    { SUPABASE_SERVICE_ROLE_KEY: 'sb_publishable_wrong' },
+    { SUPABASE_SERVICE_ROLE_KEY: runtime.SUPABASE_ANON_KEY },
+  ])
+    assert.throws(() => fixture([], {}, patch));
+  const { run, calls } = fixture();
+  for (const value of ['', 'not-a-token', 'Bearer ' + token(), token() + ' ']) {
+    await assert.rejects(run(value), { code: 'provider_wallet_conflict' });
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('mismatched or suspended identity rows cannot reach the privileged binding lookup', async () => {
+  for (const [subjectPatch, principalPatch] of [
+    [{ provider_subject: id }, {}],
+    [{ provider: 'OTHER' }, {}],
+    [{}, { status: 'SUSPENDED' }],
+    [{}, { suspended_at: '2025-01-01' }],
+    [{}, { retired_at: '2025-01-01' }],
+  ]) {
+    let lookups = 0;
+    const run = productionPrivyBindingCheck(runtime, app.appId, app, async (url) => {
+      if (url === issuer + '/user') return Response.json({ id: sub });
+      if (url.startsWith(project + '/rest/v1/identity_provider_subjects?'))
+        return Response.json([
+          {
+            principal_id: id,
+            provider: 'SUPABASE_AUTH',
+            provider_subject: sub,
+            status: 'ACTIVE',
+            ...subjectPatch,
+          },
+        ]);
+      if (url.startsWith(project + '/rest/v1/identity_principals?'))
+        return Response.json([{ id, status: 'ACTIVE', ...principalPatch }]);
+      lookups++;
+      return Response.json([binding]);
+    });
+    await assert.rejects(run(token()), { code: 'provider_wallet_conflict' });
+    assert.equal(lookups, 0);
   }
 });

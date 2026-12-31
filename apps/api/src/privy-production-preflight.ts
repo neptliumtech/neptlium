@@ -56,6 +56,9 @@ export function createPrivyProductionPreflight(
     config.SUPABASE_URL !== project ||
     !config.SUPABASE_SERVICE_ROLE_KEY ||
     !config.SUPABASE_ANON_KEY ||
+    config.SUPABASE_ANON_KEY === config.SUPABASE_SERVICE_ROLE_KEY ||
+    config.SUPABASE_ANON_KEY.startsWith('sb_secret_') ||
+    config.SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_publishable_') ||
     approved.environment !== 'production' ||
     approved.issuer !== issuer ||
     approved.jwksUrl !== issuer + '/.well-known/jwks.json' ||
@@ -80,10 +83,33 @@ export function createPrivyProductionPreflight(
     config.SUPABASE_SERVICE_ROLE_KEY,
     read,
   );
-  const authenticate = createPrincipalAuthenticator(config, resolver, read);
+  const authenticate = createPrincipalAuthenticator(
+    config,
+    {
+      async resolveActivePrincipal(provider, subject) {
+        const mapped = await resolver.resolveActivePrincipal(provider, subject);
+        if (
+          !mapped ||
+          mapped.provider !== provider ||
+          mapped.providerSubject !== subject ||
+          mapped.principal.status !== 'ACTIVE' ||
+          mapped.principal.suspendedAt != null ||
+          mapped.principal.retiredAt != null
+        )
+          throw denied();
+        return mapped;
+      },
+    },
+    read,
+  );
 
   return async (token: string) => {
     try {
+      if (
+        typeof token !== 'string' ||
+        !/^[A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$/.test(token)
+      )
+        throw denied();
       const principal = await authenticate(token);
       if (
         !principal ||
@@ -98,6 +124,11 @@ export function createPrivyProductionPreflight(
         claims.iss !== issuer ||
         claims.aud !== approved.audience ||
         claims.sub !== principal.providerSubject ||
+        claims.role !== 'authenticated' ||
+        typeof claims.session_id !== 'string' ||
+        !uuid.test(claims.session_id) ||
+        !Number.isSafeInteger(claims.exp) ||
+        claims.exp <= Math.floor(Date.now() / 1000) ||
         claims.is_anonymous !== false
       )
         throw denied();
@@ -111,6 +142,8 @@ export function createPrivyProductionPreflight(
       );
       const row = rows[0];
       if (
+        // A session can expire while the binding lookup is in flight.
+        claims.exp <= Math.floor(Date.now() / 1000) ||
         !Array.isArray(rows) ||
         rows.length !== 1 ||
         !row ||

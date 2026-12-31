@@ -71,8 +71,10 @@ export class AlchemyInboxConsumer {
       webhookId: this.config.webhookId,
       environment: this.rail.environment,
     });
-    const activity = (payload.event as { activity: Array<{ hash?: string }> }).activity;
-    if (activity.length > 100) throw unavailable();
+    const activity = (
+      payload.event as { activity: Array<{ hash?: string; blockNum?: unknown; log?: unknown }> }
+    ).activity;
+    if (!activity.length || activity.length > 100) throw unavailable();
     if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16))
       throw unavailable();
     const head: unknown = await rpc('eth_blockNumber', []);
@@ -97,6 +99,25 @@ export class AlchemyInboxConsumer {
         !Array.isArray(receipt.logs)
       )
         throw unavailable();
+      // Never reattribute a removed or replaced delivery to a re-mined transaction.
+      // Validate every activity, including duplicates sharing one receipt.
+      for (const item of activity) {
+        if (normalizedHash(item.hash) !== txHash) continue;
+        if (item.blockNum !== undefined && item.blockNum !== receipt.blockNumber)
+          throw unavailable();
+        if (item.log === undefined) continue;
+        if (!item.log || typeof item.log !== 'object' || Array.isArray(item.log))
+          throw unavailable();
+        const log = item.log as Record<string, unknown>;
+        if (
+          (log.removed !== undefined && log.removed !== false) ||
+          (log.transactionHash !== undefined && normalizedHash(log.transactionHash) !== txHash) ||
+          (log.blockNumber !== undefined && log.blockNumber !== receipt.blockNumber) ||
+          (log.blockHash !== undefined &&
+            normalizedHash(log.blockHash) !== normalizedHash(receipt.blockHash))
+        )
+          throw unavailable();
+      }
       const height = BigInt(receipt.blockNumber);
       const priorHash = blockHashes.get(height);
       const receiptHash = receipt.blockHash.toLowerCase();
@@ -217,6 +238,9 @@ export class AlchemyInboxConsumer {
       if (current?.number !== number || normalizedHash(current.hash) !== expected)
         throw unavailable();
     }
+    const latest: unknown = await rpc('eth_blockNumber', []);
+    if (typeof latest !== 'string' || !quantity.test(latest) || BigInt(latest) < BigInt(head))
+      throw unavailable();
     return result;
   }
   /**

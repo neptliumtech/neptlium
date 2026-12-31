@@ -249,9 +249,17 @@ export function CapitalAccountView({
   const selectedTransfer = transferCapabilities.find(
     (item) => item.code === selectedTransferCapability,
   );
-  const verifiedAliases = aliases.filter(
-    (item) => item.verification_state === 'verified' && item.activation_state === 'active',
-  );
+  // Current transfer capabilities are crypto rails. A verified bank destination
+  // is not a crypto recipient. Network compatibility still needs server review.
+  const verifiedAliases =
+    aliasError || transferCapabilityError || !selectedTransfer
+      ? []
+      : aliases.filter(
+          (item) =>
+            item.destination_type === 'crypto_address' &&
+            item.verification_state === 'verified' &&
+            item.activation_state === 'active',
+        );
   const selectedTransferBalance = selectedTransfer
     ? balances.find(
         (item) =>
@@ -276,6 +284,11 @@ export function CapitalAccountView({
   function selectTab(tab: Tab) {
     setActive(tab);
     window.history.replaceState(null, '', `#${tabHash(tab)}`);
+  }
+
+  function chooseDestination(id: string) {
+    if (id !== selectedAliasId) setTransferAmount('');
+    setSelectedAliasId(id);
   }
 
   function beginFunding() {
@@ -394,9 +407,11 @@ export function CapitalAccountView({
         ))}
       </nav>
 
-      {(balanceError || incomplete) && (
+      {(balanceError || incomplete || aliasError || transferCapabilityError) && (
         <div role="status" className="space-y-2">
           {balanceError && <p>Balances are unavailable.</p>}
+          {aliasError && <p>Saved destinations are unavailable.</p>}
+          {transferCapabilityError && <p>Movement routes are unavailable.</p>}
           {fundingActivityError && <p>Funding history is unavailable.</p>}
           {transferActivityError && <p>Movement history is unavailable.</p>}
           <button
@@ -795,7 +810,7 @@ export function CapitalAccountView({
                 <select
                   id="withdraw-destination"
                   value={selectedAliasId}
-                  onChange={(event) => setSelectedAliasId(event.target.value)}
+                  onChange={(event) => chooseDestination(event.target.value)}
                   disabled={verifiedAliases.length === 0}
                   className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary disabled:opacity-60"
                 >
@@ -807,8 +822,13 @@ export function CapitalAccountView({
                   ))}
                 </select>
                 <p className="mt-2 text-xs text-text-muted">
-                  Only verified and active destinations are listed. Compatibility with this route
-                  has not been confirmed.
+                  {aliasError
+                    ? 'Saved destinations could not be checked.'
+                    : !selectedTransfer
+                      ? 'Choose a route before selecting a destination.'
+                      : !verifiedAliases.length
+                        ? 'No verified and active crypto addresses are available.'
+                        : 'Only verified and active crypto addresses are listed. Network compatibility has not been confirmed.'}
                 </p>
               </div>
               <div>
@@ -925,6 +945,10 @@ export function CapitalAccountView({
                       ? 'This route is for review only. Transfers and withdrawals are unavailable.'
                       : 'There are no movement routes to review.'}
                   </ProductStateMessage>
+                ) : aliasError ? (
+                  <ProductStateMessage state="ERROR" title="Destination status unavailable" compact>
+                    Reload the saved destinations before continuing.
+                  </ProductStateMessage>
                 ) : verifiedAliases.length === 0 ? (
                   <ProductStateMessage
                     state="REQUIRES_APPROVAL"
@@ -1001,6 +1025,11 @@ export function CapitalAccountView({
                   activation.
                 </p>
               </div>
+              {aliasError && (
+                <p role="alert" className="mt-3 text-sm text-status-danger">
+                  Check your saved destinations before adding another one.
+                </p>
+              )}
               {aliasSubmitError ? (
                 <p className="mt-3 text-sm text-status-danger" role="alert">
                   {aliasSubmitError}
@@ -1011,7 +1040,11 @@ export function CapitalAccountView({
                   {aliasResult}
                 </p>
               ) : null}
-              <Button className="mt-4" onClick={saveDestination} disabled={isAliasPending}>
+              <Button
+                className="mt-4"
+                onClick={saveDestination}
+                disabled={isAliasPending || aliasError}
+              >
                 {isAliasPending ? 'Saving destination…' : 'Save for verification'}
               </Button>
             </div>
@@ -1024,7 +1057,9 @@ export function CapitalAccountView({
                     Verification and activation are shown separately.
                   </p>
                 </div>
-                <span className="text-xs tabular-nums text-text-muted">{aliases.length}</span>
+                {!aliasError && (
+                  <span className="text-xs tabular-nums text-text-muted">{aliases.length}</span>
+                )}
               </div>
               <div className="mt-4 border-y border-border-hairline">
                 {aliasError ? (
@@ -1061,6 +1096,21 @@ export function CapitalAccountView({
                         <span className="text-xs text-text-muted">
                           {alias.activation_state.replaceAll('_', ' ')}
                         </span>
+                        {verifiedAliases.includes(alias) && (
+                          <button
+                            type="button"
+                            className="min-h-11 text-sm font-medium text-accent-primary"
+                            onClick={() => {
+                              chooseDestination(alias.id);
+                              selectTab('Movement');
+                              window.requestAnimationFrame(() =>
+                                document.getElementById('withdraw-amount')?.focus(),
+                              );
+                            }}
+                          >
+                            Review with {alias.alias}
+                          </button>
+                        )}
                       </div>
                     </div>
                   ))
