@@ -17,7 +17,11 @@ for (const product of products) {
     assert.equal(typeof pkg.scripts?.build, 'string', `Missing build script for ${product}`);
     assert.equal(typeof pkg.scripts?.typecheck, 'string', `Missing typecheck for ${product}`);
     assert.equal(typeof pkg.scripts?.lint, 'string', `Missing lint for ${product}`);
-    assert.doesNotMatch(pkg.scripts.build, /\b(vercel deploy|vercel promote|vercel --prod)\b/, 'Build scripts must not deploy');
+    assert.doesNotMatch(
+      pkg.scripts.build,
+      /\b(vercel deploy|vercel promote|vercel --prod)\b/,
+      'Build scripts must not deploy',
+    );
     const config = resolve(directory, 'vercel.json');
     if (existsSync(config)) JSON.parse(readFileSync(config, 'utf8'));
   });
@@ -27,4 +31,10 @@ test('workspace uses a pinned package manager for reproducible CI', () => {
   const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'));
   assert.match(pkg.packageManager, /^pnpm@\d+\.\d+\.\d+$/);
   assert.ok(existsSync(resolve(root, 'pnpm-lock.yaml')));
+});
+
+test('Treasury API candidate includes the pinned migrations and release check', async () => {
+  const { releaseSql } = await import('./treasury-release-check.mjs');
+  assert.match(releaseSql, /20261223043639/);
+  assert.match(releaseSql, /Unexpected Treasury authority/);
 });

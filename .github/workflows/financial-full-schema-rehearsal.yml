@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/financial-full-schema-rehearsal.yml'
       - 'supabase/migrations/**'
+      - 'supabase/checks/**'
+      - 'scripts/treasury-release-check.mjs'
+      - 'supabase/test/treasury-authority/**'
       - 'supabase/test/ledger-integrity/**'
       - 'docs/financial/**'
 permissions:
@@ -41,6 +44,13 @@ jobs:
           trap '"$cli" stop --no-backup' EXIT
           mkdir -p supabase/migrations
           cp "$root"/supabase/migrations/*.sql supabase/migrations/
+          cutover=$(node --input-type=module -e "import {cutover} from '$root/scripts/treasury-release-check.mjs'; console.log(cutover)")
+          [[ "$cutover" =~ ^[0-9]{14}$ ]]
+          mkdir "$work/upgrade"
+          for path in supabase/migrations/*.sql; do
+            name=${path##*/}
+            if (( 10#${name%%_*} >= 10#$cutover )); then mv "$path" "$work/upgrade/"; fi
+          done
           sha256sum supabase/migrations/*.sql
           "$cli" start --exclude inbucket
           "$cli" migration list --help
@@ -54,7 +64,52 @@ jobs:
           actual=$(psql -XAt -v ON_ERROR_STOP=1 -c "$identity")
           test "$actual" = "$expected"
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
+          psql -X -v ON_ERROR_STOP=1 -c "select pg_get_userbyid(relowner),relrowsecurity,relacl from pg_class where oid='public.provider_webhook_inbox'::regclass"
+          node "$root/scripts/treasury-release-check.mjs" --before > "$work/before.sql"
+          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
+          # Disposable fixture only. Unmodified replay must fail the operator gate.
+          if psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql" >"$work/inherited" 2>&1; then
+            echo "Expected inherited inbox privileges were not detected"
+            exit 1
+          fi
+          grep -F 'Webhook table drift for service_role on provider_webhook_inbox' "$work/inherited"
+          echo 'CI fixture only: simulate least privilege before testing upgrade. Hosted remediation remains unverified.'
+          psql -X -v ON_ERROR_STOP=1 -c 'revoke truncate, references, trigger, maintain on public.provider_webhook_inbox from service_role'
+          psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
+          mv "$work"/upgrade/*.sql supabase/migrations/
+          "$cli" migration up --local
+          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')"
+          node "$root/scripts/treasury-release-check.mjs" > "$work/after.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$work/after.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/treasury-authority/alchemy-scope.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/treasury-cutover.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/webhook-catalog.sql"
+          expect_catalog_rejection() {
+            if psql -X -v ON_ERROR_STOP=1 -c "begin; $1;" -f "$root/supabase/checks/webhook-catalog.sql" -c rollback >"$work/drift" 2>&1; then
+              echo 'Webhook drift was accepted'
+              exit 1
+            fi
+            grep -F "$2" "$work/drift"
+          }
+          expect_catalog_rejection 'grant select(customer_id) on stripe_subscription_bindings to anon' 'Webhook table drift'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable row level security' 'Webhook RLS disabled'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable trigger provider_observations_no_update_delete' 'Observation evidence protection drift'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_evidence_check' 'Observation evidence protection drift'
+          expect_catalog_rejection 'grant update(lease_token) on provider_webhook_inbox to authenticated' 'Webhook table drift'
+          expect_catalog_rejection 'alter table provider_webhook_inbox disable row level security' 'Webhook RLS disabled'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_inbox_id_tx_hash_log_index_key' 'Observation evidence protection drift'
+          expect_catalog_rejection 'alter function public.reject_ledger_mutation() security definer' 'Observation evidence protection drift'
+          expect_catalog_rejection 'do $test$
+          declare
+            signature text := $$public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment)$$;
+            original text := pg_get_functiondef(signature::regprocedure);
+          begin
+            execute format($$drop function %s$$,signature);
+            execute replace(original,$$provider_event_id text$$,$$renamed_event_id text$$);
+            execute format($$revoke execute on function %s from public, anon, authenticated$$,signature::text);
+            execute format($$grant execute on function %s to service_role$$,signature::text);
+          end $test$' 'Webhook routine drift'
           candidate=supabase/migrations/20261229053204_financial_integrity_and_account_concurrency.sql
           cp "$root/docs/financial/20261229053204_financial_integrity_and_account_concurrency.sql" "$candidate"
           sha256sum "$candidate"

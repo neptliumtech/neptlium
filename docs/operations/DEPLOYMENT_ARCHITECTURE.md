@@ -17,7 +17,7 @@ Required runtime principles:
 
 Identity cutover migrations are forward database migrations and must be applied through the normal separately reviewed migration process.
 
-- **CURRENT (observed 2026-12-10):** Supabase production project `udghxwlhztwxvkjaefjh` has GitHub branching linked to git branch `main`. Whether that integration applies migrations to production on merge is unverified. Production and Dev record 52 migrations against 51 files on `main`; `20261206120000` from open PR #225 was applied out-of-band.
+- **HISTORICAL (observed 2026-12-10):** Supabase production project `udghxwlhztwxvkjaefjh` has GitHub branching linked to git branch `main`. Whether that integration applies migrations to production on merge is unverified. Production and Dev record 52 migrations against 51 files on `main`; `20261206120000` from open PR #225 was applied out-of-band.
 - **TARGET:** neither application deployment nor merging to `main` silently applies database migrations. Production migrations run only through the reviewed, authorized path in [Controlled production promotion](DEPLOYMENT.md#controlled-production-promotion).
 
 ## Existing-account continuity

@@ -1,4 +1,9 @@
 // Run only on a disposable local PostgreSQL 17 cluster as postgres.
+import {
+  treasuryOnlyBefore as preflightSql,
+  treasuryOnlyAfter as releaseSql,
+} from '../../../scripts/treasury-release-check.mjs';
+import { readdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -35,12 +40,141 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await run('createdb', [database]);
   t.after(() => run('dropdb', [database]));
   await psql('-f', fileURLToPath(new URL('./fixture.sql', import.meta.url)));
+  const check = await readFile(
+    new URL('../../checks/treasury-cutover.sql', import.meta.url),
+    'utf8',
+  );
+  const migrations = new URL('../../migrations/', import.meta.url);
+  const names = (await readdir(migrations)).filter((name) => name.endsWith('.sql'));
+  const webhook = await readFile(
+    new URL('20261206120000_fenced_provider_webhooks_and_nxn_membership.sql', migrations),
+    'utf8',
+  );
+  await sql(`create schema supabase_migrations;
+    create table supabase_migrations.schema_migrations(version text primary key, statements text[]);
+    insert into supabase_migrations.schema_migrations(version)
+    select unnest(array['${names.map((name) => name.slice(0, 14)).join("','")}']);
+  `);
+  await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
+  await sql(`update supabase_migrations.schema_migrations
+    set statements = array_fill('unreviewed'::text, array[45]) where version = '20261206120000'`);
+  await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
+  await sql(`update supabase_migrations.schema_migrations
+    set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
+  await sql("delete from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')");
+  await sql(preflightSql);
+  // A second database session holds a writer lock without modifying any row.
+  const writer = sql(
+    'begin; lock public.treasury_destinations in row exclusive mode; select pg_sleep(4); rollback;',
+  );
+  try {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (
+        await sql(`select 1 from pg_locks where relation = 'public.treasury_destinations'::regclass
+        and mode = 'RowExclusiveLock' and granted and database =
+        (select oid from pg_database where datname = current_database())`)
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await assert.rejects(sql(preflightSql), /Concurrent Treasury lock/);
+  } finally {
+    await writer;
+  }
+  await sql(preflightSql);
   await psql(
     '-f',
     fileURLToPath(
       new URL('../../migrations/20261223043639_treasury_server_authority.sql', import.meta.url),
     ),
   );
+  await assert.rejects(sql(preflightSql), /Unexpected partial Treasury cutover/);
+  await sql("insert into supabase_migrations.schema_migrations(version) values ('20261223043639')");
+  await assert.rejects(sql(releaseSql), /Migration version mismatch/);
+  await sql("insert into supabase_migrations.schema_migrations(version) values ('20261228160000')");
+  for (const version of ['20261223043639', '20261228160000']) {
+    await assert.rejects(sql(releaseSql), /Forward migration statement mismatch/);
+    const source = await readFile(new URL(names.find((name) => name.startsWith(version)), migrations), 'utf8');
+    await sql(`update supabase_migrations.schema_migrations
+      set statements = array['${source.replaceAll("'", "''")}'] where version = '${version}'`);
+  }
+  await sql(releaseSql);
+  await assert.rejects(
+    sql(`begin;
+      create role treasury_test_owner nologin;
+      alter table public.treasury_command_tickets owner to treasury_test_owner;
+      alter function public.stage_treasury_command(text,jsonb) owner to treasury_test_owner;
+      ${check} rollback;`),
+    /Treasury ticket owner drift/,
+  );
+  await assert.rejects(
+    sql(`begin;
+      create role treasury_test_owner nologin;
+      alter function public.stage_treasury_command(text,jsonb) owner to treasury_test_owner;
+      ${check} rollback;`),
+    /Treasury definition drift for stage_treasury_command/,
+  );
+  await assert.rejects(
+    sql(`begin;
+      insert into public.treasury_command_tickets(operation, arguments) values ('test','{}');
+      ${check} rollback;`),
+    /Outstanding Treasury tickets/,
+  );
+  const ticketWriter = sql(
+    'begin; lock public.treasury_command_tickets in row exclusive mode; select pg_sleep(4); rollback;',
+  );
+  try {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (
+        await sql(`select 1 from pg_locks where relation = 'public.treasury_command_tickets'::regclass
+        and mode = 'RowExclusiveLock' and granted and database =
+        (select oid from pg_database where datname = current_database())`)
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await assert.rejects(sql(releaseSql), /Concurrent Treasury ticket lock/);
+  } finally {
+    await ticketWriter;
+  }
+  // Change only the body, preserving owner, configuration, grants and version.
+  await assert.rejects(
+    sql(`begin;
+      create or replace function public.stage_treasury_command(p_operation text, p_arguments jsonb)
+        returns uuid language plpgsql security definer set search_path = pg_catalog, pg_temp
+        as $$ begin return null; end $$;
+      ${check} rollback;`),
+    /Treasury definition drift for stage_treasury_command/,
+  );
+  for (const table of [
+    'treasury_destinations',
+    'treasury_destination_challenges',
+    'treasury_destination_events',
+  ]) {
+    for (const change of [
+      'grant select on public.' + table + ' to authenticated',
+      'grant update on public.' + table + ' to service_role',
+      'grant select (id) on public.' + table + ' to anon',
+      'alter table public.' + table + ' disable row level security',
+    ]) {
+      await assert.rejects(sql(`begin; ${change}; ${check} rollback;`), /Treasury table drift/);
+    }
+  }
+  await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
+  await assert.rejects(sql(releaseSql), /Migration version mismatch/);
+  for (const drift of [
+    'alter function public.stage_treasury_command(text,jsonb) stable',
+    'alter function public.execute_treasury_command(uuid) security invoker',
+    'grant execute on function public.stage_treasury_command(text,jsonb) to public',
+    'revoke execute on function public.execute_treasury_command(uuid) from authenticated',
+    'grant select (arguments) on public.treasury_command_tickets to service_role',
+    'alter table public.treasury_command_tickets disable row level security',
+  ]) {
+    await assert.rejects(
+      sql(`begin; ${drift}; ${check} rollback;`),
+      /Treasury definition drift|Unexpected Treasury authority|Direct ticket access|Ticket RLS disabled/,
+    );
+  }
   await sql(
     `update identity_provider_subjects set provider_subject='${subject}' where principal_id='${actor}'`,
   );

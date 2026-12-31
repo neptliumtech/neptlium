@@ -1,6 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
+import {
+  activityDecimals,
+  activityAmount,
+  normalizedNetwork,
+  capitalBalanceView,
+  fundingControls,
+  governedDecimals,
+} from '@/components/product/capital-balance';
+import type { AuthenticatedProductBootstrap } from '@/lib/product/bootstrap-types';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react';
 import { Button, Input, Label, Section, Stack } from '@neptlium/ui';
@@ -44,11 +53,11 @@ function tabHash(tab: Tab) {
 }
 
 function lifecycleState(state: string) {
-  if (['AVAILABLE', 'RECONCILED', 'SETTLED'].includes(state)) return 'AVAILABLE' as const;
+  if (state === 'AVAILABLE' || state === 'SETTLED' || state === 'RECONCILED') return state;
   if (['FAILED', 'RETURNED', 'REVERSED', 'DISCREPANCY'].includes(state)) return 'ERROR' as const;
   if (['CANCELLED', 'CANCELED'].includes(state)) return 'UNAVAILABLE' as const;
   if (state === 'RESERVED') return 'RESERVED' as const;
-  if (['AUTHORIZED', 'PENDING_APPROVAL'].includes(state)) return 'REQUIRES_APPROVAL' as const;
+  if (state === 'PENDING_APPROVAL') return 'REQUIRES_APPROVAL' as const;
   return 'PENDING' as const;
 }
 
@@ -61,7 +70,7 @@ const fundingStages = [
 ] as const;
 
 const movementStages = [
-  { label: 'Request', states: ['REQUESTED'] },
+  { label: 'Request', states: ['REQUESTED', 'AUTHORIZED'] },
   { label: 'Destination verification', states: [] },
   { label: 'Reservation', states: ['RESERVED'] },
   { label: 'Approval', states: ['PENDING_APPROVAL', 'APPROVED'] },
@@ -87,7 +96,7 @@ function movementNextAction(state: string | undefined) {
   if (!state) return 'Movement requests are not activated';
   if (['FAILED', 'REVERSED', 'CANCELLED'].includes(state)) return 'Review the recorded outcome';
   if (state === 'RECONCILED') return 'No further action required';
-  if (state === 'REQUESTED') return 'Await capital reservation';
+  if (state === 'REQUESTED' || state === 'AUTHORIZED') return 'Await capital reservation';
   if (state === 'RESERVED') return 'Await approval review';
   if (state === 'PENDING_APPROVAL') return 'Administrator approval required';
   if (state === 'APPROVED') return 'Await provider submission';
@@ -114,7 +123,6 @@ function LifecycleTimeline({
       aria-label={label}
     >
       {stages.map((stage, index) => {
-        const reached = currentIndex >= index;
         const current = currentIndex === index;
         return (
           <li
@@ -123,13 +131,13 @@ function LifecycleTimeline({
             aria-current={current ? 'step' : undefined}
           >
             <span
-              className={`text-[11px] tabular-nums ${reached ? 'text-accent-primary' : 'text-text-muted'}`}
+              className={`text-[11px] tabular-nums ${current ? 'text-accent-primary' : 'text-text-muted'}`}
             >
               {String(index + 1).padStart(2, '0')}
             </span>
             <p className="mt-1 text-xs font-medium text-text-primary">{stage.label}</p>
             <p className="mt-1 text-[11px] text-text-muted">
-              {current ? currentState?.replaceAll('_', ' ') : reached ? 'Recorded' : 'Awaiting'}
+              {current ? currentState?.replaceAll('_', ' ') : '—'}
             </p>
           </li>
         );
@@ -138,15 +146,23 @@ function LifecycleTimeline({
   );
 }
 
-function normalizedNetwork(value: string | null | undefined) {
-  return (value ?? '').replaceAll('-', '_').toUpperCase();
+function BalanceAmount({
+  balance,
+  value,
+}: {
+  readonly balance: CanonicalBalance;
+  readonly value: string | null;
+}) {
+  const decimals = governedDecimals(balance);
+  if (decimals === null || typeof value !== 'string' || !/^\d+$/.test(value))
+    return <span>Amount unavailable</span>;
+  return <FinancialValue valueAtomic={value} asset={balance.asset} decimals={decimals} />;
 }
 
 export function CapitalAccountView({
   capabilities,
   capabilityError,
-  balances,
-  balanceError,
+  balanceSummary,
   fundingActivity,
   fundingActivityError,
   transferCapabilities,
@@ -159,8 +175,7 @@ export function CapitalAccountView({
 }: {
   readonly capabilities: readonly FundingCapability[];
   readonly capabilityError: boolean;
-  readonly balances: readonly CanonicalBalance[];
-  readonly balanceError: boolean;
+  readonly balanceSummary: AuthenticatedProductBootstrap['balanceSummary'];
   readonly fundingActivity: readonly FundingActivity[];
   readonly fundingActivityError: boolean;
   readonly transferCapabilities: readonly FundingCapability[];
@@ -224,6 +239,10 @@ export function CapitalAccountView({
     return () => window.removeEventListener('hashchange', synchronizeTab);
   }, []);
 
+  const position = capitalBalanceView(balanceSummary);
+  const balanceError = position.kind === 'UNAVAILABLE';
+  const balances =
+    !balanceError && balanceSummary.state === 'READY' ? balanceSummary.data.balances : [];
   const selected = capabilities.find((item) => item.code === selectedCapability);
   const selectedTransfer = transferCapabilities.find(
     (item) => item.code === selectedTransferCapability,
@@ -247,19 +266,19 @@ export function CapitalAccountView({
       ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
     [fundingActivity, transferActivity],
   );
+  const incomplete = fundingActivityError || transferActivityError;
   const latestFunding = fundingActivity[0];
   const latestTransfer = transferActivity[0];
-
-  const zeroPosition = !balanceError && balances.length === 0;
-  const singleBalance = balances.length === 1 ? balances[0] : undefined;
 
   function selectTab(tab: Tab) {
     setActive(tab);
     window.history.replaceState(null, '', `#${tabHash(tab)}`);
   }
 
+  const controls = fundingControls(fundingActivityError, selected?.state === 'ENABLED', isFundingPending);
+
   function beginFunding() {
-    if (!selected || selected.state !== 'ENABLED') return;
+    if (!selected || controls.continueDisabled) return;
     deposit.request(selected.code);
   }
 
@@ -317,13 +336,12 @@ export function CapitalAccountView({
           <div className="mt-2 text-[2rem] font-medium leading-none tracking-[-0.025em] text-text-primary sm:text-[2.4rem]">
             {balanceError ? (
               'Not loaded'
-            ) : zeroPosition ? (
-              '0 positions'
-            ) : singleBalance ? (
-              <FinancialValue
-                valueAtomic={singleBalance.total_atomic}
-                asset={singleBalance.asset}
-              />
+            ) : position.kind === 'NOT_INITIALIZED' ? (
+              'No balance recorded yet'
+            ) : position.kind === 'ZERO' ? (
+              position.display
+            ) : position.kind === 'SINGLE' ? (
+              <BalanceAmount balance={position.balance} value={position.balance.total_atomic} />
             ) : (
               `${balances.length} assets`
             )}
@@ -331,7 +349,7 @@ export function CapitalAccountView({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-text-muted">
             {balanceError
               ? 'The Neptlium API did not return balances.'
-              : zeroPosition
+              : balances.length === 0
                 ? 'No capital positions yet.'
                 : balances.length === 1
                   ? 'Available, pending, reserved, and restricted amounts are shown below.'
@@ -375,13 +393,29 @@ export function CapitalAccountView({
         ))}
       </nav>
 
+      {(balanceError || incomplete) && (
+        <div role="status" className="space-y-2">
+          {balanceError && <p>Balances are unavailable.</p>}
+          {fundingActivityError && <p>Funding history is unavailable.</p>}
+          {transferActivityError && <p>Movement history is unavailable.</p>}
+          <button
+            type="button"
+            className="min-h-11 text-accent-primary"
+            onClick={() => window.location.reload()}
+          >
+            Reload account data
+          </button>
+        </div>
+      )}
       {active === 'Capital State' && (
         <Section title="Capital State">
           <div className="border-y border-border-hairline">
             {balanceError ? (
-            <ProductStateMessage state="ERROR" title="Balances could not be loaded">
+              <ProductStateMessage state="ERROR" title="Balances could not be loaded">
                 We couldn't load your balances. Try again.
               </ProductStateMessage>
+            ) : position.kind === 'ZERO' && balances.length === 0 ? (
+              <p className="py-6 text-sm">Your ledger balance is {position.display}.</p>
             ) : balances.length === 0 ? (
               <div className="grid gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center">
                 <ProductStateMessage state="NO_POSITION" title="No capital positions yet" />
@@ -418,46 +452,31 @@ export function CapitalAccountView({
                       <div>
                         <dt className="text-[11px] text-text-muted lg:hidden">Total</dt>
                         <dd className="mt-1 text-sm font-medium lg:mt-0">
-                          <FinancialValue
-                            valueAtomic={balance.total_atomic}
-                            asset={balance.asset}
-                          />
+                          <BalanceAmount balance={balance} value={balance.total_atomic} />
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[11px] text-text-muted lg:hidden">Available</dt>
                         <dd className="mt-1 text-sm font-medium lg:mt-0">
-                          <FinancialValue
-                            valueAtomic={balance.available_atomic}
-                            asset={balance.asset}
-                          />
+                          <BalanceAmount balance={balance} value={balance.available_atomic} />
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[11px] text-text-muted lg:hidden">Pending</dt>
                         <dd className="mt-1 text-sm font-medium lg:mt-0">
-                          <FinancialValue
-                            valueAtomic={balance.pending_atomic}
-                            asset={balance.asset}
-                          />
+                          <BalanceAmount balance={balance} value={balance.pending_atomic} />
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[11px] text-text-muted lg:hidden">Reserved</dt>
                         <dd className="mt-1 text-sm font-medium lg:mt-0">
-                          <FinancialValue
-                            valueAtomic={balance.reserved_atomic}
-                            asset={balance.asset}
-                          />
+                          <BalanceAmount balance={balance} value={balance.reserved_atomic} />
                         </dd>
                       </div>
                       <div>
                         <dt className="text-[11px] text-text-muted lg:hidden">Restricted</dt>
                         <dd className="mt-1 text-sm font-medium lg:mt-0">
-                          <FinancialValue
-                            valueAtomic={balance.restricted_atomic}
-                            asset={balance.asset}
-                          />
+                          <BalanceAmount balance={balance} value={balance.restricted_atomic} />
                         </dd>
                       </div>
                     </dl>
@@ -480,16 +499,28 @@ export function CapitalAccountView({
                 <p className="text-xs text-text-muted">Current state</p>
                 <div className="mt-2">
                   <ProductStateBadge
-                    state={latestFunding ? lifecycleState(latestFunding.state) : 'NO_ACTIVITY'}
+                    state={
+                      fundingActivityError
+                        ? 'ERROR'
+                        : latestFunding
+                          ? lifecycleState(latestFunding.state)
+                          : 'NO_ACTIVITY'
+                    }
                   >
-                    {latestFunding ? latestFunding.state.replaceAll('_', ' ') : 'Not established'}
+                    {fundingActivityError
+                      ? 'History unavailable'
+                      : latestFunding
+                        ? latestFunding.state.replaceAll('_', ' ')
+                        : 'Not established'}
                   </ProductStateBadge>
                 </div>
               </div>
               <div>
                 <p className="text-xs text-text-muted">Required next action</p>
                 <p className="mt-2 text-sm font-medium text-text-primary">
-                  {fundingNextAction(latestFunding?.state)}
+                  {fundingActivityError
+                    ? controls.guidance
+                    : fundingNextAction(latestFunding?.state)}
                 </p>
               </div>
               <div>
@@ -557,7 +588,9 @@ export function CapitalAccountView({
                     <ProductStateMessage
                       state={selected ? productStateFromCapability(selected.state) : 'NO_POSITION'}
                       title={
-                        selected ? `${selected.asset} funding capability` : 'No funding capability returned'
+                        selected
+                          ? `${selected.asset} funding capability`
+                          : 'No funding capability returned'
                       }
                     >
                       Funding instructions are available only for enabled routes.
@@ -643,7 +676,7 @@ export function CapitalAccountView({
                         className="mt-4"
                         variant="secondary"
                         onClick={() => deposit.startNew(selected.code)}
-                        disabled={isFundingPending}
+                        disabled={controls.newDisabled}
                       >
                         Start a new deposit request
                       </Button>
@@ -669,7 +702,7 @@ export function CapitalAccountView({
                         Sign in again
                       </Button>
                     ) : null}
-                    <Button className="mt-4" onClick={beginFunding} disabled={isFundingPending}>
+                    <Button className="mt-4" onClick={beginFunding} disabled={controls.continueDisabled}>
                       {isFundingPending ? 'Preparing instructions…' : 'Continue to instructions'}
                     </Button>
                   </div>
@@ -687,16 +720,28 @@ export function CapitalAccountView({
               <p className="text-xs text-text-muted">Current state</p>
               <div className="mt-2">
                 <ProductStateBadge
-                  state={latestTransfer ? lifecycleState(latestTransfer.state) : 'NO_ACTIVITY'}
+                  state={
+                    transferActivityError
+                      ? 'ERROR'
+                      : latestTransfer
+                        ? lifecycleState(latestTransfer.state)
+                        : 'NO_ACTIVITY'
+                  }
                 >
-                  {latestTransfer ? latestTransfer.state.replaceAll('_', ' ') : 'No activity'}
+                  {transferActivityError
+                    ? 'History unavailable'
+                    : latestTransfer
+                      ? latestTransfer.state.replaceAll('_', ' ')
+                      : 'No activity'}
                 </ProductStateBadge>
               </div>
             </div>
             <div>
               <p className="text-xs text-text-muted">Required next action</p>
               <p className="mt-2 text-sm font-medium text-text-primary">
-                {movementNextAction(latestTransfer?.state)}
+                {transferActivityError
+                  ? 'Refresh your history before starting another request.'
+                  : movementNextAction(latestTransfer?.state)}
               </p>
             </div>
             <div>
@@ -800,9 +845,9 @@ export function CapitalAccountView({
                   <dt className="text-xs text-text-muted">Available</dt>
                   <dd className="text-sm font-medium">
                     {selectedTransfer && selectedTransferBalance ? (
-                      <FinancialValue
-                        valueAtomic={selectedTransferBalance.available_atomic}
-                        asset={selectedTransfer.asset}
+                      <BalanceAmount
+                        balance={selectedTransferBalance}
+                        value={selectedTransferBalance.available_atomic}
                       />
                     ) : (
                       <span className="text-text-muted">Not reported</span>
@@ -831,18 +876,27 @@ export function CapitalAccountView({
 
               <div className="mt-5">
                 {transferCapabilityError ? (
-                  <ProductStateMessage state="ERROR" title="Movement capability could not be loaded" compact>
+                  <ProductStateMessage
+                    state="ERROR"
+                    title="Movement capability could not be loaded"
+                    compact
+                  >
                     We couldn't load movement capability. Try again.
                   </ProductStateMessage>
                 ) : !selectedTransfer || selectedTransfer.state !== 'ENABLED' ? (
                   <ProductStateMessage
                     state={
-                      selectedTransfer ? productStateFromCapability(selectedTransfer.state) : 'NO_POSITION'
+                      selectedTransfer
+                        ? productStateFromCapability(selectedTransfer.state)
+                        : 'NO_POSITION'
                     }
-                    title={selectedTransfer ? 'Movement capability' : 'No movement capability returned'}
+                    title={
+                      selectedTransfer ? 'Movement capability' : 'No movement capability returned'
+                    }
                     compact
                   >
-                    {selectedTransfer?.reason ?? 'The current API response contains no movement route.'}
+                    {selectedTransfer?.reason ??
+                      'The current API response contains no movement route.'}
                   </ProductStateMessage>
                 ) : verifiedAliases.length === 0 ? (
                   <ProductStateMessage
@@ -854,7 +908,7 @@ export function CapitalAccountView({
                   </ProductStateMessage>
                 ) : (
                   <ProductStateMessage state="READY" title="Movement capability enabled" compact>
-                    The current backend capability response permits this route. No execution action is exposed here.
+                    No execution action is exposed here.
                   </ProductStateMessage>
                 )}
               </div>
@@ -1004,7 +1058,7 @@ export function CapitalAccountView({
             </Link>
           </div>
           <div className="border-y border-border-hairline">
-            {fundingActivityError && transferActivityError ? (
+            {incomplete && activity.length === 0 ? (
               <ProductStateMessage state="ERROR" title="Capital context could not be loaded">
                 We couldn't load your capital context. Try again.
               </ProductStateMessage>
@@ -1013,31 +1067,57 @@ export function CapitalAccountView({
                 Funding and movement instructions will be shown here.
               </ProductStateMessage>
             ) : (
-              activity.map((item) => (
-                <div
-                  key={`${item.kind}:${item.id}`}
-                  className="grid gap-2 border-b border-border-hairline py-4 last:border-0 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-5"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">
-                      {item.kind} · {item.asset}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-text-muted">
-                      {item.network ?? item.rail} · {new Date(item.created_at).toLocaleString()}
-                    </p>
+              activity.map((item) => {
+                const decimals = activityDecimals(item);
+                const amount = activityAmount(item.amount_atomic);
+                return (
+                  <div
+                    key={`${item.kind}:${item.id}`}
+                    className="grid gap-2 border-b border-border-hairline py-4 last:border-0 sm:grid-cols-[1fr_auto_auto] sm:items-center sm:gap-5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {item.kind} · {item.asset}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-text-muted">
+                        {item.network ?? item.rail} · {new Date(item.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="text-sm font-medium">
+                      {amount !== null ? (
+                        decimals !== null && amount !== undefined ? (
+                          <FinancialValue
+                            valueAtomic={amount}
+                            asset={item.asset}
+                            decimals={decimals}
+                          />
+                        ) : (
+                          <span>Amount unavailable</span>
+                        )
+                      ) : (
+                        <span className="text-text-muted">Amount not reported</span>
+                      )}
+                    </div>
+                    <ProductStateBadge state={lifecycleState(item.state)}>
+                      {item.state.replaceAll('_', ' ')}
+                    </ProductStateBadge>
+                    <details className="sm:col-span-3">
+                      <summary className="cursor-pointer py-2 text-sm text-accent-primary">
+                        View {item.kind.toLowerCase()} details
+                      </summary>
+                      <p className="break-all text-sm">Reference: {item.id}</p>
+                      <p className="text-sm">
+                        Last updated: {new Date(item.updated_at).toLocaleString()}
+                      </p>
+                      <p className="text-sm">
+                        {item.kind === 'Funding'
+                          ? fundingNextAction(item.state)
+                          : movementNextAction(item.state)}
+                      </p>
+                    </details>
                   </div>
-                  <div className="text-sm font-medium">
-                    {item.amount_atomic ? (
-                      <FinancialValue valueAtomic={item.amount_atomic} asset={item.asset} />
-                    ) : (
-                      <span className="text-text-muted">Amount not reported</span>
-                    )}
-                  </div>
-                  <ProductStateBadge state={lifecycleState(item.state)}>
-                    {item.state.replaceAll('_', ' ')}
-                  </ProductStateBadge>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </Section>
