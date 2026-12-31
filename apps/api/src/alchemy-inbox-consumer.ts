@@ -1,8 +1,11 @@
+import { isDeepStrictEqual } from 'node:util';
 import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
 import {
   BASE_RAILS,
   matchesAlchemyOrigin,
+  normalizeAlchemyObservation,
+  type NormalizedAlchemyEvidence,
   type AlchemyTransferObservation,
 } from './alchemy-observer.js';
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
@@ -216,6 +219,57 @@ export class AlchemyInboxConsumer {
     }
     return result;
   }
+  /**
+   * Recheck an already processed inbox event against its original disposition.
+   * No delivery is replayed or overwritten. A changed route, missing transfer or
+   * replacement block requires investigation, never automatic re-attribution.
+   * RPC and lease failures propagate so a caller can retry an incomplete check.
+   */
+  async recheck(
+    payload: Record<string, unknown>,
+    previous: readonly NormalizedAlchemyEvidence[],
+    renew?: () => Promise<void>,
+  ) {
+    const environment = this.rail.scope === 'live' ? 'LIVE' : 'TEST';
+    if (!Array.isArray(previous) || !previous.length || previous.length > 100) throw unavailable();
+    const key = (row: NormalizedAlchemyEvidence) => row.transactionHash + ':' + row.logIndex;
+    const baseline = new Map<string, NormalizedAlchemyEvidence>();
+    for (const row of previous) {
+      if (
+        row?.source !== 'ALCHEMY' ||
+        row.canonical !== false ||
+        row.environment !== environment ||
+        row.chainId !== this.rail.chainId ||
+        row.network !== this.rail.network ||
+        row.tokenContract !== this.rail.contract ||
+        row.observedAt !== payload.createdAt ||
+        !Number.isSafeInteger(row.confirmations) ||
+        row.confirmations < 1 ||
+        baseline.has(key(row))
+      )
+        throw unavailable();
+      baseline.set(key(row), structuredClone(row));
+    }
+
+    const resolved = await this.resolve(structuredClone(payload), renew);
+    const observations = resolved.map((row) => normalizeAlchemyObservation(row, environment));
+    const changed = { state: 'REVIEW_REQUIRED', canonical: false } as const;
+    for (const observation of observations) {
+      const original = baseline.get(key(observation));
+      if (
+        !original ||
+        !original.confirmations ||
+        !observation.confirmations ||
+        observation.confirmations < original.confirmations ||
+        !isDeepStrictEqual({ ...original, confirmations: observation.confirmations }, observation)
+      )
+        return changed;
+      baseline.delete(key(observation));
+    }
+    if (baseline.size) return changed;
+    return { state: 'REOBSERVED', canonical: false, observations } as const;
+  }
+
   recover(limit = 25) {
     // The existing fenced worker consumes live events only.
     if (this.rail.scope !== 'live') throw unavailable();

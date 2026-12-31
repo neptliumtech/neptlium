@@ -347,3 +347,60 @@ test('a reorg during route lookup invalidates even a single transaction', async 
   assert.ok(calls.some(({ url }) => url.includes('/deposit_routes?')));
   assert.equal(calls.at(-1).body.method, 'eth_getBlockByNumber');
 });
+
+async function storedEvidence() {
+  const { normalizeAlchemyObservation } = await import('../dist/alchemy-observer.js');
+  return (await fixture().consumer.resolve(payload)).map((row) =>
+    normalizeAlchemyObservation(row, 'LIVE'),
+  );
+}
+
+test('rechecks processed evidence without replaying delivery or replacing the original record', async () => {
+  const previous = await storedEvidence();
+  previous[0].confirmations = 2;
+  const { calls, consumer } = fixture();
+  const result = await consumer.recheck(payload, previous);
+  assert.equal(result.state, 'REOBSERVED');
+  assert.equal(result.canonical, false);
+  assert.equal(result.observations[0].confirmations, 6);
+  assert.equal(previous[0].confirmations, 2);
+  assert.doesNotMatch(JSON.stringify(calls), /provider_webhook|ledger_|eth_send/);
+});
+
+test('prior block replacement, route changes, missing logs and head regression require review', async () => {
+  const [original] = await storedEvidence();
+  for (const [options, patch] of [
+    [{}, { blockHash: secondHash }],
+    [{}, { confirmations: 7 }],
+    [{}, { fundingIntentId: original.depositRouteId }],
+    [{ routes: [] }, {}],
+    [
+      {
+        mutate: ([log]) => {
+          log.data = '0x' + '1'.repeat(64);
+        },
+      },
+      {},
+    ],
+  ]) {
+    const result = await fixture(options).consumer.recheck(payload, [{ ...original, ...patch }]);
+    assert.deepEqual(result, { state: 'REVIEW_REQUIRED', canonical: false });
+  }
+});
+
+test('rechecks reject cross-scope and duplicate baselines and propagate lease failures', async () => {
+  const [original] = await storedEvidence();
+  const { consumer, calls } = fixture();
+  for (const previous of [[], [original, original], [{ ...original, environment: 'TEST' }]]) {
+    await assert.rejects(consumer.recheck(payload, previous), {
+      code: 'provider_response_invalid',
+    });
+  }
+  await assert.rejects(
+    consumer.recheck(payload, [original], async () => {
+      throw new Error('lost lease');
+    }),
+    /lost lease/,
+  );
+  assert.equal(calls.length, 0);
+});

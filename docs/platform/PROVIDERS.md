@@ -251,3 +251,19 @@ An isolated server-only prefill boundary is prepared for USDC/Base. It builds lo
 ### Stripe inbox identity checks
 
 For platform subscription changes, validate the event resource type and mode and any expanded customer or subscription objects before generating a command. An expanded Checkout subscription must agree with the session customer when supplied. Older snapshots without expansions remain supported. Contradictions fail on first delivery and on inbox recovery.
+
+### Provider management write rehearsal
+
+The [database candidate](../financial/provider-journal-candidate.sql) and unmounted SupabaseWriteJournal implement a one-use claim for the existing Privy policy and Alchemy configuration operations. No production migration, endpoint, operator enrollment or provider activation is included.
+
+A separate approval channel must derive the approver from a verified Supabase session at AAL2. Approval binds one active executor principal, environment, operation, request ID, exact UTF-8 payload digest and expiry of at most 15 minutes. Deployment must bind one database to one environment and ensure each adapter is fixed to the approved provider account and target. Neither the service credential nor browser roles receive approval or reconciliation grants. Only the isolated test assigns those privileges.
+
+The service submits a fresh UUID with the claim. A unique journal entry admits one caller. Only that fence can record completion. A lost claim response, provider timeout or failed finish does not authorize replay. Preserve the original request ID. Stop the worker and verify that no external call remains in flight before investigating the provider's authoritative state. A third authorized principal records applied or not applied with a digest of retained evidence. The original request stays consumed. Never infer failure from a missing response or retry by inventing a new ID.
+
+Before rollout, require separate review of operator provisioning and revocation, evidence retention, worker isolation, provider-side idempotency, outstanding-claim monitoring and the protected approval channel. A database fence cannot cancel an external request. If evidence is missing, leave the claim unresolved and keep that operation paused. Run the disposable PostgreSQL rehearsal with the same local environment as the Treasury authorization tests.
+
+### Observation rechecks and on-ramp route changes
+
+The Alchemy inbox consumer can compare a stored observation with a fresh read. Block, route, amount or transfer drift and declining confirmations require review. The helper neither replaces historical observations nor posts corrections. RPC failures leave the check incomplete. There is no scheduler in this change.
+
+The Stripe sandbox revalidates the funding route after session creation and after binding, before exposing a client secret. A changed route blocks release. Investigate any existing session before retrying. These separate reads do not provide atomicity across Stripe and PostgreSQL.
