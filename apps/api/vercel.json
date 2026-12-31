@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "fix/admin-auth-resilience-20261221": false } },
   "framework": null,
   "builds": [
     {
