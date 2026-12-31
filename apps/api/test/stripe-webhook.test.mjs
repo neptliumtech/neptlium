@@ -38,3 +38,19 @@ test('Stripe webhook rejects tampered payloads and stale timestamps', () => {
     nowSeconds: now + 301,
   }));
 });
+
+test('Stripe accepts rotating signatures but rejects ambiguous timestamps and invalid UTF-8', () => {
+  const endpointSecret = 'whsec_fixture';
+  const nowSeconds = 1_800_000_000;
+  const body = Buffer.from(JSON.stringify({ id: 'evt_1', created: nowSeconds, type: 'event', livemode: false }));
+  function verify(rawBody, suffix = '') {
+    const valid = signature(endpointSecret, nowSeconds, rawBody);
+    const signatureHeader = `t=${nowSeconds},v1=${'0'.repeat(64)},v1=${valid}${suffix}`;
+    return verifyStripeWebhook({ rawBody, signatureHeader, endpointSecret, nowSeconds, toleranceSeconds: 300 });
+  }
+  assert.equal(verify(body).environment, 'test');
+  assert.throws(() => verify(body, ',t=1'), { code: 'invalid_webhook' });
+  const invalid = Buffer.from(body);
+  invalid[body.indexOf('"event"') + 1] = 0xff;
+  assert.throws(() => verify(invalid), { code: 'invalid_webhook' });
+});

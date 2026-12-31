@@ -56,6 +56,20 @@ export interface NormalizedAlchemyEvidence {
 export const BASE_MAINNET_CHAIN_ID = 8453;
 export const BASE_MAINNET_USDC_CONTRACT = '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913';
 
+// Circle USDC contract addresses and Base network information, verified separately.
+export const BASE_RAILS = {
+  LIVE: { chainId: BASE_MAINNET_CHAIN_ID, network: 'BASE', contract: BASE_MAINNET_USDC_CONTRACT,
+    origin: 'https://base-mainnet.g.alchemy.com', environment: 'production', scope: 'live' },
+  TEST: { chainId: 84532, network: 'BASE-SEPOLIA', contract: '0x036cbd53842c5426634e7929541ec2318f3dcf7e',
+    origin: 'https://base-sepolia.g.alchemy.com', environment: 'testnet', scope: 'test' },
+} as const;
+
+export function matchesAlchemyOrigin(value: string, environment: ProviderEnvironment) {
+  const url = new URL(value);
+  return url.origin === BASE_RAILS[environment].origin && !url.username && !url.password &&
+    !url.search && !url.hash && /^\/v2\/[a-zA-Z0-9_-]+$/.test(url.pathname);
+}
+
 /**
  * Alchemy is deliberately observation-only. This adapter can normalize indexed
  * chain evidence but cannot authorize, execute, custody, post ledger entries or
@@ -65,15 +79,17 @@ export function normalizeAlchemyObservation(
   observation: AlchemyTransferObservation,
   environment: ProviderEnvironment,
 ): NormalizedAlchemyEvidence {
-  if (environment === 'LIVE' && observation.chainId !== BASE_MAINNET_CHAIN_ID)
+  if (environment !== 'LIVE' && environment !== 'TEST') throw new Error('Invalid Alchemy environment');
+  const rail = BASE_RAILS[environment];
+  if (observation.chainId !== rail.chainId)
     throw new Error('Alchemy Base observation chain mismatch');
   if (!observation.receiptPresent || observation.receiptStatus !== 'SUCCESS')
     throw new Error('Alchemy observation lacks a successful transaction receipt');
   if (!observation.blockHash || !/^0x[0-9a-fA-F]{64}$/.test(observation.blockHash) ||
       !observation.blockNumber || !/^0x[0-9a-fA-F]+$/.test(observation.blockNumber))
     throw new Error('Alchemy observation lacks durable block identity');
-  if (observation.network !== 'BASE')
-    throw new Error('Alchemy observation network is not Base mainnet');
+  if (observation.network !== rail.network)
+    throw new Error('Alchemy observation network does not match the configured Base rail');
   if (!/^0x[0-9a-fA-F]{64}$/.test(observation.txHash))
     throw new Error('Alchemy observation transaction hash is invalid');
   if (
@@ -112,7 +128,7 @@ export function normalizeAlchemyObservation(
       throw new Error('Alchemy ERC-20 observation log identity is invalid');
     if (
       observation.asset === 'USDC' &&
-      observation.tokenContract.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT
+      observation.tokenContract.toLowerCase() !== rail.contract
     )
       throw new Error('Alchemy USDC observation is not the canonical Base USDC contract');
     if (observation.asset === 'USDC' && observation.tokenDecimals !== 6)

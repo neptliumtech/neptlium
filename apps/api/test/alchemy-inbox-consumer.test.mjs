@@ -23,6 +23,9 @@ const config = {
 };
 function fixture({
   wrongChain = false,
+  testnet = false,
+  mutate = () => {},
+  separateBlocks = false,
   reorg = false,
   routes = [
     {
@@ -41,13 +44,13 @@ function fixture({
     let result;
     switch (body.method) {
       case 'eth_chainId':
-        result = wrongChain ? '0x1' : '0x2105';
+        result = wrongChain ? '0x1' : testnet ? '0x14a34' : '0x2105';
         break;
       case 'eth_blockNumber':
         result = '0x15';
         break;
       case 'eth_getBlockByNumber':
-        result = { number: '0x10', hash: reorg ? `0x${'5'.repeat(64)}` : blockHash };
+        result = { number: body.params[0], hash: body.params[0] === '0x11' ? '0x' + '6'.repeat(64) : reorg ? `0x${'5'.repeat(64)}` : blockHash };
         break;
       case 'eth_getTransactionReceipt':
         result = {
@@ -57,7 +60,7 @@ function fixture({
           status: '0x1',
           logs: [
             {
-              address: BASE_MAINNET_USDC_CONTRACT,
+              address: testnet ? '0x036cbd53842c5426634e7929541ec2318f3dcf7e' : BASE_MAINNET_USDC_CONTRACT,
               transactionHash: txHash,
               blockHash,
               blockNumber: '0x10',
@@ -75,9 +78,19 @@ function fixture({
       default:
         assert.fail(`Unexpected RPC ${body.method}`);
     }
+    if (body.method === "eth_getTransactionReceipt") {
+      result.transactionHash = body.params[0];
+      if (separateBlocks && body.params[0] !== txHash) {
+        result.blockNumber = '0x11';
+        result.blockHash = '0x' + '6'.repeat(64);
+      }
+      const { transactionHash, blockHash, blockNumber } = result;
+      Object.assign(result.logs[0], { transactionHash, blockHash, blockNumber });
+      mutate(result.logs);
+    }
     return Response.json({ jsonrpc: '2.0', id: 1, result });
   };
-  return { calls, consumer: new AlchemyInboxConsumer(config, request) };
+  return { calls, consumer: new AlchemyInboxConsumer(testnet ? sandbox : config, request) };
 }
 
 test('receipt and governed route establish exact noncanonical USDC observation, never a ledger action', async () => {
@@ -136,4 +149,53 @@ test('missing Alchemy resolver never marks an inbox event processed', async () =
     ),
   );
   assert.equal(failures, 1);
+});
+
+test('malformed or duplicate USDC evidence cannot establish attribution', async () => {
+  for (const mutate of [
+    ([log]) => { log.topics[1] = log.topics[1].replace('0x0', '0xf'); },
+    ([log]) => { log.topics[2] = log.topics[2].replace('0x0', '0xf'); },
+    ([log]) => { log.removed = 'false'; },
+    ([log]) => { log.logIndex = '0x00'; },
+    ([log]) => { log.topics = {}; },
+    ([log]) => { log.topics[1] = [log.topics[1]]; },
+    ([log]) => { log.data = [log.data]; },
+    ([log]) => { log.logIndex = [log.logIndex]; },
+    ([log]) => { log.transactionHash = [txHash]; },
+    ([log]) => { log.blockHash = 42; },
+    (logs) => logs.push({ ...logs[0], address: sender }),
+    (logs) => logs.unshift({ ...logs[0], topics: [] }),
+    (logs) => logs.push(structuredClone(logs[0])),
+  ]) {
+    const { consumer } = fixture({ mutate });
+    await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
+  }
+});
+
+test('log index is unique across transactions in a block but reusable in another block', async () => {
+  const batch = structuredClone(payload);
+  batch.event.activity.push({ hash: '0x' + '5'.repeat(64) });
+  await assert.rejects(fixture().consumer.resolve(batch), { code: 'provider_response_invalid' });
+  assert.equal((await fixture({ separateBlocks: true }).consumer.resolve(batch)).length, 2);
+});
+
+const sandbox = { ...config, rail: 'TEST', rpcUrl: 'https://base-sepolia.g.alchemy.com/v2/test-only',
+  supabaseUrl: 'https://ntbaoylcrwkowqqvzkno.supabase.co' };
+test('Base Sepolia evidence cannot read live routes or enter live recovery', async () => {
+  const { normalizeAlchemyObservation } = await import('../dist/alchemy-observer.js');
+  const { consumer, calls } = fixture({ testnet: true });
+  const event = structuredClone(payload);
+  event.event.network = 'BASE_SEPOLIA';
+  const [observation] = await consumer.resolve(event);
+  assert.equal(observation.chainId, 84532);
+  assert.equal(normalizeAlchemyObservation(observation, 'TEST').environment, 'TEST');
+  assert.throws(() => normalizeAlchemyObservation(observation, 'LIVE'));
+  assert.ok(calls.some(call => call.url.includes('environment=eq.test&network=eq.BASE-SEPOLIA&')));
+  assert.throws(() => consumer.recover());
+  await assert.rejects(consumer.resolve(payload));
+  await assert.rejects(fixture({ testnet: true, wrongChain: true }).consumer.resolve(event));
+  assert.throws(() => new AlchemyInboxConsumer({ ...sandbox, supabaseUrl: 'https://other.invalid' }));
+  for (const rpcUrl of [config.rpcUrl, 'https://example.invalid/base-sepolia.g.alchemy.com/v2/key',
+    'https://base-sepolia.g.alchemy.com:444/v2/key', 'https://base-sepolia.g.alchemy.com/v2/key?debug=true'])
+    assert.throws(() => new AlchemyInboxConsumer({ ...sandbox, rpcUrl }));
 });
