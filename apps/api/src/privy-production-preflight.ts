@@ -1,3 +1,5 @@
+import { compareProductionPrivyResponses } from './privy-wallet-observation.js';
+import { assertPrivyPolicyMatch } from './privy-customer-quorum-evidence.js';
 import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { isDeepStrictEqual } from 'node:util';
 import { createPrincipalAuthenticator } from './authentication.js';
@@ -48,6 +50,22 @@ export function createPrivyProductionPreflight(
   sources: ProductionEvidenceSources,
   request: typeof fetch = fetch,
 ) {
+  return composePreflight(runtime, configuredAppId, sources, request);
+}
+
+type ProviderRead = {
+  appId: string;
+  readOnlyAppSecret: string;
+  approvedSnapshots: readonly unknown[];
+};
+
+function composePreflight(
+  runtime: Config,
+  configuredAppId: string,
+  sources: ProductionEvidenceSources,
+  request: typeof fetch,
+  provider?: ProviderRead,
+) {
   const config = { ...runtime };
   const approved = structuredClone(sources.approvedApplication);
   const lookup = sources.activePersonalBindings.bind(sources);
@@ -74,6 +92,19 @@ export function createPrivyProductionPreflight(
   )
     throw denied();
 
+  const reader = provider === undefined ? undefined : structuredClone(provider);
+  if (reader) {
+    if (
+      reader.appId !== configuredAppId ||
+      typeof reader.readOnlyAppSecret !== 'string' ||
+      !reader.readOnlyAppSecret ||
+      /\s/.test(reader.readOnlyAppSecret) ||
+      reader.readOnlyAppSecret === config.SUPABASE_SERVICE_ROLE_KEY ||
+      reader.readOnlyAppSecret === config.SUPABASE_ANON_KEY
+    )
+      throw denied();
+    assertPrivyPolicyMatch(approved.policyIds, reader.approvedSnapshots, reader.approvedSnapshots);
+  }
   const read: typeof fetch = async (url, init) => {
     if (typeof url !== 'string' || new URL(url).origin !== project) throw denied();
     return request(url, { ...init, redirect: 'error', cache: 'no-store' });
@@ -132,14 +163,13 @@ export function createPrivyProductionPreflight(
         claims.is_anonymous !== false
       )
         throw denied();
-      const rows = await lookup(
-        Object.freeze({
-          project,
-          principalId: principal.id,
-          subject: principal.providerSubject,
-          appId: configuredAppId,
-        }),
-      );
+      const query = Object.freeze({
+        project,
+        principalId: principal.id,
+        subject: principal.providerSubject,
+        appId: configuredAppId,
+      });
+      const rows = await lookup(query);
       const row = rows[0];
       if (
         // A session can expire while the binding lookup is in flight.
@@ -169,10 +199,17 @@ export function createPrivyProductionPreflight(
         !isDeepStrictEqual([...row.expectedPolicyIds].sort(), [...approved.policyIds].sort())
       )
         throw denied();
+      if (reader) {
+        await compareProductionPrivyResponses(reader, principal, row, request);
+        // Detect revocation or reassignment during the provider reads.
+        const current = await lookup(query);
+        if (!isDeepStrictEqual(current, rows) || claims.exp <= Math.floor(Date.now() / 1000))
+          throw denied();
+      }
       return {
         environment: 'production',
         personalBindingMatched: true,
-        providerEvidenceVerified: false,
+        providerEvidenceVerified: reader !== undefined,
         signingAuthorized: false,
         fundingAuthorized: false,
         canonical: false,
@@ -190,10 +227,11 @@ export function productionPrivyBindingCheck(
   appId: string,
   approvedApplication: ProductionEvidenceSources['approvedApplication'],
   request: typeof fetch = fetch,
+  provider?: ProviderRead,
 ) {
   const key = runtime.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw denied();
-  return createPrivyProductionPreflight(
+  return composePreflight(
     runtime,
     appId,
     {
@@ -219,5 +257,6 @@ export function productionPrivyBindingCheck(
       },
     },
     request,
+    provider,
   );
 }

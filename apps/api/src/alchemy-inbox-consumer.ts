@@ -294,6 +294,69 @@ export class AlchemyInboxConsumer {
     return { state: 'REOBSERVED', canonical: false, observations } as const;
   }
 
+  /** Single snapshot of a completed live delivery and its immutable evidence. */
+  async reconcileStored(eventId: string) {
+    if (
+      this.rail.scope !== 'live' ||
+      typeof eventId !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,200}$/.test(eventId)
+    )
+      throw unavailable();
+    const query = new URLSearchParams({
+      provider: 'eq.alchemy',
+      environment: 'eq.live',
+      processing_state: 'eq.processed',
+      provider_event_id: 'eq.' + eventId,
+      limit: '2',
+      select:
+        'id,provider,environment,processing_state,provider_event_id,payload,signature_verified_at,processed_at,rows:provider_observation_evidence_v2(inbox_id,environment,tx_hash,log_index,evidence)',
+      'rows.limit': '101',
+    });
+    const response = await this.request(
+      this.config.supabaseUrl + '/rest/v1/provider_webhook_inbox?' + query,
+      {
+        headers: supabaseServerHeaders(this.config.serviceRoleKey),
+        redirect: 'error',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      },
+    );
+    if (response.status !== 200) throw unavailable();
+    const values: unknown = await response.json();
+    if (!Array.isArray(values) || values.length !== 1) throw unavailable();
+    const item = values[0];
+    if (
+      !routeIdentifier(item?.id) ||
+      item.provider !== 'alchemy' ||
+      item.environment !== 'live' ||
+      item.processing_state !== 'processed' ||
+      item.provider_event_id !== eventId ||
+      item.payload?.id !== eventId ||
+      item.payload.webhookId !== this.config.webhookId ||
+      ![item.signature_verified_at, item.processed_at].every(
+        (value) => typeof value === 'string' && Number.isFinite(Date.parse(value)),
+      ) ||
+      !Array.isArray(item.rows) ||
+      item.rows.length < 1 ||
+      item.rows.length > 100
+    )
+      throw unavailable();
+    const previous: NormalizedAlchemyEvidence[] = [];
+    for (const row of item.rows) {
+      if (
+        row?.inbox_id !== item.id ||
+        row.environment !== 'live' ||
+        normalizedHash(row.tx_hash) !== row.evidence?.transactionHash ||
+        !Number.isSafeInteger(row.log_index) ||
+        row.log_index !== row.evidence.logIndex
+      )
+        throw unavailable();
+      previous.push(row.evidence);
+    }
+    const { state } = await this.recheck(item.payload, previous);
+    return { state, canonical: false, count: previous.length };
+  }
+
   recover(limit = 25) {
     // The existing fenced worker consumes live events only.
     if (this.rail.scope !== 'live') throw unavailable();

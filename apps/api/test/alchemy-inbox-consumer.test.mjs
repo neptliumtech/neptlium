@@ -582,3 +582,66 @@ test('a re-mined receipt cannot replace conflicting signed activity or a removed
     code: 'provider_response_invalid',
   });
 });
+
+test('operator recheck reads a single processed delivery, reports drift and never exports customer evidence', async () => {
+  const [evidence] = await storedEvidence();
+  const id = '22222222-aaaa-4000-8000-aaaaaaaaaaaa';
+  const baseline = {
+    id,
+    provider: 'alchemy',
+    environment: 'live',
+    processing_state: 'processed',
+    provider_event_id: payload.id,
+    signature_verified_at: payload.createdAt,
+    processed_at: payload.createdAt,
+    payload,
+    rows: [
+      {
+        inbox_id: id,
+        environment: 'live',
+        tx_hash: txHash,
+        log_index: evidence.logIndex,
+        evidence,
+      },
+    ],
+  };
+  let snapshot;
+  const { request, calls } = fixture();
+  const consumer = new AlchemyInboxConsumer(config, async (url, init) => {
+    if (!url.includes('provider_webhook_inbox?')) return request(url, init);
+    assert.equal(init.method ?? 'GET', 'GET');
+    assert.equal(init.redirect, 'error');
+    assert.equal(new URL(url).searchParams.get('provider_event_id'), 'eq.' + payload.id);
+    return Response.json(snapshot);
+  });
+  for (const invalid of [
+    [],
+    [baseline, baseline],
+    ...[
+      { environment: 'test' },
+      { provider: 'stripe' },
+      { processing_state: 'failed' },
+      { rows: [] },
+      { payload: { ...payload, id: 'other' } },
+      { signature_verified_at: null },
+      { rows: [{ ...baseline.rows[0], inbox_id: 'other' }] },
+      { rows: [{ ...baseline.rows[0], log_index: 999 }] },
+    ].map((patch) => [{ ...baseline, ...patch }]),
+  ]) {
+    snapshot = invalid;
+    await assert.rejects(consumer.reconcileStored(payload.id));
+  }
+  assert.equal(calls.length, 0);
+  snapshot = [baseline];
+  assert.deepEqual(await consumer.reconcileStored(payload.id), {
+    state: 'REOBSERVED',
+    canonical: false,
+    count: 1,
+  });
+  evidence.confirmations = 99;
+  assert.deepEqual(await consumer.reconcileStored(payload.id), {
+    state: 'REVIEW_REQUIRED',
+    canonical: false,
+    count: 1,
+  });
+});

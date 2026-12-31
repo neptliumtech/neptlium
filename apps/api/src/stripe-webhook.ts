@@ -75,7 +75,7 @@ function paidPlan(value: unknown): 'pro' | 'elite' | undefined {
   return value === 'pro' || value === 'elite' ? value : undefined;
 }
 
-function subscriptionStatus(value: unknown): StripeSubscriptionStatus | undefined {
+export function subscriptionStatus(value: unknown): StripeSubscriptionStatus | undefined {
   return value === 'active' ||
     value === 'canceled' ||
     value === 'past_due' ||

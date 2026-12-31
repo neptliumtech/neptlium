@@ -237,3 +237,139 @@ test('mismatched or suspended identity rows cannot reach the privileged binding 
     assert.equal(lookups, 0);
   }
 });
+
+const policy = {
+  id: app.policyIds[0],
+  version: '1.0',
+  chain_type: 'ethereum',
+  owner_id: null,
+  rules: [
+    {
+      id: 'rule',
+      method: 'eth_sendTransaction',
+      action: 'ALLOW',
+      conditions: [
+        {
+          field_source: 'ethereum_transaction',
+          field: 'to',
+          operator: 'eq',
+          value: binding.address,
+        },
+      ],
+    },
+  ],
+};
+const reader = {
+  appId: app.appId,
+  readOnlyAppSecret: 'provider-fixture',
+  approvedSnapshots: [policy],
+};
+function productionReader({
+  wallet = {},
+  quorum = {},
+  changePolicy = {},
+  user = {},
+  revoked = false,
+  secret = reader,
+} = {}) {
+  const calls = [];
+  let bindings = 0;
+  const run = productionPrivyBindingCheck(
+    runtime,
+    app.appId,
+    app,
+    async (url, init) => {
+      if (url === issuer + '/user') return Response.json({ id: sub });
+      if (url.startsWith(project + '/rest/v1/identity_provider_subjects?'))
+        return Response.json([
+          { principal_id: id, provider: 'SUPABASE_AUTH', provider_subject: sub, status: 'ACTIVE' },
+        ]);
+      if (url.startsWith(project + '/rest/v1/identity_principals?'))
+        return Response.json([{ id, status: 'ACTIVE' }]);
+      if (url === project + '/rest/v1/rpc/inspect_production_personal_privy_binding') {
+        bindings++;
+        return Response.json(revoked && bindings > 1 ? [] : [binding]);
+      }
+      calls.push({ url, init });
+      switch (url) {
+        case 'https://api.privy.io/v1/users/custom_auth/id':
+          return Response.json({ id: binding.privyUserId, is_guest: false, ...user });
+        case 'https://api.privy.io/v1/wallets/wallet':
+          return Response.json({
+            id: binding.walletId,
+            owner_id: binding.ownerQuorumId,
+            chain_type: 'ethereum',
+            address: binding.address,
+            archived_at: null,
+            exported_at: null,
+            imported_at: null,
+            parent_wallet_id: null,
+            additional_signers: [],
+            policy_ids: app.policyIds,
+            ...wallet,
+          });
+        case 'https://api.privy.io/v1/key_quorums/quorum':
+          return Response.json({
+            id: binding.ownerQuorumId,
+            authorization_threshold: 1,
+            user_ids: [binding.privyUserId],
+            authorization_keys: [],
+            ...quorum,
+          });
+        case 'https://api.privy.io/v1/policies/policy-one':
+          return Response.json({ ...policy, ...changePolicy });
+        default:
+          throw Error('unexpected URL');
+      }
+    },
+    secret,
+  );
+  return { run, calls, bindings: () => bindings };
+}
+test('production read checks binding before and after provider evidence without authorizing financial activity', async () => {
+  const { run, calls, bindings } = productionReader();
+  assert.deepEqual(await run(token()), {
+    environment: 'production',
+    personalBindingMatched: true,
+    providerEvidenceVerified: true,
+    signingAuthorized: false,
+    fundingAuthorized: false,
+    canonical: false,
+  });
+  assert.equal(bindings(), 2);
+  assert.deepEqual(
+    calls.map(({ init }) => init.method),
+    ['POST', 'GET', 'GET', 'GET'],
+  );
+  assert.deepEqual(JSON.parse(calls[0].init.body), { custom_user_id: sub });
+  for (const { init } of calls) {
+    assert.equal(
+      init.headers.authorization,
+      'Basic ' + Buffer.from(app.appId + ':provider-fixture').toString('base64'),
+    );
+    assert.equal(init.headers['privy-app-id'], app.appId);
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.cache, 'no-store');
+  }
+});
+test('production reads fail closed on ownership drift, policy drift, revocation and mismatched credentials', async () => {
+  for (const opts of [
+    { user: { is_guest: true } },
+    { wallet: { additional_signers: [{}] } },
+    { quorum: { authorization_keys: [{}] } },
+    { changePolicy: { owner_id: 'other' } },
+    { revoked: true },
+  ]) {
+    await assert.rejects(productionReader(opts).run(token()), { code: 'provider_wallet_conflict' });
+  }
+  for (const patch of [
+    { appId: 'other' },
+    { readOnlyAppSecret: runtime.SUPABASE_SERVICE_ROLE_KEY },
+    { approvedSnapshots: [] },
+  ]) {
+    assert.throws(() => productionReader({ secret: { ...reader, ...patch } }));
+  }
+  const { run, calls } = productionReader();
+  await assert.rejects(run(token({ aal: 'aal1' })));
+  assert.equal(calls.length, 0);
+});
