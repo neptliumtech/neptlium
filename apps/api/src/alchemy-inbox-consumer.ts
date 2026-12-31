@@ -1,6 +1,10 @@
 import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
-import { BASE_RAILS, matchesAlchemyOrigin, type AlchemyTransferObservation } from './alchemy-observer.js';
+import {
+  BASE_RAILS,
+  matchesAlchemyOrigin,
+  type AlchemyTransferObservation,
+} from './alchemy-observer.js';
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
 import { recoverWebhooks, SupabaseFencedWebhookStore } from './webhook-assurance.js';
 
@@ -28,8 +32,10 @@ export class AlchemyInboxConsumer {
     private readonly request: typeof fetch = fetch,
   ) {
     const rail = config.rail === undefined ? 'LIVE' : config.rail;
-    if ((rail !== 'LIVE' && rail !== 'TEST') || !matchesAlchemyOrigin(config.rpcUrl, rail)) throw unavailable();
-    if (rail === 'TEST' && config.supabaseUrl !== 'https://ntbaoylcrwkowqqvzkno.supabase.co') throw unavailable();
+    if ((rail !== 'LIVE' && rail !== 'TEST') || !matchesAlchemyOrigin(config.rpcUrl, rail))
+      throw unavailable();
+    if (rail === 'TEST' && config.supabaseUrl !== 'https://ntbaoylcrwkowqqvzkno.supabase.co')
+      throw unavailable();
     this.rail = BASE_RAILS[rail];
     this.config = Object.freeze({ ...config });
   }
@@ -59,10 +65,12 @@ export class AlchemyInboxConsumer {
     });
     const activity = (payload.event as { activity: Array<{ hash?: string }> }).activity;
     if (activity.length > 100) throw unavailable();
-    if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16)) throw unavailable();
+    if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16))
+      throw unavailable();
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
+    const blockHashes = new Map<bigint, string>();
     const seen = new Set<string>();
     const hashes = [...new Set(activity.map((item) => normalizedHash(item?.hash)))];
     for (const txHash of hashes) {
@@ -75,47 +83,65 @@ export class AlchemyInboxConsumer {
         typeof receipt.blockNumber !== 'string' ||
         !hash.test(receipt.blockHash) ||
         !quantity.test(receipt.blockNumber) ||
+        typeof receipt.transactionIndex !== 'string' ||
+        !quantity.test(receipt.transactionIndex) ||
+        BigInt(receipt.transactionIndex) > BigInt(Number.MAX_SAFE_INTEGER) ||
         !Array.isArray(receipt.logs)
       )
         throw unavailable();
+      const height = BigInt(receipt.blockNumber);
+      const priorHash = blockHashes.get(height);
+      const receiptHash = receipt.blockHash.toLowerCase();
+      // An event must not combine observations from competing forks at one height.
+      if (priorHash !== undefined && priorHash !== receiptHash) throw unavailable();
+      blockHashes.set(height, receiptHash);
       const block = await rpc('eth_getBlockByNumber', [receipt.blockNumber, false]);
       if (
-        normalizedHash(block?.hash) !== receipt.blockHash.toLowerCase() ||
-        block.number !== receipt.blockNumber
+        normalizedHash(block?.hash) !== receiptHash ||
+        block.number !== receipt.blockNumber ||
+        !Array.isArray(block.transactions) ||
+        normalizedHash(block.transactions[Number(BigInt(receipt.transactionIndex))]) !== txHash
       )
         throw unavailable();
-      const confirmations = BigInt(head) - BigInt(receipt.blockNumber) + 1n;
+      const confirmations = BigInt(head) - height + 1n;
       if (confirmations < 1n || confirmations > BigInt(Number.MAX_SAFE_INTEGER))
         throw unavailable();
       for (const log of receipt.logs) {
         if (
-          !log || typeof log.address !== 'string' || !/^0x[0-9a-f]{40}$/i.test(log.address) ||
+          !log ||
+          typeof log.address !== 'string' ||
+          !/^0x[0-9a-f]{40}$/i.test(log.address) ||
           !Array.isArray(log.topics) ||
           !log.topics.every((topic: unknown) => typeof topic === 'string' && hash.test(topic))
-        ) throw unavailable();
+        )
+          throw unavailable();
         if (
           (log.removed !== undefined && log.removed !== false) ||
           normalizedHash(log.transactionHash) !== txHash ||
           normalizedHash(log.blockHash) !== receipt.blockHash.toLowerCase() ||
           log.blockNumber !== receipt.blockNumber ||
+          log.transactionIndex !== receipt.transactionIndex ||
           typeof log.logIndex !== 'string' ||
           !quantity.test(log.logIndex) ||
           BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
-        ) throw unavailable();
+        )
+          throw unavailable();
         const index = receipt.blockHash.toLowerCase() + ':' + BigInt(log.logIndex).toString();
         if (seen.has(index)) throw unavailable();
         seen.add(index);
         if (
           log.address.toLowerCase() !== this.rail.contract ||
           log.topics[0]?.toLowerCase() !== transferTopic
-        ) continue;
+        )
+          continue;
         if (
           log.topics.length !== 3 ||
           !addressTopic.test(log.topics[1]) ||
           !addressTopic.test(log.topics[2]) ||
           typeof log.data !== 'string' ||
           !hash.test(log.data)
-        ) throw unavailable();
+        )
+          throw unavailable();
         const to = `0x${log.topics[2].slice(-40)}`.toLowerCase();
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();
