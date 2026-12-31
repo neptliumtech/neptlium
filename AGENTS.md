@@ -184,6 +184,10 @@ Executive-approved operating standard: Discover → Reuse → Execute → Valida
 - Use authorized scheduled runners to resume pending work and reconcile current refs. Prefer completion-driven orchestration where implemented and reviewed; scheduled recovery checks are not proof of continuous execution. Bound retries and resource consumption. Do not claim unavailable agent capabilities or automatic release authority.
 - Final milestone reports state completed outcomes, published artifacts, actual validation, production/runtime status, limitations and the next executable milestone. Release independently deployable surfaces only when their applicable gates are satisfied.
 
+## Production convergence governance
+
+Apply [NPT-PEG-001](docs/engineering/PRODUCTION_GOVERNANCE.md) for production engineering, provider research, complete vertical journeys and progressive activation. Existing domain authority, independent acceptance and explicit release authorization remain binding.
+
 ## Interrupted work
 
 When work must pause, preserve its checkpoint in the existing PR description or durable task record. Include mission, current phase, repository, branch, exact commit, PR, completed work, executed validation, defects, blockers, next executable action, independent review state and release authorization. On resumption, fetch current refs and verify the checkpoint before reusing results.
