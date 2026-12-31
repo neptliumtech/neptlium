@@ -93,11 +93,27 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
 
   private async page(path: string, page: number) {
+    const unavailable = () => new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
     const offset = Math.max(0, page) * 50;
+    if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(offset + 49)) throw unavailable();
     const response = await this.rest(path, { headers: { prefer: 'count=exact', range: `${offset}-${offset + 49}` } });
-    if (!response.ok) throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
-    const total = Number(response.headers.get('content-range')?.split('/')[1] ?? 0);
-    return { rows: (await response.json()) as Row[], total: Number.isFinite(total) ? total : 0 };
+    if (!response.ok) throw unavailable();
+    const exactCount = response.headers.get('content-range')?.match(/^(?:(\d+)-(\d+)|\*)\/(\d+)$/);
+    const total = exactCount ? Number(exactCount[3]) : Number.NaN;
+    // A missing or contradictory range cannot establish a known-empty queue.
+    if (!exactCount || !Number.isSafeInteger(total)) throw unavailable();
+    const rows: unknown = await response.json().catch(() => { throw unavailable(); });
+    if (!Array.isArray(rows)) throw unavailable();
+    if (exactCount[1] === undefined) {
+      if (rows.length !== 0 || offset < total) throw unavailable();
+    } else {
+      const first = Number(exactCount[1]);
+      const last = Number(exactCount[2]);
+      if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) ||
+          first !== offset || last < first || last >= total || last > offset + 49 ||
+          rows.length !== last - first + 1) throw unavailable();
+    }
+    return { rows: rows as Row[], total };
   }
 
   private async profileMap(ids: string[]) {
