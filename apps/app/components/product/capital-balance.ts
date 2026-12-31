@@ -113,3 +113,21 @@ export function governedDecimals(balance: CanonicalBalance | undefined) {
     ? decimals
     : null;
 }
+
+/** A recorded amount carries its own precision even if balance retrieval failed. */
+export function activityDecimals(item: { decimals: number; atomicPrecision: number }) {
+  const { decimals, atomicPrecision } = item;
+  return Number.isInteger(decimals) && decimals >= 0 && decimals <= 78 && decimals === atomicPrecision
+    ? decimals
+    : null;
+}
+
+export function fundingControls(historyError: boolean, enabled: boolean, pending: boolean) {
+  return {
+    continueDisabled: !enabled || pending,
+    newDisabled: !enabled || pending || historyError,
+    guidance: enabled
+      ? 'You can still request or recover instructions. Check previous deposits before sending funds.'
+      : 'Refresh your history to check previous deposits.',
+  };
+}

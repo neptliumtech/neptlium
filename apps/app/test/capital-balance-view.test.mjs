@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  activityDecimals,
   capitalBalanceView,
+  fundingControls,
   formatReportingMinor,
   governedDecimals,
 } from '../components/product/capital-balance.ts';
@@ -134,4 +136,24 @@ test('an amount needs consistent precision for the governed balance', () => {
   for (const decimals of [null, undefined, 1.2, -1, 1000, '6', 18])
     assert.equal(governedDecimals(usdc({ decimals })), null);
   assert.equal(governedDecimals(undefined), null);
+});
+
+test('recorded activity uses its own precision without a current balance', () => {
+  assert.equal(activityDecimals({ decimals: 6, atomicPrecision: 6 }), 6);
+  assert.equal(activityDecimals({ decimals: 0, atomicPrecision: 0 }), 0);
+  for (const decimals of [null, undefined, 6.5, -1, 79, '6'])
+    assert.equal(activityDecimals({ decimals, atomicPrecision: decimals }), null);
+  assert.equal(activityDecimals({ decimals: 6, atomicPrecision: 18 }), null);
+});
+
+test('failed history preserves instruction recovery and prevents discarding a known intent', () => {
+  const controls = fundingControls(true, true, false);
+  assert.match(controls.guidance, /request or recover/);
+  assert.equal(controls.continueDisabled, false);
+  assert.equal(controls.newDisabled, true);
+  assert.equal(fundingControls(false, true, false).newDisabled, false);
+  for (const controls of [fundingControls(true, false, false), fundingControls(true, true, true)]) {
+    assert.equal(controls.continueDisabled, true);
+    assert.equal(controls.newDisabled, true);
+  }
 });

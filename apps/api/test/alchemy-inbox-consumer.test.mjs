@@ -59,6 +59,7 @@ function fixture({
         blockReads++;
         result = {
           number: body.params[0],
+          parentHash: blockHash,
           hash:
             body.params[0] === '0x11' || (competingFork && blockReads === 2)
               ? '0x' + '6'.repeat(64)
@@ -219,6 +220,13 @@ test('log index is unique across transactions in a block but reusable in another
   batch.event.activity.push({ hash: '0x' + '5'.repeat(64) });
   await assert.rejects(fixture().consumer.resolve(batch), { code: 'provider_response_invalid' });
   assert.equal((await fixture({ separateBlocks: true }).consumer.resolve(batch)).length, 2);
+  const fork = fixture({
+    separateBlocks: true,
+    changeBlock(block) {
+      if (block.number === '0x11') block.parentHash = '0x' + '7'.repeat(64);
+    },
+  });
+  await assert.rejects(fork.consumer.resolve(batch), { code: 'provider_response_invalid' });
 });
 
 const sandbox = {

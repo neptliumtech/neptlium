@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { capitalBalanceView, governedDecimals } from '@/components/product/capital-balance';
+import {
+  activityDecimals,
+  capitalBalanceView,
+  fundingControls,
+  governedDecimals,
+} from '@/components/product/capital-balance';
 import type { AuthenticatedProductBootstrap } from '@/lib/product/bootstrap-types';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react';
@@ -272,8 +277,10 @@ export function CapitalAccountView({
     window.history.replaceState(null, '', `#${tabHash(tab)}`);
   }
 
+  const controls = fundingControls(fundingActivityError, selected?.state === 'ENABLED', isFundingPending);
+
   function beginFunding() {
-    if (!selected || selected.state !== 'ENABLED') return;
+    if (!selected || controls.continueDisabled) return;
     deposit.request(selected.code);
   }
 
@@ -512,7 +519,7 @@ export function CapitalAccountView({
                 <p className="text-xs text-text-muted">Required next action</p>
                 <p className="mt-2 text-sm font-medium text-text-primary">
                   {fundingActivityError
-                    ? 'Refresh your history before starting another request.'
+                    ? controls.guidance
                     : fundingNextAction(latestFunding?.state)}
                 </p>
               </div>
@@ -669,7 +676,7 @@ export function CapitalAccountView({
                         className="mt-4"
                         variant="secondary"
                         onClick={() => deposit.startNew(selected.code)}
-                        disabled={isFundingPending}
+                        disabled={controls.newDisabled}
                       >
                         Start a new deposit request
                       </Button>
@@ -695,7 +702,7 @@ export function CapitalAccountView({
                         Sign in again
                       </Button>
                     ) : null}
-                    <Button className="mt-4" onClick={beginFunding} disabled={isFundingPending}>
+                    <Button className="mt-4" onClick={beginFunding} disabled={controls.continueDisabled}>
                       {isFundingPending ? 'Preparing instructions…' : 'Continue to instructions'}
                     </Button>
                   </div>
@@ -1061,9 +1068,7 @@ export function CapitalAccountView({
               </ProductStateMessage>
             ) : (
               activity.map((item) => {
-                const balance = balances.find(
-                  (row) => row.asset === item.asset && row.network === item.network,
-                );
+                const decimals = activityDecimals(item);
                 return (
                   <div
                     key={`${item.kind}:${item.id}`}
@@ -1079,8 +1084,12 @@ export function CapitalAccountView({
                     </div>
                     <div className="text-sm font-medium">
                       {item.amount_atomic ? (
-                        balance ? (
-                          <BalanceAmount balance={balance} value={item.amount_atomic} />
+                        decimals !== null && /^[0-9]+$/.test(item.amount_atomic) ? (
+                          <FinancialValue
+                            valueAtomic={item.amount_atomic}
+                            asset={item.asset}
+                            decimals={decimals}
+                          />
                         ) : (
                           <span>Amount unavailable</span>
                         )

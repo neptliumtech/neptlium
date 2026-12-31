@@ -194,6 +194,28 @@ export class AlchemyInboxConsumer {
         if (result.length > 100) throw unavailable();
       }
     }
+    // Anchor all observed heights to the highest receipt block. Walk the
+    // canonical headers backwards, including gaps, and reject mixed forks.
+    // Bound extra requests even for a sparse event. Never post financial state.
+    if (blockHashes.size > 1) {
+      const heights = [...blockHashes.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+      const high = heights[heights.length - 1]!;
+      const low = heights[0]!;
+      if (high - low >= 100n) throw unavailable();
+      let expected = blockHashes.get(high);
+      for (let height = high; height >= low; height--) {
+        const number = '0x' + height.toString(16);
+        const header = await rpc('eth_getBlockByNumber', [number, false]);
+        const actual = normalizedHash(header?.hash);
+        if (
+          header.number !== number ||
+          actual !== expected ||
+          (blockHashes.has(height) && blockHashes.get(height) !== actual)
+        )
+          throw unavailable();
+        if (height > low) expected = normalizedHash(header.parentHash);
+      }
+    }
     return result;
   }
   recover(limit = 25) {

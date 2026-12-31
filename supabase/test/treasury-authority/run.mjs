@@ -62,9 +62,33 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await sql(`update supabase_migrations.schema_migrations
     set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
   await sql(releaseSql);
+  // Change only the body, preserving owner, configuration, grants and version.
+  await assert.rejects(
+    sql(`begin;
+      create or replace function public.stage_treasury_command(p_operation text, p_arguments jsonb)
+        returns uuid language plpgsql security definer set search_path = pg_catalog, pg_temp
+        as $$ begin return null; end $$;
+      ${check} rollback;`),
+    /Treasury definition drift for stage_treasury_command/,
+  );
+  for (const table of [
+    'treasury_destinations',
+    'treasury_destination_challenges',
+    'treasury_destination_events',
+  ]) {
+    for (const change of [
+      'grant select on public.' + table + ' to authenticated',
+      'grant update on public.' + table + ' to service_role',
+      'grant select (id) on public.' + table + ' to anon',
+      'alter table public.' + table + ' disable row level security',
+    ]) {
+      await assert.rejects(sql(`begin; ${change}; ${check} rollback;`), /Treasury table drift/);
+    }
+  }
   await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
   await assert.rejects(sql(releaseSql), /Migration version mismatch/);
   for (const drift of [
+    'alter function public.execute_treasury_command(uuid) security invoker',
     'grant execute on function public.stage_treasury_command(text,jsonb) to public',
     'revoke execute on function public.execute_treasury_command(uuid) from authenticated',
     'grant select (arguments) on public.treasury_command_tickets to service_role',
@@ -72,7 +96,7 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   ]) {
     await assert.rejects(
       sql(`begin; ${drift}; ${check} rollback;`),
-      /Unexpected Treasury authority|Direct ticket access|Ticket RLS disabled/,
+      /Treasury definition drift|Unexpected Treasury authority|Direct ticket access|Ticket RLS disabled/,
     );
   }
   await sql(
