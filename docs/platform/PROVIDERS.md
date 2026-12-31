@@ -22,6 +22,16 @@ Implemented source may include wallet/address lookup and provider observations. 
 
 Circle credentials and entity secrets are server-only.
 
+## Privy — customer-controlled wallet infrastructure
+
+Privy is the selected embedded-wallet provider. Supabase Auth remains the sole Neptlium login and session authority. A Privy wallet binding is not an alternate identity mapping, and wallet ownership does not confer Neptlium financial authorization.
+
+The production convergence candidate #361 combines the ownership challenge, read-only wallet observation, customer-only quorum validator and Personal binding rehearsal. The existing evidence adapters retain their development-only scope; the SQL rehearsal is not an applied production binding. The provider-management connectivity probe on main is not evidence of customer ownership or signing authority.
+
+Production activation is a delivery objective. Activate each independently ready capability after authenticated production app and policy verification, durable principal binding, server-owned authorization, exact-revision acceptance and deployed runtime verification. Do not infer readiness from a successful fixture, provider account login or chain RPC response. Preserve customer signing authority and canonical PostgreSQL reconciliation.
+
+See [Privy production convergence](PRIVY.md) for the current integration sequence and evidence boundaries.
+
 ## Alchemy
 
 **TRANSITION (local, unreleased):** ingress binds webhook identity, event type and network. An unscheduled read-only Base USDC consumer validates receipt/log/block and route evidence before proposed durable observation storage. This does not establish settlement or available capital. See [Gate 01B dependencies](../engineering/proposals/gate-01b/README.md).
