@@ -54,6 +54,9 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   `);
   await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
   await sql(`update supabase_migrations.schema_migrations
+    set statements = array_fill('unreviewed'::text, array[45]) where version = '20261206120000'`);
+  await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
+  await sql(`update supabase_migrations.schema_migrations
     set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
   await sql("delete from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')");
   await sql(preflightSql);

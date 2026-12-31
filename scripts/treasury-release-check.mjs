@@ -43,8 +43,16 @@ begin
   end if;
   if not exists (
     select from supabase_migrations.schema_migrations
-    where version = '20261206120000' and cardinality(statements) = 1
-      and encode(sha256(convert_to(statements[1], 'UTF8')), 'hex') = '${Object.values(pinned)[0]}'
+    where version = '20261206120000' and array_ndims(statements) = 1
+      and array_lower(statements, 1) = 1 and array_position(statements, null) is null
+      and (
+        (cardinality(statements) = 1
+          and encode(sha256(convert_to(statements[1], 'UTF8')), 'hex') = '${Object.values(pinned)[0]}')
+        -- Pinned CLI 3.8.0 splits the same checked source in a clean replay.
+        or (cardinality(statements) = 45
+          and encode(sha256(convert_to(array_to_string(statements, chr(10)), 'UTF8')), 'hex')
+            = 'afb564fd8ae620325027e728f4aaed9d9528d7e2db99378c8b6c8b3033525593')
+      )
   ) then
     raise exception 'Historical webhook migration mismatch';
   end if;

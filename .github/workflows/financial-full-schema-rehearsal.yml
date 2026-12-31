@@ -60,7 +60,7 @@ jobs:
           test "$actual" = "$expected"
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
           node "$root/scripts/treasury-release-check.mjs" --before > "$work/before.sql"
-          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(array_to_string(statements, E'\n'),'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
+          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
           psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
           mv "$work"/20261223043639_*.sql "$work"/20261228160000_*.sql supabase/migrations/
           "$cli" migration up --local
