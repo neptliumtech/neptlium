@@ -47,6 +47,12 @@ export function capitalBalanceView(
 ): CapitalBalanceView {
   if (projection.state !== 'READY') return unavailable;
   const response = projection.data;
+  if (
+    response?.source !== 'NEPTLIUM_CANONICAL_LEDGER' ||
+    !Array.isArray(response.balances) ||
+    !response.balances.every(validBalance)
+  )
+    return unavailable;
   switch (response.state) {
     // EMPTY is the version 1 shape; it never meant an established zero.
     case 'EMPTY':
@@ -65,11 +71,45 @@ export function capitalBalanceView(
       return display ? { kind: 'ZERO', display } : unavailable;
     }
     case 'VALUE':
-      if (response.balances.length === 0) return unavailable;
+      if (response.balances.every(isZero)) return unavailable;
       return response.balances.length === 1
         ? { kind: 'SINGLE', balance: response.balances[0]! }
         : { kind: 'MULTIPLE', balances: response.balances };
     default:
       return unavailable;
   }
+}
+
+function validBalance(balance: CanonicalBalance) {
+  if (
+    !balance ||
+    typeof balance.asset !== 'string' ||
+    !balance.asset ||
+    !(balance.network === null || typeof balance.network === 'string')
+  )
+    return false;
+  const parts = [
+    balance.available_atomic,
+    balance.reserved_atomic,
+    balance.pending_atomic,
+    balance.restricted_atomic,
+  ];
+  if (
+    ![balance.total_atomic, ...parts].every(
+      (value) => typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value),
+    )
+  )
+    return false;
+  return parts.reduce((sum, value) => sum + BigInt(value), 0n) === BigInt(balance.total_atomic);
+}
+
+export function governedDecimals(balance: CanonicalBalance | undefined) {
+  const decimals = balance?.decimals;
+  return typeof decimals === 'number' &&
+    Number.isInteger(decimals) &&
+    decimals >= 0 &&
+    decimals <= 78 &&
+    (balance?.atomic_precision === undefined || balance.atomic_precision === decimals)
+    ? decimals
+    : null;
 }

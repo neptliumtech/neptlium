@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capitalBalanceView, formatReportingMinor } from '../components/product/capital-balance.ts';
+import {
+  capitalBalanceView,
+  formatReportingMinor,
+  governedDecimals,
+} from '../components/product/capital-balance.ts';
 
 const zeroReporting = { currency: 'USD', decimals: 2, total_minor: '0', valuation: 'ZERO_LEDGER' };
 const ready = (data) => ({ state: 'READY', data });
@@ -100,4 +104,34 @@ test('reporting minor units format exactly', () => {
   assert.equal(formatReportingMinor('-1', 2, 'USD'), null);
   assert.equal(formatReportingMinor('1e3', 2, 'USD'), null);
   assert.equal(formatReportingMinor('0', 2, 'dollars'), null);
+});
+
+test('a malformed or inconsistent position cannot supply an available balance', () => {
+  const exact = usdc({
+    total_atomic: '9007199254740993',
+    available_atomic: '9007199254740992',
+    restricted_atomic: '1',
+  });
+  const value = response({ state: 'VALUE', balances: [exact] });
+  assert.equal(capitalBalanceView(ready(value)).kind, 'SINGLE');
+  for (const data of [
+    { ...value, source: 'PROVIDER' },
+    { ...value, balances: null },
+    { ...value, balances: [null] },
+    { ...value, balances: [usdc()] },
+    { ...value, balances: [{ ...exact, total_atomic: '9007199254740992' }] },
+    { ...value, balances: [{ ...exact, available_atomic: 9007199254740992 }] },
+    { ...value, balances: [{ ...exact, reserved_atomic: '-1', pending_atomic: '1' }] },
+    { ...value, balances: [{ ...exact, network: 1 }] },
+    { ...value, balances: [{ ...exact, available_atomic: '1e3' }] },
+  ])
+    assert.equal(capitalBalanceView(ready(data)).kind, 'UNAVAILABLE');
+});
+
+test('an amount needs consistent precision for the governed balance', () => {
+  assert.equal(governedDecimals(usdc()), 6);
+  assert.equal(governedDecimals(usdc({ decimals: 0, atomic_precision: 0 })), 0);
+  for (const decimals of [null, undefined, 1.2, -1, 1000, '6', 18])
+    assert.equal(governedDecimals(usdc({ decimals })), null);
+  assert.equal(governedDecimals(undefined), null);
 });
