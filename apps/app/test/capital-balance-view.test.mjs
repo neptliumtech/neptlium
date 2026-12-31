@@ -173,3 +173,12 @@ test('missing, invalid and exact atomic values remain distinct', () => {
   assert.equal(activityAmount(9007199254740992), undefined);
   assert.equal(activityAmount('9007199254740993'), '9007199254740993');
 });
+
+test('unsupported versions never supply movement availability', () => {
+  const balances = [usdc({ total_atomic: '1000', available_atomic: '1000' })];
+  for (const contract_version of [3, 0, null, '2']) {
+    const data = response({ state: 'VALUE', balances, contract_version });
+    assert.equal(capitalBalanceView(ready(data)).kind, 'UNAVAILABLE');
+  }
+  assert.equal(capitalBalanceView(ready(response({ state: 'EMPTY' }))).kind, 'UNAVAILABLE');
+});

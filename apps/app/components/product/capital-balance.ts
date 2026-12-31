@@ -53,6 +53,10 @@ export function capitalBalanceView(
     !response.balances.every(validBalance)
   )
     return unavailable;
+  const version = response.contract_version;
+  if (version !== undefined && version !== 1 && version !== 2) return unavailable;
+  if (version === 2 && response.state === 'EMPTY') return unavailable;
+  if (version !== 2 && response.state === 'NOT_INITIALIZED') return unavailable;
   const positions = new Set<string>();
   for (const balance of response.balances) {
     const key = JSON.stringify([balance.asset, normalizedNetwork(balance.network)]);

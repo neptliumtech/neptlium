@@ -41,3 +41,39 @@ begin
   end if;
 end
 $webhook$;
+
+do $tables$
+declare
+  target regclass;
+  actor text;
+  evidence regclass := 'public.provider_observation_evidence_v2'::regclass;
+begin
+  foreach target in array array['public.stripe_subscription_bindings'::regclass,evidence] loop
+    if not (select relrowsecurity from pg_catalog.pg_class where oid = target) then
+      raise exception 'Webhook RLS disabled on %', target;
+    end if;
+    foreach actor in array array['anon','authenticated','service_role'] loop
+      if has_table_privilege(actor,target,'SELECT') <> (actor = 'service_role')
+         or has_table_privilege(actor,target,'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+         or has_any_column_privilege(actor,target,'INSERT,UPDATE,REFERENCES')
+         or (actor <> 'service_role' and has_any_column_privilege(actor,target,'SELECT')) then
+        raise exception 'Webhook table drift for % on %', actor, target;
+      end if;
+    end loop;
+  end loop;
+  if not exists (
+    select from pg_catalog.pg_constraint
+    where conrelid = evidence and contype = 'c' and convalidated
+      and pg_catalog.pg_get_constraintdef(oid) =
+        $expected$CHECK ((((evidence -> 'canonical'::text) = 'false'::jsonb) IS TRUE))$expected$
+  ) or not exists (
+    select from pg_catalog.pg_trigger
+    where tgrelid = evidence and tgname = 'provider_observations_no_update_delete'
+      and tgtype = 27 and tgenabled in ('O','A') and tgqual is null
+      and tgattr = ''::int2vector and tgnargs = 0
+      and tgfoid = 'public.reject_ledger_mutation()'::regprocedure
+  ) then
+    raise exception 'Observation evidence protection drift';
+  end if;
+end
+$tables$;

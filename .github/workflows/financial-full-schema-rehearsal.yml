@@ -60,6 +60,17 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/treasury-cutover.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/webhook-catalog.sql"
+          expect_catalog_rejection() {
+            if psql -X -v ON_ERROR_STOP=1 -c "begin; $1;" -f "$root/supabase/checks/webhook-catalog.sql" -c rollback >"$work/drift" 2>&1; then
+              echo 'Webhook drift was accepted'
+              exit 1
+            fi
+            grep -F "$2" "$work/drift"
+          }
+          expect_catalog_rejection 'grant select(customer_id) on stripe_subscription_bindings to anon' 'Webhook table drift'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable row level security' 'Webhook RLS disabled'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable trigger provider_observations_no_update_delete' 'Observation evidence protection drift'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_evidence_check' 'Observation evidence protection drift'
           for phase in --before post; do
             args=()
             if [[ "$phase" == --before ]]; then args+=(--before); fi
