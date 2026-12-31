@@ -33,7 +33,8 @@ export type StripeIngressDisposition =
         | 'unsupported_event_type'
         | 'unsupported_subscription_state'
         | 'invoice_requires_subscription_sync'
-        | 'checkout_payment_unconfirmed';
+        | 'checkout_payment_unconfirmed'
+        | 'versioned_membership_reconciliation_not_enabled';
     };
 
 function equalHex(a: string, b: string) {
@@ -96,6 +97,11 @@ function requireField(value: string | undefined, name: string) {
 
 function classifyStripeEvent(event: VerifiedStripeEvent): Exclude<StripeIngressDisposition, { action: 'subscription_update' }> | { action: 'subscription_update'; reason: 'supported_subscription_event'; command: StripeSubscriptionMutation } {
   const object = eventObject(event);
+  // Versioned sandbox offerings must never fall through to the legacy pro/elite writer.
+  if (metadata(object)?.catalog_version === 'NXN-COM-002') {
+    if (event.environment === 'live') throw new ApiError(422, 'invalid_webhook', 'Versioned membership is not enabled in live mode');
+    return { action: 'ignored', reason: 'versioned_membership_reconciliation_not_enabled' };
+  }
 
   if (event.type === 'checkout.session.completed') {
     if (object?.mode !== 'subscription') {
