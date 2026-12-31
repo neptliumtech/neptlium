@@ -350,7 +350,12 @@ try {
   }
   if (
     readFileSync('next-env.d.ts', 'utf8') ===
-    originalTypes.replace('./.next/types/', './.next/dev/types/')
+    originalTypes
+      .replaceAll('./.next/types/', './.next/dev/types/')
+      .replace(
+        'import "./.next/dev/types/routes.d.ts";',
+        'import "./.next/dev/types/routes.d.ts";\nimport "./.next/dev/types/root-params.d.ts";',
+      )
   )
     writeFileSync('next-env.d.ts', originalTypes);
   fixture.closeAllConnections();
