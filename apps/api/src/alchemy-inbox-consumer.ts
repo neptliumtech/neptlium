@@ -6,6 +6,10 @@ import { recoverWebhooks, SupabaseFencedWebhookStore } from './webhook-assurance
 
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const hash = /^0x[0-9a-f]{64}$/i;
+function normalizedHash(value: unknown): string {
+  if (typeof value !== 'string' || !hash.test(value)) throw unavailable();
+  return value.toLowerCase();
+}
 const quantity = /^0x(?:0|[1-9a-f][0-9a-f]*)$/i;
 const addressTopic = /^0x0{24}[0-9a-f]{40}$/i;
 const unavailable = () =>
@@ -61,13 +65,12 @@ export class AlchemyInboxConsumer {
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
     const seen = new Set<string>();
-    const hashes = [...new Set(activity.map((item) => item.hash?.toLowerCase()))];
+    const hashes = [...new Set(activity.map((item) => normalizedHash(item?.hash)))];
     for (const txHash of hashes) {
-      if (!txHash || !hash.test(txHash)) throw unavailable();
       const receipt = await rpc('eth_getTransactionReceipt', [txHash]);
       if (
         !receipt ||
-        receipt.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
+        normalizedHash(receipt.transactionHash) !== txHash ||
         receipt.status !== '0x1' ||
         typeof receipt.blockHash !== 'string' ||
         typeof receipt.blockNumber !== 'string' ||
@@ -78,7 +81,7 @@ export class AlchemyInboxConsumer {
         throw unavailable();
       const block = await rpc('eth_getBlockByNumber', [receipt.blockNumber, false]);
       if (
-        block?.hash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
+        normalizedHash(block?.hash) !== receipt.blockHash.toLowerCase() ||
         block.number !== receipt.blockNumber
       )
         throw unavailable();
@@ -92,28 +95,28 @@ export class AlchemyInboxConsumer {
           !log.topics.every((topic: unknown) => typeof topic === 'string' && hash.test(topic))
         ) throw unavailable();
         if (
-          log.address?.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
-          log.topics?.[0]?.toLowerCase() !== transferTopic
-        )
-          continue;
-        if (
           (log.removed !== undefined && log.removed !== false) ||
-          log.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
-          log.blockHash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
+          normalizedHash(log.transactionHash) !== txHash ||
+          normalizedHash(log.blockHash) !== receipt.blockHash.toLowerCase() ||
           log.blockNumber !== receipt.blockNumber ||
+          typeof log.logIndex !== 'string' ||
+          !quantity.test(log.logIndex) ||
+          BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
+        ) throw unavailable();
+        const index = receipt.blockHash.toLowerCase() + ':' + BigInt(log.logIndex).toString();
+        if (seen.has(index)) throw unavailable();
+        seen.add(index);
+        if (
+          log.address.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
+          log.topics[0]?.toLowerCase() !== transferTopic
+        ) continue;
+        if (
           log.topics.length !== 3 ||
           !addressTopic.test(log.topics[1]) ||
           !addressTopic.test(log.topics[2]) ||
           typeof log.data !== 'string' ||
-          typeof log.logIndex !== 'string' ||
-          !hash.test(log.data) ||
-          !quantity.test(log.logIndex) ||
-          BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
-        )
-          throw unavailable();
-        const index = receipt.blockHash.toLowerCase() + ":" + BigInt(log.logIndex).toString();
-        if (seen.has(index)) throw unavailable();
-        seen.add(index);
+          !hash.test(log.data)
+        ) throw unavailable();
         const to = `0x${log.topics[2].slice(-40)}`.toLowerCase();
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();

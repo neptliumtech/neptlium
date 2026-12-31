@@ -160,6 +160,10 @@ test('malformed or duplicate USDC evidence cannot establish attribution', async 
     ([log]) => { log.topics[1] = [log.topics[1]]; },
     ([log]) => { log.data = [log.data]; },
     ([log]) => { log.logIndex = [log.logIndex]; },
+    ([log]) => { log.transactionHash = [txHash]; },
+    ([log]) => { log.blockHash = 42; },
+    (logs) => logs.push({ ...logs[0], address: sender }),
+    (logs) => logs.unshift({ ...logs[0], topics: [] }),
     (logs) => logs.push(structuredClone(logs[0])),
   ]) {
     const { consumer } = fixture({ mutate });
