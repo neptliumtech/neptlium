@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { AuthenticatedPrincipal } from './authentication.js';
 import { ApiError } from './errors.js';
 
@@ -149,4 +150,60 @@ export function verifyPrivyCustomerQuorumEvidence(
     fundingAuthorized: false,
     canonical: false,
   };
+}
+
+/**
+ * Compare complete GET /v1/policies/{policy_id} responses with independently
+ * reviewed snapshots from trusted server storage for this binding. Never take
+ * the snapshots from a client or derive them from the responses under review.
+ * Exact equality includes the owner, rule order, conditions and any new fields.
+ * This checks drift only. It cannot approve a policy or authorize a signature.
+ */
+export function verifyPrivyPolicyEvidence(
+  scope: PrivyQuorumEvidenceScope,
+  principal: AuthenticatedPrincipal,
+  binding: PrivyQuorumExpectedBinding,
+  walletResponse: unknown,
+  quorumResponse: unknown,
+  approvedSnapshots: readonly unknown[],
+  policyResponses: readonly unknown[],
+) {
+  const evidence = verifyPrivyCustomerQuorumEvidence(
+    scope, principal, binding, walletResponse, quorumResponse,
+  );
+  const ids = binding.expectedPolicyIds;
+  if (!ids.length) throw conflict();
+
+  function indexPolicies(values: readonly unknown[]) {
+    if (!Array.isArray(values) || values.length !== ids.length) throw conflict();
+    const policies = new Map<string, Record<string, unknown>>();
+    for (const value of values) {
+      const policy = record(value);
+      if (
+        !policy || !validString(policy.id, ID) || !ids.includes(policy.id) ||
+        policies.has(policy.id) || policy.chain_type !== 'ethereum' || policy.version !== '1.0' ||
+        !(policy.owner_id === null || validString(policy.owner_id, ID)) ||
+        !Array.isArray(policy.rules) || !policy.rules.length
+      ) throw conflict();
+      const rules = new Set<string>();
+      for (const rawRule of policy.rules) {
+        const rule = record(rawRule);
+        if (
+          !rule || !validString(rule.id, ID) || rules.has(rule.id) ||
+          !validString(rule.method, ID) || (rule.action !== 'ALLOW' && rule.action !== 'DENY') ||
+          !Array.isArray(rule.conditions) ||
+          (rule.action === 'ALLOW' && rule.conditions.length === 0) ||
+          !Array.from(rule.conditions).every(condition => record(condition))
+        ) throw conflict();
+        rules.add(rule.id);
+      }
+      policies.set(policy.id, policy);
+    }
+    return policies;
+  }
+
+  const approved = indexPolicies(approvedSnapshots);
+  const observed = indexPolicies(policyResponses);
+  if (!isDeepStrictEqual(approved, observed)) throw conflict();
+  return { ...evidence, policyContentVerified: true } as const;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifyPrivyCustomerQuorumEvidence } from '../dist/privy-customer-quorum-evidence.js';
+import { verifyPrivyCustomerQuorumEvidence, verifyPrivyPolicyEvidence } from '../dist/privy-customer-quorum-evidence.js';
 
 const scope = { environment: 'development', appId: 'test-app' };
 const principal = {
@@ -106,4 +106,44 @@ test('malformed provider responses fail closed and disclose no raw provider payl
         error => error.code === 'provider_response_invalid' && !error.message.includes('redacted-provider-payload'));
     }
   }
+});
+
+const snapshots = binding.expectedPolicyIds.map(id => ({
+  id, version: '1.0', chain_type: 'ethereum', owner_id: null, name: id, created_at: 1741833088894,
+  rules: [{
+    id: 'rule-1', name: 'Destination', method: 'eth_sendTransaction', action: 'ALLOW',
+    conditions: [{ field_source: 'ethereum_transaction', field: 'to', operator: 'eq', value: binding.address }],
+  }],
+}));
+const policies = (responses, approved = snapshots, owner = quorum) =>
+  verifyPrivyPolicyEvidence(scope, principal, binding, wallet, owner, approved, responses);
+
+test('compares complete policies by ID without elevating wallet authority', () => {
+  const result = policies(structuredClone(snapshots).reverse());
+  assert.equal(result.policyContentVerified, true);
+  assert.equal(result.signingAuthorized, false);
+  assert.equal(result.fundingAuthorized, false);
+  assert.equal(result.canonical, false);
+  assert.equal(result.durableBindingVerified, false);
+  assert.throws(() => policies(snapshots, snapshots, { ...quorum, authorization_keys: [{}] }));
+});
+
+test('rejects policy drift, missing coverage and malformed approvals', () => {
+  for (const change of [
+    list => list.pop(),
+    list => { list[1] = list[0]; },
+    ([policy]) => { policy.owner_id = 'other'; },
+    ([policy]) => { policy.rules[0].action = 'DENY'; },
+    ([policy]) => { policy.rules[0].method = 'personal_sign'; },
+    ([policy]) => { policy.rules[0].conditions[0].value = 'other'; },
+    ([policy]) => { policy.rules[0].conditions = []; },
+    ([policy]) => { policy.rules[0].new_field = true; },
+  ]) {
+    const responses = structuredClone(snapshots);
+    change(responses);
+    assert.throws(() => policies(responses), { code: 'provider_wallet_conflict' });
+  }
+  const invalid = structuredClone(snapshots);
+  invalid[0].rules = [];
+  assert.throws(() => policies(invalid, invalid), { code: 'provider_wallet_conflict' });
 });

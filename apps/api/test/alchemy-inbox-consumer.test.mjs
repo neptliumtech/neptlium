@@ -18,7 +18,7 @@ const payload = {
 };
 const config = {
   rpcUrl: 'https://base-mainnet.g.alchemy.com/v2/test-only',
-  supabaseUrl: 'https://db.test',
+  supabaseUrl: 'https://udghxwlhztwxvkjaefjh.supabase.co',
   serviceRoleKey: 'fixture',
   webhookId: 'wh_1',
 };
@@ -31,12 +31,19 @@ function fixture({
   changeBlock = () => {},
   changeReceipt = () => {},
   reorg = false,
+  routeChanges = {},
   routes = [
     {
-      id: 'route-1',
-      funding_intent_id: 'intent-1',
-      treasury_destination_id: 'destination-1',
+      id: '11111111-aaaa-4000-8000-aaaaaaaaaaaa',
+      funding_intent_id: '22222222-aaaa-4000-8000-aaaaaaaaaaaa',
+      treasury_destination_id: '33333333-aaaa-4000-8000-aaaaaaaaaaaa',
       status: 'active',
+      environment: testnet ? 'test' : 'live',
+      network: testnet ? 'BASE-SEPOLIA' : 'BASE',
+      asset: 'USDC',
+      deposit_address: recipient,
+      memo_or_tag: null,
+      ...routeChanges,
     },
   ],
 } = {}) {
@@ -140,8 +147,8 @@ test('receipt and governed route establish exact noncanonical USDC observation, 
   assert.equal(evidence.canonical, false);
   assert.equal(evidence.finalityState, 'CONFIRMING');
   assert.equal(evidence.recipient, recipient);
-  assert.equal(evidence.fundingIntentId, 'intent-1');
-  assert.equal(renewals, 5);
+  assert.equal(evidence.fundingIntentId, '22222222-aaaa-4000-8000-aaaaaaaaaaaa');
+  assert.equal(renewals, 6);
   assert.doesNotMatch(JSON.stringify(calls), /eth_send|ledger_|settle|make_funding_available/);
 });
 
@@ -301,4 +308,42 @@ test('a fork change between receipts invalidates the entire batch', async () => 
   await assert.rejects(fixture({ mutate, competingFork: true }).consumer.resolve(batch), {
     code: 'provider_response_invalid',
   });
+});
+
+test('live observation rejects cross-project credentials before any request', () => {
+  for (const supabaseUrl of [
+    sandbox.supabaseUrl,
+    config.supabaseUrl + '.invalid',
+    'http://localhost',
+  ]) {
+    assert.throws(() => new AlchemyInboxConsumer({ ...config, supabaseUrl }), {
+      code: 'provider_response_invalid',
+    });
+  }
+});
+
+test('a response must prove the exact route without an unobservable memo', async () => {
+  for (const routeChanges of [
+    { environment: 'test' },
+    { network: 'BASE-SEPOLIA' },
+    { asset: 'ETH' },
+    { deposit_address: sender },
+    { memo_or_tag: 'required' },
+    { memo_or_tag: undefined },
+    { id: 42 },
+    { funding_intent_id: [] },
+    { treasury_destination_id: 'missing' },
+    { status: 'revoked' },
+  ]) {
+    await assert.rejects(fixture({ routeChanges }).consumer.resolve(payload), {
+      code: 'provider_response_invalid',
+    });
+  }
+});
+
+test('a reorg during route lookup invalidates even a single transaction', async () => {
+  const { consumer, calls } = fixture({ competingFork: true });
+  await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
+  assert.ok(calls.some(({ url }) => url.includes('/deposit_routes?')));
+  assert.equal(calls.at(-1).body.method, 'eth_getBlockByNumber');
 });

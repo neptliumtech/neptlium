@@ -31,6 +31,7 @@ export type StripeIngressDisposition =
       reason:
         | 'stripe_capital_funding_not_enabled'
         | 'unsupported_event_type'
+        | 'unsupported_stripe_account_scope'
         | 'unsupported_subscription_state'
         | 'invoice_requires_subscription_sync'
         | 'checkout_payment_unconfirmed';
@@ -163,6 +164,10 @@ export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngr
   if (event.payload.id !== event.id || event.payload.livemode !== (event.environment === 'live') ||
       !Number.isSafeInteger(event.payload.created) || Number(event.payload.created) < 0)
     throw new ApiError(422, 'invalid_webhook', 'Stripe stored event identity or ordering is invalid');
+  // Platform subscription bindings have no Connect or organization account key.
+  // Apply this boundary to the claimed payload so inbox retries use it too.
+  if (event.payload.account != null || event.payload.context != null)
+    return { action: 'ignored', reason: 'unsupported_stripe_account_scope' };
   const result = classifyStripeEvent(event);
   return result.action === 'subscription_update' ? { ...result, command: { ...result.command,
     eventCreated: Number(event.payload.created), eventId: event.id, environment: event.environment } } : result;

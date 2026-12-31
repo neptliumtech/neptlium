@@ -14,6 +14,8 @@ function normalizedHash(value: unknown): string {
   if (typeof value !== 'string' || !hash.test(value)) throw unavailable();
   return value.toLowerCase();
 }
+const routeIdentifier = (value: unknown) =>
+  typeof value === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 const quantity = /^0x(?:0|[1-9a-f][0-9a-f]*)$/i;
 const addressTopic = /^0x0{24}[0-9a-f]{40}$/i;
 const unavailable = () =>
@@ -34,8 +36,11 @@ export class AlchemyInboxConsumer {
     const rail = config.rail === undefined ? 'LIVE' : config.rail;
     if ((rail !== 'LIVE' && rail !== 'TEST') || !matchesAlchemyOrigin(config.rpcUrl, rail))
       throw unavailable();
-    if (rail === 'TEST' && config.supabaseUrl !== 'https://ntbaoylcrwkowqqvzkno.supabase.co')
-      throw unavailable();
+    const database =
+      rail === 'TEST'
+        ? 'https://ntbaoylcrwkowqqvzkno.supabase.co'
+        : 'https://udghxwlhztwxvkjaefjh.supabase.co';
+    if (config.supabaseUrl !== database) throw unavailable();
     this.rail = BASE_RAILS[rail];
     this.config = Object.freeze({ ...config });
   }
@@ -146,7 +151,7 @@ export class AlchemyInboxConsumer {
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();
         const response = await this.request(
-          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.${this.rail.scope}&network=eq.${this.rail.network}&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
+          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.${this.rail.scope}&network=eq.${this.rail.network}&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status,deposit_address,environment,network,asset,memo_or_tag&limit=2`,
           {
             headers: {
               ...supabaseServerHeaders(this.config.serviceRoleKey),
@@ -161,10 +166,17 @@ export class AlchemyInboxConsumer {
         if (routes.length === 0) continue; // Unrelated transfers are not attributed to customers.
         if (
           routes.length !== 1 ||
-          routes[0].status !== 'active' ||
-          !routes[0].id ||
-          !routes[0].funding_intent_id ||
-          !routes[0].treasury_destination_id
+          routes[0]?.status !== 'active' ||
+          routes[0].environment !== this.rail.scope ||
+          routes[0].network !== this.rail.network ||
+          routes[0].asset !== 'USDC' ||
+          typeof routes[0].deposit_address !== 'string' ||
+          routes[0].deposit_address.toLowerCase() !== to ||
+          // The ERC-20 Transfer event cannot prove a memo or destination tag.
+          (routes[0].memo_or_tag !== null && routes[0].memo_or_tag !== '') ||
+          !routeIdentifier(routes[0].id) ||
+          !routeIdentifier(routes[0].funding_intent_id) ||
+          !routeIdentifier(routes[0].treasury_destination_id)
         )
           throw unavailable();
         const amountAtomic = BigInt(log.data).toString();
@@ -193,6 +205,14 @@ export class AlchemyInboxConsumer {
         });
         if (result.length > 100) throw unavailable();
       }
+    }
+    // A fork can change during route lookups, even for a single receipt.
+    // Recheck each distinct height under the inbox lease before returning evidence.
+    for (const [height, expected] of blockHashes) {
+      const number = '0x' + height.toString(16);
+      const current = await rpc('eth_getBlockByNumber', [number, false]);
+      if (current?.number !== number || normalizedHash(current.hash) !== expected)
+        throw unavailable();
     }
     return result;
   }

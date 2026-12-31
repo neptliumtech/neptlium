@@ -20,3 +20,7 @@ PR #361 combines #300, #302, #304 and #355 (including #351). The source adapters
 ## Evidence
 
 The previous #361 head 5bd3cd44d93094117548b4d636ae5c7cc69b34c1 reported 19 successful checks and two skipped. These checks do not transfer to subsequent commits. No independent approval was returned by the PR reviews endpoint at inspection. Live Privy production access, durable provider-write journal, webhook delivery and production financial execution remain unverified.
+
+## Policy evidence comparison
+
+The development-only verifier in `apps/api/src/privy-customer-quorum-evidence.ts` repeats the customer-only quorum check and compares each complete [Privy policy response](https://docs.privy.io/api-reference/policies/get) against an independently approved server snapshot. A changed field, missing policy or empty ALLOW condition list blocks verification. Snapshot equality does not assess policy safety. Never source the approval baseline from the request or the observation under review. Production requires authenticated reads for the same application, governed snapshot storage and freshness checks. This helper does not provision, sign or authorize funds.

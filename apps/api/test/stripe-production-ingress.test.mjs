@@ -238,3 +238,25 @@ test('both ingress paths use the fenced execution boundary', () => {
   assert.match(source, /processStoredWebhook\(/);
   assert.doesNotMatch(source, /subscriptions\.apply|claimWebhook\(|completeWebhook\(/);
 });
+
+test('signed scoped Stripe events are retained without changing platform subscriptions', async () => {
+  for (const scope of [{ account: 'acct_connected' }, { context: 'acct_org' }, { account: '' }]) {
+    for (const event of [
+      base,
+      {
+        ...base,
+        type: 'customer.subscription.deleted',
+        data: { object: { id: 'sub_test', customer: 'cus_test' } },
+      },
+    ]) {
+      const { response, calls } = await run({ ...event, ...scope });
+      assert.equal(response.statusCode, 202);
+      assert.deepEqual(finish(calls).p_disposition, {
+        action: 'ignored',
+        reason: 'unsupported_stripe_account_scope',
+      });
+    }
+  }
+  const platform = await run({ ...base, account: null, context: null });
+  assert.equal(finish(platform.calls).p_disposition.command.kind, 'activate_checkout');
+});

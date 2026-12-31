@@ -34,6 +34,8 @@ See [Privy production convergence](PRIVY.md) for the current integration sequenc
 
 ## Alchemy
 
+The Base USDC inbox consumer pins the database origin to the network environment. It verifies the returned route, rejects memo-dependent attribution and rereads each distinct block height under the claim lease after route lookup. A changed block invalidates the batch. This adds one RPC per distinct height and cannot establish finality or detect a later reorganization. Live worker scheduling and reconciliation require separate operational acceptance.
+
 **TRANSITION (local, unreleased):** ingress binds webhook identity, event type and network. An unscheduled read-only Base USDC consumer validates receipt/log/block and route evidence before proposed durable observation storage. This does not establish settlement or available capital. See [Gate 01B dependencies](../engineering/proposals/gate-01b/README.md).
 
 Alchemy is observation/RPC infrastructure where configured. It may normalize chain observations into settlement evidence, but it cannot authorize capital movement, create canonical availability, or replace ledger/reconciliation authority.
@@ -41,6 +43,8 @@ Alchemy is observation/RPC infrastructure where configured. It may normalize cha
 Production use requires explicit verified capability and secure webhook/observation contracts.
 
 ## Stripe
+
+Platform subscription bindings are not scoped by Connect account or organization context. The inbox retains signed events carrying either scope as ignored evidence, including during retries. Supporting these events requires separate account-bound authorization and reconciliation.
 
 **TRANSITION (local, unreleased):** both ingress paths now require an explicit signed-environment binding and fenced v2 processing. The proposed database contract supplies atomic subscription updates, immutable billing bindings and stale-event protection. These dependencies are unapplied; current schema availability must not be assumed. See [Gate 01B release prerequisites](../engineering/proposals/gate-01b/README.md).
 
