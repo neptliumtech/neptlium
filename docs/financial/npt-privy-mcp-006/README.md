@@ -1,6 +1,6 @@
 # NPT-PRIVY-MCP-006 · Independent review requested
 
-31 December 2026 · Candidate 0.4.0-rc2 · No release or write authorization
+31 December 2026 · Candidate 0.4.0-rc3 · No release or write authorization
 Base Site commit b9a3666bb743c7eed55fe838302ffba8cb19e17d, deployed version 0.3.0.
 
 ## Proposed decision
@@ -39,3 +39,7 @@ This is a contract prototype. No production implementation of NEPTLIUM_API, sess
 - Bind the signature to the exact operation, app fingerprint, tenant, release digest, bound policy or null, subject, reviewer, request, policy digest and time window. Preserve the reservation until independent reconciliation, including when a journal write fails. The fixture database is supplementary evidence. It does not replace an immutable governed audit trail.
 - Accept only the documented v1 subset with null owner, positive creation timestamp, fixed rule and condition fields and matching policy and rule identifiers. Reject extra fields until reviewed. Verification concerns the policy body only. No wallet attachment is requested or certified. The read tool operates solely on a configured policy ID. Without a binding, including immediately after first creation, it returns no_bound_policy.
 - Reference [Privy policy response](https://docs.privy.io/api-reference/policies/get). Local fixtures do not establish real provider compatibility. Confirm hosted transport and endpoint behavior separately.
+
+## RC3 review changes
+
+Receipt records now use both tenant and subject. The original single-subject receipt table is left untouched and unused. No historical receipt is attributed to a tenant by inference. App-wide uniqueness remains enforced, while previous claim details are scoped to tenant and subject. Requests declaring unsupported protocol versions fail before authorization. Tests independently hash policy.json, sign that digest and compare the exact request bytes. Review 170 remains blocking for RC2. RC3 still needs a real authorization service, integration evidence and separate approval.

@@ -1,4 +1,4 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc2"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc3"};
 const protocols=["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 const tools = [
   ["assurance_status","Read this caller's last local receipt, operator code and configuration gates. No Privy request.",true,false],
@@ -80,10 +80,10 @@ async function verifyRead(env) {
 async function call(name,principal,env) {
   const actor=principal.subject;
   const query=(sql,...args)=>env.DB.prepare(sql).bind(...args);
-  const local=()=>query("SELECT receipt,created FROM checks WHERE actor=?",actor).first();
+  const local=()=>query("SELECT receipt,created FROM tenant_checks WHERE tenant=? AND actor=?",principal.tenant,actor).first();
   if(name==="assurance_self_test") {
     const receipt=crypto.randomUUID();
-    await query("INSERT INTO checks(actor,receipt,created) VALUES(?,?,?) ON CONFLICT(actor) DO UPDATE SET receipt=excluded.receipt,created=excluded.created",actor,receipt,now()).run();
+    await query("INSERT INTO tenant_checks(tenant,actor,receipt,created) VALUES(?,?,?,?) ON CONFLICT(tenant,actor) DO UPDATE SET receipt=excluded.receipt,created=excluded.created",principal.tenant,actor,receipt,now()).run();
     const saved=await local();
     return saved?.receipt===receipt?result({connector:"verified",receipt,privy:"not contacted"}):fail("storage_unverified");
   }
@@ -100,11 +100,11 @@ async function call(name,principal,env) {
   const writeReady=enabled && env.PRODUCTION_PROBE_ENABLED==="yes" &&
     !!env.PRIVY_PROD_WRITE_SECRET && env.PRIVY_PROD_WRITE_SECRET!==env.PRIVY_PROD_READ_SECRET &&
     (bound || firstPolicy) && valid(env.REVIEWER_CODE) && !!env.REVIEWER_PUBLIC_KEY && !!env.PRODUCTION_PROBE_APPROVAL;
-  const previous=enabled?await query("SELECT actor,tenant,outcome,policy FROM journal WHERE app=?",app).first():null;
+  const previous=enabled?await query("SELECT outcome FROM journal WHERE app=? AND tenant=? AND actor=?",app,principal.tenant,actor).first():null;
   if(name==="assurance_status") return result({operatorCode:actor,local:await local(),target:"production",version:service.version,
     authenticationCheck:readCheck?"configured":"locked",
     productionRead:enabled && valid(env.PRIVY_PROD_POLICY_ID)?"configured_unverified":"locked",
-    productionWrite:writeReady?"requires_signed_approval":"locked",policyDigest:digest,probe:previous && previous.actor===actor && previous.tenant===principal.tenant?previous.outcome:"not disclosed"});
+    productionWrite:writeReady?"requires_signed_approval":"locked",policyDigest:digest,probe:previous?.outcome??"not disclosed"});
   if(!enabled) return fail("production_access_locked");
   if(name==="privy_read_policy") {
     const id=env.PRIVY_PROD_POLICY_ID;
@@ -113,9 +113,9 @@ async function call(name,principal,env) {
     return result({read:"verified",policyFingerprint:await hash(p.id),ruleCount:p.rules.length,probeMatches:matches(p)});
   }
   if(name!=="privy_create_probe"||!writeReady) return fail("writes_disabled");
-  if(previous) return fail("already_claimed_do_not_retry");
   const grant=await approval(env,actor,app,digest,firstPolicy,principal);
   if(!grant) return fail("independent_approval_required");
+  if(previous) return fail("already_claimed_do_not_retry");
   // Empty state must also be independently confirmed before issuing first-policy approval.
   if(firstPolicy) {
     const auth=await verifyRead(env);
@@ -134,7 +134,7 @@ async function call(name,principal,env) {
     return fail("governance_evidence_required");
   const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,operation,tenant,release,reservation,created,expires,outcome) SELECT ?,?,?,?,?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
     grant.request,app,actor,grant.reviewer,digest,grant.operation,grant.tenant,grant.release,held.reservation,grant.expires,grant.expires).run();
-  if(claim.meta.changes!==1) return fail("claim_denied");
+  if(claim.meta.changes!==1) return fail("governance_evidence_required");
   let policy=null, outcome="uncertain";
   try {
     if(now()>=grant.expires) throw Error();
@@ -166,6 +166,8 @@ export default {async fetch(req,env) {
   if(req.method!=="POST") return new Response(null,{status:405,headers:{allow:"POST"}});
   if(req.headers.has("origin") && req.headers.get("origin")!==url.origin) return new Response(null,{status:403});
   if(!/^application\/json(?:;|$)/i.test(req.headers.get("content-type")||"")) return new Response(null,{status:415});
+  const declared=req.headers.get("MCP-Protocol-Version");
+  if(declared!==null && !protocols.includes(declared)) return new Response(null,{status:400});
   const reader=req.body?.getReader(),decoder=new TextDecoder();
   let raw="",size=0,id=null;
   const reply=fields=>Response.json({jsonrpc:"2.0",id,...fields},{headers:{"cache-control":"no-store"}});

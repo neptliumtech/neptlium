@@ -5,6 +5,8 @@ import {readFileSync} from "node:fs";
 import worker from "./worker/index.js";
 import {createHash} from "node:crypto";
 const sha=x=>createHash("sha256").update(x).digest("hex");
+const reviewedPolicy=readFileSync("policy.json");
+const reviewedDigest=sha(reviewedPolicy);
 function setup(){
  const db=new DatabaseSync(":memory:");
  db.exec(readFileSync("drizzle/0001_assurance.sql","utf8"));
@@ -33,9 +35,10 @@ function setup(){
 async function fixture(operation="privy.policy.create",age=0){
  const ctx=setup(),{env,invoke}=ctx;
  const {operatorCode,policyDigest}=await invoke("assurance_status");
+ assert.equal(policyDigest,reviewedDigest);
  const kp=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);
  const app="fixture_app",reviewer="other_reviewer",request=crypto.randomUUID(),issued=Math.floor(Date.now()/1000)-age,expires=issued+300;
- const msg=JSON.stringify(["NPT-PRIVY-MCP-006","production",operation,sha(app),"fixture_tenant",sha("reviewed"),operation.endsWith(".unattached")?null:"bound_policy",operatorCode,reviewer,request,policyDigest,issued,expires]);
+ const msg=JSON.stringify(["NPT-PRIVY-MCP-006","production",operation,sha(app),"fixture_tenant",sha("reviewed"),operation.endsWith(".unattached")?null:"bound_policy",operatorCode,reviewer,request,reviewedDigest,issued,expires]);
  const signature=Buffer.from(await crypto.subtle.sign("Ed25519",kp.privateKey,Buffer.from(msg))).toString("base64");
  Object.assign(env,{PRIVY_PROD_APP_ID:app,PRODUCTION_APP_SHA256:sha(app),PRIVY_PROD_POLICY_ID:"bound_policy",PRIVY_PROD_WRITE_SECRET:"write-only",PRIVY_PROD_READ_SECRET:"test-only",OPERATOR_CODE:operatorCode,PROVIDER_MODE:"production",REVIEWER_CODE:reviewer,REVIEWER_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey("raw",kp.publicKey)).toString("base64"),PRODUCTION_PROBE_APPROVAL:JSON.stringify({reviewer,request,issued,expires,signature}),PRODUCTION_PROBE_ENABLED:"yes"});
  return ctx;
@@ -286,3 +289,56 @@ for(const mode of ["ok","extra_rule","extra_policy","owner","different_rule_id"]
      assert.equal((await invoke(read)).error,"no_bound_policy");
    }else assert.equal(r.error,"uncertain_reconcile_manually");
  });
+test("receipts separate one identity across two memberships",async()=>{
+ const {env,invoke}=setup();
+ const auth=env.NEPTLIUM_API.authorize;
+ let tenant="tenant_a";
+ env.NEPTLIUM_API.authorize=async(...args)=>({...await auth(...args),tenant});
+ const a=await invoke("assurance_self_test");
+ tenant="tenant_b";
+ assert.equal((await invoke("assurance_status")).local,null);
+ const b=await invoke("assurance_self_test");
+ assert.notEqual(a.receipt,b.receipt);
+ assert.equal((await invoke("assurance_status")).local.receipt,b.receipt);
+ tenant="tenant_a";
+ assert.equal((await invoke("assurance_status")).local.receipt,a.receipt);
+});
+test("no foreign claim disclosure or second app write across tenants",async t=>{
+ const {env,invoke,db}=await emptyFixture();
+ const auth=env.NEPTLIUM_API.authorize;
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+ env.NEPTLIUM_API.authorize=async(...args)=>({...await auth(...args),tenant:"other_tenant"});
+ const before=await invoke(post);
+ assert.equal(before.error,"independent_approval_required");
+ const subject=(await invoke("assurance_status")).operatorCode;
+ db.prepare("INSERT INTO journal(request,app,actor,tenant,reviewer,digest,created,expires,outcome) VALUES(?,?,?,?,?,?,1,2,'verified')")
+   .run("previous",env.PRODUCTION_APP_SHA256,subject,"unrelated_tenant","independent",reviewedDigest);
+ assert.deepEqual(await invoke(post),before);
+ env.NEPTLIUM_API.authorize=auth;
+ assert.equal((await invoke("assurance_status")).probe,"not disclosed");
+ assert.equal((await invoke(post)).error,"governance_evidence_required");
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM journal").get().n,1);
+ assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
+});
+test("invalid MCP versions fail before authorization and side effects",async t=>{
+ const {env,db}=setup();
+ const f=t.mock.method(env.NEPTLIUM_API,"authorize");
+ for(const version of ["","bad","2025-03-26, 2025-11-25","2099-12-31"]){
+   const r=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{
+     "MCP-Protocol-Version":version,authorization:"Bearer simulated-A","content-type":"application/json"},
+     body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"assurance_self_test"}})}),env);
+   assert.equal(r.status,400);
+ }
+ assert.equal(f.mock.callCount(),0);
+ assert.equal(db.prepare("select count(*) n from tenant_checks").get().n,0);
+});
+test("approved policy artifact exactly matches outgoing bytes and journal digest",async t=>{
+ const {invoke,db}=await emptyFixture();
+ const f=t.mock.method(globalThis,"fetch",async(url)=>url.includes("/wallets?")?
+   Response.json({data:[]}):Response.json(responsePolicy("fixture_policy",reviewedPolicy.toString())));
+ assert.equal((await invoke(post)).write,"verified");
+ const writes=f.mock.calls.filter(x=>x.arguments[1].method==="POST");
+ assert.equal(writes.length,1);
+ assert.deepEqual(Buffer.from(writes[0].arguments[1].body),reviewedPolicy);
+ assert.equal(db.prepare("SELECT digest FROM journal").get().digest,reviewedDigest);
+});
