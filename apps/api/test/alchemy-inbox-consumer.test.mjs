@@ -645,3 +645,89 @@ test('operator recheck reads a single processed delivery, reports drift and neve
     count: 1,
   });
 });
+
+test('finalized Base scan distinguishes missing and conflicting evidence without manufacturing inbox events', async () => {
+  const [evidence] = await storedEvidence();
+  const { request } = fixture();
+  const readRpc = async (method, params) =>
+    (await (await request(config.rpcUrl, { body: JSON.stringify({ method, params }) })).json())
+      .result;
+  const receipt = await readRpc('eth_getTransactionReceipt', [txHash]);
+  const log = { ...receipt.logs[0], removed: false };
+  const route = {
+    id: evidence.depositRouteId,
+    deposit_address: recipient,
+    memo_or_tag: null,
+    funding_intent_id: evidence.fundingIntentId,
+    treasury_destination_id: evidence.treasuryDestinationId,
+  };
+  async function scan({
+    stored = [{ evidence }],
+    logs = [log],
+    drift = false,
+    fork = false,
+    finalized = '0x15',
+    partial = false,
+  } = {}) {
+    let reads = 0,
+      anchors = 0;
+    const worker = new AlchemyInboxConsumer(config, async (url, init) => {
+      const u = new URL(url);
+      if (u.pathname.endsWith('provider_observation_evidence_v2') || u.searchParams.has('id')) {
+        assert.equal(init.method ?? 'GET', 'GET');
+        const items = u.searchParams.has('id')
+          ? [drift && reads++ ? { ...route, deposit_address: sender } : route]
+          : stored;
+        return Response.json(items, {
+          headers: { 'content-range': partial ? '0-0/2' : items.length ? '0-0/1' : '*/0' },
+        });
+      }
+      if (init.body) {
+        const { method, params } = JSON.parse(init.body);
+        const response = (result) => Response.json({ jsonrpc: '2.0', id: 1, result });
+        if (method === 'eth_getLogs') {
+          assert.equal(params[0].topics[2], log.topics[2]);
+          assert.equal(params[0].address, BASE_MAINNET_USDC_CONTRACT);
+          return response(logs);
+        }
+        if (params[0] === 'finalized') return response({ number: finalized, hash: blockHash });
+        if (params[0] === '0x12')
+          return response({ number: '0x12', hash: fork && anchors++ ? secondHash : blockHash });
+      }
+      assert.ok(url === config.rpcUrl || u.pathname.endsWith('deposit_routes'));
+      return request(url, init);
+    });
+    return worker.scanFinalized(route.id, 16, 18);
+  }
+  assert.deepEqual(await scan(), {
+    state: 'NO_GAP_OBSERVED',
+    checked: 1,
+    missing: 0,
+    conflicting: 0,
+    canonical: false,
+  });
+  assert.deepEqual(await scan({ stored: [] }), {
+    state: 'REVIEW_REQUIRED',
+    checked: 1,
+    missing: 1,
+    conflicting: 0,
+    canonical: false,
+  });
+  assert.equal(
+    (await scan({ stored: [{ evidence: { ...evidence, blockHash: secondHash } }] })).conflicting,
+    1,
+  );
+  assert.equal((await scan({ logs: [] })).checked, 0);
+  for (const options of [
+    { partial: true },
+    { drift: true },
+    { fork: true },
+    { finalized: '0x11' },
+    { logs: [log, log] },
+    { logs: [{ ...log, removed: true }] },
+    { logs: [{ ...log, data: secondHash }] },
+  ])
+    await assert.rejects(scan(options));
+  await assert.rejects(fixture().consumer.scanFinalized(route.id, 1, 101));
+  await assert.rejects(fixture({ testnet: true }).consumer.scanFinalized(route.id, 1, 2));
+});

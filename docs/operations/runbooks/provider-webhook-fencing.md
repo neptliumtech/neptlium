@@ -13,3 +13,13 @@ Keep delivery, worker execution and customer financial activation separate. The 
 ### Recheck one processed Base delivery
 
 From an approved production operator environment, run `node dist/alchemy-recovery.js --recheck EVENT_ID` for a processed Alchemy event with stored observations. The worker reads the inbox and evidence together and revalidates receipts, canonical blocks and current routes. Output contains only state, count and the noncanonical flag. REOBSERVED means the observations still match at this check. It confers no settlement authority. REVIEW_REQUIRED exits nonzero. Preserve the original record and investigate route changes, block replacement or declining confirmations. An incomplete read or RPC failure also exits nonzero and requires investigation before retry. Never replay a processed delivery to clear a discrepancy.
+
+### Check for missed Base transfers
+
+In the authorized operator environment, run `node dist/alchemy-recovery.js --scan ROUTE_UUID FIRST_BLOCK LAST_BLOCK` with decimal heights. Use an existing active Base USDC route and a reviewed period of address assignment. Ranges are inclusive, with a maximum of 100 finalized blocks and 100 matching logs per invocation. Split busy ranges. The command checks the recipient topic, contract, receipt, amount, block membership, route and stored evidence. The final block and route must remain stable. Only aggregate counts are printed.
+
+NO_GAP_OBSERVED covers returned logs in that range only. A single RPC cannot prove completeness. Zero checked transfers provides no evidence of delivery. REVIEW_REQUIRED means at least one transfer lacks matching evidence. Keep the range and route in the restricted investigation record, check provider delivery history and recover the authentic signed event through the existing ingress. An incomplete query exits nonzero and must be repeated. Never manufacture a webhook, alter the original evidence or credit funds from the scan.
+
+### Compare Stripe subscription status
+
+From the built API directory run `node stripe-reconcile.mjs --test` or `node stripe-reconcile.mjs --live` in the corresponding authorized environment. Supply STRIPE_RECONCILIATION_ROW_ID and STRIPE_RECONCILIATION_KEY through secure operator configuration, using a restricted subscription read key. STRIPE_WEBHOOK_ENVIRONMENT and the Supabase project must match the selected scope. Exit 0 indicates matching statuses, 2 requires investigation, and 1 means no reliable comparison was possible. Inspect event ordering and verified delivery before any separately authorized recovery. This check cannot update entitlements.

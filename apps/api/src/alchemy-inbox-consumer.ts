@@ -66,7 +66,6 @@ export class AlchemyInboxConsumer {
     payload: Record<string, unknown>,
     renew?: () => Promise<void>,
   ): Promise<AlchemyTransferObservation[]> {
-    const rpc = (method: string, params: unknown[]) => this.rpc(method, params, renew);
     validateAlchemyEnvelope(payload, {
       webhookId: this.config.webhookId,
       environment: this.rail.environment,
@@ -74,6 +73,15 @@ export class AlchemyInboxConsumer {
     const activity = (
       payload.event as { activity: Array<{ hash?: string; blockNum?: unknown; log?: unknown }> }
     ).activity;
+    return this.resolveTransactions(activity, String(payload.createdAt), renew);
+  }
+
+  private async resolveTransactions(
+    activity: Array<{ hash?: string; blockNum?: unknown; log?: unknown }>,
+    observedAt: string,
+    renew?: () => Promise<void>,
+  ): Promise<AlchemyTransferObservation[]> {
+    const rpc = (method: string, params: unknown[]) => this.rpc(method, params, renew);
     if (!activity.length || activity.length > 100) throw unavailable();
     if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16))
       throw unavailable();
@@ -222,7 +230,7 @@ export class AlchemyInboxConsumer {
           tokenContract: this.rail.contract,
           tokenDecimals: 6,
           logIndex: Number(BigInt(log.logIndex)),
-          observedAt: String(payload.createdAt),
+          observedAt,
           treasuryDestinationId: routes[0].treasury_destination_id,
           depositRouteId: routes[0].id,
           fundingIntentId: routes[0].funding_intent_id,
@@ -355,6 +363,182 @@ export class AlchemyInboxConsumer {
     }
     const { state } = await this.recheck(item.payload, previous);
     return { state, canonical: false, count: previous.length };
+  }
+
+  /** Investigate an inclusive finalized range. Never fabricate a signed delivery. */
+  async scanFinalized(routeId: string, start: number, end: number) {
+    if (
+      this.rail.scope !== 'live' ||
+      !routeIdentifier(routeId) ||
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      start < 0 ||
+      end < start ||
+      end - start >= 100
+    )
+      throw unavailable();
+    const rows = async (table: string, params: Record<string, string>) => {
+      const response = await this.request(
+        this.config.supabaseUrl + '/rest/v1/' + table + '?' + new URLSearchParams(params),
+        {
+          headers: { ...supabaseServerHeaders(this.config.serviceRoleKey), Prefer: 'count=exact' },
+          redirect: 'error',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+      if (response.status !== 200) throw unavailable();
+      const items: unknown = await response.json();
+      if (
+        !Array.isArray(items) ||
+        response.headers.get('content-range') !==
+          (items.length ? '0-' + (items.length - 1) + '/' + items.length : '*/0')
+      )
+        throw unavailable();
+      return items;
+    };
+    const route = async () => {
+      const found = await rows('deposit_routes', {
+        id: 'eq.' + routeId,
+        environment: 'eq.live',
+        network: 'eq.BASE',
+        asset: 'eq.USDC',
+        status: 'eq.active',
+        select: 'id,deposit_address,memo_or_tag,funding_intent_id,treasury_destination_id',
+        limit: '2',
+      });
+      const row = found[0];
+      if (
+        found.length !== 1 ||
+        row?.id !== routeId ||
+        typeof row.deposit_address !== 'string' ||
+        !/^0x[0-9a-f]{40}$/i.test(row.deposit_address) ||
+        /^0x0{40}$/i.test(row.deposit_address) ||
+        ![null, ''].includes(row.memo_or_tag) ||
+        !routeIdentifier(row.funding_intent_id) ||
+        !routeIdentifier(row.treasury_destination_id)
+      )
+        throw unavailable();
+      return row;
+    };
+    const original = await route();
+    const recipient = original.deposit_address.toLowerCase();
+    const topic = '0x' + recipient.slice(2).padStart(64, '0');
+    const toBlock = '0x' + end.toString(16);
+    const anchor = async () => {
+      if ((await this.rpc('eth_chainId', [])) !== '0x2105') throw unavailable();
+      const finalized = await this.rpc('eth_getBlockByNumber', ['finalized', false]);
+      if (
+        typeof finalized?.number !== 'string' ||
+        !quantity.test(finalized.number) ||
+        BigInt(finalized.number) < BigInt(end)
+      )
+        throw unavailable();
+      const block = await this.rpc('eth_getBlockByNumber', [toBlock, false]);
+      if (
+        block?.number !== toBlock ||
+        (finalized.number === toBlock &&
+          normalizedHash(finalized.hash) !== normalizedHash(block.hash))
+      )
+        throw unavailable();
+      return normalizedHash(block.hash);
+    };
+    const first = await anchor();
+    const logs = await this.rpc('eth_getLogs', [
+      {
+        fromBlock: '0x' + start.toString(16),
+        toBlock,
+        address: this.rail.contract,
+        topics: [transferTopic, null, topic],
+      },
+    ]);
+    if (!Array.isArray(logs) || logs.length > 100) throw unavailable();
+    const indices = new Set<string>();
+    const activity = logs.map((log) => {
+      if (
+        log?.removed !== false ||
+        log.address?.toLowerCase() !== this.rail.contract ||
+        !Array.isArray(log.topics) ||
+        log.topics.length !== 3 ||
+        log.topics[0]?.toLowerCase() !== transferTopic ||
+        log.topics[2]?.toLowerCase() !== topic ||
+        !addressTopic.test(log.topics[1]) ||
+        typeof log.blockNumber !== 'string' ||
+        !quantity.test(log.blockNumber) ||
+        BigInt(log.blockNumber) < BigInt(start) ||
+        BigInt(log.blockNumber) > BigInt(end) ||
+        typeof log.logIndex !== 'string' ||
+        !quantity.test(log.logIndex) ||
+        typeof log.data !== 'string' ||
+        !hash.test(log.data)
+      )
+        throw unavailable();
+      const index = normalizedHash(log.blockHash) + ':' + BigInt(log.logIndex);
+      if (indices.has(index)) throw unavailable();
+      indices.add(index);
+      return { hash: normalizedHash(log.transactionHash), log };
+    });
+    const observations = activity.length
+      ? await this.resolveTransactions(activity, new Date().toISOString())
+      : [];
+    const transfers = observations.filter((x) => x.to === recipient);
+    if (transfers.length !== logs.filter((log) => BigInt(log.data) > 0n).length)
+      throw unavailable();
+    let missing = 0,
+      conflicting = 0;
+    for (const transfer of transfers) {
+      const current = normalizeAlchemyObservation(transfer, 'LIVE');
+      const log = logs.find(
+        (x) =>
+          normalizedHash(x.transactionHash) === current.transactionHash &&
+          Number(BigInt(x.logIndex)) === current.logIndex,
+      );
+      if (
+        !log ||
+        current.depositRouteId !== routeId ||
+        current.fundingIntentId !== original.funding_intent_id ||
+        current.treasuryDestinationId !== original.treasury_destination_id ||
+        BigInt(log.data).toString() !== current.rawAtomicAmount ||
+        '0x' + log.topics[1].slice(-40).toLowerCase() !== current.sender
+      )
+        throw unavailable();
+      const stored = await rows('provider_observation_evidence_v2', {
+        environment: 'eq.live',
+        tx_hash: 'eq.' + current.transactionHash,
+        log_index: 'eq.' + current.logIndex,
+        select: 'evidence',
+        limit: '100',
+      });
+      if (!stored.length) missing++;
+      else if (
+        stored.some(
+          ({ evidence }) =>
+            !Number.isSafeInteger(evidence?.confirmations) ||
+            evidence.confirmations < 1 ||
+            evidence.confirmations > (current.confirmations ?? 0) ||
+            typeof evidence.observedAt !== 'string' ||
+            !Number.isFinite(Date.parse(evidence.observedAt)) ||
+            !isDeepStrictEqual(
+              {
+                ...current,
+                observedAt: evidence.observedAt,
+                confirmations: evidence.confirmations,
+              },
+              evidence,
+            ),
+        )
+      )
+        conflicting++;
+    }
+    if ((await anchor()) !== first || !isDeepStrictEqual(original, await route()))
+      throw unavailable();
+    return {
+      state: missing || conflicting ? 'REVIEW_REQUIRED' : 'NO_GAP_OBSERVED',
+      canonical: false,
+      checked: transfers.length,
+      missing,
+      conflicting,
+    };
   }
 
   recover(limit = 25) {

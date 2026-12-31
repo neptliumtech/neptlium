@@ -39,7 +39,23 @@ export async function recoverAlchemyBatch(
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
-    if (process.argv.length === 4 && process.argv[2] === '--recheck') {
+    if (process.argv.length === 6 && process.argv[2] === '--scan') {
+      const [route, start, end] = process.argv.slice(3);
+      if (
+        !route ||
+        !start ||
+        !end ||
+        ![start, end].every((value) => /^(0|[1-9][0-9]*)$/.test(value))
+      )
+        throw new Error('Invalid scan range');
+      const result = await liveConsumer(process.env).scanFinalized(
+        route,
+        Number(start),
+        Number(end),
+      );
+      process.stdout.write(JSON.stringify(result) + '\n');
+      if (result.state !== 'NO_GAP_OBSERVED') process.exitCode = 1;
+    } else if (process.argv.length === 4 && process.argv[2] === '--recheck') {
       const result = await liveConsumer(process.env).reconcileStored(process.argv[3] ?? '');
       process.stdout.write(JSON.stringify(result) + '\n');
       if (result.state !== 'REOBSERVED') process.exitCode = 1;

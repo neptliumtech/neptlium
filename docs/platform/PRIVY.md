@@ -36,3 +36,7 @@ The previous #361 head 5bd3cd44d93094117548b4d636ae5c7cc69b34c1 reported 19 succ
 ## Policy evidence comparison
 
 The shared policy comparison in `apps/api/src/privy-customer-quorum-evidence.ts` repeats the customer-only quorum check and compares each complete [Privy policy response](https://docs.privy.io/api-reference/policies/get) against an independently approved server snapshot. A changed field, missing policy or empty ALLOW condition list blocks verification. Snapshot equality does not assess policy safety. Never source the approval baseline from the request or the observation under review. Production requires authenticated reads for the same application, governed snapshot storage and freshness checks. This helper does not provision, sign or authorize funds.
+
+### Policy approval lifetime
+
+The production reader takes credentials separately from the approved application's policyReview. An independent reviewer must bind snapshots to the production app and provide review and expiration times. Missing, expired, future or revoked approval blocks provider evidence. Refresh trusted server configuration on early revocation. The adapter checks the configured approval during reads and again after the final binding lookup. It does not subscribe to revocation updates or authorize signing.

@@ -1,3 +1,4 @@
+import { TransactionList } from './TransactionList';
 import Link from 'next/link';
 import { requireUser } from '@/lib/auth';
 import { getCanonicalBalances, getFundingActivity, getTransferActivity } from '@/lib/api/financial';
@@ -99,53 +100,65 @@ export default async function TransactionsPage() {
           No deposits or transfers are recorded.
         </ProductStateMessage>
       )}
-      {rows.map((row) => {
-        const matches = balances?.filter(
-          (balance) => balance.asset === row.asset && balance.network === row.network,
-        );
-        const decimals = governedDecimals(matches?.length === 1 ? matches[0] : undefined);
-        return (
-          <details className="op-panel min-w-0" key={row.type + ':' + row.id}>
-            <summary className="cursor-pointer py-2">
-              <strong>
-                {row.type} · {row.asset} · {row.network ?? row.rail}
-              </strong>
-              <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                {row.amount_atomic == null ? (
-                  'Amount not reported'
-                ) : decimals === null ||
-                  typeof row.amount_atomic !== 'string' ||
-                  !/^\d+$/.test(row.amount_atomic) ? (
-                  'Amount unavailable'
-                ) : (
-                  <FinancialValue
-                    className="break-all"
-                    valueAtomic={row.amount_atomic}
-                    asset={row.asset}
-                    decimals={decimals}
-                  />
-                )}
-                <ProductStateBadge state={stateFor(row.state)}>
-                  {row.state.replaceAll('_', ' ')}
-                </ProductStateBadge>
-                <time dateTime={row.updated_at}>
-                  Updated {new Date(row.updated_at).toUTCString()}
-                </time>
-              </span>
-            </summary>
-            <div className="mt-2 space-y-2 border-t border-border-hairline py-3 text-sm">
-              <p className="break-all">Reference: {row.id}</p>
-              <time dateTime={row.created_at}>
-                Created {new Date(row.created_at).toUTCString()}
-              </time>
-              <p>{guidance(row.state)}</p>
-              <Link href="/dashboard/capital-account#capital-state" className="op-button">
-                Check balances
-              </Link>
-            </div>
-          </details>
-        );
-      })}
+      {rows.length > 0 && (
+        <TransactionList
+          partial={funding.status === 'rejected' || transfers.status === 'rejected'}
+          records={rows.map((row) => {
+            const matches = balances?.filter(
+              (balance) => balance.asset === row.asset && balance.network === row.network,
+            );
+            const decimals = governedDecimals(matches?.length === 1 ? matches[0] : undefined);
+            return {
+              id: row.id,
+              type: row.type,
+              asset: row.asset,
+              network: row.network ?? row.rail,
+              state: row.state,
+              details: (
+                <details className="op-panel min-w-0" key={row.type + ':' + row.id}>
+                  <summary className="cursor-pointer py-2">
+                    <strong>
+                      {row.type} · {row.asset} · {row.network ?? row.rail}
+                    </strong>
+                    <span className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                      {row.amount_atomic == null ? (
+                        'Amount not reported'
+                      ) : decimals === null ||
+                        typeof row.amount_atomic !== 'string' ||
+                        !/^\d+$/.test(row.amount_atomic) ? (
+                        'Amount unavailable'
+                      ) : (
+                        <FinancialValue
+                          className="break-all"
+                          valueAtomic={row.amount_atomic}
+                          asset={row.asset}
+                          decimals={decimals}
+                        />
+                      )}
+                      <ProductStateBadge state={stateFor(row.state)}>
+                        {row.state.replaceAll('_', ' ')}
+                      </ProductStateBadge>
+                      <time dateTime={row.updated_at}>
+                        Updated {new Date(row.updated_at).toUTCString()}
+                      </time>
+                    </span>
+                  </summary>
+                  <div className="mt-2 space-y-2 border-t border-border-hairline py-3 text-sm">
+                    <p className="break-all">Reference: {row.id}</p>
+                    <time dateTime={row.created_at}>
+                      Created {new Date(row.created_at).toUTCString()}
+                    </time>
+                    <p>{guidance(row.state)}</p>
+                    <Link href="/dashboard/capital-account#capital-state" className="op-button">
+                      Check balances
+                    </Link>
+                  </div>
+                </details>
+              ),
+            };
+          })}
+        />
+      )}
     </div>
   );
 }

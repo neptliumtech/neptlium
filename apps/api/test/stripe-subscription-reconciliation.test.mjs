@@ -89,3 +89,72 @@ test('wrong database or key scope stops subscription inspection before any reque
   }
   assert.equal(calls.length, 0);
 });
+
+import { runStripeReconciliation } from '../stripe-reconcile.mjs';
+import { spawnSync } from 'node:child_process';
+
+const operator = {
+  STRIPE_RECONCILIATION_ROW_ID: id,
+  STRIPE_RECONCILIATION_KEY: 'rk_test_fixture',
+  STRIPE_WEBHOOK_ENVIRONMENT: 'test',
+  SUPABASE_SECRET_KEY: 'sb_secret_fixture',
+  SUPABASE_URL: 'https://ntbaoylcrwkowqqvzkno.supabase.co',
+};
+
+test('operator requires explicit isolated target, restricted key and matching project', async () => {
+  const { config, calls } = fixture();
+  for (const [args, override] of [
+    [[], {}],
+    [['--live'], {}],
+    [['--test', 'extra'], {}],
+    [['--test'], { STRIPE_RECONCILIATION_KEY: 'sk_test_fixture' }],
+    [['--test'], { VERCEL_ENV: 'production' }],
+    [['--test'], { SUPABASE_URL: 'https://udghxwlhztwxvkjaefjh.supabase.co' }],
+    [
+      ['--live'],
+      { STRIPE_RECONCILIATION_KEY: 'rk_live_fixture', STRIPE_WEBHOOK_ENVIRONMENT: 'live' },
+    ],
+  ]) {
+    assert.equal(
+      (await runStripeReconciliation(args, { ...operator, ...override }, config.request)).exitCode,
+      1,
+    );
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('operator reports only status evidence and separates attention from availability', async () => {
+  for (const [status, code] of [
+    ['active', 2],
+    [null, 2],
+    ['canceled', 0],
+  ]) {
+    const { config, calls } = fixture({ status });
+    const result = await runStripeReconciliation(['--test'], operator, config.request);
+    assert.equal(result.exitCode, code);
+    assert.equal(result.output.providerStatus, 'canceled');
+    assert.doesNotMatch(JSON.stringify(result), /fixture|11111111/);
+    assert.ok(calls.every(([, options]) => options.method === 'GET'));
+  }
+  const failed = await runStripeReconciliation(['--test'], operator, async () => {
+    throw new Error(operator.SUPABASE_SECRET_KEY);
+  });
+  assert.deepEqual(failed, {
+    exitCode: 1,
+    output: { comparison: 'unavailable', canonicalMutation: false },
+  });
+});
+
+test('CLI fails closed without target and never prints its environment', () => {
+  const child = spawnSync(process.execPath, ['stripe-reconcile.mjs'], {
+    cwd: new URL('../', import.meta.url),
+    env: operator,
+    encoding: 'utf8',
+  });
+  assert.equal(child.status, 1);
+  assert.equal(child.stderr, '');
+  assert.deepEqual(JSON.parse(child.stdout), {
+    comparison: 'unavailable',
+    canonicalMutation: false,
+  });
+});

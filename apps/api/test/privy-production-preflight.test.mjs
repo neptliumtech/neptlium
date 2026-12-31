@@ -262,7 +262,14 @@ const policy = {
 const reader = {
   appId: app.appId,
   readOnlyAppSecret: 'provider-fixture',
-  approvedSnapshots: [policy],
+};
+const policyReview = {
+  appId: app.appId,
+  environment: 'production',
+  reviewedAtMs: Date.now() - 60000,
+  expiresAtMs: Date.now() + 3600000,
+  revokedAtMs: null,
+  snapshots: [policy],
 };
 function productionReader({
   wallet = {},
@@ -271,13 +278,15 @@ function productionReader({
   user = {},
   revoked = false,
   secret = reader,
+  review = policyReview,
+  onRead = () => {},
 } = {}) {
   const calls = [];
   let bindings = 0;
   const run = productionPrivyBindingCheck(
     runtime,
     app.appId,
-    app,
+    { ...app, policyReview: review },
     async (url, init) => {
       if (url === issuer + '/user') return Response.json({ id: sub });
       if (url.startsWith(project + '/rest/v1/identity_provider_subjects?'))
@@ -291,6 +300,7 @@ function productionReader({
         return Response.json(revoked && bindings > 1 ? [] : [binding]);
       }
       calls.push({ url, init });
+      onRead(calls.length);
       switch (url) {
         case 'https://api.privy.io/v1/users/custom_auth/id':
           return Response.json({ id: binding.privyUserId, is_guest: false, ...user });
@@ -372,4 +382,44 @@ test('production reads fail closed on ownership drift, policy drift, revocation 
   const { run, calls } = productionReader();
   await assert.rejects(run(token({ aal: 'aal1' })));
   assert.equal(calls.length, 0);
+});
+
+test('production credentials cannot self-approve policy content or use stale reviews', () => {
+  for (const secret of [null, false, 0, '', []]) assert.throws(() => productionReader({ secret }));
+  for (const patch of [
+    { appId: 'other' },
+    { environment: 'development' },
+    { revokedAtMs: Date.now() },
+    { reviewedAtMs: Date.now() + 3600000 },
+    { expiresAtMs: Date.now() - 1 },
+    { expiresAtMs: Number.NaN },
+    { snapshots: [] },
+  ])
+    assert.throws(() => productionReader({ review: { ...policyReview, ...patch } }));
+  assert.throws(() => productionReader({ review: null }));
+  assert.throws(() => productionReader({ secret: { ...reader, approvedSnapshots: [policy] } }));
+});
+
+test('a long-lived process stops provider reads when reviewed policy evidence expires', async (t) => {
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const review = { ...policyReview, expiresAtMs: now + 1000 };
+  const { run, calls } = productionReader({ review, onRead: () => t.mock.timers.tick(1100) });
+  await assert.rejects(run(token()));
+  assert.equal(calls.length, 1);
+  await assert.rejects(run(token()));
+  assert.equal(calls.length, 1);
+});
+
+test('policy approval must remain current through the final binding check', async (t) => {
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const { run, calls } = productionReader({
+    review: { ...policyReview, expiresAtMs: now + 1000 },
+    onRead: (n) => {
+      if (n === 4) t.mock.timers.tick(1000);
+    },
+  });
+  await assert.rejects(run(token()), { code: 'provider_wallet_conflict' });
+  assert.equal(calls.length, 4);
 });

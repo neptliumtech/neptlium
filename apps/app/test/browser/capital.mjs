@@ -29,7 +29,8 @@ const user = {
 };
 const password = randomUUID();
 const access = randomUUID();
-let aliasesFailed = false,
+let historyPage = false,
+  aliasesFailed = false,
   failed = true,
   revoked = false,
   logins = 0,
@@ -110,6 +111,20 @@ const fixture = createServer(async (req, res) => {
         ],
       });
     case '/v1/funding/activity':
+      if (historyPage && !failed)
+        return reply(200, {
+          state: 'VALUE',
+          data: Array.from({ length: 11 }, (_, i) => ({
+            id: 'deposit-search-' + i,
+            asset: 'ETH',
+            network: 'BASE',
+            rail: 'ETH_BASE',
+            state: i === 0 ? 'RECONCILED' : 'PENDING',
+            amount_atomic: null,
+            created_at: '2025-01-01T12:00:00Z',
+            updated_at: '2025-01-02T12:00:00Z',
+          })),
+        });
       return failed ? reply(503) : reply(200, { state: 'EMPTY', data: [] });
     case '/v1/treasury/aliases':
       if (aliasesFailed) return reply(503);
@@ -308,6 +323,7 @@ try {
   process.stdout.write('PASS destination recovery, recipient filtering and review reset\n');
   failed = true;
   await page.getByRole('tab', { name: 'Capital Context' }).click();
+  historyPage = true;
   await page.getByRole('link', { name: 'Full context' }).click();
   await visible('Deposit history unavailable.');
   await visible('1.25 USDC');
@@ -316,10 +332,28 @@ try {
   await visible('Settlement recorded. Reconciliation has not been confirmed.');
   assert.equal(await page.getByText('No capital activity yet').count(), 0);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const search = page.getByRole('searchbox', { name: 'Reference, asset or network' });
+  await search.fill('deposit-search');
+  await visible('No matches in loaded records. Some history is unavailable.');
+  assert.ok(!page.url().includes('deposit-search'));
   failed = false;
   await page.getByRole('link', { name: 'Reload activity' }).click();
   await page.getByText('Deposit history unavailable.').waitFor({ state: 'hidden' });
   await visible('1.25 USDC');
+  await visible('Showing 10 of 12 matching records.');
+  await page.getByRole('button', { name: 'Show more transactions' }).click();
+  await visible('Showing 12 of 12 matching records.');
+  await search.fill('  DePoSiT-SeArCh-10  ');
+  await visible('Showing 1 of 1 matching records.');
+  await page.locator('summary').press('Enter');
+  await visible('Reference: deposit-search-10');
+  await search.fill('base');
+  await page.getByLabel('Transaction type').selectOption('Deposit');
+  await page.getByLabel('Transaction status').selectOption('RECONCILED');
+  await visible('Showing 1 of 1 matching records.');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await visible('Showing 10 of 12 matching records.');
+  historyPage = false;
   await page.getByRole('link', { name: 'Back to Capital Account' }).click();
   await visible('View transfer details');
   process.stdout.write('PASS partial transaction history, keyboard details and retry\n');

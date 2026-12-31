@@ -40,6 +40,15 @@ interface ProductionEvidenceSources {
     subjectClaim: string;
     environment: 'production';
     policyIds: readonly string[];
+    /** Independent review record. The provider credential cannot supply the policy baseline. */
+    policyReview?: {
+      appId: string;
+      environment: 'production';
+      reviewedAtMs: number;
+      expiresAtMs: number;
+      revokedAtMs: null;
+      snapshots: readonly unknown[];
+    };
   };
 }
 
@@ -56,7 +65,6 @@ export function createPrivyProductionPreflight(
 type ProviderRead = {
   appId: string;
   readOnlyAppSecret: string;
-  approvedSnapshots: readonly unknown[];
 };
 
 function composePreflight(
@@ -92,9 +100,32 @@ function composePreflight(
   )
     throw denied();
 
+  if (
+    provider !== undefined &&
+    (!provider || typeof provider !== 'object' || Array.isArray(provider))
+  )
+    throw denied();
   const reader = provider === undefined ? undefined : structuredClone(provider);
+  const review = approved.policyReview;
+  function requireCurrentReview() {
+    const now = Date.now();
+    if (
+      !review ||
+      review.appId !== configuredAppId ||
+      review.environment !== 'production' ||
+      review.revokedAtMs !== null ||
+      !Number.isSafeInteger(review.reviewedAtMs) ||
+      !Number.isSafeInteger(review.expiresAtMs) ||
+      review.reviewedAtMs <= 0 ||
+      review.reviewedAtMs > now ||
+      now >= review.expiresAtMs
+    )
+      throw denied();
+    return review.snapshots;
+  }
   if (reader) {
     if (
+      'approvedSnapshots' in reader ||
       reader.appId !== configuredAppId ||
       typeof reader.readOnlyAppSecret !== 'string' ||
       !reader.readOnlyAppSecret ||
@@ -103,7 +134,8 @@ function composePreflight(
       reader.readOnlyAppSecret === config.SUPABASE_ANON_KEY
     )
       throw denied();
-    assertPrivyPolicyMatch(approved.policyIds, reader.approvedSnapshots, reader.approvedSnapshots);
+    const approvedSnapshots = requireCurrentReview();
+    assertPrivyPolicyMatch(approved.policyIds, approvedSnapshots, approvedSnapshots);
   }
   const read: typeof fetch = async (url, init) => {
     if (typeof url !== 'string' || new URL(url).origin !== project) throw denied();
@@ -171,6 +203,7 @@ function composePreflight(
       });
       const rows = await lookup(query);
       const row = rows[0];
+      let providerEvidenceVerified = false;
       if (
         // A session can expire while the binding lookup is in flight.
         claims.exp <= Math.floor(Date.now() / 1000) ||
@@ -199,17 +232,46 @@ function composePreflight(
         !isDeepStrictEqual([...row.expectedPolicyIds].sort(), [...approved.policyIds].sort())
       )
         throw denied();
+      const review = approved.policyReview;
+      function requireCurrentReview() {
+        const now = Date.now();
+        if (
+          !review ||
+          review.appId !== configuredAppId ||
+          review.environment !== 'production' ||
+          review.revokedAtMs !== null ||
+          !Number.isSafeInteger(review.reviewedAtMs) ||
+          !Number.isSafeInteger(review.expiresAtMs) ||
+          review.reviewedAtMs <= 0 ||
+          review.reviewedAtMs > now ||
+          now >= review.expiresAtMs
+        )
+          throw denied();
+        return review.snapshots;
+      }
       if (reader) {
-        await compareProductionPrivyResponses(reader, principal, row, request);
+        const approvedSnapshots = requireCurrentReview();
+        await compareProductionPrivyResponses(
+          { ...reader, approvedSnapshots },
+          principal,
+          row,
+          (url, init) => {
+            requireCurrentReview();
+            if (claims.exp <= Math.floor(Date.now() / 1000)) throw denied();
+            return request(url, init);
+          },
+        );
         // Detect revocation or reassignment during the provider reads.
         const current = await lookup(query);
+        requireCurrentReview();
         if (!isDeepStrictEqual(current, rows) || claims.exp <= Math.floor(Date.now() / 1000))
           throw denied();
+        providerEvidenceVerified = true;
       }
       return {
         environment: 'production',
         personalBindingMatched: true,
-        providerEvidenceVerified: reader !== undefined,
+        providerEvidenceVerified,
         signingAuthorized: false,
         fundingAuthorized: false,
         canonical: false,
