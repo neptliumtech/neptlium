@@ -1,0 +1,38 @@
+name: OSS Financial Invariant Laboratory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-financial-invariant-lab.yml"
+      - "apps/api/test/oss-financial-invariant-lab.test.mjs"
+      - "docs/engineering/oss/finance/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-financial-invariants:
+    name: oss-financial-invariants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact candidate revision without stored credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Execute isolated proposal invariants against in-memory PGlite
+        env:
+          NEPTLIUM_OSS_ALLOW_DISPOSABLE_FIN_SQL: "1"
+        run: pnpm --filter @neptlium/api exec node --test test/oss-financial-invariant-lab.test.mjs
