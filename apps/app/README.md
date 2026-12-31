@@ -43,3 +43,7 @@ pnpm --filter @neptlium/app build
 ```
 
 Architecture: [`docs/product/CAPITAL.md`](../../docs/product/CAPITAL.md), [`docs/platform/IDENTITY.md`](../../docs/platform/IDENTITY.md), and [`docs/financial/FUNDING.md`](../../docs/financial/FUNDING.md).
+
+### Authenticated Capital browser test
+
+Run `pnpm --filter @neptlium/app test:capital-browser` with Chromium installed at /usr/bin/chromium or set CHROMIUM_PATH to its executable. Run in an isolated checkout without another Next.js process. The test starts temporary loopback Auth and API fixtures and exercises the sign-in UI, account details, partial history recovery, movement review, responsive layouts and revoked sessions. It uses synthetic data and rejects unexpected financial writes.

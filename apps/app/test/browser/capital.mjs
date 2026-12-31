@@ -1,0 +1,241 @@
+// Run from apps/app with Playwright available to Node and a local Chromium executable.
+// node test/browser/capital.mjs
+import { readFileSync, writeFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+const require = createRequire(import.meta.url);
+const { chromium } = require('@playwright/test');
+const host = '127.0.0.1';
+async function listen(server) {
+  server.listen(0, host);
+  await once(server, 'listening');
+  return server.address().port;
+}
+const reservation = createServer();
+const port = await listen(reservation);
+const origin = 'http://' + host + ':' + port;
+const user = {
+  id: randomUUID(),
+  email: 'capital@example.invalid',
+  role: 'authenticated',
+  aud: 'authenticated',
+  app_metadata: {},
+  user_metadata: {},
+};
+const password = randomUUID();
+const access = randomUUID();
+let failed = true,
+  revoked = false,
+  logins = 0,
+  reads = 0;
+const writes = [];
+const fixture = createServer(async (req, res) => {
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('access-control-allow-headers', '*');
+  res.setHeader('access-control-allow-methods', 'POST,GET,OPTIONS');
+  const reply = (status, data = {}) => {
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(data));
+  };
+  const path = new URL(req.url, origin).pathname;
+  if (req.method === 'OPTIONS') return reply(200);
+  if (req.method === 'POST' && req.url === '/auth/v1/token?grant_type=password') {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const input = JSON.parse(body);
+    if (input.email !== user.email || input.password !== password) return reply(400);
+    logins++;
+    return reply(200, {
+      user,
+      access_token: access,
+      refresh_token: randomUUID(),
+      token_type: 'bearer',
+      expires_in: 3600,
+    });
+  }
+  if (req.method !== 'GET') {
+    writes.push(path);
+    return reply(405);
+  }
+  if (revoked || req.headers.authorization !== 'Bearer ' + access)
+    return reply(401, { message: 'Session expired' });
+  switch (path) {
+    case '/auth/v1/user':
+      return reply(200, user);
+    case '/v1/account/context':
+      return reply(200, {
+        id: user.id,
+        email: user.email,
+        role: 'user',
+        fullName: 'Capital Fixture',
+      });
+    case '/v1/capital-account/balances':
+      reads++;
+      return reply(200, {
+        state: 'VALUE',
+        source: 'NEPTLIUM_CANONICAL_LEDGER',
+        contract_version: 2,
+        balances: [
+          {
+            asset: 'USDC',
+            network: 'BASE',
+            decimals: 6,
+            atomic_precision: 6,
+            total_atomic: '10000000',
+            available_atomic: '6000000',
+            pending_atomic: '500000',
+            reserved_atomic: '1000000',
+            restricted_atomic: '2500000',
+          },
+        ],
+      });
+    case '/v1/funding/activity':
+      return failed ? reply(503) : reply(200, { state: 'EMPTY', data: [] });
+    case '/v1/treasury/aliases':
+      return reply(200, { state: 'EMPTY', data: [] });
+    case '/v1/treasury/transfers':
+      return reply(200, {
+        state: 'VALUE',
+        data: [
+          {
+            id: 'transfer-fixture',
+            asset: 'USDC',
+            network: 'BASE',
+            rail: 'USDC_BASE',
+            state: 'SETTLED',
+            amount_atomic: '1250000',
+            created_at: '2025-03-01T12:00:00Z',
+            updated_at: '2025-03-02T12:00:00Z',
+          },
+        ],
+      });
+    case '/v1/funding/capabilities':
+    case '/v1/treasury/transfer-capabilities':
+      return reply(200, { capabilities: [] });
+    default:
+      return reply(503);
+  }
+});
+const backend = 'http://' + host + ':' + (await listen(fixture));
+await new Promise((resolve) => reservation.close(resolve));
+const originalTypes = readFileSync('next-env.d.ts', 'utf8');
+const app = spawn(
+  process.execPath,
+  [require.resolve('next/dist/bin/next'), 'dev', '--hostname', host, '--port', String(port)],
+  {
+    detached: true,
+    stdio: 'inherit',
+    env: {
+      HOME: process.env.HOME,
+      PATH: process.env.PATH,
+      NEXT_TELEMETRY_DISABLED: '1',
+      NEXT_PUBLIC_SITE_URL: origin,
+      NEXT_PUBLIC_SUPABASE_URL: backend,
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+      NEPTLIUM_API_URL: backend,
+    },
+  },
+);
+let browser, page;
+try {
+  for (let i = 0; i < 100; i++) {
+    if (app.exitCode !== null) throw Error('Next exited');
+    if (await fetch(origin + '/icon.svg', { signal: AbortSignal.timeout(10000) }).catch(() => null))
+      break;
+    await delay(200);
+  }
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
+  });
+  page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  page.setDefaultTimeout(20000);
+  await page.route('**/*', (route) =>
+    [origin, backend].includes(new URL(route.request().url()).origin)
+      ? route.continue()
+      : route.abort(),
+  );
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(origin + '/dashboard/capital');
+  assert.match(page.url(), /auth\/sign-in/);
+  await page.locator('input[type=email]').fill(user.email);
+  await page.locator('input[type=password]').fill(password);
+  await page.locator('button[type=submit]').click();
+  await page.waitForURL(origin + '/dashboard/capital', { timeout: 60000 });
+  const visible = (text) => page.getByText(text, { exact: false }).first().waitFor();
+  await visible('Restricted 25.0%');
+  await visible('Pending 5.0%');
+  await visible('Funding history unavailable');
+  assert.equal(logins, 1);
+  assert.ok(reads > 0);
+  await page.getByRole('link', { name: 'Check funding history again' }).click();
+  await visible('Funding history is unavailable');
+  await page.locator('summary').filter({ hasText: 'View transfer details' }).press('Enter');
+  await visible('Reference: transfer-fixture');
+  await visible('Await reconciliation');
+  await visible('1.25 USDC');
+  failed = false;
+  await page.getByRole('button', { name: 'Reload account data' }).click();
+  await page.waitForFunction(
+    () =>
+      location.hash === '#activity' &&
+      !document.body?.innerText.includes('Funding history is unavailable') &&
+      document.body?.innerText.includes('View transfer details'),
+  );
+  for (const width of [1280, 768, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.getByRole('tab', { name: 'Capital State' }).click();
+    await visible('2.5 USDC');
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'balance overflow ' + width,
+    );
+    await page.getByRole('tab', { name: 'Movement' }).click();
+    await visible('Await reconciliation');
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'overflow ' + width,
+    );
+    process.stdout.write('PASS width ' + width + '\n');
+  }
+  await page.reload();
+  await visible('Await reconciliation');
+  revoked = true;
+  await page.reload();
+  await page.waitForURL(/auth\/sign-in/);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(errors, []);
+  process.stdout.write(
+    'PASS Capital login, partial history recovery, refresh, revocation and read-only requests\n',
+  );
+} catch (error) {
+  if (page)
+    console.error(
+      page.url(),
+      (
+        await page
+          .locator('body')
+          .innerText({ timeout: 3000 })
+          .catch(() => '')
+      ).slice(0, 650),
+    );
+  throw error;
+} finally {
+  await browser?.close();
+  if (app.exitCode === null) {
+    process.kill(-app.pid, 'SIGTERM');
+    await once(app, 'exit');
+  }
+  if (
+    readFileSync('next-env.d.ts', 'utf8') ===
+    originalTypes.replace('./.next/types/', './.next/dev/types/')
+  )
+    writeFileSync('next-env.d.ts', originalTypes);
+  fixture.closeAllConnections();
+  fixture.close();
+}
