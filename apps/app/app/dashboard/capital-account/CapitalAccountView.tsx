@@ -19,7 +19,7 @@ import type {
 } from '@/lib/api/financial';
 import { createTransferAliasAction } from './actions';
 import { useDepositInstructions } from './useDepositInstructions';
-import { signInToContinueHref } from '@/lib/funding/outcome';
+import { matchDepositRoute, signInToContinueHref } from '@/lib/funding/outcome';
 import {
   FinancialValue,
   ProductStateBadge,
@@ -190,24 +190,26 @@ export function CapitalAccountView({
   const [active, setActive] = useState<Tab>('Capital State');
   const [selectedCapability, setSelectedCapability] = useState(capabilities[0]?.code ?? '');
   const deposit = useDepositInstructions(operationScope);
+  const selected = capabilities.find((item) => item.code === selectedCapability);
+  const checked = matchDepositRoute(deposit.result, selected);
   const fundingSessionExpired =
-    deposit.result?.ok === false
-      ? deposit.result.failure === 'SESSION_EXPIRED'
-      : deposit.result?.instructions.status === 'SESSION_EXPIRED';
+    checked?.ok === false
+      ? checked.failure === 'SESSION_EXPIRED'
+      : checked?.instructions.status === 'SESSION_EXPIRED';
   const isFundingPending = deposit.pending;
   // A lookup failure against a recorded intent is reported as such, never as
   // a failed intent; retrying recovers by the recorded intent ID.
   const fundingResult =
-    deposit.result?.ok && deposit.result.instructions.status === 'RESOLVED'
-      ? deposit.result.instructions.instruction
+    checked?.ok && checked.instructions.status === 'RESOLVED'
+      ? checked.instructions.instruction
       : null;
-  const fundingError = !deposit.result
+  const fundingError = !checked
     ? null
-    : deposit.result.ok
-      ? deposit.result.instructions.status === 'RESOLVED'
+    : checked.ok
+      ? checked.instructions.status === 'RESOLVED'
         ? null
-        : deposit.result.instructions.message
-      : deposit.result.error;
+        : checked.instructions.message
+      : checked.error;
   const [copied, setCopied] = useState<string | null>(null);
 
   const [selectedTransferCapability, setSelectedTransferCapability] = useState(
@@ -244,7 +246,6 @@ export function CapitalAccountView({
   const balanceError = position.kind === 'UNAVAILABLE';
   const balances =
     !balanceError && balanceSummary.state === 'READY' ? balanceSummary.data.balances : [];
-  const selected = capabilities.find((item) => item.code === selectedCapability);
   const selectedTransfer = transferCapabilities.find(
     (item) => item.code === selectedTransferCapability,
   );
@@ -552,6 +553,7 @@ export function CapitalAccountView({
                   <Label htmlFor="deposit-asset">Asset and network</Label>
                   <select
                     id="deposit-asset"
+                    disabled={isFundingPending}
                     value={selectedCapability}
                     onChange={(event) => {
                       setSelectedCapability(event.target.value);
@@ -658,7 +660,7 @@ export function CapitalAccountView({
                     ) : null}
                     {!fundingResult.deposit_address ? (
                       <p className="mt-4 text-sm leading-6 text-text-muted">
-                        Your funding route is still being prepared. Try again shortly.
+                        Do not send funds. No verified deposit address is available yet.
                       </p>
                     ) : null}
                     <div className="mt-5 border-t border-border-hairline pt-4">
@@ -670,6 +672,9 @@ export function CapitalAccountView({
                       <p className="sr-only" aria-live="polite">
                         {copied ? `${copied} copied` : ''}
                       </p>
+                      <Button className="mt-4" onClick={beginFunding} disabled={isFundingPending}>
+                        Check this request again
+                      </Button>
                       <Button
                         className="mt-4"
                         variant="secondary"

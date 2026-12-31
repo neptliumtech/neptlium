@@ -34,6 +34,10 @@ let failed = true,
   logins = 0,
   reads = 0;
 const writes = [];
+const intent = randomUUID();
+let creates = 0,
+  lookups = 0;
+const address = '0x' + '12'.repeat(20);
 const fixture = createServer(async (req, res) => {
   res.setHeader('access-control-allow-origin', origin);
   res.setHeader('access-control-allow-headers', '*');
@@ -57,6 +61,16 @@ const fixture = createServer(async (req, res) => {
       token_type: 'bearer',
       expires_in: 3600,
     });
+  }
+  if (
+    req.method === 'POST' &&
+    path === '/v1/funding/intents' &&
+    !revoked &&
+    req.headers.authorization === 'Bearer ' + access &&
+    req.headers['idempotency-key']
+  ) {
+    creates++;
+    return reply(201, { id: intent, rail: 'USDC_BASE', state: 'CREATED', replayed: false });
   }
   if (req.method !== 'GET') {
     writes.push(path);
@@ -131,7 +145,21 @@ const fixture = createServer(async (req, res) => {
         ],
       });
     case '/v1/funding/capabilities':
-      return reply(200, { capabilities: [] });
+      return reply(200, {
+        capabilities: [{ code: 'USDC_BASE', asset: 'USDC', network: 'BASE', state: 'ENABLED' }],
+      });
+    case '/v1/capital-account/deposit-instructions':
+      if (new URL(req.url, origin).searchParams.get('funding_intent_id') !== intent)
+        return reply(404);
+      lookups++;
+      return reply(200, {
+        funding_intent_id: intent,
+        capability: 'USDC_BASE',
+        asset: 'USDC',
+        network: lookups === 2 ? 'OTHER' : 'BASE',
+        state: lookups === 1 ? 'PENDING' : 'ENABLED',
+        deposit_address: address,
+      });
     case '/v1/treasury/transfer-capabilities':
       return reply(200, {
         capabilities: [
@@ -246,13 +274,29 @@ try {
   }
   await page.reload();
   await visible('Await reconciliation');
+  await page.goto(origin + '/dashboard/deposit/crypto');
+  await page.getByRole('button', { name: 'Get deposit instructions' }).click();
+  await visible('Your address is not ready yet');
+  await visible(intent);
+  assert.equal(await page.getByText(address).count(), 0);
+  await page.getByRole('button', { name: 'Check this request again' }).click();
+  await visible('The deposit route does not match this request');
+  assert.equal(await page.getByText(address).count(), 0);
+  await page.reload();
+  await page.getByRole('button', { name: 'Get deposit instructions' }).click();
+  await visible(address);
+  await visible('Ready to receive');
+  assert.equal(creates, 1);
+  assert.equal(lookups, 3);
+  await page.locator('summary').filter({ hasText: 'Sent the wrong asset' }).press('Enter');
+  await visible('Recovery may not be possible');
   revoked = true;
   await page.reload();
   await page.waitForURL(/auth\/sign-in/);
   assert.deepEqual(writes, []);
   assert.deepEqual(errors, []);
   process.stdout.write(
-    'PASS Capital login, partial history recovery, refresh, revocation and read-only requests\n',
+    'PASS Capital login, partial history recovery, refresh, revocation and one synthetic funding intent across three lookups\n',
   );
 } catch (error) {
   if (page)
