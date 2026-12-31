@@ -27,6 +27,7 @@ function fixture({
   testnet = false,
   mutate = () => {},
   separateBlocks = false,
+  span = 1,
   competingFork = false,
   changeBlock = () => {},
   changeReceipt = () => {},
@@ -42,6 +43,13 @@ function fixture({
 } = {}) {
   const calls = [];
   let blockReads = 0;
+  const upper = '0x' + (16 + span).toString(16);
+  const tip = '0x' + (21 + span - 1).toString(16);
+  const at = (n) => {
+    if (n === 16) return blockHash;
+    if (n === 16 + span) return '0x' + '6'.repeat(64);
+    return '0x' + n.toString(16).padStart(64, '0');
+  };
   const request = async (url, init = {}) => {
     calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : undefined });
     if (String(url).includes('/deposit_routes?')) return Response.json(routes);
@@ -52,11 +60,11 @@ function fixture({
         result = wrongChain ? '0x1' : testnet ? '0x14a34' : '0x2105';
         break;
       case 'eth_blockNumber':
-        result = '0x15';
+        result = tip;
         break;
       case 'eth_getBlockByNumber':
         assert.equal(body.params[1], false);
-        if (body.params[0] === '0x15') {
+        if (body.params[0] === tip) {
           result = { number: '0x15', hash: secondHash };
           break;
         }
@@ -72,6 +80,12 @@ function fixture({
                 : blockHash,
           transactions: body.params[0] === '0x11' ? [secondHash] : [txHash, secondHash],
         };
+        if (span > 1) {
+          const n = Number(body.params[0]);
+          result.hash = at(n);
+          result.parentHash = at(n - 1);
+          result.transactions = body.params[0] === upper ? [secondHash] : [txHash];
+        }
         changeBlock(result);
         break;
       case 'eth_getTransactionReceipt':
@@ -107,7 +121,7 @@ function fixture({
       result.transactionIndex = body.params[0] === txHash || separateBlocks ? '0x0' : '0x1';
       if (competingFork && body.params[0] !== txHash) result.blockHash = '0x' + '6'.repeat(64);
       if (separateBlocks && body.params[0] !== txHash) {
-        result.blockNumber = '0x11';
+        result.blockNumber = upper;
         result.blockHash = '0x' + '6'.repeat(64);
       }
       changeReceipt(result);
@@ -324,4 +338,15 @@ test('a single receipt displaced during route lookup cannot produce evidence', a
   });
   await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
   assert.equal(reads, 2);
+});
+
+test('sparse receipts resume without emitting partial evidence at the header budget', async () => {
+  const batch = structuredClone(payload);
+  batch.event.activity.push({ hash: secondHash });
+  for (const span of [99, 100]) {
+    const { consumer } = fixture({ separateBlocks: true, span });
+    if (span === 100)
+      await assert.rejects(consumer.resolve(batch), { code: 'provider_response_invalid' });
+    assert.equal((await consumer.resolve(batch)).length, 2);
+  }
 });

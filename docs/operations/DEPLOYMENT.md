@@ -62,3 +62,7 @@ At main `849f9350be2f209625bc319d0e4862d90eff8ea3`, production recorded 52 versi
 ### Read-only Treasury preflight
 
 Before applying 20261223043639, use `node scripts/treasury-release-check.mjs --before` from a reviewed checkout to generate the historical preflight. It expects only the preceding versions, verifies the recovered statement, rejects partial cutover objects, checks destination RLS and effective write privileges, and detects active challenges and conflicting relation locks. Both modes require stop-on-error and trusted catalog visibility. A successful snapshot cannot guarantee that another writer will not start. Maintain the externally verified pause through migration and postflight. The preflight does not certify legacy function containment. Run the default postflight before reopening traffic.
+
+### Sparse Base observation batches
+
+The observation worker verifies up to 100 ancestry headers per invocation. A retry on the same consumer can resume from a verified parent hash only when every receipt height and hash still matches. The worker rereads routes, receipts and the chain anchor. No partial result is emitted. The checkpoint is memory-only and may be discarded on restart or eviction. Keep sparse batches under operator review if the lease or retry budget is exhausted. Do not enable automated processing until retry continuity across workers has been demonstrated. Observations do not authorize ledger posting.
