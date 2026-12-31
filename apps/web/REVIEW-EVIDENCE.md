@@ -27,3 +27,20 @@ For local development enable verbose console messages, interact with the page
 and hide the tab to flush metrics. Only LCP and INP in milliseconds and CLS
 as a unitless score are logged. No route, identifier, raw entry or remote
 collector is needed. Development timing is unsuitable for release thresholds.
+
+### First matrix findings
+
+[Run 52883364830](https://github.com/neptliumtech/neptlium/actions/runs/52883364830)
+found a serious label-content-name-mismatch on the two candidate download
+collections in all 16 brand page cases. Both accessible names now begin with
+the complete visible label. Three 1024px continuity cases expected a desktop
+navigation bar inside the existing 68rem disclosure breakpoint. Verify both
+compact destinations and keyboard focus recovery at this width and retain the
+desktop spacing, contrast and keyboard checks above it.
+
+Initial Webpack analysis measured 280,612 gzip bytes across ten homepage
+scripts and 437,647 across 84 static scripts, unchanged from the earlier build.
+The largest shared chunk was 478,548 parsed bytes. Inspect shared UI imports
+of motion and select components before optimizing. The server bundled both
+tailwind-merge 3.3.1 and 3.6.0. No duplicate version was detected in the
+client analyzer's pnpm paths. Do not force version convergence across apps.
