@@ -23,7 +23,7 @@ import { FinancialValue, ProductStateBadge, type ProductStateName } from './Prod
 import type { ResourceState } from '@/lib/api/client';
 import type { CanonicalBalance, FundingCapability } from '@/lib/api/financial';
 import { customerStateFromCapability, customerStateFromLifecycle } from './customer-state';
-import { capitalBalanceView, type CapitalBalanceView } from './capital-balance';
+import { capitalBalanceView, capitalBreakdown, governedDecimals, type CapitalBalanceView } from './capital-balance';
 
 function relativeFreshness(value: string) {
   const delta = Date.now() - new Date(value).getTime();
@@ -122,13 +122,14 @@ function BalanceFigure({
 }) {
   if (!balance) return <span className={compact ? 'op-value-compact' : 'op-value'}>—</span>;
   // Without governed precision an atomic amount cannot be shown truthfully.
-  if (balance.decimals === null || balance.decimals === undefined)
+  const decimals = governedDecimals(balance);
+  if (decimals === null)
     return <span className={compact ? 'op-value-compact' : 'op-value'}>Amount unavailable</span>;
   return (
     <FinancialValue
       valueAtomic={balance[field]}
       asset={balance.asset}
-      decimals={balance.decimals}
+      decimals={decimals}
       className={compact ? 'op-value-compact' : 'op-value'}
     />
   );
@@ -415,13 +416,6 @@ export function CapitalExperience() {
   const liveTransfers = transferCapabilitiesAvailable
     ? enabled(snapshot.transferCapabilities.data)
     : [];
-  const total = balance ? BigInt(balance.total_atomic) : 0n;
-  const availablePercent =
-    balance && total > 0n ? Number((BigInt(balance.available_atomic) * 10_000n) / total) / 100 : 0;
-  const reservedPercent =
-    balance && total > 0n ? Number((BigInt(balance.reserved_atomic) * 10_000n) / total) / 100 : 0;
-  const pendingPercent = Math.max(0, 100 - availablePercent - reservedPercent);
-
   return (
     <div className="op-stack">
       <PageHeader
@@ -448,32 +442,50 @@ export function CapitalExperience() {
         </div>
       </section>
       <section className="op-panel">
-        <SectionHeading label="State" title="Capital breakdown" />
-        {balance && total > 0n ? (
-          <div className="op-capital-breakdown">
-            <div className="op-breakdown-bar">
-              <i style={{ width: `${availablePercent}%` }} />
-              <i style={{ width: `${reservedPercent}%` }} />
-              <i style={{ width: `${pendingPercent}%` }} />
-            </div>
-            <div className="op-breakdown-legend">
-              <span>
-                <i />
-                Available {availablePercent.toFixed(1)}%
-              </span>
-              <span>
-                <i />
-                Reserved {reservedPercent.toFixed(1)}%
-              </span>
-              <span>
-                <i />
-                Pending {pendingPercent.toFixed(1)}%
-              </span>
-            </div>
-          </div>
+        <SectionHeading
+          label="State"
+          title="Capital breakdown"
+          action={<Link href="/dashboard/capital-account#capital-state">Account details</Link>}
+        />
+        {balances.length ? (
+          balances.map((row) => {
+            const parts = capitalBreakdown(row);
+            return (
+              <div className="op-capital-breakdown" key={JSON.stringify([row.asset, row.network])}>
+                <div className="op-data-row">
+                  <strong>{row.asset} {row.network && `· ${row.network}`}</strong>
+                  <BalanceFigure balance={row} compact />
+                </div>
+                {parts.length > 0 && (
+                  <>
+                    <div className="op-breakdown-bar" aria-hidden="true">
+                      {parts.map((part) => (
+                        <i key={part.field} style={{ width: `${part.percent}%` }} />
+                      ))}
+                    </div>
+                    <div className="op-breakdown-legend">
+                      {parts.map((part) => (
+                        <span key={part.field}>
+                          <i aria-hidden="true" />
+                          {part.label} {part.display}
+                          <BalanceFigure balance={row} field={part.field} compact />
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })
         ) : (
           <div className="op-empty-row">
-            <strong>No capital breakdown yet</strong>
+            <strong>
+              {balanceView.kind === 'UNAVAILABLE'
+                ? 'Capital breakdown unavailable'
+                : balanceView.kind === 'ZERO'
+                  ? 'No funds to break down'
+                  : 'No capital breakdown yet'}
+            </strong>
             <span>Your capital breakdown will appear when verified balances are available.</span>
           </div>
         )}
@@ -520,9 +532,18 @@ export function CapitalExperience() {
           </div>
         </article>
         <article className="op-panel">
-          <SectionHeading label="Funding" title="Recent funding" />
+          <SectionHeading
+            label="Funding"
+            title="Recent funding"
+            action={<Link href="/dashboard/capital-account#activity">View details</Link>}
+          />
           <div className="op-row-list">
-            {activity.length ? (
+            {snapshot.fundingActivity.state !== 'READY' ? (
+              <div className="op-empty-row" role="status">
+                <strong>Funding history unavailable</strong>
+                <Link href="/dashboard/capital-account#activity">Check funding history again</Link>
+              </div>
+            ) : activity.length ? (
               activity.slice(0, 5).map((item) => (
                 <div className="op-data-row" key={item.id}>
                   <span>
@@ -550,9 +571,12 @@ export function CapitalExperience() {
         <ActivityRows />
       </section>
       <p className="op-footnote">
-        {transferCapabilitiesAvailable && liveTransfers.length
-          ? 'Transfer and withdrawal options are available from this Capital account.'
-          : 'Transfer and withdrawal are not currently available for this account.'}
+        {!transferCapabilitiesAvailable
+          ? 'Transfer and withdrawal eligibility could not be verified.'
+          : liveTransfers.length
+            ? 'You can review movement options. Submission is unavailable.'
+            : 'Transfer and withdrawal are not currently available for this account.'}{' '}
+        <Link href="/dashboard/capital-account#movement">Review movement options</Link>
       </p>
     </div>
   );

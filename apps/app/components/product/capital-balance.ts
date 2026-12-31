@@ -113,3 +113,26 @@ export function governedDecimals(balance: CanonicalBalance | undefined) {
     ? decimals
     : null;
 }
+
+/** Compute each bucket from its own ledger component. A residual is never pending money. */
+export function capitalBreakdown(balance: CanonicalBalance) {
+  if (!validBalance(balance) || balance.total_atomic === '0') return [];
+  const total = BigInt(balance.total_atomic);
+  const fields = [
+    ['Available', 'available_atomic'],
+    ['Reserved', 'reserved_atomic'],
+    ['Pending', 'pending_atomic'],
+    ['Restricted', 'restricted_atomic'],
+  ] as const;
+  return fields.map(([label, field]) => {
+    const amount = BigInt(balance[field]);
+    const percent = Number((amount * 10000n) / total) / 100;
+    const display =
+      amount > 0n && amount * 1000n < total
+        ? '<0.1%'
+        : amount < total && amount * 1000n > 999n * total
+          ? '>99.9%'
+          : (Number((amount * 1000n + total / 2n) / total) / 10).toFixed(1) + '%';
+    return { label, field, percent, display };
+  });
+}

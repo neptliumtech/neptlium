@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   capitalBalanceView,
+  capitalBreakdown,
   formatReportingMinor,
   governedDecimals,
 } from '../components/product/capital-balance.ts';
@@ -134,4 +135,37 @@ test('an amount needs consistent precision for the governed balance', () => {
   for (const decimals of [null, undefined, 1.2, -1, 1000, '6', 18])
     assert.equal(governedDecimals(usdc({ decimals })), null);
   assert.equal(governedDecimals(undefined), null);
+});
+
+test('restricted Capital never contributes to the pending share', () => {
+  const balance = usdc({
+    total_atomic: '100',
+    available_atomic: '60',
+    reserved_atomic: '10',
+    pending_atomic: '5',
+    restricted_atomic: '25',
+  });
+  assert.deepEqual(
+    capitalBreakdown(balance).map(({ label, percent }) => [label, percent]),
+    [
+      ['Available', 60],
+      ['Reserved', 10],
+      ['Pending', 5],
+      ['Restricted', 25],
+    ],
+  );
+  assert.deepEqual(capitalBreakdown(usdc()), []);
+  assert.deepEqual(capitalBreakdown({ ...balance, total_atomic: '90' }), []);
+});
+
+test('sub-tenth shares preserve evidence at either extreme beyond safe integer precision', () => {
+  const balance = usdc({
+    total_atomic: '9007199254740993',
+    available_atomic: '9007199254740992',
+    restricted_atomic: '1',
+  });
+  assert.deepEqual(
+    capitalBreakdown(balance).map((part) => part.display),
+    ['>99.9%', '0.0%', '0.0%', '<0.1%'],
+  );
 });
