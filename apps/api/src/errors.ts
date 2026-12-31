@@ -106,6 +106,8 @@ export type ErrorCode =
   | 'treasury_challenge_expired'
   | 'treasury_challenge_attempts_exceeded'
   | 'treasury_environment_mismatch'
+  | 'treasury_challenge_reissue_required'
+  | 'treasury_legacy_verification_committed'
   | 'treasury_ownership_verification_failed'
   | 'treasury_ownership_verification_unavailable'
   | 'bitcoin_bip322_verification_unavailable'

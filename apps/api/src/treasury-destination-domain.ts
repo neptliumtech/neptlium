@@ -96,6 +96,8 @@ export function sha256(value: string): string {
 }
 
 export interface TreasuryOwnershipChallengeBinding {
+  principalId: string;
+  challengeId: string;
   destinationId: string;
   normalizedAddress: string;
   network: string;
@@ -120,6 +122,8 @@ export function issueTreasuryOwnershipChallenge(
   const message = [
     'Neptlium Treasury Ownership Verification',
     `purpose: ${TREASURY_OWNERSHIP_PURPOSE}`,
+    `principal_id: ${binding.principalId}`,
+    `challenge_id: ${binding.challengeId}`,
     `destination_id: ${binding.destinationId}`,
     `address: ${binding.normalizedAddress}`,
     `network: ${binding.network}`,
@@ -142,7 +146,7 @@ export function assertChallengeUsable(
       'treasury_challenge_consumed',
       'Ownership challenge has already been consumed',
     );
-  if (new Date(input.expiresAt).getTime() <= now.getTime())
+  if (!Number.isFinite(Date.parse(input.expiresAt)) || Date.parse(input.expiresAt) <= now.getTime())
     throw new ApiError(410, 'treasury_challenge_expired', 'Ownership challenge has expired');
   if (input.attempts >= 5)
     throw new ApiError(
@@ -161,7 +165,7 @@ export async function verifyEvmTreasuryOwnership(input: {
     address: normalizeEvmAddress(input.address) as `0x${string}`,
     message: input.message,
     signature: input.signature,
-  });
+  }).catch(() => false);
   if (!valid)
     throw new ApiError(
       400,
