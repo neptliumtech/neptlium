@@ -36,6 +36,7 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
   const modeledOtherValue = Math.round(1500000 * (100 + marketChange) / 100);
   const modeledAssetValue = modeledStablecoinValue + modeledOtherValue;
   const remainingLiquidity = 30000000 - obligationCents;
+  const modeledDelta = modeledAssetValue - 2500000;
   const total = scenario?.rows.reduce((sum, [, value]) => sum + Number(value) * 100, 0) ?? 0;
   return <div className={styles.experience}>
     <p className={styles.notice}>Illustrative experience — synthetic data only. No account, provider or transaction is connected.</p>
@@ -54,6 +55,11 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
           {[-10, -2, 0].map(change => <button key={change} type="button" aria-pressed={stablecoinChange === change} onClick={() => setStablecoinChange(change)}>Stablecoin {change}%</button>)}
         </div>
         <button className={styles.reset} type="button" onClick={() => { setMarketChange(0); setStablecoinChange(0); }}>Reset price scenario</button>
+        <figure className={styles.comparison} aria-label="Illustrative baseline and modeled asset value comparison">
+          <figcaption>Baseline versus modeled value</figcaption>
+          {[['Baseline', 2500000], ['Modeled', modeledAssetValue]].map(([label, value]) => <div className={styles.comparisonRow} key={label}><span>{label}</span><strong>{money(Number(value))}</strong><svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" className={styles.track}/><rect width={Number(value) / Math.max(2500000, modeledAssetValue) * 100} height="6" className={styles.fill}/></svg></div>)}
+          <p>Modeled change: {modeledDelta > 0 ? '+' : ''}{(modeledDelta / 2500000 * 100).toFixed(1)}%</p>
+        </figure>
         <dl><div><dt>Modeled stablecoin value</dt><dd>{money(modeledStablecoinValue)}</dd></div><div><dt>Modeled other digital asset value</dt><dd>{money(modeledOtherValue)}</dd></div><div><dt>Modeled digital asset value</dt><dd aria-label={'Modeled digital asset value: ' + money(modeledAssetValue)}>{money(modeledAssetValue)} <small>modeled</small></dd></div><div><dt>Change from baseline</dt><dd>{money(modeledAssetValue - 2500000)}</dd></div></dl>
         <p>No holdings are bought, sold or reallocated.</p>
       </div> : <div className={styles.model}>
@@ -61,7 +67,11 @@ export function FinancialExperience({ initialMode = 'portfolio' }: { initialMode
         <label htmlFor={id + '-obligation'}>Hypothetical obligation in USD</label>
         <input id={id + '-obligation'} inputMode="decimal" value={obligation} onChange={event => setObligation(event.target.value)} aria-invalid={!obligationValid} aria-describedby={id + '-obligation-help'} />
         <p id={id + '-obligation-help'}>Enter a positive amount up to 999999.99. Reserved and pending funds are excluded from this calculation.</p>
-        {obligationValid ? <dl><div><dt>Modeled remaining available liquidity</dt><dd>{money(Math.max(0, remainingLiquidity))}</dd></div><div><dt>Modeled funding shortfall</dt><dd>{money(Math.max(0, -remainingLiquidity))}</dd></div></dl> : <p>Enter a valid obligation to calculate an example.</p>}
+        {obligationValid ? <><figure className={styles.comparison} aria-label="Illustrative obligation coverage">
+          <figcaption>Obligation coverage from available liquidity</figcaption>
+          <svg className={styles.coverage} viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" className={styles.track}/><rect width={Math.min(100, 30000000 / obligationCents * 100)} height="6" className={styles.fill}/></svg>
+          <p>{Math.min(100, 30000000 / obligationCents * 100).toFixed(1)}% covered · Reserved and pending funds excluded</p>
+        </figure><dl><div><dt>Modeled remaining available liquidity</dt><dd>{money(Math.max(0, remainingLiquidity))}</dd></div><div><dt>Modeled funding shortfall</dt><dd>{money(Math.max(0, -remainingLiquidity))}</dd></div></dl></> : <p>Enter a valid obligation to calculate an example.</p>}
         <p>No payment is requested, approved or submitted.</p>
       </div>}<Link href={scenario.href}>Explore {scenario.title}</Link></> : <><h3>Payment estimate</h3><label htmlFor={id}>Example amount in USD</label><input id={id} inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} aria-invalid={!valid} aria-describedby={id + '-help'} /><p id={id + '-help'}>Enter a positive amount up to 999999.99 with at most two decimal places.</p>{valid ? <dl><div><dt>Example amount</dt><dd>{money(cents)}</dd></div><div><dt>Hypothetical fee (0.2%)</dt><dd>{money(fee)}</dd></div><div><dt>Illustrative recipient amount</dt><dd>{money(cents - fee)}</dd></div></dl> : <p>Enter a valid amount to calculate an example.</p>}<p>The hypothetical fee is rounded to the nearest cent. The recipient amount is the example amount less that fee. This is not a provider quote or approved pricing.</p><Link href="/payments">Explore payments</Link></>}
     </div>
