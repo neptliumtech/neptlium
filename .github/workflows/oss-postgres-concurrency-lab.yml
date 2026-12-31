@@ -1,0 +1,44 @@
+name: NEP Financial PostgreSQL Concurrency Laboratory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/oss-postgres-concurrency-lab.yml"
+      - "scripts/oss/finance/**"
+      - "docs/engineering/oss/finance/postgres-concurrency.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-concurrency:
+    name: oss-postgres-concurrency-recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout exact candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Execute disposable PostgreSQL concurrency and rollback tests
+        env:
+          GITHUB_ACTIONS: "true"
+          NEPTLIUM_OSS_ALLOW_DISPOSABLE_POSTGRES: "1"
+          PGPASSWORD: postgres
+          PGHOST: 127.0.0.1
+        run: python3 scripts/oss/finance/postgres_concurrency_lab.py
