@@ -1,3 +1,4 @@
+import { NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 const services = [
   'Neptlium Website',
   'Neptlium Capital',
@@ -11,7 +12,7 @@ const services = [
 
 export default function StatusPage() {
   return <main className="status-shell">
-    <div className="status-brand">NEPTLIUM</div>
+    <div className="status-brand"><NeptliumMark size={24} decorative /><NeptliumWordmark width={98} /></div>
     <h1 className="status-title">Neptlium Status</h1>
     <p className="status-copy">Public service health, incidents and scheduled maintenance. This foundation does not infer uptime from deployment state and does not fabricate historical availability.</p>
     <section className="status-overall"><div><span className="status-unknown">Overall state</span><strong> Status data unavailable</strong></div><span className="status-pill">Provider not configured</span></section>
