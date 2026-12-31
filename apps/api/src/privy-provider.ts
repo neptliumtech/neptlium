@@ -22,7 +22,7 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
 
   async inspectBoundWallet(walletId: string, verifiedOwnerId: string): Promise<ProviderWalletLink> {
     const invalid = () => new ApiError(503, 'provider_response_invalid', 'Wallet binding could not be verified');
-    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(walletId)) throw invalid();
+    if (typeof walletId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(walletId)) throw invalid();
     const verify = async () => {
       const binding = await this.resolveBinding(walletId).catch(() => { throw invalid(); });
       if (!binding || binding.providerWalletId !== walletId || !verifiedOwnerId || binding.ownerId !== verifiedOwnerId ||
@@ -31,19 +31,29 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
           typeof binding.address !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(binding.address)) throw invalid();
       return binding.address.toLowerCase();
     };
-    const address = await verify();
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(this.credentials.appId) || !this.credentials.appSecret?.trim()) throw invalid();
+    const address = await verify();
     let wallet;
     try {
-      const response = await this.request('https://api.privy.io/v1/wallets/' + encodeURIComponent(walletId), {
+      // One bounded retry for an idempotent GET. Never retry authentication
+      // failures, malformed payloads or a provider-directed cooldown.
+      const signal = AbortSignal.timeout(5000);
+      const lookup = () => this.request('https://api.privy.io/v1/wallets/' + encodeURIComponent(walletId), {
         headers: {
           authorization: 'Basic ' + Buffer.from(this.credentials.appId + ':' + this.credentials.appSecret).toString('base64'),
           'privy-app-id': this.credentials.appId,
           accept: 'application/json',
         },
         redirect: 'error',
-        signal: AbortSignal.timeout(5000),
+        signal,
       });
+      let response = await lookup();
+      if ([502, 503, 504].includes(response.status) && !response.headers.has('retry-after')) {
+        await response.body?.cancel();
+        await new Promise(resolve => setTimeout(resolve, 200));
+        if ((await verify()) !== address || signal.aborted) throw invalid();
+        response = await lookup();
+      }
       if (!response.ok) throw invalid();
       wallet = await response.json();
     } catch {

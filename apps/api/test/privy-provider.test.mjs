@@ -101,3 +101,24 @@ test('personal inspection verifies the session and rechecks the binding after pr
     if (mode === 'production') assert.equal(calls.length, 0);
   }
 });
+
+test('only transient GET failures retry once within the same deadline and a fresh binding', async () => {
+  for (const mode of ['recovered', 'exhausted', 'revoked', 'cooldown', 'unauthorized']) {
+    const signals = [];
+    let reads = 0;
+    const provider = new PrivyReadOnlyProvider(credentials,
+      async () => ++reads > 1 && mode === 'revoked' ? undefined : binding,
+      async (_url, options) => {
+        signals.push(options.signal);
+        if (mode === 'recovered' && signals.length === 2)
+          return Response.json({ id: 'wallet_1', address, chain_type: 'ethereum' });
+        return new Response(null, { status: mode === 'unauthorized' ? 401 : 503,
+          headers: mode === 'cooldown' ? { 'retry-after': '60' } : {} });
+      });
+    const result = provider.inspectBoundWallet('wallet_1', 'account_1');
+    if (mode === 'recovered') assert.equal((await result).status, 'disabled');
+    else await assert.rejects(result, { code: 'provider_response_invalid' });
+    assert.equal(signals.length, ['recovered', 'exhausted'].includes(mode) ? 2 : 1);
+    assert.ok(signals.every(signal => signal === signals[0]));
+  }
+});
