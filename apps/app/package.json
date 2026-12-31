@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint app components modules lib --ext .ts,.tsx",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test test/*.mjs"
+    "test": "node --test test/*.mjs",
+    "test:capital-browser": "node test/browser/capital.mjs"
   },
   "dependencies": {
     "@neptlium/types": "workspace:*",
@@ -19,16 +20,17 @@
     "@neptlium/design-system": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "next": "^16.0.0",
+    "next": "^16.5.3",
     "tailwindcss": "^4.3.2",
     "@tailwindcss/postcss": "^4.3.2",
-    "postcss": "^8.5.16",
+    "postcss": "^8.5.35",
     "framer-motion": "^12.0.0",
     "lucide-react": "^1.24.0",
-    "zod": "^3.24.1",
+    "zod": "^4.6.7",
     "class-variance-authority": "^0.7.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "typescript": "^6.0.3",
     "@types/node": "^26.0.1",
     "@types/react": "^19.2.17",

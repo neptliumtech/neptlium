@@ -43,3 +43,11 @@ pnpm --filter @neptlium/app build
 ```
 
 Architecture: [`docs/product/CAPITAL.md`](../../docs/product/CAPITAL.md), [`docs/platform/IDENTITY.md`](../../docs/platform/IDENTITY.md), and [`docs/financial/FUNDING.md`](../../docs/financial/FUNDING.md).
+
+### Authenticated Capital browser test
+
+Run `pnpm --filter @neptlium/app test:capital-browser` with Chromium installed at /usr/bin/chromium or set CHROMIUM_PATH to its executable. Run in an isolated checkout without another Next.js process. The test starts temporary loopback Auth and API fixtures and exercises the sign-in UI, account details, partial history recovery, movement review, responsive layouts and revoked sessions. It uses synthetic data and rejects unexpected financial writes.
+
+Capital movement review uses the selected network's canonical spendable amount and governed precision. It rejects negative amounts, excess precision and insufficient availability, and shows only a pre-fee remainder. Switching routes clears the amount and destination. A verified destination and passing local review do not authorize a transfer.
+
+The authenticated deposit test covers pending instructions, a mismatched network and refresh against the same synthetic intent. Both deposit surfaces suppress addresses until the selected capability, intent, asset and network match. Base also requires a nonzero 20-byte address. These checks do not establish custody or settlement.

@@ -142,3 +142,58 @@ export function classifyIntentFailure(error: unknown): {
       'We could not confirm whether your funding request was recorded. Retrying is safe: it resumes this same request and will not create a duplicate.',
   };
 }
+
+// Never render or copy a route for a different selection or a stale operation.
+export function matchDepositRoute(
+  result: FundingRequestResult | null,
+  selected:
+    | {
+        readonly code: string;
+        readonly state: string;
+        readonly asset: string;
+        readonly network: string;
+      }
+    | undefined,
+): FundingRequestResult | null {
+  if (!result?.ok || result.instructions.status !== 'RESOLVED') return result;
+  const route = result.instructions.instruction;
+  if (
+    selected?.state === 'ENABLED' &&
+    typeof result.intentId === 'string' &&
+    result.intentId.length > 0 &&
+    route?.funding_intent_id === result.intentId &&
+    ['ENABLED', 'PENDING', 'DISABLED', 'INELIGIBLE', 'NOT_CONFIGURED'].includes(route.state) &&
+    route.capability === selected.code &&
+    (route.state !== 'ENABLED' ||
+      (route.asset === selected.asset &&
+        route.network === selected.network &&
+        typeof route.deposit_address === 'string' &&
+        /^[!-~]+$/.test(route.deposit_address) &&
+        (selected.network !== 'BASE' ||
+          (/^0x[0-9a-fA-F]{40}$/.test(route.deposit_address) &&
+            !/^0x0{40}$/.test(route.deposit_address))) &&
+        (route.memo_or_tag == null ||
+          (typeof route.memo_or_tag === 'string' && /^[!-~]+$/.test(route.memo_or_tag)))))
+  ) {
+    if (route.state === 'ENABLED') return result;
+    return {
+      ...result,
+      instructions: {
+        status: 'RESOLVED',
+        instruction: {
+          funding_intent_id: result.intentId,
+          capability: selected.code,
+          state: route.state,
+        },
+      },
+    };
+  }
+  return {
+    ...result,
+    instructions: {
+      status: 'UNAVAILABLE',
+      message:
+        'The deposit route does not match this request. Do not send funds. Check the original request again or contact support.',
+    },
+  };
+}

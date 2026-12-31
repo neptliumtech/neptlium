@@ -23,6 +23,7 @@ if (process.env.VERCEL_ENV === 'preview' && (
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  agentRules: false,
   reactStrictMode: true,
   async redirects() {
     return PUBLIC_LEGAL_PATHS.map((source) => ({
@@ -38,6 +39,7 @@ const nextConfig = {
     "@neptlium/design-system"
   ],
   experimental: {
+    agentUpgrade: false,
     serverActions: {
       // Server Actions compare the request's Origin header against the safelist
       // below. In this dev environment the browser's Origin can show up as either

@@ -238,3 +238,94 @@ test('both ingress paths use the fenced execution boundary', () => {
   assert.match(source, /processStoredWebhook\(/);
   assert.doesNotMatch(source, /subscriptions\.apply|claimWebhook\(|completeWebhook\(/);
 });
+
+test('signed scoped Stripe events are retained without changing platform subscriptions', async () => {
+  for (const scope of [{ account: 'acct_connected' }, { context: 'acct_org' }, { account: '' }]) {
+    for (const event of [
+      base,
+      {
+        ...base,
+        type: 'customer.subscription.deleted',
+        data: { object: { id: 'sub_test', customer: 'cus_test' } },
+      },
+    ]) {
+      const { response, calls } = await run({ ...event, ...scope });
+      assert.equal(response.statusCode, 202);
+      assert.deepEqual(finish(calls).p_disposition, {
+        action: 'ignored',
+        reason: 'unsupported_stripe_account_scope',
+      });
+    }
+  }
+  const platform = await run({ ...base, account: null, context: null });
+  assert.equal(finish(platform.calls).p_disposition.command.kind, 'activate_checkout');
+});
+
+test('Stripe snapshot route, mode and expanded customer must agree before activation', async () => {
+  const customer = { object: 'customer', id: 'cus_test', livemode: false };
+  const subscription = { object: 'subscription', id: 'sub_test', livemode: false, customer };
+  const checkout = {
+    ...base.data.object,
+    object: 'checkout.session',
+    livemode: false,
+    customer,
+    subscription,
+  };
+  const session = (changes) => ({ ...base, data: { object: { ...checkout, ...changes } } });
+  const valid = await run(session({}));
+  assert.equal(finish(valid.calls).p_disposition.command.subscriptionId, 'sub_test');
+  for (const changes of [
+    { object: 'subscription' },
+    { livemode: true },
+    { customer: { ...customer, livemode: true } },
+    { subscription: { ...subscription, object: 'invoice' } },
+    { subscription: { ...subscription, customer: 'cus_other' } },
+    { subscription: { ...subscription, customer: { ...customer, livemode: true } } },
+  ]) {
+    const { calls } = await run(session(changes));
+    assert.equal(finish(calls), undefined);
+    assert.ok(calls.some((call) => call.url.endsWith('/rpc/fail_provider_webhook_v2')));
+  }
+  const replay = await run(base, {
+    claim: {
+      acquired: true,
+      state: 'processing',
+      token: 'retry',
+      payload: {
+        ...base,
+        type: 'customer.subscription.updated',
+        data: { object: { ...subscription, status: 'active', livemode: true } },
+      },
+    },
+  });
+  assert.equal(finish(replay.calls), undefined);
+  assert.ok(replay.calls.some((call) => call.body.p_token === 'retry'));
+});
+
+test('paid Checkout never overrides explicit session or subscription restrictions', async () => {
+  const session = (changes) =>
+    run({ ...base, data: { object: { ...base.data.object, status: 'complete', ...changes } } });
+  for (const status of ['open', 'expired', null]) {
+    const { calls } = await session({ status });
+    assert.equal(finish(calls).p_disposition.reason, 'checkout_payment_unconfirmed');
+  }
+  for (const status of [
+    'canceled',
+    'past_due',
+    'incomplete',
+    'incomplete_expired',
+    'paused',
+    'unpaid',
+    'trialing',
+    'unknown',
+    null,
+  ]) {
+    const { calls } = await session({ subscription: { id: 'sub_test', status } });
+    assert.deepEqual(finish(calls).p_disposition, {
+      action: 'ignored',
+      reason: 'unsupported_subscription_state',
+    });
+  }
+  const { calls } = await session({ subscription: { id: 'sub_test', status: 'active' } });
+  assert.equal(finish(calls).p_disposition.command.kind, 'activate_checkout');
+});

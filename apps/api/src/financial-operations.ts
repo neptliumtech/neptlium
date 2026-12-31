@@ -36,6 +36,7 @@ export class SupabaseFinancialOperations {
     return this.request(`${this.url}/rest/v1/${path}`, {
       ...init,
       headers: this.headers(init.headers),
+      redirect: 'error',
       signal: AbortSignal.timeout(8_000),
     });
   }

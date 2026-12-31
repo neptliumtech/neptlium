@@ -47,6 +47,12 @@ export function capitalBalanceView(
 ): CapitalBalanceView {
   if (projection.state !== 'READY') return unavailable;
   const response = projection.data;
+  if (
+    response?.source !== 'NEPTLIUM_CANONICAL_LEDGER' ||
+    !Array.isArray(response.balances) ||
+    !response.balances.every(validBalance)
+  )
+    return unavailable;
   switch (response.state) {
     // EMPTY is the version 1 shape; it never meant an established zero.
     case 'EMPTY':
@@ -65,11 +71,108 @@ export function capitalBalanceView(
       return display ? { kind: 'ZERO', display } : unavailable;
     }
     case 'VALUE':
-      if (response.balances.length === 0) return unavailable;
+      if (response.balances.every(isZero)) return unavailable;
       return response.balances.length === 1
         ? { kind: 'SINGLE', balance: response.balances[0]! }
         : { kind: 'MULTIPLE', balances: response.balances };
     default:
       return unavailable;
   }
+}
+
+function validBalance(balance: CanonicalBalance) {
+  if (
+    !balance ||
+    typeof balance.asset !== 'string' ||
+    !balance.asset ||
+    !(balance.network === null || typeof balance.network === 'string')
+  )
+    return false;
+  const parts = [
+    balance.available_atomic,
+    balance.reserved_atomic,
+    balance.pending_atomic,
+    balance.restricted_atomic,
+  ];
+  if (
+    ![balance.total_atomic, ...parts].every(
+      (value) => typeof value === 'string' && /^(0|[1-9]\d*)$/.test(value),
+    )
+  )
+    return false;
+  return parts.reduce((sum, value) => sum + BigInt(value), 0n) === BigInt(balance.total_atomic);
+}
+
+export function governedDecimals(balance: CanonicalBalance | undefined) {
+  const decimals = balance?.decimals;
+  return typeof decimals === 'number' &&
+    Number.isInteger(decimals) &&
+    decimals >= 0 &&
+    decimals <= 78 &&
+    (balance?.atomic_precision === undefined || balance.atomic_precision === decimals)
+    ? decimals
+    : null;
+}
+
+/** Compute each bucket from its own ledger component. A residual is never pending money. */
+export function capitalBreakdown(balance: CanonicalBalance) {
+  if (!validBalance(balance) || balance.total_atomic === '0') return [];
+  const total = BigInt(balance.total_atomic);
+  const fields = [
+    ['Available', 'available_atomic'],
+    ['Reserved', 'reserved_atomic'],
+    ['Pending', 'pending_atomic'],
+    ['Restricted', 'restricted_atomic'],
+  ] as const;
+  return fields.map(([label, field]) => {
+    const amount = BigInt(balance[field]);
+    const percent = Number((amount * 10000n) / total) / 100;
+    const display =
+      amount > 0n && amount * 1000n < total
+        ? '<0.1%'
+        : amount < total && amount * 1000n > 999n * total
+          ? '>99.9%'
+          : (Number((amount * 1000n + total / 2n) / total) / 10).toFixed(1) + '%';
+    return { label, field, percent, display };
+  });
+}
+
+/** Local review only. Neither destination eligibility nor a fee quote is implied. */
+export function reviewMovementAmount(input: string, balance: CanonicalBalance | undefined) {
+  if (!input)
+    return {
+      kind: 'EMPTY',
+      message: 'Enter an amount to compare it with your available balance.',
+    } as const;
+  if (input.length > 158 || !/^\d+(?:\.\d+)?$/.test(input))
+    return {
+      kind: 'INVALID',
+      message: 'Use digits and a decimal point only, such as 1.25.',
+    } as const;
+  const decimals = governedDecimals(balance);
+  if (!balance || !validBalance(balance) || decimals === null)
+    return {
+      kind: 'UNKNOWN',
+      message: 'Available balance or asset precision unavailable for this route.',
+    } as const;
+  const [whole, fraction = ''] = input.split('.');
+  if (fraction.length > decimals)
+    return {
+      kind: 'INVALID',
+      message: decimals ? `Use no more than ${decimals} decimal places.` : 'Use whole units only.',
+    } as const;
+  const amount = BigInt(whole + fraction.padEnd(decimals, '0'));
+  if (!amount) return { kind: 'INVALID', message: 'Enter an amount greater than zero.' } as const;
+  const remaining = BigInt(balance.available_atomic) - amount;
+  if (remaining < 0n)
+    return {
+      kind: 'INVALID',
+      message: 'Amount exceeds the available balance before fees.',
+    } as const;
+  return {
+    kind: 'REVIEW',
+    message: 'Estimated remaining balance before fees',
+    amount: amount.toString(),
+    remaining: remaining.toString(),
+  } as const;
 }

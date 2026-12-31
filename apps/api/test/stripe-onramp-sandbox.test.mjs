@@ -349,3 +349,32 @@ test('observation denies disclosure after consent revocation or route change', a
     ++reads === 1 ? current : { ...current, depositAddress: '0x' + '34'.repeat(20) };
   await assert.rejects(observeSandboxOnrampSession(changed.deps, input), /route changed/);
 });
+
+test('route rotation during Stripe creation prevents durable binding and disclosure', async () => {
+  const { deps, calls } = fixture();
+  const request = deps.request;
+  deps.request = async (...args) => {
+    const response = await request(...args);
+    const route = await deps.repository.getDepositRoute();
+    deps.repository.getDepositRoute = async () => ({
+      ...route,
+      depositAddress: '0x' + 'f'.repeat(40),
+    });
+    return response;
+  };
+  await assert.rejects(createSandboxOnrampSession(deps, input), /route changed/);
+  assert.deepEqual(calls, ['reserve', 'provider']);
+});
+
+test('funding authorization lost during binding withholds the client secret', async () => {
+  const { deps, calls } = fixture();
+  const bind = deps.store.bind;
+  deps.store.bind = async (...args) => {
+    const result = await bind(...args);
+    const intent = await deps.repository.getFundingIntent();
+    deps.repository.getFundingIntent = async () => ({ ...intent, state: 'CANCELED' });
+    return result;
+  };
+  await assert.rejects(createSandboxOnrampSession(deps, input), /funding intent/);
+  assert.deepEqual(calls, ['reserve', 'provider', 'bind']);
+});

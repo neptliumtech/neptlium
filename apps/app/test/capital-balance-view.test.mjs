@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capitalBalanceView, formatReportingMinor } from '../components/product/capital-balance.ts';
+import {
+  capitalBalanceView,
+  capitalBreakdown,
+  formatReportingMinor,
+  governedDecimals,
+  reviewMovementAmount,
+} from '../components/product/capital-balance.ts';
 
 const zeroReporting = { currency: 'USD', decimals: 2, total_minor: '0', valuation: 'ZERO_LEDGER' };
 const ready = (data) => ({ state: 'READY', data });
@@ -100,4 +106,93 @@ test('reporting minor units format exactly', () => {
   assert.equal(formatReportingMinor('-1', 2, 'USD'), null);
   assert.equal(formatReportingMinor('1e3', 2, 'USD'), null);
   assert.equal(formatReportingMinor('0', 2, 'dollars'), null);
+});
+
+test('a malformed or inconsistent position cannot supply an available balance', () => {
+  const exact = usdc({
+    total_atomic: '9007199254740993',
+    available_atomic: '9007199254740992',
+    restricted_atomic: '1',
+  });
+  const value = response({ state: 'VALUE', balances: [exact] });
+  assert.equal(capitalBalanceView(ready(value)).kind, 'SINGLE');
+  for (const data of [
+    { ...value, source: 'PROVIDER' },
+    { ...value, balances: null },
+    { ...value, balances: [null] },
+    { ...value, balances: [usdc()] },
+    { ...value, balances: [{ ...exact, total_atomic: '9007199254740992' }] },
+    { ...value, balances: [{ ...exact, available_atomic: 9007199254740992 }] },
+    { ...value, balances: [{ ...exact, reserved_atomic: '-1', pending_atomic: '1' }] },
+    { ...value, balances: [{ ...exact, network: 1 }] },
+    { ...value, balances: [{ ...exact, available_atomic: '1e3' }] },
+  ])
+    assert.equal(capitalBalanceView(ready(data)).kind, 'UNAVAILABLE');
+});
+
+test('an amount needs consistent precision for the governed balance', () => {
+  assert.equal(governedDecimals(usdc()), 6);
+  assert.equal(governedDecimals(usdc({ decimals: 0, atomic_precision: 0 })), 0);
+  for (const decimals of [null, undefined, 1.2, -1, 1000, '6', 18])
+    assert.equal(governedDecimals(usdc({ decimals })), null);
+  assert.equal(governedDecimals(undefined), null);
+});
+
+test('restricted Capital never contributes to the pending share', () => {
+  const balance = usdc({
+    total_atomic: '100',
+    available_atomic: '60',
+    reserved_atomic: '10',
+    pending_atomic: '5',
+    restricted_atomic: '25',
+  });
+  assert.deepEqual(
+    capitalBreakdown(balance).map(({ label, percent }) => [label, percent]),
+    [
+      ['Available', 60],
+      ['Reserved', 10],
+      ['Pending', 5],
+      ['Restricted', 25],
+    ],
+  );
+  assert.deepEqual(capitalBreakdown(usdc()), []);
+  assert.deepEqual(capitalBreakdown({ ...balance, total_atomic: '90' }), []);
+});
+
+test('sub-tenth shares preserve evidence at either extreme beyond safe integer precision', () => {
+  const balance = usdc({
+    total_atomic: '9007199254740993',
+    available_atomic: '9007199254740992',
+    restricted_atomic: '1',
+  });
+  assert.deepEqual(
+    capitalBreakdown(balance).map((part) => part.display),
+    ['>99.9%', '0.0%', '0.0%', '<0.1%'],
+  );
+});
+
+test('movement review checks only spendable units without rounding or coercing user input', () => {
+  const balance = usdc({
+    available_atomic: '9007199254740993',
+    reserved_atomic: '20',
+    total_atomic: '9007199254741013',
+  });
+  for (const value of [
+    '-1',
+    '+1',
+    '1e2',
+    '0',
+    '0.000000',
+    '1.2.3',
+    '1.0000001',
+    '1,5',
+    '9007199254.740994',
+  ]) {
+    assert.equal(reviewMovementAmount(value, balance).kind, 'INVALID', value);
+  }
+  assert.equal(reviewMovementAmount('9007199254.740992', balance).remaining, '1');
+  assert.equal(reviewMovementAmount('9007199254.740993', balance).remaining, '0');
+  assert.equal(reviewMovementAmount('1', undefined).kind, 'UNKNOWN');
+  assert.equal(reviewMovementAmount('1', { ...balance, decimals: null }).kind, 'UNKNOWN');
+  assert.equal(reviewMovementAmount('1', usdc()).kind, 'INVALID');
 });

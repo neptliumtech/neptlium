@@ -594,7 +594,7 @@ test('Circle transfer execution is unconditionally disabled', async () => {
   );
 });
 
-test('production Alchemy health reflects durable signed ingress without legacy injected verifier', async () => {
+test('Alchemy health requires durable storage and a configured webhook identity', async () => {
   const productionAlchemy = loadConfig({
     NODE_ENV: 'test',
     ENABLE_MAINNET: 'true',
@@ -614,6 +614,6 @@ test('production Alchemy health reflects durable signed ingress without legacy i
   assert.equal(response.statusCode, 200);
   assert.equal(
     response.json().providers.alchemy,
-    'configured_observation_only',
+    'not_configured',
   );
 });

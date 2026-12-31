@@ -34,6 +34,10 @@ See [Privy production convergence](PRIVY.md) for the current integration sequenc
 
 ## Alchemy
 
+The production Address Activity path verifies the exact request bytes before UTF-8 decoding and acknowledges only persisted events or digest-matched duplicates. Recovery selects only signed live Alchemy events through `due_scoped_provider_webhooks_v2`. A malformed or mixed batch blocks the entire scan before claiming. Event identity must match the acquired claim. See the [operator procedure](../operations/runbooks/provider-webhook-fencing.md) for recovery and governed address changes.
+
+The Base USDC inbox consumer pins the database origin to the network environment. It verifies the returned route, rejects memo-dependent attribution and rereads each distinct block height under the claim lease after route lookup. A changed block invalidates the batch. This adds one RPC per distinct height and cannot establish finality or detect a later reorganization. Live worker scheduling and reconciliation require separate operational acceptance.
+
 **TRANSITION (local, unreleased):** ingress binds webhook identity, event type and network. An unscheduled read-only Base USDC consumer validates receipt/log/block and route evidence before proposed durable observation storage. This does not establish settlement or available capital. See [Gate 01B dependencies](../engineering/proposals/gate-01b/README.md).
 
 Alchemy is observation/RPC infrastructure where configured. It may normalize chain observations into settlement evidence, but it cannot authorize capital movement, create canonical availability, or replace ledger/reconciliation authority.
@@ -41,6 +45,8 @@ Alchemy is observation/RPC infrastructure where configured. It may normalize cha
 Production use requires explicit verified capability and secure webhook/observation contracts.
 
 ## Stripe
+
+Platform subscription bindings are not scoped by Connect account or organization context. The inbox retains signed events carrying either scope as ignored evidence, including during retries. Supporting these events requires separate account-bound authorization and reconciliation.
 
 **TRANSITION (local, unreleased):** both ingress paths now require an explicit signed-environment binding and fenced v2 processing. The proposed database contract supplies atomic subscription updates, immutable billing bindings and stale-event protection. These dependencies are unapplied; current schema availability must not be assumed. See [Gate 01B release prerequisites](../engineering/proposals/gate-01b/README.md).
 
@@ -243,3 +249,23 @@ Read-only inspection of the previously designated merchant confirmed charges and
 ### Stripe crypto onramp preparation
 
 An isolated server-only prefill boundary is prepared for USDC/Base. It builds locked Stripe wallet parameters only for an authenticated owner's authorized funding intent with an active matching deposit route. This is not a live onramp integration, nor a provider or custody approval. Session minting, durable ownership mapping, provider-event verification, independent delivery evidence, reconciliation and release remain separate gates. See [Funding](../financial/FUNDING.md#stripe-crypto-onramp--proposed-integration-2026-12-16).
+
+### Stripe inbox identity checks
+
+For platform subscription changes, validate the event resource type and mode and any expanded customer or subscription objects before generating a command. An expanded Checkout subscription must agree with the session customer when supplied. Older snapshots without expansions remain supported. Contradictions fail on first delivery and on inbox recovery.
+
+### Provider management write rehearsal
+
+The [database candidate](../financial/provider-journal-candidate.sql) and unmounted SupabaseWriteJournal implement a one-use claim for the existing Privy policy and Alchemy configuration operations. No production migration, endpoint, operator enrollment or provider activation is included.
+
+A separate approval channel must derive the approver from a verified Supabase session at AAL2. Approval binds one active executor principal, environment, operation, request ID, exact UTF-8 payload digest and expiry of at most 15 minutes. Deployment must bind one database to one environment and ensure each adapter is fixed to the approved provider account and target. Neither the service credential nor browser roles receive approval or reconciliation grants. Only the isolated test assigns those privileges.
+
+The service submits a fresh UUID with the claim. A unique journal entry admits one caller. Only that fence can record completion. A lost claim response, provider timeout or failed finish does not authorize replay. Preserve the original request ID. Stop the worker and verify that no external call remains in flight before investigating the provider's authoritative state. A third authorized principal records applied or not applied with a digest of retained evidence. The original request stays consumed. Never infer failure from a missing response or retry by inventing a new ID.
+
+Before rollout, require separate review of operator provisioning and revocation, evidence retention, worker isolation, provider-side idempotency, outstanding-claim monitoring and the protected approval channel. A database fence cannot cancel an external request. If evidence is missing, leave the claim unresolved and keep that operation paused. Run the disposable PostgreSQL rehearsal with the same local environment as the Treasury authorization tests.
+
+### Observation rechecks and on-ramp route changes
+
+The Alchemy inbox consumer can compare a stored observation with a fresh read. Block, route, amount or transfer drift and declining confirmations require review. The helper neither replaces historical observations nor posts corrections. RPC failures leave the check incomplete. There is no scheduler in this change.
+
+The Stripe sandbox revalidates the funding route after session creation and after binding, before exposing a client secret. A changed route blocks release. Investigate any existing session before retrying. These separate reads do not provide atomicity across Stripe and PostgreSQL.

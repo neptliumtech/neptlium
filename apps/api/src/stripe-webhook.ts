@@ -31,6 +31,7 @@ export type StripeIngressDisposition =
       reason:
         | 'stripe_capital_funding_not_enabled'
         | 'unsupported_event_type'
+        | 'unsupported_stripe_account_scope'
         | 'unsupported_subscription_state'
         | 'invoice_requires_subscription_sync'
         | 'checkout_payment_unconfirmed';
@@ -74,7 +75,7 @@ function paidPlan(value: unknown): 'pro' | 'elite' | undefined {
   return value === 'pro' || value === 'elite' ? value : undefined;
 }
 
-function subscriptionStatus(value: unknown): StripeSubscriptionStatus | undefined {
+export function subscriptionStatus(value: unknown): StripeSubscriptionStatus | undefined {
   return value === 'active' ||
     value === 'canceled' ||
     value === 'past_due' ||
@@ -102,7 +103,7 @@ function classifyStripeEvent(event: VerifiedStripeEvent): Exclude<StripeIngressD
       return { action: 'ignored', reason: 'stripe_capital_funding_not_enabled' };
     }
 
-    if (object.payment_status !== 'paid')
+    if (object.payment_status !== 'paid' || ('status' in object && object.status !== 'complete'))
       return { action: 'ignored', reason: 'checkout_payment_unconfirmed' };
     const meta = metadata(object);
     const plan = paidPlan(meta?.plan);
@@ -159,11 +160,48 @@ function classifyStripeEvent(event: VerifiedStripeEvent): Exclude<StripeIngressD
   return { action: 'ignored', reason: 'unsupported_event_type' };
 }
 
+// Older inbox snapshots may omit expansion fields. Never discard contradictory
+// identity or mode evidence when reducing expanded resources to IDs.
+function validateSubscriptionSnapshot(event: VerifiedStripeEvent, command: StripeSubscriptionMutation) {
+  function check(resource: unknown, kind: string) {
+    if (!resource || typeof resource !== 'object' || Array.isArray(resource)) return;
+    const record = resource as Record<string, unknown>;
+    if (
+      ('object' in record && record.object !== kind) ||
+      ('livemode' in record && record.livemode !== event.payload.livemode)
+    )
+      throw new ApiError(422, 'invalid_webhook', 'Stripe resource type or mode mismatch');
+    return record;
+  }
+
+  const snapshot = eventObject(event);
+  const checkout = command.kind === 'activate_checkout';
+  check(snapshot, checkout ? 'checkout.session' : 'subscription');
+  check(snapshot?.customer, 'customer');
+  if (!checkout) return true;
+
+  const subscription = check(snapshot?.subscription, 'subscription');
+  if (subscription && 'customer' in subscription) {
+    check(subscription.customer, 'customer');
+    if (idFromExpandable(subscription.customer) !== command.customerId)
+      throw new ApiError(422, 'invalid_webhook', 'Stripe subscription customer mismatch');
+  }
+  // Checkout activation always posts active. Preserve restrictive and trial
+  // states for the dedicated subscription sync instead of upgrading them.
+  return !subscription || !('status' in subscription) || subscription.status === 'active';
+}
+
 export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngressDisposition {
   if (event.payload.id !== event.id || event.payload.livemode !== (event.environment === 'live') ||
       !Number.isSafeInteger(event.payload.created) || Number(event.payload.created) < 0)
     throw new ApiError(422, 'invalid_webhook', 'Stripe stored event identity or ordering is invalid');
+  // Platform subscription bindings have no Connect or organization account key.
+  // Apply this boundary to the claimed payload so inbox retries use it too.
+  if (event.payload.account != null || event.payload.context != null)
+    return { action: 'ignored', reason: 'unsupported_stripe_account_scope' };
   const result = classifyStripeEvent(event);
+  if (result.action === 'subscription_update' && !validateSubscriptionSnapshot(event, result.command))
+    return { action: 'ignored', reason: 'unsupported_subscription_state' };
   return result.action === 'subscription_update' ? { ...result, command: { ...result.command,
     eventCreated: Number(event.payload.created), eventId: event.id, environment: event.environment } } : result;
 }

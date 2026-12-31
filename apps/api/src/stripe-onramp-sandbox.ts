@@ -115,6 +115,19 @@ async function assertSandboxConsent(deps: SandboxOnrampDependencies, input: Onra
     throw new Error('Onramp consent or eligibility unavailable');
 }
 
+async function assertCurrentRoute(
+  deps: SandboxOnrampDependencies,
+  input: OnrampInput,
+  address: string,
+) {
+  const current = await prepareStripeOnrampPrefill(deps.repository, {
+    ...input,
+    environment: 'TEST',
+  });
+  if (current.get('wallet_addresses[base]')?.toLowerCase() !== address.toLowerCase())
+    throw new Error('Onramp route changed');
+}
+
 /** Explicitly isolated test adapter, never wired into live HTTP or ledger posting. */
 export async function createSandboxOnrampSession(
   deps: SandboxOnrampDependencies,
@@ -166,8 +179,10 @@ export async function createSandboxOnrampSession(
   )
     throw new Error('Onramp provider response invalid');
   await assertSandboxConsent(deps, input);
+  await assertCurrentRoute(deps, input, address);
   const bound = await deps.store.bind(input.ownerId, input.fundingIntentId, session.id);
   if (bound.stripe_session_id !== session.id) throw new Error('Onramp binding invalid');
+  await assertCurrentRoute(deps, input, address);
   await assertSandboxConsent(deps, input);
   // No client secret or payment credential is returned before durable association and a final consent check.
   return { sessionId: session.id, clientSecret: session.client_secret, state: 'reserved' as const };
@@ -240,12 +255,7 @@ export async function observeSandboxOnrampSession(
     throw new Error('Onramp provider response invalid');
   // Recheck consent and route after the provider read before revealing any evidence.
   await assertSandboxConsent(deps, input);
-  const current = await prepareStripeOnrampPrefill(deps.repository, {
-    ...input,
-    environment: 'TEST',
-  });
-  if (current.get('wallet_addresses[base]')?.toLowerCase() !== address.toLowerCase())
-    throw new Error('Onramp route changed');
+  await assertCurrentRoute(deps, input, address);
   const providerStatus = session.status as keyof typeof providerStates;
   const amountAtomic =
     providerStatus === 'fulfillment_complete' ? exactUsdcAtomic(details.destination_amount) : null;

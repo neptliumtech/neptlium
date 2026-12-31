@@ -191,6 +191,13 @@ jobs:
           PGPASSWORD: postgres
         run: node --test supabase/test/treasury-authority/run.mjs
 
+      - name: Provider approval journal and concurrent claim fencing
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: node --test supabase/test/provider-journal/run.mjs
+
   validate-treasury-upgrade:
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 15
