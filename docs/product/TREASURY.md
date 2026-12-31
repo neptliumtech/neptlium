@@ -4,7 +4,7 @@ Treasury is the read and intelligence layer over canonical ledger, reservations,
 
 ## CURRENT
 
-- `apps/treasury` is the separate organization product at `treasury.neptlium.com`; personal Capital remains in `apps/app`.
+- `apps/treasury` serves the existing organization-facing experience at `treasury.neptlium.com`. Current Personal routes run in `apps/app`.
 - The institutional navigation is **Overview → Treasury → Investments → Allocations → Operations → Authority → Records**.
 - Overview presents the required operating categories—Capital, Available liquidity, Committed capital, Pending settlement, approvals, settlements, reconciliation exceptions and movements—but renders explicit unavailable states while organization-scoped projections do not exist.
 - Treasury is organized around **Fund → Move → Allocate → Settle → Reconcile → Govern**. These are operating responsibilities, not claims that every action is currently enabled.
@@ -46,6 +46,8 @@ The target state is derived from canonical quantities and policy, for example:
 Names and thresholds are policy-owned and versioned; `unknown` must never be coerced to `healthy`.
 
 ## TRANSITION
+
+Treasury is a capability of Business in the target customer application. Preserve existing sign-in and workflows through the [migration parity gate](ACCOUNT_BOUNDARIES.md#treasury-migration-parity) and separately authorized cutover.
 
 1. Define ledger-backed read models for each liquidity category.
 2. Add durable reservations and link them to approved intents.

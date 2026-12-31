@@ -24,7 +24,7 @@ Legacy `/personal` converges to `/capital`; legacy `/business` converges to `/tr
 
 Canonical product-story routes include `/investments`, `/capital`, `/portfolio`, `/allocation` and `/treasury`.
 
-Personal authenticates at `app.neptlium.com`. Business returns to Neptlium Treasury at `treasury.neptlium.com`. Do not force one audience through the other product’s login.
+The [product hierarchy](../../docs/product/HIERARCHY.md) defines Personal and Business as the customer account experiences at `app.neptlium.com`. During transition, Personal authenticates there and existing Business access continues through `treasury.neptlium.com`. Update Business access links and legacy redirects after the [Treasury migration parity gate](../../docs/product/ACCOUNT_BOUNDARIES.md#treasury-migration-parity) and approved cutover.
 
 Route taxonomy and classification are centralized in `lib/content/public-architecture.ts`. Keep them aligned with redirects, metadata, sitemap, header, footer and tests.
 

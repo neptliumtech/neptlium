@@ -4,7 +4,7 @@
 
 ## System boundaries
 
-Neptlium is a multi-application capital operating platform. Current repository boundaries include public Web, authenticated App, Admin, API, and dedicated product-family applications where present.
+Neptlium has one canonical authenticated customer application, `apps/app` at `app.neptlium.com`. Personal and Business are its target account experiences. Web, Pay, Admin, API, developer Docs and Status have separate responsibilities. The existing Treasury application remains a transition surface.
 
 Public Web has no privileged financial authority. App and Admin are authenticated interaction surfaces. API is the privileged authorization, product-state, provider, ledger, webhook, audit, and reconciliation boundary.
 
@@ -18,7 +18,7 @@ Historical identity rows and migrations may remain as migration evidence. They a
 
 ## Authenticated application
 
-`apps/app` contains Supabase authentication, dashboard/onboarding, role-aware navigation, API-client infrastructure, and product workspaces including Capital, Treasury, Portfolio, Companies and Allocation.
+`apps/app` contains Supabase authentication, dashboards, onboarding, navigation, API client and current Personal workflows. Business onboarding, verification, switching and Treasury parity are target work. The [account boundary](../product/ACCOUNT_BOUNDARIES.md) governs server-owned context and cutover.
 
 The browser does not determine canonical balances or privileged financial consequence.
 

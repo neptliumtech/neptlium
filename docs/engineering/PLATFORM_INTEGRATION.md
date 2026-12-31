@@ -1,12 +1,12 @@
 # Unified platform integration — CEI-01C
 
-Status: TARGET governance; runtime certification outstanding. Baseline main a1fe593d7481131537e84f99e7feadbe8a34c1d8. All eight workspace manifests inspected; this does not certify deployment. Existing authority: [surfaces](../product/SURFACES.md), [API](../architecture/API.md), [deployment](../operations/DEPLOYMENT_ARCHITECTURE.md), [CI](CI.md).
+The [product hierarchy](../product/HIERARCHY.md) and [account boundaries](../product/ACCOUNT_BOUNDARIES.md) govern NPT-BUILD-001. The [coverage register](NPT_BUILD_001.md) tracks the consolidation. Earlier executive mission entries below record prior direction and observations.
 
 | Workspace | Ownership | Target domain | Baseline limitation |
 | --- | --- | --- | --- |
 | web | Public corporate content | neptlium.com | Runtime not reverified |
-| app | Capital customer experience | app.neptlium.com | Runtime not reverified |
-| treasury | Organization experience | treasury.neptlium.com | Durable membership and projections require evidence |
+| app | Personal and Business customer experiences | app.neptlium.com | Personal paths exist. Business context and Treasury parity require evidence. |
+| treasury | Existing organization Treasury experience | treasury.neptlium.com during transition | Retain through independent parity and approved cutover. |
 | pay | Public payment presentation | pay.neptlium.com | Execution unavailable in documented baseline |
 | api | Privileged domain and integration boundary | api.neptlium.com | Capability and durable operation gates apply |
 | docs | Public developer contracts | docs.neptlium.com | Source-authored guide; contract generation unverified |

@@ -7,8 +7,8 @@ Canonical repository: `neptliumtech/neptlium`. Use `main` as the integration bas
 | Boundary        | Domain               | Responsibility                                                                                                       |
 | --------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `apps/web`      | `neptlium.com`       | Public institutional marketing, brand, editorial, SEO, and information.                                              |
-| `apps/app`      | `app.neptlium.com`   | Authenticated individual Capital operating application.                                                              |
-| `apps/treasury` | Treasury surface     | Organizational Treasury operating experience.                                                                        |
+| `apps/app`      | `app.neptlium.com`   | Canonical authenticated customer application. Personal exists today. Business is the consolidation target.                                                              |
+| `apps/treasury` | Treasury surface     | Existing organization Treasury application. Preserve it through independent parity and approved cutover.                                                                        |
 | `apps/pay`      | Pay surface          | Payment and collection experience; presentation is not financial authority.                                          |
 | `apps/admin`    | `admin.neptlium.com` | Internal operator comprehension, risk visibility, control, and auditability.                                         |
 | `apps/api`      | `api.neptlium.com`   | Domain truth, authentication enforcement, authorization, durability, provider isolation, ledger, and reconciliation. |
@@ -61,6 +61,8 @@ Before describing or changing a subsystem:
 10. Then edit within the correct ownership boundary.
 
 Never design or report repository behavior from historical chat context, screenshots, commit titles, or archived documents alone.
+
+The customer account experiences are Personal and Business. Portfolio is the digital asset experience. Investments is a separate financial product. Treasury is a Business capability. Follow the [product hierarchy](docs/product/HIERARCHY.md) for naming and the [account boundary](docs/product/ACCOUNT_BOUNDARIES.md) for server-owned context, ownership and Treasury cutover.
 
 ## Documentation authority
 

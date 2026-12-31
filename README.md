@@ -9,7 +9,7 @@
 
 Financial intelligence · Capital infrastructure · Governed execution
 
-[Neptlium](https://neptlium.com) · [Capital](https://app.neptlium.com) · [Engineering Assurance](https://github.com/Neptliumlabs)
+[Neptlium](https://neptlium.com) · [Customer application](https://app.neptlium.com) · [Engineering Assurance](https://github.com/Neptliumlabs)
 
 <br />
 
@@ -71,18 +71,19 @@ Intelligence does not independently acquire financial execution authority.
 
 ## Financial Solutions
 
-Neptlium's product architecture encompasses complementary financial domains.
+Neptlium has one master brand and one canonical authenticated customer application, `apps/app` at `app.neptlium.com`. Its target account experiences are Personal and Business.
 
 | Domain | Strategic responsibility |
 |---|---|
-| **Neptlium Wealth** | Portfolio intelligence, wealth visibility, financial positioning and allocation analysis |
-| **Neptlium Capital** | Individual capital organization, financial positions and governed capital operations |
-| **Neptlium Treasury** | Organizational liquidity, reserves, treasury positioning and controlled financial workflows |
-| **Neptlium Pay** | Payment infrastructure, approved payment journeys and commercial financial coordination |
-| **Neptlium Institutional** | Institutional financial requirements, advanced governance and organizational infrastructure |
-| **Neptlium One** | Internal operational intelligence, administration, governance and infrastructure oversight |
+| **Personal** | Individually owned accounts, permitted movement, records and account controls |
+| **Business** | Organization-owned accounts, verification, scoped access and governed operations |
+| **Portfolio** | Digital asset holdings, asset details and valuation |
+| **Investments** | Financial product for discovery, research, enrollment and positions |
+| **Treasury** | Business liquidity, approvals, reports and governed payment workflows |
+| **Pay** | Payment and collection presentation |
+| **Admin** | Restricted operator investigation, audit and governance |
 
-These domains define the product architecture and strategic operating boundaries.
+The [product hierarchy](docs/product/HIERARCHY.md) defines the target. The [account boundaries](docs/product/ACCOUNT_BOUNDARIES.md) govern ownership and Treasury migration parity.
 
 Their inclusion does not establish that every associated financial service, regulated activity or provider capability is currently available.
 
@@ -95,8 +96,8 @@ The Neptlium ecosystem separates public experiences, authenticated financial app
 | Surface | Responsibility |
 |---|---|
 | **Web** | Institutional presence, product discovery and public information |
-| **Capital — `apps/app`** | Authenticated individual capital operating environment |
-| **Treasury** | Organizational financial and treasury operations |
+| **App — `apps/app`** | Canonical authenticated customer application. Personal exists today. Business is the consolidation target. |
+| **Treasury — `apps/treasury`** | Existing organization-facing surface through independent parity and approved cutover |
 | **Admin** | Restricted internal administration, governance and operational controls |
 | **API — `apps/api`** | Identity-aware platform services and financial-domain authorities |
 | **Pay** | Approved payment presentation and transaction journeys |
@@ -117,8 +118,7 @@ Neptlium is organized around modular product surfaces, governed domain services,
 flowchart TB
     subgraph Experience["Experience Layer"]
         WEB["Public Web"]
-        CAPITAL["Capital"]
-        TREASURY["Treasury"]
+        APP["Customer App: Personal and Business"]
         PAY["Pay"]
         ADMIN["Internal Operations"]
     end
@@ -151,8 +151,7 @@ flowchart TB
     end
 
     WEB --> ID
-    CAPITAL --> ID
-    TREASURY --> ID
+    APP --> ID
     PAY --> ID
     ADMIN --> ID
 
@@ -959,7 +958,7 @@ Their inclusion does not imply affiliation, endorsement, certification or regula
 | Resource | Responsibility |
 |---|---|
 | [neptlium.com](https://neptlium.com) | Institutional presence and financial solutions |
-| [app.neptlium.com](https://app.neptlium.com) | Authenticated capital environment |
+| [app.neptlium.com](https://app.neptlium.com) | Authenticated customer application |
 | [Neptlium Tech](https://github.com/neptliumtech) | Product and infrastructure engineering |
 | [Canonical Repository](https://github.com/neptliumtech/neptlium) | Authoritative product implementation |
 | [Neptlium Labs](https://github.com/Neptliumlabs) | Independent engineering assurance and research |
