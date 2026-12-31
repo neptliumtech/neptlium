@@ -1,6 +1,6 @@
 # NPT-PRIVY-MCP-006 · Independent review requested
 
-31 December 2026 · Candidate 0.4.0-rc1 · No release or write authorization
+31 December 2026 · Candidate 0.4.0-rc2 · No release or write authorization
 Base Site commit b9a3666bb743c7eed55fe838302ffba8cb19e17d, deployed version 0.3.0.
 
 ## Proposed decision
@@ -25,6 +25,17 @@ Reference documentation
 
 ## Repository review scope
 
-This folder is an unmounted review copy of the standalone connector. The Worker, tests and SQL match the source in the private review package. The SQLite schema is for local test setup only. Do not apply it to a hosted database. No Neptlium deployment configuration references this copy. From this folder run `node --test assurance.test.js`. The package manifest here contains no deployment command.
+This folder is an unmounted review copy of the standalone connector. This revision supersedes the original private review package. The earlier package contains RC1. Both SQLite scripts are isolated test fixtures only. Do not apply it to a hosted database. No Neptlium deployment configuration references this copy. From this folder run `node --test assurance.test.js`. The package manifest here contains no deployment command.
 
 Compare the Worker and test source with Site commit b9a3666bb743c7eed55fe838302ffba8cb19e17d when reviewing the change. After approval, recheck the reviewed source digest before any separately authorized publication. The connector alone does not establish the Neptlium API principal or independent operator approval. No release or provider action follows from accepting this review copy.
+
+
+## RC2 review boundary
+
+This is a contract prototype. No production implementation of NEPTLIUM_API, session exchange or inventory reservation is included. The Worker denies tool calls without the service binding and delegated authorization. Deploying this copy would interrupt the running connector. Do not deploy it.
+
+- The reviewed ingress must supply a separate delegated Neptlium session proof. Never forward a ChatGPT bearer token as a Supabase credential. The authenticated service must validate Supabase Auth, immutable actor, active tenant membership, per-tool permissions, app binding and the actual executing release from trusted deployment provenance. It must issue a short-lived authorization handle. Header user IDs have no authority.
+- The service must independently authorize the reviewer and atomically consume the approval while holding exclusive creation authority across every application and dashboard writer. Confirm fresh, app-scoped empty inventory in first-policy mode and permission for policy read-back. A manual flag and a wallet read are insufficient. If an authoritative check or exclusion guarantee is unavailable, refuse the operation. The test double exercises responses only. No real locking claim is made.
+- Bind the signature to the exact operation, app fingerprint, tenant, release digest, bound policy or null, subject, reviewer, request, policy digest and time window. Preserve the reservation until independent reconciliation, including when a journal write fails. The fixture database is supplementary evidence. It does not replace an immutable governed audit trail.
+- Accept only the documented v1 subset with null owner, positive creation timestamp, fixed rule and condition fields and matching policy and rule identifiers. Reject extra fields until reviewed. Verification concerns the policy body only. No wallet attachment is requested or certified. The read tool operates solely on a configured policy ID. Without a binding, including immediately after first creation, it returns no_bound_policy.
+- Reference [Privy policy response](https://docs.privy.io/api-reference/policies/get). Local fixtures do not establish real provider compatibility. Confirm hosted transport and endpoint behavior separately.

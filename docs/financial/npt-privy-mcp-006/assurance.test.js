@@ -8,9 +8,23 @@ const sha=x=>createHash("sha256").update(x).digest("hex");
 function setup(){
  const db=new DatabaseSync(":memory:");
  db.exec(readFileSync("drizzle/0001_assurance.sql","utf8"));
+ db.exec(readFileSync("drizzle/0002_review_fixture.sql","utf8"));
  const env={DB:{prepare(q){return {bind(...args){const s=db.prepare(q);return {first:()=>s.get(...args)??null,run:()=>({meta:s.run(...args)})}}}}}};
+ env.PRODUCTION_APP_SHA256=sha("fixture_app");
+ env.NEPTLIUM_API={
+   async authorize(proof,tool){
+     if(!["Bearer simulated-A","Bearer simulated-B"].includes(proof)) return null;
+     return {environment:"production",app:sha("fixture_app"),tool,authorization:"fixture_handle",
+       subject:sha(proof),tenant:"fixture_tenant",release:sha("reviewed"),member:true,releaseVerified:true};
+   },
+   async reservePolicyCreation(handle,command){
+     assert.equal(handle,"fixture_handle");
+     return {...command,reservation:"fixture_hold",exclusive:true,reviewerAuthorized:true,
+       policyReadback:true,emptyInventory:true};
+   }
+ };
  const rpc=async(method,params,user="A",id=1)=>{
-   const response=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{"content-type":"application/json","oai-authenticated-user-id":user},body:JSON.stringify({jsonrpc:"2.0",method,params,id})}),env);
+   const response=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{"content-type":"application/json","oai-authenticated-user-id":"A",authorization:"Bearer simulated-"+user},body:JSON.stringify({jsonrpc:"2.0",method,params,id})}),env);
    return response.json();
  };
  const invoke=async(name,user)=>JSON.parse((await rpc("tools/call",{name},user)).result.content[0].text);
@@ -21,10 +35,15 @@ async function fixture(operation="privy.policy.create",age=0){
  const {operatorCode,policyDigest}=await invoke("assurance_status");
  const kp=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);
  const app="fixture_app",reviewer="other_reviewer",request=crypto.randomUUID(),issued=Math.floor(Date.now()/1000)-age,expires=issued+300;
- const msg=JSON.stringify(["NPT-PRIVY-MCP-006","production",operation,sha(app),operatorCode,reviewer,request,policyDigest,issued,expires]);
+ const msg=JSON.stringify(["NPT-PRIVY-MCP-006","production",operation,sha(app),"fixture_tenant",sha("reviewed"),operation.endsWith(".unattached")?null:"bound_policy",operatorCode,reviewer,request,policyDigest,issued,expires]);
  const signature=Buffer.from(await crypto.subtle.sign("Ed25519",kp.privateKey,Buffer.from(msg))).toString("base64");
  Object.assign(env,{PRIVY_PROD_APP_ID:app,PRODUCTION_APP_SHA256:sha(app),PRIVY_PROD_POLICY_ID:"bound_policy",PRIVY_PROD_WRITE_SECRET:"write-only",PRIVY_PROD_READ_SECRET:"test-only",OPERATOR_CODE:operatorCode,PROVIDER_MODE:"production",REVIEWER_CODE:reviewer,REVIEWER_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey("raw",kp.publicKey)).toString("base64"),PRODUCTION_PROBE_APPROVAL:JSON.stringify({reviewer,request,issued,expires,signature}),PRODUCTION_PROBE_ENABLED:"yes"});
  return ctx;
+}
+function responsePolicy(id,body){
+ const p=JSON.parse(body);
+ p.rules[0].id="fixture_rule";
+ return {id,...p,owner_id:null,created_at:1781111000000};
 }
 function baseline(url,o){
  if(url==="https://api.privy.io/v1/policies/bound_policy"){
@@ -37,6 +56,8 @@ const post="privy_create_probe",read="privy_read_policy";
 test("discovery, strict inputs, missing identity and no credentials",async()=>{
  const {rpc,invoke}=setup();
  assert.equal((await rpc("server/discover")).result.supportedVersions[0],"2026-07-28");
+ for(const protocolVersion of (await rpc("server/discover")).result.supportedVersions)
+   assert.equal((await rpc("initialize",{protocolVersion})).result.protocolVersion,protocolVersion);
  assert.equal((await rpc("tools/list")).result.tools.length,5);
  assert.equal((await rpc("tools/call",{name:read,arguments:{url:"override"}})).error.code,-32602);
  assert.equal((await rpc("tools/call",{name:"sign"})).error.code,-32602);
@@ -70,7 +91,7 @@ test("one concurrent claim, fixed POST, GET verification and no credentials in r
    methods.push(o.method);
    assert.equal(o.redirect,"error");
    assert.equal(url,"https://api.privy.io/v1/policies"+(o.method==="POST"?"":"/test_policy"));
-   if(o.method==="POST")p={id:"test_policy",...JSON.parse(o.body)};
+   if(o.method==="POST")p=responsePolicy("test_policy",o.body);
    return Response.json(p);
  });
  const results=await Promise.all([invoke(post),invoke(post)]);
@@ -86,7 +107,7 @@ for(const mode of ["network","bad_id","rule_drift","denied"])test(mode+" remains
    const first=baseline(url,o);if(first)return first;
    if(mode==="network")throw Error("test-only");
    if(mode==="denied")return Response.json({message:"test-only"},{status:403});
-   if(o.body)p={id:"test_policy",...JSON.parse(o.body)};
+   if(o.body)p=responsePolicy("test_policy",o.body);
    else if(mode==="bad_id")p.id="different_policy";else p.rules[0].action="ALLOW";
    return Response.json(p);
  });
@@ -188,7 +209,7 @@ for(const mode of ["ok","lost_response","readback_mismatch"])test("first-policy 
      assert.equal(db.prepare("select outcome from journal").get().outcome,"claimed");
      writes++;
      if(mode==="lost_response")throw Error();
-     p={id:"policy_fixture",...JSON.parse(o.body)};
+     p=responsePolicy("policy_fixture",o.body);
      assert.equal(p.rules[0].action,"DENY");
      return Response.json(p);
    }
@@ -207,3 +228,61 @@ for(const mode of ["ok","lost_response","readback_mismatch"])test("first-policy 
  assert.equal(row.digest,(await invoke("assurance_status")).policyDigest);
  assert.ok(row.finished);
 });
+test("a direct caller header is insufficient, even for receipts",async()=>{
+ const {env,invoke}=await fixture();
+ const original=env.NEPTLIUM_API.authorize;
+ for(const override of [{member:false},{releaseVerified:false},{app:sha("other")},{tool:"wrong"}]){
+   env.NEPTLIUM_API.authorize=async(...args)=>({...await original(...args),...override});
+   assert.equal((await invoke("assurance_self_test")).error,"identity_required");
+ }
+ delete env.NEPTLIUM_API;
+ assert.equal((await invoke(post)).error,"identity_required");
+});
+test("identity, tenant and release are part of approval",async t=>{
+ const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
+ for(const change of [{tenant:"other_tenant"},{release:sha("other")}]) {
+   const {env,invoke}=await emptyFixture();
+   const original=env.NEPTLIUM_API.authorize;
+   env.NEPTLIUM_API.authorize=async(...args)=>({...await original(...args),...change});
+   assert.equal((await invoke(post)).error,"independent_approval_required");
+ }
+ assert.equal(f.mock.callCount(),0);
+});
+test("a successful wallet read alone never grants first-policy authority",async t=>{
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+ for(const change of [{exclusive:false},{reviewerAuthorized:false},{policyReadback:false},
+   {emptyInventory:false},{app:sha("other")},{reservation:null},{operation:"wrong"}]) {
+   const {env,invoke,db}=await emptyFixture();
+   const reserve=env.NEPTLIUM_API.reservePolicyCreation;
+   env.NEPTLIUM_API.reservePolicyCreation=async(...args)=>({...await reserve(...args),...change});
+   assert.equal((await invoke(post)).error,"governance_evidence_required");
+   assert.equal(db.prepare("select count(*) n from journal").get().n,0);
+ }
+ assert.ok(f.mock.calls.every(x=>x.arguments[1].method==="GET"));
+});
+for(const mode of ["ok","extra_rule","extra_policy","owner","different_rule_id"])
+ test("first policy response contract "+mode,async t=>{
+   const {invoke,db}=await emptyFixture();
+   let p;
+   t.mock.method(globalThis,"fetch",async(url,o)=>{
+     if(url.includes("/wallets?"))return Response.json({data:[]});
+     if(o.body)p=responsePolicy("fixture_policy",o.body);
+     else {
+       if(mode==="extra_rule")p.rules[0].extra=true;
+       if(mode==="extra_policy")p.extra=true;
+       if(mode==="owner")p.owner_id="some_owner";
+       if(mode==="different_rule_id")p.rules[0].id="other_rule";
+     }
+     return Response.json(p);
+   });
+   const r=await invoke(post);
+   const j=db.prepare("select * from journal").get();
+   assert.equal(j.operation,initial);
+   assert.equal(j.release,sha("reviewed"));
+   assert.equal(j.tenant,"fixture_tenant");
+   assert.equal(j.reservation,"fixture_hold");
+   if(mode==="ok"){
+     assert.equal(r.attachment,"unverified");
+     assert.equal((await invoke(read)).error,"no_bound_policy");
+   }else assert.equal(r.error,"uncertain_reconcile_manually");
+ });

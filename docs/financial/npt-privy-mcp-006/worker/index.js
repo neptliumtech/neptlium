@@ -1,10 +1,11 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc1"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc2"};
+const protocols=["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 const tools = [
   ["assurance_status","Read this caller's last local receipt, operator code and configuration gates. No Privy request.",true,false],
   ["assurance_self_test","Save and read back a fresh private connector receipt. Replaces only your prior test receipt. Does not contact Privy.",false,false],
   ["privy_verify_read","Check production read authentication with GET /v1/wallets?limit=1. Discards the response body. No wallet details returned or retained.",true,true],
-  ["privy_read_policy","Inspect the configured production policy or verified probe in Privy. No wallet access.",true,true],
-  ["privy_create_probe","Create one unattached policy in the approved production app and verify it with GET. Requires independent signed approval. Never retry an uncertain result.",false,true]
+  ["privy_read_policy","Inspect only the configured production policy by ID. No wallet access.",true,true],
+  ["privy_create_probe","Create one policy without requesting attachment. Check the policy response with GET. This does not verify attachment state. Requires independent signed approval. Never retry an uncertain result.",false,true]
 ].map(([name,description,readOnlyHint,openWorldHint])=>({
   name,description,inputSchema:{type:"object",properties:{},additionalProperties:false},
   annotations:{readOnlyHint,openWorldHint,destructiveHint:name==="privy_create_probe",idempotentHint:readOnlyHint}
@@ -22,12 +23,18 @@ const body = JSON.stringify({version:"1.0",name:"NPT production assurance 006",c
   rules:[{name:"Reject transfer to zero",method:"eth_sendTransaction",conditions:[
     {field_source:"ethereum_transaction",field:"to",operator:"eq",value:"0x"+"0".repeat(40)}
   ],action:"DENY"}]});
+// Strict subset of the Privy v1 response. Reject unknown fields until reviewed.
+const exact=(value,keys)=>object(value) && Object.keys(value).length===keys.length &&
+  keys.every(key=>Object.hasOwn(value,key));
 function matches(policy) {
   const expected=JSON.parse(body), rule=policy.rules[0], wanted=expected.rules[0];
-  return policy.name===expected.name && policy.chain_type===expected.chain_type &&
+  return exact(policy,["id","name","chain_type","rules","version","owner_id","created_at"]) &&
+    policy.owner_id===null && Number.isSafeInteger(policy.created_at) && policy.created_at>0 &&
+    exact(rule,["id","name","method","conditions","action"]) && valid(rule.id) &&
+    policy.name===expected.name && policy.chain_type===expected.chain_type &&
     policy.rules.length===1 && rule?.name===wanted.name && rule.action===wanted.action &&
     rule.method===wanted.method && Array.isArray(rule.conditions) && rule.conditions.length===1 &&
-    Object.keys(rule.conditions[0]).length===4 &&
+    exact(rule.conditions[0],Object.keys(wanted.conditions[0])) &&
     Object.entries(wanted.conditions[0]).every(([k,v])=>rule.conditions[0][k]===v);
 }
 async function provider(env,id) {
@@ -37,13 +44,13 @@ async function provider(env,id) {
     headers:{"privy-app-id":env.PRIVY_PROD_APP_ID,authorization:"Basic "+btoa(env.PRIVY_PROD_APP_ID+":"+(id?env.PRIVY_PROD_READ_SECRET:env.PRIVY_PROD_WRITE_SECRET)),
       "content-type":"application/json",accept:"application/json"},body:id?undefined:body
   });
-  if(!response.ok || !response.headers.get("content-type")?.includes("application/json")) throw Error();
+  if(!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get("content-type")||"")) throw Error();
   const p=await response.json();
   if(!valid(p?.id) || (id && p.id!==id) || p.version!=="1.0" || !Array.isArray(p.rules) ||
      typeof p.chain_type!=="string") throw Error();
   return p;
 }
-async function approval(env,actor,app,digest,firstPolicy) {
+async function approval(env,actor,app,digest,firstPolicy,principal) {
   try {
     const {request,reviewer,issued,expires,signature}=JSON.parse(env.PRODUCTION_PROBE_APPROVAL);
     if(!valid(request)||!valid(reviewer)||reviewer===actor||reviewer!==env.REVIEWER_CODE ||
@@ -51,10 +58,12 @@ async function approval(env,actor,app,digest,firstPolicy) {
        expires<=now()||expires-issued>900) return;
     // Separate signed intent. Existing approvals never authorize the first-policy path.
     const operation=firstPolicy?"privy.policy.create.first.unattached":"privy.policy.create";
-    const message=JSON.stringify([domain,"production",operation,app,actor,reviewer,request,digest,issued,expires]);
+    const {tenant,release}=principal;
+    const boundId=firstPolicy?null:env.PRIVY_PROD_POLICY_ID;
+    const message=JSON.stringify([domain,"production",operation,app,tenant,release,boundId,actor,reviewer,request,digest,issued,expires]);
     const key=await crypto.subtle.importKey("raw",decode(env.REVIEWER_PUBLIC_KEY),"Ed25519",false,["verify"]);
     if(await crypto.subtle.verify("Ed25519",key,decode(signature),bytes(message)))
-      return {request,reviewer,expires};
+      return {request,reviewer,expires,operation,tenant,release,boundId};
   } catch { return; }
 }
 async function verifyRead(env) {
@@ -68,7 +77,8 @@ async function verifyRead(env) {
     return fail([401,403].includes(r.status)?"read_denied":"read_unverified");
   return result({read:"verified",scope:"wallet-list HTTP 200",bodyRetained:false});
 }
-async function call(name,actor,env) {
+async function call(name,principal,env) {
+  const actor=principal.subject;
   const query=(sql,...args)=>env.DB.prepare(sql).bind(...args);
   const local=()=>query("SELECT receipt,created FROM checks WHERE actor=?",actor).first();
   if(name==="assurance_self_test") {
@@ -90,11 +100,11 @@ async function call(name,actor,env) {
   const writeReady=enabled && env.PRODUCTION_PROBE_ENABLED==="yes" &&
     !!env.PRIVY_PROD_WRITE_SECRET && env.PRIVY_PROD_WRITE_SECRET!==env.PRIVY_PROD_READ_SECRET &&
     (bound || firstPolicy) && valid(env.REVIEWER_CODE) && !!env.REVIEWER_PUBLIC_KEY && !!env.PRODUCTION_PROBE_APPROVAL;
-  const previous=enabled?await query("SELECT actor,outcome,policy FROM journal WHERE app=?",app).first():null;
+  const previous=enabled?await query("SELECT actor,tenant,outcome,policy FROM journal WHERE app=?",app).first():null;
   if(name==="assurance_status") return result({operatorCode:actor,local:await local(),target:"production",version:service.version,
     authenticationCheck:readCheck?"configured":"locked",
     productionRead:enabled && valid(env.PRIVY_PROD_POLICY_ID)?"configured_unverified":"locked",
-    productionWrite:writeReady?"requires_signed_approval":"locked",policyDigest:digest,probe:previous?.outcome??"not run"});
+    productionWrite:writeReady?"requires_signed_approval":"locked",policyDigest:digest,probe:previous && previous.actor===actor && previous.tenant===principal.tenant?previous.outcome:"not disclosed"});
   if(!enabled) return fail("production_access_locked");
   if(name==="privy_read_policy") {
     const id=env.PRIVY_PROD_POLICY_ID;
@@ -104,7 +114,7 @@ async function call(name,actor,env) {
   }
   if(name!=="privy_create_probe"||!writeReady) return fail("writes_disabled");
   if(previous) return fail("already_claimed_do_not_retry");
-  const grant=await approval(env,actor,app,digest,firstPolicy);
+  const grant=await approval(env,actor,app,digest,firstPolicy,principal);
   if(!grant) return fail("independent_approval_required");
   // Empty state must also be independently confirmed before issuing first-policy approval.
   if(firstPolicy) {
@@ -113,20 +123,33 @@ async function call(name,actor,env) {
   } else {
     await provider(env,env.PRIVY_PROD_POLICY_ID);
   }
-  const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,created,expires,outcome) SELECT ?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
-    grant.request,app,actor,grant.reviewer,digest,grant.expires,grant.expires).run();
+  // Trusted API must consume this approval and reserve all creation paths for
+  // the app until reconciliation. A wallet list response is never that proof.
+  const command={...grant,actor,app,digest};
+  const held=await env.NEPTLIUM_API.reservePolicyCreation(principal.authorization,command);
+  if(!object(held) || !valid(held.reservation) || held.exclusive!==true ||
+     held.reviewerAuthorized!==true || held.policyReadback!==true ||
+     (firstPolicy && held.emptyInventory!==true) ||
+     !Object.entries(command).every(([key,value])=>held[key]===value))
+    return fail("governance_evidence_required");
+  const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,operation,tenant,release,reservation,created,expires,outcome) SELECT ?,?,?,?,?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
+    grant.request,app,actor,grant.reviewer,digest,grant.operation,grant.tenant,grant.release,held.reservation,grant.expires,grant.expires).run();
   if(claim.meta.changes!==1) return fail("claim_denied");
   let policy=null, outcome="uncertain";
   try {
     if(now()>=grant.expires) throw Error();
     const created=await provider(env);
     policy=created.id;
-    if(matches(created) && matches(await provider(env,policy))) outcome="verified";
+    if(matches(created)) {
+      const fetched=await provider(env,policy);
+      if(matches(fetched) && created.rules[0].id===fetched.rules[0].id &&
+         created.created_at===fetched.created_at) outcome="verified";
+    }
   } catch { /* No automatic retries. */ }
   try {
     const done=await query("UPDATE journal SET outcome=?,policy=?,finished=unixepoch() WHERE request=? AND outcome='claimed'",outcome,policy,grant.request).run();
     if(done.meta.changes===1 && outcome==="verified")
-      return result({write:"verified",readBack:"verified",policyFingerprint:await hash(policy)});
+      return result({write:"verified",readBack:"verified",attachment:"unverified",policyFingerprint:await hash(policy)});
   } catch { /* The original claim still blocks duplicate requests. */ }
   return fail("uncertain_reconcile_manually");
 }
@@ -163,15 +186,27 @@ export default {async fetch(req,env) {
   if(typeof rpc.id!=="string" && !Number.isSafeInteger(rpc.id)) return error(-32600,"Invalid id");
   id=rpc.id;
   const {method,params}=rpc;
-  if(method==="server/discover") return reply({result:{serverInfo:service,supportedVersions:["2026-07-28"],capabilities:{tools:{}}}});
-  if(method==="initialize") return reply({result:{serverInfo:service,protocolVersion:["2025-03-26","2025-06-18","2025-11-25"].includes(params?.protocolVersion)?params.protocolVersion:"2025-11-25",capabilities:{tools:{}}}});
+  if(method==="server/discover") return reply({result:{serverInfo:service,supportedVersions:protocols,capabilities:{tools:{}}}});
+  if(method==="initialize") return reply({result:{serverInfo:service,protocolVersion:protocols.includes(params?.protocolVersion)?params.protocolVersion:protocols[0],capabilities:{tools:{}}}});
   if(method==="ping") return reply({result:{}});
   if(method==="tools/list") return reply({result:{tools}});
   if(method!=="tools/call") return error(-32601,"Unknown method");
-  const user=req.headers.get("oai-authenticated-user-id");
-  if(!user) return reply({result:fail("identity_required")});
+
   if(!tools.some(x=>x.name===params?.name)|| (params.arguments!==undefined &&
      (!object(params.arguments)||Object.keys(params.arguments).length))) return error(-32602,"Invalid parameters");
-  try {return reply({result:await call(params.name,await hash(domain+":"+user),env)})}
+  // No identity from caller-declared user IDs. Only the governed service can
+  // verify a delegated session and attest membership, app and active release.
+  const proof=req.headers.get("authorization");
+  if(!proof || !env.NEPTLIUM_API) return reply({result:fail("identity_required")});
+  try {
+    const principal=await env.NEPTLIUM_API.authorize(proof,params.name);
+    if(!object(principal) || principal.environment!=="production" ||
+       principal.tool!==params.name || principal.app!==env.PRODUCTION_APP_SHA256 ||
+       !/^[a-f0-9]{64}$/.test(principal.app??"") || !valid(principal.authorization) ||
+       !valid(principal.subject) || !valid(principal.tenant) ||
+       !/^[a-f0-9]{64}$/.test(principal.release??"") || principal.member!==true ||
+       principal.releaseVerified!==true) return reply({result:fail("identity_required")});
+    return reply({result:await call(params.name,principal,env)});
+  }
   catch {return reply({result:fail("unverified_do_not_retry")})}
 }};
