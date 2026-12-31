@@ -5,6 +5,7 @@ import {
   capitalBreakdown,
   formatReportingMinor,
   governedDecimals,
+  reviewMovementAmount,
 } from '../components/product/capital-balance.ts';
 
 const zeroReporting = { currency: 'USD', decimals: 2, total_minor: '0', valuation: 'ZERO_LEDGER' };
@@ -168,4 +169,30 @@ test('sub-tenth shares preserve evidence at either extreme beyond safe integer p
     capitalBreakdown(balance).map((part) => part.display),
     ['>99.9%', '0.0%', '0.0%', '<0.1%'],
   );
+});
+
+test('movement review checks only spendable units without rounding or coercing user input', () => {
+  const balance = usdc({
+    available_atomic: '9007199254740993',
+    reserved_atomic: '20',
+    total_atomic: '9007199254741013',
+  });
+  for (const value of [
+    '-1',
+    '+1',
+    '1e2',
+    '0',
+    '0.000000',
+    '1.2.3',
+    '1.0000001',
+    '1,5',
+    '9007199254.740994',
+  ]) {
+    assert.equal(reviewMovementAmount(value, balance).kind, 'INVALID', value);
+  }
+  assert.equal(reviewMovementAmount('9007199254.740992', balance).remaining, '1');
+  assert.equal(reviewMovementAmount('9007199254.740993', balance).remaining, '0');
+  assert.equal(reviewMovementAmount('1', undefined).kind, 'UNKNOWN');
+  assert.equal(reviewMovementAmount('1', { ...balance, decimals: null }).kind, 'UNKNOWN');
+  assert.equal(reviewMovementAmount('1', usdc()).kind, 'INVALID');
 });

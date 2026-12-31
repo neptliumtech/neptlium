@@ -136,3 +136,43 @@ export function capitalBreakdown(balance: CanonicalBalance) {
     return { label, field, percent, display };
   });
 }
+
+/** Local review only. Neither destination eligibility nor a fee quote is implied. */
+export function reviewMovementAmount(input: string, balance: CanonicalBalance | undefined) {
+  if (!input)
+    return {
+      kind: 'EMPTY',
+      message: 'Enter an amount to compare it with your available balance.',
+    } as const;
+  if (input.length > 158 || !/^\d+(?:\.\d+)?$/.test(input))
+    return {
+      kind: 'INVALID',
+      message: 'Use digits and a decimal point only, such as 1.25.',
+    } as const;
+  const decimals = governedDecimals(balance);
+  if (!balance || !validBalance(balance) || decimals === null)
+    return {
+      kind: 'UNKNOWN',
+      message: 'Available balance or asset precision unavailable for this route.',
+    } as const;
+  const [whole, fraction = ''] = input.split('.');
+  if (fraction.length > decimals)
+    return {
+      kind: 'INVALID',
+      message: decimals ? `Use no more than ${decimals} decimal places.` : 'Use whole units only.',
+    } as const;
+  const amount = BigInt(whole + fraction.padEnd(decimals, '0'));
+  if (!amount) return { kind: 'INVALID', message: 'Enter an amount greater than zero.' } as const;
+  const remaining = BigInt(balance.available_atomic) - amount;
+  if (remaining < 0n)
+    return {
+      kind: 'INVALID',
+      message: 'Amount exceeds the available balance before fees.',
+    } as const;
+  return {
+    kind: 'REVIEW',
+    message: 'Estimated remaining balance before fees',
+    amount: amount.toString(),
+    remaining: remaining.toString(),
+  } as const;
+}

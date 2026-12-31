@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
-import { capitalBalanceView, governedDecimals } from '@/components/product/capital-balance';
+import {
+  capitalBalanceView,
+  governedDecimals,
+  reviewMovementAmount,
+} from '@/components/product/capital-balance';
 import type { AuthenticatedProductBootstrap } from '@/lib/product/bootstrap-types';
 import Link from 'next/link';
 import { ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react';
@@ -254,6 +258,7 @@ export function CapitalAccountView({
           normalizedNetwork(item.network) === normalizedNetwork(selectedTransfer.network),
       )
     : undefined;
+  const review = reviewMovementAmount(transferAmount, selectedTransferBalance);
   const selectedAlias = verifiedAliases.find((item) => item.id === selectedAliasId);
   const activity = useMemo(
     () =>
@@ -357,7 +362,7 @@ export function CapitalAccountView({
             onClick={() => selectTab('Movement')}
             className="inline-flex min-h-11 items-center rounded-md border border-border-default px-4 text-sm font-medium text-text-primary hover:bg-surface-2"
           >
-            Request movement
+            Review movement
           </button>
           <button
             type="button"
@@ -752,7 +757,11 @@ export function CapitalAccountView({
                 <select
                   id="withdraw-asset"
                   value={selectedTransferCapability}
-                  onChange={(event) => setSelectedTransferCapability(event.target.value)}
+                  onChange={(event) => {
+                    setSelectedTransferCapability(event.target.value);
+                    setSelectedAliasId('');
+                    setTransferAmount('');
+                  }}
                   disabled={transferCapabilityError || transferCapabilities.length === 0}
                   className="mt-2 h-11 w-full rounded-md border border-border-default bg-surface-1 px-3 text-sm text-text-primary disabled:opacity-60"
                 >
@@ -793,7 +802,8 @@ export function CapitalAccountView({
                   ))}
                 </select>
                 <p className="mt-2 text-xs text-text-muted">
-                  Only verified and active destinations can be reviewed for movement.
+                  Only verified and active destinations are listed. Compatibility with this route
+                  has not been confirmed.
                 </p>
               </div>
               <div>
@@ -802,12 +812,26 @@ export function CapitalAccountView({
                   id="withdraw-amount"
                   inputMode="decimal"
                   value={transferAmount}
-                  onChange={(event) =>
-                    setTransferAmount(event.target.value.replace(/[^0-9.]/g, ''))
-                  }
+                  disabled={!selectedTransfer || transferCapabilityError}
+                  aria-invalid={review.kind === 'INVALID'}
+                  aria-describedby="movement-amount-feedback"
+                  onChange={(event) => setTransferAmount(event.target.value)}
                   placeholder="0.00"
                   className="mt-2"
                 />
+                <div
+                  id="movement-amount-feedback"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="mt-2 text-sm text-text-secondary"
+                >
+                  {review.message}
+                  {review.kind === 'REVIEW' && selectedTransferBalance && (
+                    <p>
+                      <BalanceAmount balance={selectedTransferBalance} value={review.remaining} />
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -856,9 +880,13 @@ export function CapitalAccountView({
                 <div className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-xs text-text-muted">Amount</dt>
                   <dd className="text-sm font-medium text-text-primary">
-                    {transferAmount
-                      ? `${transferAmount} ${selectedTransfer?.asset ?? ''}`.trim()
-                      : 'Not entered'}
+                    {review.kind === 'REVIEW' && selectedTransferBalance ? (
+                      <BalanceAmount balance={selectedTransferBalance} value={review.amount} />
+                    ) : transferAmount ? (
+                      'Not verified'
+                    ) : (
+                      'Not entered'
+                    )}
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 py-3">
@@ -888,8 +916,9 @@ export function CapitalAccountView({
                     }
                     compact
                   >
-                    {selectedTransfer?.reason ??
-                      'The current API response contains no movement route.'}
+                    {selectedTransfer
+                      ? 'This route is for review only. Transfers and withdrawals are unavailable.'
+                      : 'There are no movement routes to review.'}
                   </ProductStateMessage>
                 ) : verifiedAliases.length === 0 ? (
                   <ProductStateMessage

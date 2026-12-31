@@ -97,7 +97,23 @@ const fixture = createServer(async (req, res) => {
     case '/v1/funding/activity':
       return failed ? reply(503) : reply(200, { state: 'EMPTY', data: [] });
     case '/v1/treasury/aliases':
-      return reply(200, { state: 'EMPTY', data: [] });
+      return reply(200, {
+        state: 'VALUE',
+        data: [
+          {
+            id: 'verified',
+            alias: 'Verified recipient',
+            verification_state: 'verified',
+            activation_state: 'active',
+          },
+          {
+            id: 'pending',
+            alias: 'Pending recipient',
+            verification_state: 'pending',
+            activation_state: 'active',
+          },
+        ],
+      });
     case '/v1/treasury/transfers':
       return reply(200, {
         state: 'VALUE',
@@ -115,8 +131,14 @@ const fixture = createServer(async (req, res) => {
         ],
       });
     case '/v1/funding/capabilities':
-    case '/v1/treasury/transfer-capabilities':
       return reply(200, { capabilities: [] });
+    case '/v1/treasury/transfer-capabilities':
+      return reply(200, {
+        capabilities: [
+          { code: 'USDC_BASE', asset: 'USDC', network: 'BASE', state: 'DISABLED' },
+          { code: 'ETH_BASE', asset: 'ETH', network: 'BASE', state: 'DISABLED' },
+        ],
+      });
     default:
       return reply(503);
   }
@@ -154,6 +176,7 @@ try {
   });
   page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
   page.setDefaultTimeout(20000);
+  page.setDefaultNavigationTimeout(90000);
   await page.route('**/*', (route) =>
     [origin, backend].includes(new URL(route.request().url()).origin)
       ? route.continue()
@@ -201,6 +224,24 @@ try {
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       'overflow ' + width,
     );
+    const amount = page.locator('#withdraw-amount');
+    const recipient = page.locator('#withdraw-destination');
+    assert.equal(await recipient.locator('option').count(), 2);
+    await recipient.selectOption('verified');
+    await amount.fill('-1');
+    await visible('Use digits and a decimal point only');
+    assert.equal(await amount.inputValue(), '-1');
+    await amount.fill('6.000001');
+    await visible('Amount exceeds the available balance');
+    await amount.fill('5.999999');
+    await visible('0.000001 USDC');
+    await visible('Transfers and withdrawals are unavailable');
+    await page.locator('#withdraw-asset').selectOption('ETH_BASE');
+    assert.equal(await amount.inputValue(), '');
+    assert.equal(await recipient.inputValue(), '');
+    await amount.fill('1');
+    await visible('Available balance or asset precision unavailable');
+    await page.locator('#withdraw-asset').selectOption('USDC_BASE');
     process.stdout.write('PASS width ' + width + '\n');
   }
   await page.reload();
