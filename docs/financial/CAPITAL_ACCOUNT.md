@@ -21,15 +21,20 @@ The customer experience uses personal-investor language while the API preserves 
 
 The repository also retains earlier financial groundwork and migration history. Production containment remains in force for execution paths that have not completed provider, ledger, policy, reconciliation, and operational certification.
 
-### Circle foundation
+### Legacy Circle source — retiring
 
-Circle Developer-Controlled Wallets is provider infrastructure for supported digital-dollar/stablecoin wallet and settlement operations. It does not own Neptlium balances or authorization.
+Circle is not the selected provider for new customer-wallet work. The main branch still contains a gated Circle adapter, webhook/configuration paths, and SDK dependency, but the current provider decision is to retire that dependency. This source presence is legacy cleanup debt, not a customer-facing capability or permission to reactivate it. Preserve historical financial evidence and applied migrations; remove remaining code and configuration only through a separately reviewed retirement change.
 
-- Provider wallet/address references may be used only through governed server-side workflows.
-- Provider observations are evidence, not canonical spendable balance.
-- Provider credentials and Entity Secrets remain server-only.
-- Wallet provisioning and economic execution remain separately gated.
-- No Circle capability may be presented as live merely because credentials or code exist.
+### Customer-controlled embedded wallet target — Privy
+
+Privy is the selected target for customer-controlled embedded wallet ownership and evidence. It is not Neptlium authentication, custody approval, a deposit-route provider, or canonical financial authority. Supabase Auth remains the only login/session provider and the Neptlium API remains responsible for principal binding, authorization, policy, and financial state.
+
+Privy is **not implemented on main**. The open #300, #302, and #304 candidates are not merged and do not provide a durable binding, mounted route, customer provisioning, signing, funding, or settlement. Any future wallet observation remains noncanonical until separate chain evidence and Neptlium reconciliation are complete. See the [Privy architecture](../platform/PRIVY.md).
+
+- Wallet IDs and address references may be consumed only through a reviewed server-side Neptlium workflow; never trust browser-supplied wallet metadata as ownership evidence.
+- Provider observations remain evidence, not canonical spendable balance or settlement.
+- Privy app secrets, signing material, and recovery material remain server-only and must never enter browser code.
+- Wallet provisioning, signing, and economic execution remain disabled until separately implemented, reviewed, and authorized.
 
 ### Balance authority
 

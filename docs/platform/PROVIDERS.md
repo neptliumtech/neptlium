@@ -12,15 +12,26 @@ Supabase is server-side data infrastructure where configured: PostgreSQL persist
 
 Supabase service-role access is infrastructure authority only. It is never a customer/operator browser credential or financial authorization mechanism.
 
-## Circle
+## Privy — customer-controlled embedded wallets
 
-**TRANSITION (local, unreleased):** Wallets v2 signature verification and evidence-only inbox ingress are implemented behind explicit subscription/environment/key bindings. No configuration is enabled. Fenced consumption depends on unapplied [Gate 01B proposals](../engineering/proposals/gate-01b/README.md); source does not establish deployed verification or provider capability.
+**SELECTED TARGET; NOT IMPLEMENTED ON MAIN.** Privy is the selected provider direction for customer-controlled embedded wallet ownership and wallet evidence. It is not a Neptlium authentication provider, principal resolver, canonical ledger, or authorization authority. Supabase Auth remains the sole active customer/operator authentication provider.
 
-Circle Developer-Controlled Wallets is a capital-provider adapter in the API architecture.
+The unmerged candidates are [#300](https://github.com/neptliumtech/neptlium/pull/300) (provider-independent ownership challenge/store contract), [#302](https://github.com/neptliumtech/neptlium/pull/302) (unmounted read-only Privy user/wallet observation), and [#304](https://github.com/neptliumtech/neptlium/pull/304) (credential-free customer-only quorum evidence validator). They are based on an older main revision and require reconciliation, fresh exact-head validation, and independent acceptance before integration.
 
-Implemented source may include wallet/address lookup and provider observations. Configuration or source support does not establish customer-facing production eligibility. Provider balance/transaction observations are evidence and remain non-canonical until governed posting/reconciliation.
+- Resolve the authenticated Supabase subject to the existing active Neptlium principal before any Privy lookup.
+- Bind the principal, subject, development app, Privy user, wallet, address, chain, and owner quorum in reviewed server-owned durable storage. Never trust caller-supplied wallet identifiers or addresses.
+- Confirm current customer-only quorum membership and policy content from authenticated provider evidence; a stored quorum ID or a synthetic fixture is not proof.
+- Treat every observation as noncanonical and non-authorizing. It cannot create a funding route, establish custody, sign, transfer, settle, credit a balance, or post a ledger entry.
+- Keep the initial candidate scope development-only. Privy Dashboard development mode, Neptlium deployment Preview, and blockchain TEST network are separate environment dimensions.
+- Proposed credential names in #302 are not parsed by main and are not part of the current environment contract. Do not add or configure them until the owning runtime integration and exact Dev scope are reviewed.
 
-Circle credentials and entity secrets are server-only.
+See the [Privy implementation contract](PRIVY.md).
+
+## Circle — legacy source under retirement
+
+The current provider decision is explicit: **Circle is being retired and is not an active or planned dependency for new wallet work.** The main branch still contains the legacy Circle adapter, configuration parsing, webhook code, and SDK dependency. This is unresolved source/configuration debt, not permission to reactivate Circle or extend it.
+
+Previously documented Wallets v2 signature verification and evidence-only inbox ingress are legacy local/unreleased groundwork, not an approved future capability; no configuration is enabled. Residual Circle credentials and entity secrets remain server-only while the source is retired. Preserve existing financial records and immutable migrations. Remove the remaining Circle runtime/configuration/dependency paths only through a focused, reviewed retirement change after auditing callers, deployed bindings, historical evidence, and rollback requirements. Do not delete provider resources or credentials as part of source cleanup.
 
 ## Alchemy
 

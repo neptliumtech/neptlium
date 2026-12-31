@@ -14,6 +14,10 @@ Supabase Auth is the sole browser authentication and session authority.
 
 First authenticated entry provisions or resolves the stable Neptlium principal through the governed API boundary. Existing canonical ownership is preserved through the forward Supabase-auth cutover; new users receive normal account provisioning and continue to onboarding.
 
+## Embedded wallet boundary
+
+Privy is the selected target for customer-controlled embedded-wallet ownership, not for browser login or session management. The current main branch contains no Privy client SDK or customer wallet provisioning flow. Any future wallet association must begin with the verified Supabase session and existing Neptlium principal, then use server-owned, environment-scoped provider evidence. A wallet address or Privy identity does not establish funding eligibility, custody, a deposit route, a canonical balance, or financial authority. See the [Privy architecture](../../docs/platform/PRIVY.md).
+
 ## Data boundary
 
 `api.neptlium.com` is the customer product and financial authority consumed by this application. The server-only API client validates the current Supabase user/session, forwards the access token as a bearer token, adds request correlation, uses bounded timeouts, retries reads only, and never manufactures financial state.

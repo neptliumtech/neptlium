@@ -152,7 +152,9 @@ The UI renders only the capabilities the server says are available; disabled tar
 
 ## Provider adapter architecture
 
-The application UI must not encode Circle, Alchemy, TRON, Bitcoin, Litecoin, Solana or Stripe assumptions directly into product state. `apps/api` exposes a normalized capability/deposit contract and provider adapters implement each rail behind it.
+The application UI must not encode provider-specific assumptions about Alchemy, TRON, Bitcoin, Litecoin, Solana or Stripe directly into product state. `apps/api` exposes a normalized capability/deposit contract and reviewed provider adapters implement each supported rail behind it. Circle is not an approved new dependency and is being retired.
+
+Privy is not a deposit rail, deposit-address provider, or chain observer. It is the selected target for customer-controlled wallet ownership evidence only. A Privy wallet must not create or activate a deposit route; any route must be separately created and validated by Neptlium's governed API using an approved address provider, chain observer, policy, and reconciliation path.
 
 Network-specific observers and address providers can be added independently while keeping one customer deposit model.
 

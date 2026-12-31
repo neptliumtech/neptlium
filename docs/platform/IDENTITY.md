@@ -13,6 +13,12 @@ This applies to:
 
 Browser applications use only the Supabase project URL and publishable client key. Service-role credentials remain server-only.
 
+## Privy is not an identity provider
+
+Privy is selected for customer-controlled embedded-wallet infrastructure, not for Neptlium login, session management, or principal resolution. Do not add Privy as a provider in the Neptlium identity-subject mapping or use a Privy DID, email, wallet address, or JWT as a substitute for the verified Supabase Auth subject.
+
+A wallet association must begin with the authenticated Supabase subject and its active immutable Neptlium principal. A separately reviewed, server-owned wallet binding may then associate that principal with a Privy app, Privy user, wallet, address, chain, and current owner quorum. The binding does not create a new principal and does not grant authorization, custody, signing, funding, or ledger authority. See the [Privy wallet contract](PRIVY.md).
+
 ## Capital authentication journeys
 
 - [Signup and sign-in](../../apps/app/app/%28auth%29/components/SupabaseAuthForm.tsx) use Supabase email/password authentication. When no session is returned on signup, the user enters the email verification flow.

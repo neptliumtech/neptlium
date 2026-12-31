@@ -263,6 +263,12 @@ Potential integration domains include:
 
 Blockchain observations do not independently establish ownership, settlement finality, custody authority or spendable balances.
 
+### Privy — customer-controlled embedded wallets
+
+Privy is the selected target provider for customer-controlled embedded wallet ownership and wallet evidence. It is separate from Neptlium authentication: Supabase Auth remains the sole login/session authority, and Neptlium retains principal, authorization, policy, ledger, and reconciliation authority.
+
+Privy is **not implemented on the current main branch**. The existing #300, #302, and #304 pull requests are unmerged source candidates; they do not establish a mounted runtime integration, durable wallet binding, customer provisioning, signing, funding, settlement, or production capability. See the [Privy architecture and implementation status](docs/platform/PRIVY.md).
+
 ### Provider Governance
 
 Every provider integration must define:
@@ -525,6 +531,7 @@ The canonical product engineering repository is:
 | Monorepo orchestration | Turborepo |
 | Package management | pnpm |
 | Identity infrastructure | Supabase Auth |
+| Selected embedded-wallet target | Privy (not yet implemented on main) |
 | Database infrastructure | PostgreSQL |
 | Data access controls | Row-Level Security |
 | Application deployment | Vercel |
