@@ -56,6 +56,10 @@ function fixture({
         break;
       case 'eth_getBlockByNumber':
         assert.equal(body.params[1], false);
+        if (body.params[0] === '0x15') {
+          result = { number: '0x15', hash: secondHash };
+          break;
+        }
         blockReads++;
         result = {
           number: body.params[0],
@@ -142,7 +146,7 @@ test('receipt and governed route establish exact noncanonical USDC observation, 
   assert.equal(evidence.finalityState, 'CONFIRMING');
   assert.equal(evidence.recipient, recipient);
   assert.equal(evidence.fundingIntentId, 'intent-1');
-  assert.equal(renewals, 5);
+  assert.equal(renewals, 8);
   assert.doesNotMatch(JSON.stringify(calls), /eth_send|ledger_|settle|make_funding_available/);
 });
 
@@ -309,4 +313,15 @@ test('a fork change between receipts invalidates the entire batch', async () => 
   await assert.rejects(fixture({ mutate, competingFork: true }).consumer.resolve(batch), {
     code: 'provider_response_invalid',
   });
+});
+
+test('a single receipt displaced during route lookup cannot produce evidence', async () => {
+  let reads = 0;
+  const { consumer } = fixture({
+    changeBlock(block) {
+      if (++reads === 2) block.hash = secondHash;
+    },
+  });
+  await assert.rejects(consumer.resolve(payload), { code: 'provider_response_invalid' });
+  assert.equal(reads, 2);
 });

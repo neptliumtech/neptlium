@@ -15,6 +15,10 @@ declare
   fn record;
   protected_table regclass;
 begin
+  if (select relowner from pg_catalog.pg_class where oid = 'public.treasury_command_tickets'::regclass)
+      is distinct from 'postgres'::regrole::oid then
+    raise exception 'Treasury ticket owner drift';
+  end if;
   -- Pin pg_proc.prosrc bytes from the two reviewed Treasury migrations.
   -- A recorded version or unchanged signature cannot certify a function body.
   for fn in
@@ -39,8 +43,7 @@ begin
            and p.prosecdef = (fn.name <> 'treasury_ownership_message')
            and l.lanname = case when fn.name = 'treasury_ownership_message' then 'sql' else 'plpgsql' end
            and p.proconfig = array['search_path=' || fn.path]
-           and p.proowner = (select relowner from pg_catalog.pg_class
-                             where oid = 'public.treasury_command_tickets'::regclass)
+           and p.proowner = 'postgres'::regrole::oid
            and encode(sha256(convert_to(p.prosrc, 'UTF8')), 'hex') = fn.digest
        ) then
       raise exception 'Treasury definition drift for %', fn.name;

@@ -26,12 +26,17 @@ for (const [file, digest] of Object.entries(pinned)) {
 }
 
 const check = readFileSync(new URL('../checks/treasury-cutover.sql', migrations), 'utf8');
-export const releaseSql = `begin isolation level repeatable read read only;
+const pause = readFileSync(new URL('../checks/treasury-pause.sql', migrations), 'utf8');
+const cutover = '20261223043639';
+function generate(expected, phaseCheck) {
+  return `begin isolation level repeatable read read only;
 set local row_security = off;
+set local lock_timeout = '2s';
+set local statement_timeout = '15s';
 do $history$
 begin
   if (select array_agg(version::text order by version) from supabase_migrations.schema_migrations)
-     is distinct from array['${versions.sort().join("','")}']::text[] then
+     is distinct from array['${expected.sort().join("','")}']::text[] then
     raise exception 'Migration version mismatch';
   end if;
   if not exists (
@@ -43,6 +48,28 @@ begin
   end if;
 end
 $history$;
-${check}
+${pause}
+${phaseCheck}
 rollback;`;
-if (process.argv[1] === fileURLToPath(import.meta.url)) process.stdout.write(releaseSql + '\n');
+}
+
+export const releaseSql = generate(versions, check);
+export const preflightSql = generate(
+  versions.filter((version) => version < cutover),
+  `do $before$
+begin
+  if to_regclass('public.treasury_command_tickets') is not null or exists (
+    select from pg_proc where pronamespace = 'public'::regnamespace
+      and proname in ('stage_treasury_command','execute_treasury_command','treasury_ownership_message')
+  ) then
+    raise exception 'Unexpected partial Treasury cutover';
+  end if;
+end
+$before$;`,
+);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && args[0] !== '--before'))
+    throw new Error('Expected no argument or --before');
+  process.stdout.write((args.length ? preflightSql : releaseSql) + '\n');
+}

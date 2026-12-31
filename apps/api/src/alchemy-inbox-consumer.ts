@@ -69,6 +69,9 @@ export class AlchemyInboxConsumer {
       throw unavailable();
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
+    const anchor = await rpc('eth_getBlockByNumber', [head, false]);
+    const anchorHash = normalizedHash(anchor?.hash);
+    if (anchor.number !== head) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
     const blockHashes = new Map<bigint, string>();
     const seen = new Set<string>();
@@ -197,7 +200,7 @@ export class AlchemyInboxConsumer {
     // Anchor all observed heights to the highest receipt block. Walk the
     // canonical headers backwards, including gaps, and reject mixed forks.
     // Bound extra requests even for a sparse event. Never post financial state.
-    if (blockHashes.size > 1) {
+    if (blockHashes.size > 0) {
       const heights = [...blockHashes.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       const high = heights[heights.length - 1]!;
       const low = heights[0]!;
@@ -216,6 +219,10 @@ export class AlchemyInboxConsumer {
         if (height > low) expected = normalizedHash(header.parentHash);
       }
     }
+    // Hold the confirmation height fixed across receipts, lookups and ancestry checks.
+    const finalAnchor = await rpc('eth_getBlockByNumber', [head, false]);
+    if (normalizedHash(finalAnchor?.hash) !== anchorHash || finalAnchor.number !== head)
+      throw unavailable();
     return result;
   }
   recover(limit = 25) {

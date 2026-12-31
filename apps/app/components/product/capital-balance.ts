@@ -53,6 +53,12 @@ export function capitalBalanceView(
     !response.balances.every(validBalance)
   )
     return unavailable;
+  const positions = new Set<string>();
+  for (const balance of response.balances) {
+    const key = JSON.stringify([balance.asset, normalizedNetwork(balance.network)]);
+    if (positions.has(key)) return unavailable;
+    positions.add(key);
+  }
   switch (response.state) {
     // EMPTY is the version 1 shape; it never meant an established zero.
     case 'EMPTY':
@@ -130,4 +136,13 @@ export function fundingControls(historyError: boolean, enabled: boolean, pending
       ? 'You can still request or recover instructions. Check previous deposits before sending funds.'
       : 'Refresh your history to check previous deposits.',
   };
+}
+
+export function normalizedNetwork(value: string | null | undefined) {
+  return (value ?? '').replaceAll('-', '_').toUpperCase();
+}
+
+export function activityAmount(value: unknown) {
+  if (value === null) return null;
+  return typeof value === 'string' && /^[0-9]+$/.test(value) ? value : undefined;
 }

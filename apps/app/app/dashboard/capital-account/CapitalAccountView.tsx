@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
   activityDecimals,
+  activityAmount,
+  normalizedNetwork,
   capitalBalanceView,
   fundingControls,
   governedDecimals,
@@ -155,10 +157,6 @@ function BalanceAmount({
   if (decimals === null || typeof value !== 'string' || !/^\d+$/.test(value))
     return <span>Amount unavailable</span>;
   return <FinancialValue valueAtomic={value} asset={balance.asset} decimals={decimals} />;
-}
-
-function normalizedNetwork(value: string | null | undefined) {
-  return (value ?? '').replaceAll('-', '_').toUpperCase();
 }
 
 export function CapitalAccountView({
@@ -416,6 +414,8 @@ export function CapitalAccountView({
               <ProductStateMessage state="ERROR" title="Balances could not be loaded">
                 We couldn't load your balances. Try again.
               </ProductStateMessage>
+            ) : position.kind === 'ZERO' && balances.length === 0 ? (
+              <p className="py-6 text-sm">Your ledger balance is {position.display}.</p>
             ) : balances.length === 0 ? (
               <div className="grid gap-5 py-6 sm:grid-cols-[1fr_auto] sm:items-center">
                 <ProductStateMessage state="NO_POSITION" title="No capital positions yet" />
@@ -1069,6 +1069,7 @@ export function CapitalAccountView({
             ) : (
               activity.map((item) => {
                 const decimals = activityDecimals(item);
+                const amount = activityAmount(item.amount_atomic);
                 return (
                   <div
                     key={`${item.kind}:${item.id}`}
@@ -1083,10 +1084,10 @@ export function CapitalAccountView({
                       </p>
                     </div>
                     <div className="text-sm font-medium">
-                      {item.amount_atomic ? (
-                        decimals !== null && /^[0-9]+$/.test(item.amount_atomic) ? (
+                      {amount !== null ? (
+                        decimals !== null && amount !== undefined ? (
                           <FinancialValue
-                            valueAtomic={item.amount_atomic}
+                            valueAtomic={amount}
                             asset={item.asset}
                             decimals={decimals}
                           />

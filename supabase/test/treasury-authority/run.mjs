@@ -1,5 +1,5 @@
 // Run only on a disposable local PostgreSQL 17 cluster as postgres.
-import { releaseSql } from '../../../scripts/treasury-release-check.mjs';
+import { preflightSql, releaseSql } from '../../../scripts/treasury-release-check.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
@@ -37,12 +37,6 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await run('createdb', [database]);
   t.after(() => run('dropdb', [database]));
   await psql('-f', fileURLToPath(new URL('./fixture.sql', import.meta.url)));
-  await psql(
-    '-f',
-    fileURLToPath(
-      new URL('../../migrations/20261223043639_treasury_server_authority.sql', import.meta.url),
-    ),
-  );
   const check = await readFile(
     new URL('../../checks/treasury-cutover.sql', import.meta.url),
     'utf8',
@@ -61,7 +55,51 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
   await sql(`update supabase_migrations.schema_migrations
     set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
+  await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
+  await sql(preflightSql);
+  // A second database session holds a writer lock without modifying any row.
+  const writer = sql(
+    'begin; lock public.treasury_destinations in row exclusive mode; select pg_sleep(4); rollback;',
+  );
+  try {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (
+        await sql(`select 1 from pg_locks where relation = 'public.treasury_destinations'::regclass
+        and mode = 'RowExclusiveLock' and granted and database =
+        (select oid from pg_database where datname = current_database())`)
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await assert.rejects(sql(preflightSql), /Concurrent Treasury lock/);
+  } finally {
+    await writer;
+  }
+  await sql(preflightSql);
+  await psql(
+    '-f',
+    fileURLToPath(
+      new URL('../../migrations/20261223043639_treasury_server_authority.sql', import.meta.url),
+    ),
+  );
+  await assert.rejects(sql(preflightSql), /Unexpected partial Treasury cutover/);
+  await sql("insert into supabase_migrations.schema_migrations(version) values ('20261223043639')");
   await sql(releaseSql);
+  await assert.rejects(
+    sql(`begin;
+      create role treasury_test_owner nologin;
+      alter table public.treasury_command_tickets owner to treasury_test_owner;
+      alter function public.stage_treasury_command(text,jsonb) owner to treasury_test_owner;
+      ${check} rollback;`),
+    /Treasury ticket owner drift/,
+  );
+  await assert.rejects(
+    sql(`begin;
+      create role treasury_test_owner nologin;
+      alter function public.stage_treasury_command(text,jsonb) owner to treasury_test_owner;
+      ${check} rollback;`),
+    /Treasury definition drift for stage_treasury_command/,
+  );
   // Change only the body, preserving owner, configuration, grants and version.
   await assert.rejects(
     sql(`begin;

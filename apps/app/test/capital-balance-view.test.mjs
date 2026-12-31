@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   activityDecimals,
+  activityAmount,
   capitalBalanceView,
   fundingControls,
   formatReportingMinor,
@@ -156,4 +157,19 @@ test('failed history preserves instruction recovery and prevents discarding a kn
     assert.equal(controls.continueDisabled, true);
     assert.equal(controls.newDisabled, true);
   }
+});
+
+test('reject duplicate normalized movement positions in either order', () => {
+  const a = usdc({ network: 'base-mainnet', available_atomic: '1', total_atomic: '1' });
+  const b = usdc({ network: 'BASE_MAINNET', available_atomic: '2', total_atomic: '2' });
+  for (const balances of [[a, b], [b, a]]) {
+    const data = response({ state: 'VALUE', balances });
+    assert.equal(capitalBalanceView(ready(data)).kind, 'UNAVAILABLE');
+  }
+});
+
+test('missing, invalid and exact atomic values remain distinct', () => {
+  assert.equal(activityAmount(null), null);
+  assert.equal(activityAmount(9007199254740992), undefined);
+  assert.equal(activityAmount('9007199254740993'), '9007199254740993');
 });
