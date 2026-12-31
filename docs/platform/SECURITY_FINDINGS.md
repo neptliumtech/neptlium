@@ -24,6 +24,28 @@
 | Table-wide browser grants and inherited default privileges | **TRANSITION** | Baseline grants gave anon/authenticated INSERT/UPDATE/DELETE on 36 public tables, and default privileges extended that to new tables. The migration leaves authenticated with RLS-filtered reads, write access to its own onboarding draft, and `notifications.read_at`. Anon can read only `assets`, `market_signals`, `protocols` and `whale_signals`. New public tables get no browser privileges by default and need explicit reviewed grants. |
 | Treasury commands accepted single-factor sessions | **TRANSITION** | `assert_treasury_super_admin` now requires the `aal2` JWT claim and fails closed. Admin currently has no MFA step-up flow, so once the migration is applied, treasury destination commands fail until operators can present an `aal2` session. Sequence the MFA work with the apply. |
 
+## Admin server action origins
+
+**Review date:** 2026-12-10.
+
+| Finding | Status | Evidence / next action |
+| --- | --- | --- |
+| Admin server actions trusted the customer application origin | **TRANSITION** (fixed in source, not deployed) | Before: `apps/admin/next.config.mjs` listed `localhost:3002`, `app.neptlium.com` and `*.app.github.dev` in `serverActions.allowedOrigins` for every build, and Next.js skips its Origin-to-host comparison for listed origins. After: the config is a function of the Next.js phase and lists the two development proxies only for `PHASE_DEVELOPMENT_SERVER` (`next dev`). `next build`, which also produces Vercel Preview and Production deployments, and `next start` add no Origin exception and rely on Next.js's native Origin-to-host check. |
+| Customer app trusts `*.app.github.dev` for server actions in every build | **OPEN** (low, provisional) | `apps/app/next.config.mjs` lists `*.app.github.dev`, which is cross-site to `neptlium.com`. If App session cookies are `SameSite=Lax` (the `@supabase/ssr` default; `packages/lib/src/supabase` sets no override), browsers do not attach them to cross-site POSTs. Deployed App cookie attributes were not observed, so the severity is provisional. Apply the Admin phase pattern in a separate App change. |
+
+Impact of the Admin finding, stated conditionally: `app.neptlium.com` and `admin.neptlium.com` share the site `neptlium.com`, so browsers treat requests between them as same-site. If an operator held an Admin session cookie whose SameSite attribute allows same-site requests (the `@supabase/ssr` default `Lax` does; deployed Admin cookie attributes were not observed), a form POST from script on `app.neptlium.com` would carry it past the Origin check into Admin server actions: role changes, deposit completion, withdrawal and allocation decisions. Whether such a request could change anything then depends on the API's authorization of that operator session, which this change does not touch.
+
+Evidence and limits for the Admin fix:
+
+- Phase, not `NODE_ENV`: `next build` keeps a `NODE_ENV` inherited from its environment, so `NODE_ENV` cannot tell a development server from a build. The phase is set by the Next.js command.
+- Allowlist values: `apps/admin/test/single-admin-security.test.mjs` loads the config in a fresh Node process per `NODE_ENV` (`production`, `development`, `test`, unset) and asserts the list for every phase. It does not exercise requests.
+- Requests: `apps/admin/test/requests/production-server-action-origin.test.mjs` starts the built server with a controlled environment whose API origin is a local recorder, and preloads `outbound-guard.cjs`, which refuses and logs any non-loopback connection from the server process. Fetch-style action posts with the Admin origin pass the Origin check. Fetch-style and form (multipart) action posts from `app.neptlium.com`, the development proxies, other Neptlium hosts, lookalike and `null` origins are rejected. Signed-out requests to protected routes, and a signed-out post of the compiled `updateUserRole` action to its own page, redirect to Admin's `/login` (relative, or on the Admin or loopback origin). The recorder receives no request and the guard logs no blocked connection. That is a routing check, not proof of role-change authorization.
+- Both tests run in CI `validate-admin`. Only that job's result on the exact head counts as evidence that they passed.
+- `next dev` acceptance of the development proxies is not request-tested in CI; the allowlist-value test checks the configured list only. A Proof run on PR #253 head `4d9a159f` observed `next dev` accepting `localhost:3002` and `*.app.github.dev` origins and rejecting `app.neptlium.com`. That observation is not CI evidence and does not carry to later revisions.
+- The Origin check is a CSRF control for browser requests. It is not authentication or authorization. Next.js lets requests without an Origin header through; browsers send Origin on these POSTs.
+- Not tested: behaviour behind the Vercel edge at `admin.neptlium.com`, including forwarded-host handling, and an authenticated operator session.
+- The fix takes effect only on an Admin deployment built from a revision that contains it. The deployed Admin revision and its effective policy are unverified. Every Admin build made before this fix lists `app.neptlium.com`, including `59291e39`, the last Admin production deployment GitHub records as successful (2026-09-13). Rolling back to any such build restores the customer-origin exception.
+
 ## Authority
 
 An unresolved security finding must not be hidden by archival cleanup. Historical Gate records are preserved under `docs/archive/**`, while this document carries current status forward.

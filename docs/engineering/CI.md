@@ -43,6 +43,8 @@ Verified from workflow source at `dbf2c78f`. "Always" means the job runs on ever
 
 Every application has an always-running job covering typecheck, lint, test and build. Database authorization contracts run separately in CI `validate-canonical-balances`, `validate-profile-authority` and `validate-legacy-browser-authority`.
 
+Added after the `dbf2c78f` verification (PR #253): `validate-admin` runs `test:requests` after `build`. It starts the built Admin server and sends server action and route requests to it.
+
 ### Shared packages
 
 Consumers are taken from each application's `package.json` and actual `@neptlium/*` imports (`@neptlium/config` through `tsconfig.json` `extends`).
