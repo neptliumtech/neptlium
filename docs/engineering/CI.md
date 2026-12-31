@@ -91,3 +91,76 @@ Independent technical review remains mandatory regardless of formal GitHub appro
 ### Deterministic review citations (candidate)
 
 The review request presents every non-blank changed-file source line with a trusted, mechanically generated line label. The numbered view is a lossless, bounded request-only projection of the exact raw base/head snapshots; blank lines remain uncitable. The rendering uses Git LF line coordinates (including CRLF and incomplete final lines) and blocks before model invocation if those boundaries differ from the unchanged raw-line validator. The existing report format, exact raw-line validation, evidence and coverage requirements, outcome rules, independent human adjudication and release gates are unchanged. The verifier reconstructs the same request from the bound original snapshots. Missing or fabricated citations still reject the full report, and oversized numbered evidence blocks before model invocation; no truncation, automatic citation repair, or automatic retry is permitted. This is a candidate until accepted on trusted main and verified on a fresh exact-revision review.
+
+### Artemis wallet TEST evidence
+
+For changes to the wallet TEST ownership migration, the trusted-main NEA
+collector reads fixed supporting paths from both requested Git revisions.
+Unchanged supporting source must match byte-for-byte and is digested inside
+the review context. Changed files remain in the normal review inventory.
+
+A repository-scoped read token queries GitHub for the open PR merge ref,
+both merge parents and tree, and bounded PR workflow and attempt-job metadata
+for CI and Platform Core Validation. A receipt includes only the configured
+wallet jobs and exact repository, PR, base and head revisions and refs. It limits
+each workflow/run or attempt/job inventory to two pages and records retrieval
+failure or incomplete pagination as unavailable. All wallet metadata reads
+share a 20-request and 45-second budget, including the final PR reread.
+The reread reserves one request and five seconds and uses the NEA App token.
+Other calls use the workflow token. Both transports cap response bytes and
+share the deadline through subprocess cleanup. A missing merge SHA is
+unavailable for an open PR. Candidate-head metadata collection continues
+without a synthetic merge, and the reserved reread still checks repository
+identities, PR number and state, and both exact refs and revisions. An explicit job attempt
+mismatch is excluded. When GitHub omits the redundant attempt field, the
+attempt-scoped endpoint and remaining job identifiers bind the metadata.
+GitHub-reported conclusions describe metadata only. Both candidate-head and
+synthetic-merge labels leave checkout and execution unverified. The receipt
+compares workflow source only between the named base and candidate head.
+It makes no claim about the workflow definition in a synthetic tree or the
+definition executed by a run. A mismatched workflow ID or qualified path
+marks that run unavailable. Other observations still require the final PR
+reread. The collector never downloads artifacts or logs. Test execution, deployed grants, and host-side privileges
+each require their own evidence. The existing status, attestation, and human
+adjudication gates remain in force.
+
+This wallet-specific receipt does not supersede the Stripe Onramp evidence
+proposal in [#299](https://github.com/neptliumtech/neptlium/pull/299). Wallet
+ownership and Stripe Onramp have separate dependency and check inventories.
+Both proposals change the shared NEA collector, workflow, and tests. If either
+integrates, update the other against trusted main and independently review its
+combined candidate before integration. Wallet observations confer no Onramp or
+hosted acceptance.
+
+The exact-head fixture in `scripts/codex/fixtures/wallet_306_actions_subset.json`
+contains selected GitHub API metadata from [CI run 50945476229](https://github.com/neptliumtech/neptlium/actions/runs/50945476229)
+and [Platform Core run 50945476513](https://github.com/neptliumtech/neptlium/actions/runs/50945476513),
+both attempt 1, for PR #306 head `7bc0114e090c121e90998cc5f0014ac3320e1d3f`
+and recorded base `a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b`. The retained
+fields cover exact run, PR association, workflow, and wallet job metadata.
+The offline replay substitutes disposable Git revisions for positive tests
+and exercises the same collector, request reconstruction, and verifier.
+The exact PR, merge-ref, and merge-commit identity responses are retained as
+a separate sanitized target fixture and replayed without replacing their SHAs.
+The live merge ref had a different base parent, so the collector quarantines
+its synthetic provenance and retains only correctly bound candidate metadata
+after the final PR reread. The fixture provides no positive evidence of live
+combined checkout or execution.
+
+An absent synthetic merge may appear while the candidate head stays fixed.
+The final reread accepts that transition for candidate-head metadata and makes
+no new merge claim. A retained synthetic merge must still match exactly.
+The attestation separately records wallet metadata as available, partial,
+or unavailable for the candidate head and independently for the retained
+synthetic merge. Job observations for one revision never satisfy the other.
+Availability describes whether metadata was collected, regardless of the
+reported job conclusion. The existing evidence-complete field describes completion of
+the bound static review packet and response. Neither field certifies execution.
+
+A disposable integration of #320 `5cf7e8b7711351425b03146ec29c943bc4610499`
+and #299 `d0c167d0371b97a32a5f40d281dc4e33972726e0` found conflicts in the
+shared runner workflow, CI documentation, and source collector. Resolving
+them with separate wallet and Onramp context and the existing Onramp checks
+intact produced tree `73fe9ff761e97dcb401a713aabab2f3395c67595`, which
+passed 142 offline tests and the runner self-test. The result is integration
+evidence for those revisions and carries no acceptance or merge authority.

@@ -4,8 +4,11 @@ import json
 import os
 import pathlib
 import re
+import select
+import signal
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -220,6 +223,10 @@ INSTRUCTIONS = (
     "no material unresolved risks or limitations, and source context is sufficient. "
     "Mention static-only scope as a nonblocking limitation. Never claim runtime tests were run. "
     "The report contract is enforced exactly and any deviation discards the whole review. "
+    "Supporting files corroborate changed source and are not citation targets. CI metadata is "
+    "read-only provenance, not runtime or human acceptance. Neither a candidate nor a synthetic-merge label "
+    "establishes checkout or execution. Missing, non-successful "
+    "or mismatched evidence cannot establish verified execution. "
     "scope equals the top-level paths array, same entries and order. coverage has exactly one "
     "entry for each dimension in the schema enum. Every reference is <path>:<line> where <path> "
     "is an entry of paths, cited from context.files (trusted_policy is never a citation source), "
@@ -290,6 +297,345 @@ def validate_pr_target(info, repo, base, head, mode, merge_sha=None, merge_commi
         raise ValueError("Unsupported NEA review mode")
 
 
+WALLET_MIGRATION = "supabase/dev-migrations/20261219120000_customer_wallet_test_ownership_evidence.sql"
+WALLET_DEPENDENCIES = (
+    "supabase/migrations/20260825051902_identity_principal_provider_subject_foundation.sql",
+    "supabase/README.md",
+    "apps/api/package.json",
+    ".github/workflows/ci.yml",
+    ".github/workflows/platform-core-validate.yml",
+)
+WALLET_WORKFLOWS = {
+    341522898: (".github/workflows/ci.yml", ("validate-customer-wallet-test-ownership",)),
+    358062054: (".github/workflows/platform-core-validate.yml", ("validate",)),
+}
+
+
+def wallet_workflow(run_data, pr):
+    workflow_id, reported_path = run_data.get("workflow_id"), run_data.get("path")
+    if type(workflow_id) is not int or workflow_id not in WALLET_WORKFLOWS:
+        return None
+    path, jobs = WALLET_WORKFLOWS[workflow_id]
+    if reported_path not in (path, f"{path}@refs/pull/{pr}/merge"):
+        return None
+    return workflow_id, path, jobs
+
+
+def wallet_sources(base, head, paths):
+    sources = []
+    for path in WALLET_DEPENDENCIES:
+        if path in paths:
+            continue
+        source = git_blob(base, path)
+        require(source is not None and source == git_blob(head, path))
+        sources.append({"path": path, "base": base, "head": head,
+                        "sha256": digest(source.encode()), "source": source})
+    return sources
+
+
+def wallet_ci_api(endpoint, timeout=15, *, pr_read=False):
+    # The final PR read retains the existing NEA App audience. All other
+    # reads use the repository-scoped workflow token.
+    token = os.environ.get("GH_TOKEN" if pr_read else "RUN_EVIDENCE_TOKEN", "")
+    require(bool(token))
+    deadline = time.monotonic() + timeout
+    cleanup_reserve = 0.05
+    env = dict(os.environ, GH_TOKEN=token)
+    env.pop("RUN_EVIDENCE_TOKEN", None)
+    process = subprocess.Popen(["gh", "api", endpoint], stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, start_new_session=True, env=env)
+    try:
+        chunks = bytearray()
+        while True:
+            remaining = deadline - time.monotonic() - cleanup_reserve
+            if remaining <= 0 or not select.select([process.stdout], [], [], remaining)[0]:
+                raise ValueError("GitHub metadata deadline exceeded")
+            chunk = os.read(process.stdout.fileno(), min(65536, MAX_CONTEXT + 1 - len(chunks)))
+            if not chunk:
+                break
+            chunks.extend(chunk)
+            if len(chunks) > MAX_CONTEXT:
+                raise ValueError("GitHub metadata response exceeds limit")
+        require(process.wait(timeout=max(0, deadline - time.monotonic() - cleanup_reserve)) == 0)
+        return json.loads(chunks)
+    finally:
+        if process.returncode is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                pass
+        process.stdout.close()
+
+
+class WalletEvidenceUnavailable(ValueError):
+    """The bounded read could not establish a complete metadata inventory."""
+
+
+def wallet_metadata(endpoint, timeout=15, *, pr_read=False):
+    try:
+        data = wallet_ci_api(endpoint, timeout=timeout, pr_read=pr_read)
+        if type(data) is not dict:
+            raise WalletEvidenceUnavailable("unexpected metadata shape")
+        return data
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise WalletEvidenceUnavailable("GitHub metadata unavailable") from exc
+
+
+def wallet_request_budget():
+    # One shared budget covers the merge binding, workflow listings and jobs.
+    deadline = time.monotonic() + 45
+    remaining = 20
+    final_read = False
+
+    def metadata(endpoint, *, pr_read=False):
+        nonlocal remaining, final_read
+        time_left = deadline - time.monotonic() - (0 if pr_read else 5)
+        if final_read or remaining <= (0 if pr_read else 1) or time_left <= 0.05:
+            raise WalletEvidenceUnavailable("wallet metadata request budget exhausted")
+        remaining -= 1
+        final_read = pr_read
+        return wallet_metadata(endpoint, timeout=min(15, time_left), pr_read=pr_read)
+
+    return metadata
+
+
+def wallet_inventory(endpoint, field, metadata):
+    records = []
+    total = None
+    for page in (1, 2):
+        data = metadata(endpoint + f"&per_page=30&page={page}")
+        observed, items = data.get("total_count"), data.get(field)
+        if (type(observed) is not int or not 0 <= observed <= 60 or
+                type(items) is not list or len(items) != min(30, max(0, observed - len(records)))
+                or any(type(item) is not dict for item in items)
+                or (total is not None and observed != total)):
+            raise WalletEvidenceUnavailable("incomplete metadata inventory")
+        total = observed
+        records.extend(items)
+        if len(records) == total:
+            ids = [item.get("id") for item in records]
+            if any(type(id_) is not int or id_ <= 0 for id_ in ids) or len(set(ids)) != total:
+                raise WalletEvidenceUnavailable("ambiguous metadata inventory")
+            return records
+    raise WalletEvidenceUnavailable("metadata pagination bound exceeded")
+
+
+def wallet_conclusion(record):
+    conclusion = record.get("conclusion")
+    if record.get("status") == "completed" and conclusion in (
+        "success", "failure", "cancelled", "skipped", "neutral", "timed_out",
+        "action_required", "stale", "startup_failure",
+    ):
+        return conclusion
+    return "unavailable"
+
+
+class WalletMergeMismatch(WalletEvidenceUnavailable):
+    """GitHub supplied a complete merge identity that differs from the PR target."""
+
+
+def wallet_merge_revision(metadata, root, pr, merge, base, head):
+    ref = metadata(root + "/git/ref/pull/" + pr + "/merge").get("object")
+    if (type(ref) is not dict or type(ref.get("type")) is not str or
+            not wallet_sha(ref.get("sha"))):
+        raise WalletEvidenceUnavailable("incomplete merge ref")
+    if ref["type"] != "commit" or ref["sha"] != merge:
+        raise WalletMergeMismatch("GitHub merge ref contradicts the requested target")
+
+    commit = metadata(root + "/git/commits/" + merge)
+    parents, tree = commit.get("parents"), commit.get("tree")
+    if (not wallet_sha(commit.get("sha")) or type(parents) is not list or
+            any(type(parent) is not dict or not wallet_sha(parent.get("sha")) for parent in parents) or
+            type(tree) is not dict or not wallet_sha(tree.get("sha"))):
+        raise WalletEvidenceUnavailable("incomplete merge commit")
+    if commit["sha"] != merge or [parent["sha"] for parent in parents] != [base, head]:
+        raise WalletMergeMismatch("GitHub merge parents contradict the requested target")
+    return {"sha": merge, "tree": tree["sha"], "parents": [base, head]}
+
+
+def wallet_sha(value):
+    return type(value) is str and SHA_RE.fullmatch(value) is not None
+
+
+def wallet_mapping(parent, key):
+    value = parent.get(key)
+    if type(value) is not dict:
+        raise WalletEvidenceUnavailable("incomplete nested metadata")
+    return value
+
+
+def wallet_repository(parent, key, *, require_name=False):
+    repo = wallet_mapping(parent, key)
+    if not wallet_positive_id(repo.get("id")) or (require_name and not wallet_ref(repo.get("full_name"))):
+        raise WalletEvidenceUnavailable("incomplete repository identity")
+    return repo
+
+
+def wallet_positive_id(value):
+    return type(value) is int and value > 0
+
+
+def wallet_ref(value):
+    return type(value) is str and bool(value)
+
+
+def wallet_side(info, side, require_name=False):
+    data = wallet_mapping(info, side)
+    if not wallet_sha(data.get("sha")) or not wallet_ref(data.get("ref")):
+        raise WalletEvidenceUnavailable("incomplete PR revision")
+    return data, wallet_repository(data, "repo", require_name=require_name)
+
+
+def wallet_final_target(latest, repo, pr, base, head, info, retained_merge):
+    if (not wallet_positive_id(latest.get("number")) or not wallet_ref(latest.get("state"))
+            or type(latest.get("merged")) is not bool or "merge_commit_sha" not in latest
+            or (latest["merge_commit_sha"] is not None and not wallet_sha(latest["merge_commit_sha"]))):
+        raise WalletEvidenceUnavailable("incomplete final PR target")
+    for side in ("base", "head"):
+        observed, observed_repo = wallet_side(latest, side, require_name=True)
+        require(observed["ref"] == info[side]["ref"]
+                and observed_repo["id"] == info[side]["repo"]["id"]
+                and observed_repo["full_name"] == repo)
+    require(latest["number"] == int(pr))
+    if retained_merge is not None:
+        require(latest["merge_commit_sha"] == retained_merge)
+    validate_pr_target(latest, repo, base, head, "open")
+
+
+def wallet_run_associations(run_data):
+    pulls = run_data.get("pull_requests")
+    if type(pulls) is not list or any(type(pull) is not dict or
+                                     not wallet_positive_id(pull.get("number")) for pull in pulls):
+        raise WalletEvidenceUnavailable("incomplete workflow PR associations")
+    return pulls
+
+
+def wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots):
+    root = "repos/" + repo
+    require(repo == "neptliumtech/neptlium" and info["number"] == int(pr))
+    repository = info["base"]["repo"]
+    repository_id = repository["id"]
+    require(wallet_positive_id(repository_id) and repository["full_name"] == repo and
+            info["head"]["repo"]["id"] == repository_id and info["head"]["repo"]["full_name"] == repo)
+    merge = info.get("merge_commit_sha")
+    receipt = {"repository": repo, "repository_id": repository_id, "pr": int(pr),
+               "base": base, "base_ref": info["base"]["ref"], "head": head, "head_ref": info["head"]["ref"],
+               "workflow_source_comparison": {
+                   "base": base, "candidate_head": head, "unchanged_by_path": workflow_snapshots,
+               },
+               "synthetic_merge": None, "runs": [],
+               "checkout_and_execution": "unverified", "unavailable": []}
+    # The ordinary open-PR check must independently bind the merge ref and
+    # both parents. A landed merge SHA is never labelled as synthetic.
+    if mode != "open":
+        return receipt
+    metadata = wallet_request_budget()
+    if merge is None:
+        receipt["unavailable"].append({"scope": "synthetic_merge"})
+    else:
+        require(wallet_sha(merge))
+        try:
+            receipt["synthetic_merge"] = wallet_merge_revision(metadata, root, pr, merge, base, head)
+        except WalletMergeMismatch:
+            receipt["unavailable"].append({"scope": "synthetic_merge", "reason": "target_mismatch"})
+        except WalletEvidenceUnavailable:
+            receipt["unavailable"].append({"scope": "synthetic_merge"})
+
+    revisions = (head, merge) if receipt["synthetic_merge"] is not None else (head,)
+    for sha in revisions:
+        for expected_id in WALLET_WORKFLOWS:
+            try:
+                listing = wallet_inventory(
+                    root + f"/actions/workflows/{expected_id}/runs?event=pull_request&head_sha={sha}",
+                    "workflow_runs", metadata)
+            except WalletEvidenceUnavailable:
+                receipt["unavailable"].append({"scope": "runs", "workflow_id": expected_id, "reported_head": sha})
+                continue
+            for run_data in listing:
+                run_id = run_data["id"]
+                try:
+                    matches = [pull for pull in wallet_run_associations(run_data) if pull["number"] == int(pr)]
+                    if not matches:
+                        continue
+                    if (not wallet_positive_id(run_data.get("workflow_id"))
+                            or not all(wallet_ref(run_data.get(key)) for key in ("path", "event", "head_branch"))
+                            or not wallet_sha(run_data.get("head_sha"))
+                            or not wallet_positive_id(run_data.get("run_attempt"))):
+                        raise WalletEvidenceUnavailable("incomplete workflow identity")
+                    run_repositories = [wallet_repository(run_data, key) for key in ("repository", "head_repository")]
+                    bound = [{side: wallet_side(pull, side) for side in ("base", "head")} for pull in matches]
+                except WalletEvidenceUnavailable:
+                    receipt["unavailable"].append({"scope": "run", "run_id": run_id, "reported_head": sha})
+                    continue
+                if (run_data["event"] != "pull_request" or run_data["head_sha"] != sha
+                        or run_data["head_branch"] != info["head"]["ref"]
+                        or any(repo_data["id"] != repository_id for repo_data in run_repositories)):
+                    continue
+                if len(bound) != 1 or any(
+                    bound[0][side][0]["sha"] != revision or bound[0][side][0]["ref"] != info[side]["ref"]
+                    or bound[0][side][1]["id"] != repository_id
+                    for side, revision in (("base", base), ("head", head))
+                ):
+                    continue
+                workflow = wallet_workflow(run_data, pr)
+                if workflow is None or workflow[0] != expected_id:
+                    receipt["unavailable"].append({
+                        "scope": "run", "run_id": run_id, "reported_head": sha,
+                        "expected_workflow_id": expected_id, "reason": "workflow_mismatch",
+                    })
+                    continue
+                workflow_id, path, expected_jobs = workflow
+                attempt = run_data["run_attempt"]
+                try:
+                    jobs = wallet_inventory(root + f"/actions/runs/{run_id}/attempts/{attempt}/jobs?filter=all", "jobs", metadata)
+                except WalletEvidenceUnavailable:
+                    receipt["unavailable"].append({"scope": "jobs", "run_id": run_id, "attempt": attempt, "reported_head": sha})
+                    continue
+                selected = []
+                for name in expected_jobs:
+                    matching = [job for job in jobs if job.get("name") == name]
+                    if len(matching) != 1:
+                        continue
+                    job = matching[0]
+                    if (not wallet_positive_id(job.get("run_id")) or not wallet_sha(job.get("head_sha"))
+                            or ("run_attempt" in job and not wallet_positive_id(job["run_attempt"]))):
+                        receipt["unavailable"].append({"scope": "job", "job_id": job["id"], "reported_head": sha})
+                        continue
+                    if (job.get("run_id") != run_id or ("run_attempt" in job and job["run_attempt"] != attempt)
+                            or job.get("head_sha") != sha):
+                        continue
+                    require(type(job["id"]) is int and job["id"] > 0)
+                    selected.append({"id": job["id"], "name": name,
+                                     "github_conclusion": wallet_conclusion(job)})
+                receipt["runs"].append({
+                    "workflow": path, "workflow_id": workflow_id, "run_id": run_id, "attempt": attempt, "reported_head": sha,
+                    "github_conclusion": wallet_conclusion(run_data),
+                    "jobs": selected,
+                })
+    # Check the live target again after observing the workflow metadata.
+    # Neither head label proves checkout or execution.
+    try:
+        latest = metadata(root + "/pulls/" + pr, pr_read=True)
+        wallet_final_target(latest, repo, pr, base, head, info,
+                            merge if receipt["synthetic_merge"] is not None else None)
+    except WalletEvidenceUnavailable:
+        receipt["unavailable"].append({"scope": "final_pr"})
+        receipt["runs"].clear()
+        receipt["synthetic_merge"] = None
+        return receipt
+    return receipt
+
+
+def candidate_diff(base, head, *options):
+    rename_option = "--find-renames=50%" if "--binary" in options else "--no-renames"
+    return run("git", "-c", "core.hooksPath=/dev/null", "diff", rename_option, "-l1000",
+               "--no-ext-diff", "--no-textconv", *options, base, head)
+
+
 def collect():
     repo, base, head = (os.environ[k] for k in
                         ("GITHUB_REPOSITORY", "BASE_SHA", "HEAD_SHA"))
@@ -311,12 +657,10 @@ def collect():
         "-c", "core.hooksPath=/dev/null", "fetch", "--no-tags", "origin", "refs/pull/" + pr + "/head")
     require(run("git", "rev-parse", "FETCH_HEAD").decode().strip() == head)
     require(run("git", "merge-base", base, head).decode().strip() == base)
-    diff = run("git", "-c", "core.hooksPath=/dev/null", "diff",
-               "--no-ext-diff", "--no-textconv", "--binary", base, head)
+    diff = candidate_diff(base, head, "--binary")
     require(0 < len(diff) <= MAX_DIFF)
     screen(diff)
-    raw_paths = run("git", "-c", "core.hooksPath=/dev/null", "diff",
-                    "--no-ext-diff", "--no-textconv", "--name-only", "-z", base, head)
+    raw_paths = candidate_diff(base, head, "--name-only", "-z")
     paths = [p.decode("utf-8") for p in raw_paths.split(b"\x00") if p]
     require(0 < len(paths) <= MAX_PATHS and len(set(paths)) == len(paths))
     require(all(safe_path(p) for p in paths))
@@ -325,6 +669,12 @@ def collect():
     context = {"files": files,
                "trusted_policy": {"AGENTS.md": (pathlib.Path("AGENTS.md").read_text()),
                                   "docs/engineering/CI.md": pathlib.Path("docs/engineering/CI.md").read_text()}}
+    if WALLET_MIGRATION in paths:
+        context["supporting_files"] = wallet_sources(base, head, paths)
+        snapshots = {item["path"]: True for item in context["supporting_files"]}
+        snapshots.update({item["path"]: item["base"] == item["head"] for item in files})
+        workflow_snapshots = {path: snapshots[path] for path, _ in WALLET_WORKFLOWS.values()}
+        context["ci_evidence"] = wallet_ci_receipt(repo, pr, base, head, info, mode, workflow_snapshots)
     require(len(encoded(context)) <= MAX_CONTEXT)
     screen(encoded(context))
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -688,6 +1038,26 @@ def invoke(opener, request):
     except ValueError:
         raise Blocked("response_validation", "response_not_json", request_id=request_id) from None
 
+def wallet_metadata_availability(context):
+    receipt = context.get("ci_evidence")
+    if type(receipt) is not dict or "checkout_and_execution" not in receipt:
+        return None
+    def availability(revision):
+        if revision is None:
+            return "unavailable"
+        runs = [run for run in receipt["runs"] if run["reported_head"] == revision]
+        observed = {run["workflow_id"] for run in runs
+                    if {job["name"] for job in run["jobs"]} == set(WALLET_WORKFLOWS[run["workflow_id"]][1])}
+        incomplete = any(item.get("reported_head") == revision for item in receipt["unavailable"])
+        if not incomplete and observed == WALLET_WORKFLOWS.keys():
+            return "available"
+        return "partial" if runs else "unavailable"
+
+    merge = receipt["synthetic_merge"]
+    return {"candidate_head": availability(receipt["head"]),
+            "synthetic_merge": availability(merge["sha"] if merge is not None else None)}
+
+
 def review():
     try:
         b, paths, context, diff = files()
@@ -733,6 +1103,9 @@ def review():
            "report_sha256": digest(raw), "execution_status": "completed",
            "evidence_complete": True, "outcome": report["outcome"],
            "certification_ready": report["outcome"] == "PASS"}
+    availability = wallet_metadata_availability(context)
+    if availability is not None:
+        att["wallet_metadata_availability"] = availability
     (ROOT / "attestation.json").write_bytes(encoded(att))
 
 def independent_adjudication(b, report_sha256):
@@ -779,6 +1152,7 @@ def verify(gate=False):
     require(att["model_policy_sha256"] == policy and att["effort"] == "high")
     require(att["report_sha256"] == digest(report_bytes))
     require(att["request_sha256"] == digest(encoded(request_for(model, b, paths, context, diff))))
+    require(att.get("wallet_metadata_availability") == wallet_metadata_availability(context))
     require(att["execution_status"] == "completed" and att["evidence_complete"] is True)
     require(att["outcome"] == report["outcome"])
     require(att["certification_ready"] is (report["outcome"] == "PASS"))

@@ -1,0 +1,96 @@
+[
+  {
+    "job": {
+      "conclusion": "success",
+      "head_sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f",
+      "id": 157271731757,
+      "name": "validate-customer-wallet-test-ownership",
+      "run_attempt": 1,
+      "run_id": 50945476229,
+      "status": "completed"
+    },
+    "run": {
+      "conclusion": "success",
+      "event": "pull_request",
+      "head_branch": "feat/npt-wallet-001b-test-storage",
+      "head_repository": {
+        "id": 1345323869
+      },
+      "head_sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f",
+      "id": 50945476229,
+      "path": ".github/workflows/ci.yml",
+      "pull_requests": [
+        {
+          "base": {
+            "ref": "main",
+            "repo": {
+              "id": 1345323869
+            },
+            "sha": "a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b"
+          },
+          "head": {
+            "ref": "feat/npt-wallet-001b-test-storage",
+            "repo": {
+              "id": 1345323869
+            },
+            "sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f"
+          },
+          "number": 306
+        }
+      ],
+      "repository": {
+        "id": 1345323869
+      },
+      "run_attempt": 1,
+      "status": "completed",
+      "workflow_id": 341522898
+    }
+  },
+  {
+    "job": {
+      "conclusion": "success",
+      "head_sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f",
+      "id": 157271731584,
+      "name": "validate",
+      "run_attempt": 1,
+      "run_id": 50945476513,
+      "status": "completed"
+    },
+    "run": {
+      "conclusion": "success",
+      "event": "pull_request",
+      "head_branch": "feat/npt-wallet-001b-test-storage",
+      "head_repository": {
+        "id": 1345323869
+      },
+      "head_sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f",
+      "id": 50945476513,
+      "path": ".github/workflows/platform-core-validate.yml",
+      "pull_requests": [
+        {
+          "base": {
+            "ref": "main",
+            "repo": {
+              "id": 1345323869
+            },
+            "sha": "a8976fa78ec4a520cb86bcaeb9e61bc4e713ac4b"
+          },
+          "head": {
+            "ref": "feat/npt-wallet-001b-test-storage",
+            "repo": {
+              "id": 1345323869
+            },
+            "sha": "7bc0114e090c121e90998cc5f0014ac3320e1d3f"
+          },
+          "number": 306
+        }
+      ],
+      "repository": {
+        "id": 1345323869
+      },
+      "run_attempt": 1,
+      "status": "completed",
+      "workflow_id": 358062054
+    }
+  }
+]
