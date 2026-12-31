@@ -144,7 +144,7 @@ Current and target admin surfaces include:
 
 | Panel | Source |
 | --- | --- |
-| Product health | Server-side HTTP probes of endpoints configured in `NEPTLIUM_PRODUCT_HEALTH_TARGETS` ([product health](../../apps/api/src/product-health.ts)); 3 s probe timeout, 60 s in-memory cache per API instance, each result has `checked_at` and `freshness` (`fresh`/`stale`/`unavailable`). Unset targets report `not_configured`; nothing is probed. The Platform API entry reuses the `/v1/health` storage readiness ([api-health](../../apps/api/src/api-health.ts)). Reachability is not readiness. |
+| Product health | Server-side HTTP probes of endpoints configured in `NEPTLIUM_PRODUCT_HEALTH_TARGETS` ([product health](../../apps/api/src/product-health.ts)); 3 s probe timeout, 60 s in-memory cache per API instance, each result has `checked_at` and `freshness` (`fresh`/`stale`/`unavailable`). Unset targets report `not_configured`; nothing is probed. The Platform API entry reuses the `/v1/health` storage readiness ([api-health](../../apps/api/src/api-health.ts)). Reachability is not readiness. The same in-process shared monitor/cache also feeds the public `GET /v1/public/status` allowlist; the public projection omits the internal API readiness entry and all probe diagnostics. See [Public Status operations](STATUS.md). |
 | Pending approvals | Exact counts of pending canonical withdrawals (`listCanonicalWithdrawals`, as `/v1/admin/withdrawals/pending/canonical`) and allocation requests in `pending_review` (`listAllocations`). Unknown counts are `null`, never zero. |
 | Engineering | `not_configured` (`github_app_not_connected`) until a reviewed GitHub App credential exists. |
 | Deployments | `not_configured` (`vercel_access_unavailable`). |

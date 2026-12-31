@@ -12,6 +12,8 @@ Several provider and financial operations remain capability-gated or deliberatel
 
 Public health/status/version routes do not establish user authority.
 
+`GET /v1/public/status` is a separate public, read-only allowlisted projection of fresh product reachability observations. It never forwards `/v1/health` or `/v1/status` payloads and does not disclose database readiness, governed financial-storage readiness, provider configuration, private hosts, probe diagnostics or financial capability. See [Public Status operations](../operations/STATUS.md) for the exact eight-category mapping and freshness contract.
+
 `GET /v1/platform/capabilities` is the public, machine-readable product-boundary contract. It distinguishes `available`, `beta`, `planned`, and `unavailable` states; records the authority sequence; and explicitly keeps AI outside authority. It is intentionally separate from runtime/provider readiness. Provider configuration cannot promote a product capability.
 
 Customer and operator bearer tokens are Supabase Auth access tokens. `apps/api` verifies the authenticated Supabase subject, resolves the active `SUPABASE_AUTH` mapping to a stable Neptlium principal, and performs Neptlium-owned authorization from that principal.

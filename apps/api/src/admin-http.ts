@@ -13,7 +13,12 @@ import { MemoryRateLimiter, SupabaseRateLimiter, type RateLimiter } from './secu
 import { readApiReadiness } from './api-health.js';
 import { SupabaseRepository } from './supabase-repository.js';
 import { SupabaseFinancialRepository } from './financial-repository.js';
-import { createProductHealthMonitor, type ProductHealthReader } from './product-health.js';
+import {
+  createProductHealthMonitor,
+  getSharedProductHealthReader,
+  productHealthReaderKey,
+  type ProductHealthReader,
+} from './product-health.js';
 import {
   DisabledTreasuryDestinationRepository,
   SupabaseTreasuryDestinationRepository,
@@ -59,29 +64,23 @@ function repositoryFor(config: Config): AdminRepository {
   return repository;
 }
 
-// Module-level so the TTL cache survives across requests: the serverless entry
-// point loads a fresh Config object per request, so a Config-keyed cache would
-// never be reused. Rebuilt only if the effective target configuration changes.
-let productHealthMonitor: { key: string; reader: ProductHealthReader } | undefined;
-
-function productHealthFor(config: Config): ProductHealthReader {
-  const key = JSON.stringify([config.PRODUCT_HEALTH_TARGETS, config.SUPABASE_URL ?? null, config.databaseConfigured]);
-  if (productHealthMonitor?.key === key) return productHealthMonitor.reader;
-  const url = config.SUPABASE_URL;
-  const serverKey = config.SUPABASE_SERVICE_ROLE_KEY;
-  const unavailableStorage = { ready: async () => false };
-  const reader = createProductHealthMonitor({
-    targets: config.PRODUCT_HEALTH_TARGETS,
-    // Same readiness logic as GET /v1/health, against the same durable storage the API uses.
-    readiness: () =>
-      readApiReadiness({
-        config,
-        repository: url && serverKey ? new SupabaseRepository(url, serverKey) : unavailableStorage,
-        financialRepository: url && serverKey ? new SupabaseFinancialRepository(url, serverKey) : unavailableStorage,
-      }),
+export function productHealthFor(config: Config): ProductHealthReader {
+  const key = productHealthReaderKey(config);
+  return getSharedProductHealthReader(key, () => {
+    const url = config.SUPABASE_URL;
+    const serverKey = config.SUPABASE_SERVICE_ROLE_KEY;
+    const unavailableStorage = { ready: async () => false };
+    return createProductHealthMonitor({
+      targets: config.PRODUCT_HEALTH_TARGETS,
+      // Same readiness logic as GET /v1/health, against the same durable storage the API uses.
+      readiness: () =>
+        readApiReadiness({
+          config,
+          repository: url && serverKey ? new SupabaseRepository(url, serverKey) : unavailableStorage,
+          financialRepository: url && serverKey ? new SupabaseFinancialRepository(url, serverKey) : unavailableStorage,
+        }),
+    });
   });
-  productHealthMonitor = { key, reader };
-  return reader;
 }
 
 function rateLimiterFor(config: Config): RateLimiter {

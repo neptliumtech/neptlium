@@ -1,4 +1,5 @@
 import type { ApiReadiness } from './api-health.js';
+import type { Config } from './config.js';
 
 /**
  * Product surfaces whose public HTTP reachability may be probed. Targets are
@@ -165,6 +166,32 @@ export interface ProductHealthSnapshot {
 
 export interface ProductHealthReader {
   read(): Promise<ProductHealthSnapshot>;
+}
+
+export function productHealthReaderKey(
+  config: Pick<Config, 'PRODUCT_HEALTH_TARGETS' | 'SUPABASE_URL' | 'databaseConfigured'>,
+): string {
+  return JSON.stringify([
+    config.PRODUCT_HEALTH_TARGETS,
+    config.SUPABASE_URL ?? null,
+    config.databaseConfigured,
+  ]);
+}
+
+let sharedProductHealth: { key: string; reader: ProductHealthReader } | undefined;
+
+/**
+ * Reuses one in-process monitor/cache across public Status and the Admin overview.
+ * Serverless instances retain their own bounded in-memory cache, as before.
+ */
+export function getSharedProductHealthReader(
+  key: string,
+  create: () => ProductHealthReader,
+): ProductHealthReader {
+  if (sharedProductHealth?.key === key) return sharedProductHealth.reader;
+  const reader = create();
+  sharedProductHealth = { key, reader };
+  return reader;
 }
 
 export interface ProductHealthMonitorOptions {

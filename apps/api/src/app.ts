@@ -24,6 +24,13 @@ import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
 import { platformCapabilities } from './platform-capabilities.js';
 import { readApiReadiness } from './api-health.js';
 import {
+  createProductHealthMonitor,
+  getSharedProductHealthReader,
+  productHealthReaderKey,
+  type ProductHealthReader,
+} from './product-health.js';
+import { buildPublicStatusSnapshot } from './public-status.js';
+import {
   DisabledIdentityVerificationProvider,
   UnconfiguredIdentityVerificationRecords,
   identityVerificationView,
@@ -48,6 +55,8 @@ export interface Dependencies {
   observer?: Observer;
   capitalProvider?: CapitalProvider;
   identityVerification?: IdentityVerificationDependencies;
+  /** Optional injection for isolated public-status contract tests. */
+  productHealth?: ProductHealthReader;
 }
 export interface Injection {
   method: string;
@@ -111,6 +120,19 @@ function positiveInt(value: string | null, fallback: number, maximum: number) {
   return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, maximum) : fallback;
 }
 
+export function productHealthReaderForApp(
+  config: Config,
+  repository: ApiRepository,
+  financialRepository: FinancialRepository,
+): ProductHealthReader {
+  return getSharedProductHealthReader(productHealthReaderKey(config), () =>
+    createProductHealthMonitor({
+      targets: config.PRODUCT_HEALTH_TARGETS,
+      readiness: () => readApiReadiness({ config, repository, financialRepository }),
+    }),
+  );
+}
+
 export async function buildApp(deps: Dependencies = {}) {
   const config = deps.config ?? loadConfig();
   if (config.NODE_ENV === 'production' && !deps.repository)
@@ -129,6 +151,8 @@ export async function buildApp(deps: Dependencies = {}) {
       : new MemoryFinancialRepository());
   if (config.NODE_ENV === 'production' && financialRepository instanceof MemoryFinancialRepository)
     throw new Error('MemoryFinancialRepository cannot be used in production');
+  const productHealth = deps.productHealth ??
+    productHealthReaderForApp(config, repository, financialRepository);
   const limiter = deps.rateLimiter ?? new MemoryRateLimiter();
   const observer =
     deps.observer ?? (config.NODE_ENV === 'test' ? new MemoryObserver() : new JsonObserver());
@@ -174,9 +198,10 @@ export async function buildApp(deps: Dependencies = {}) {
   async function route(context: Context): Promise<{ status?: number; data: unknown }> {
     const { method, path } = context;
     const isWrite = method !== 'GET';
+    const isPublicStatusRead = method === 'GET' && path === '/v1/public/status';
     await limiter.consume(
-      `${context.clientAddress}:${isWrite ? 'write' : 'read'}`,
-      isWrite ? 30 : 120,
+      `${context.clientAddress}:${isPublicStatusRead ? 'public_status' : isWrite ? 'write' : 'read'}`,
+      isPublicStatusRead ? 300 : isWrite ? 30 : 120,
       60_000,
     );
 
@@ -187,6 +212,9 @@ export async function buildApp(deps: Dependencies = {}) {
     });
     if (financialResult) return financialResult;
 
+    if (method === 'GET' && path === '/v1/public/status') {
+      return { data: buildPublicStatusSnapshot(await productHealth.read()) };
+    }
     if (method === 'GET' && (path === '/health' || path === '/v1/health')) {
       const readiness = await readApiReadiness({ config, repository, financialRepository });
       return {
