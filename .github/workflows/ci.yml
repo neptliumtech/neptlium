@@ -33,6 +33,17 @@ jobs:
       - run: pnpm --filter @neptlium/api lint
       - run: pnpm --filter @neptlium/api test
       - run: pnpm --filter @neptlium/api vercel-build
+      - name: Verify tracked migration checksums and trusted base history
+        env:
+          MIGRATION_TRUSTED_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            test -n "$MIGRATION_TRUSTED_BASE"
+          fi
+          if [ -n "$MIGRATION_TRUSTED_BASE" ]; then
+            bash supabase/test/verify-migration-history.sh
+          fi
+          node --test supabase/test/migration-checksums.test.mjs
       - run: node --test supabase/test/stripe-webhook-retirement.test.mjs
       - run: node --test supabase/test/gate05-legacy-authority-retirement.test.mjs
       - run: node --test supabase/test/profile-authority-containment.test.mjs
