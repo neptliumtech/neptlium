@@ -106,6 +106,23 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
       ${check} rollback;`),
     /Outstanding Treasury tickets/,
   );
+  const ticketWriter = sql(
+    'begin; lock public.treasury_command_tickets in row exclusive mode; select pg_sleep(4); rollback;',
+  );
+  try {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      if (
+        await sql(`select 1 from pg_locks where relation = 'public.treasury_command_tickets'::regclass
+        and mode = 'RowExclusiveLock' and granted and database =
+        (select oid from pg_database where datname = current_database())`)
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    await assert.rejects(sql(releaseSql), /Concurrent Treasury ticket lock/);
+  } finally {
+    await ticketWriter;
+  }
   // Change only the body, preserving owner, configuration, grants and version.
   await assert.rejects(
     sql(`begin;

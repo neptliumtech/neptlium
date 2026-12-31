@@ -71,5 +71,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length > 1 || (args.length && args[0] !== '--before'))
     throw new Error('Expected no argument or --before');
-  process.stdout.write((args.length ? preflightSql : releaseSql) + '\n');
+  const catalog = readFileSync(new URL('../checks/webhook-catalog.sql', migrations), 'utf8');
+  const phase = args.length ? preflightSql : releaseSql;
+  if (!phase.endsWith('rollback;')) throw new Error('Missing read-only transaction boundary');
+  process.stdout.write(phase.slice(0, -'rollback;'.length) + catalog + 'rollback;\n');
 }
