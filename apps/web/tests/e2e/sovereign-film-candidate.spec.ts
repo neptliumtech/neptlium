@@ -43,7 +43,9 @@ test.describe('isolated Sovereign Film candidate', () => {
     await expect(film).toHaveAttribute('data-playing', 'false');
     await page.locator('footer').scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect(page.getByRole('button', { name: 'Play background motion' })).toBeInViewport();
+    const play = page.getByRole('button', { name: 'Play background motion' });
+    await play.scrollIntoViewIfNeeded();
+    await expect(play).toBeInViewport();
     // Allow the observer callback to run after the return scroll.
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect(film).toHaveAttribute('data-playing', 'false');

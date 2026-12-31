@@ -700,3 +700,17 @@
 .journeyIndex a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: .2em; }
 .journeyIndex a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 #product-example { scroll-margin-top: calc(var(--header-marketing) + var(--space-4)); }
+
+/* Decorative scene accents remain separate from readable content. */
+.homeLanding [data-editorial-scene] { position: relative; }
+.homeLanding [data-editorial-scene]::after {
+  content: ''; position: absolute; inset: 0 var(--page-gutter) auto; height: 1px;
+  background: linear-gradient(90deg, transparent, #829A96, transparent);
+  opacity: .35; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .homeLanding [data-editorial-entered='true']::after {
+    animation: editorial-accent var(--web-motion-editorial, 420ms) var(--web-motion-ease, ease-out) both;
+  }
+}
+@keyframes editorial-accent { from { transform: scaleX(.35); opacity: .15; } to { transform: scaleX(1); opacity: .35; } }

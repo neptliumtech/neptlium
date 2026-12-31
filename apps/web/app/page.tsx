@@ -1,3 +1,4 @@
+import { EditorialMotion } from '@/components/editorial-motion';
 import { FinancialGoals } from '@/components/financial-goals';
 import { FinancialExperience } from '@/components/financial-experience';
 import { MarketingLink } from '@/components/marketing-link';
@@ -32,6 +33,7 @@ function CapabilityGrid({ links }: { links: readonly { label: string; href: stri
 export default function HomePage() {
   return (
     <div className={`${styles.page} ${styles.homeLanding}`}>
+      <EditorialMotion />
       <section className={`${styles.hero} ${styles.sovereignHero}`} data-sovereign-plane="obsidian" aria-labelledby="home-title">
         <SovereignBackdrop />
         <div className={`${styles.shell} ${styles.heroGrid} ${styles.sovereignHeroGrid}`}>
@@ -47,7 +49,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="audience-title" data-depth-transition>
+      <section className={styles.section} data-editorial-scene="workspace" aria-labelledby="audience-title" data-depth-transition>
         <div className={styles.shell}>
           <h2 id="audience-title">Choose your financial workspace.</h2>
           <div className={styles.audienceEditorial}>
@@ -66,7 +68,7 @@ export default function HomePage() {
           <SolutionStories />
         </div>
       </section>
-      <section className={styles.section} aria-labelledby="experience-title">
+      <section className={styles.section} data-editorial-scene="experience" aria-labelledby="experience-title">
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Experience Neptlium</p>
           <h2 id="experience-title">Explore financial decisions before taking action.</h2>
@@ -80,7 +82,7 @@ export default function HomePage() {
         </div>
       </div>
       </section>
-      <section className={styles.section} data-sovereign-plane="capital" aria-labelledby="investors-title">
+      <section className={styles.section} data-sovereign-plane="capital" data-editorial-scene="personal" aria-labelledby="investors-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
             <div><p className={styles.eyebrow}>Neptlium Capital / For investors</p><h2 id="investors-title">Understand your capital before you decide what it should do.</h2><p className={styles.sectionLead}>Explore digital asset Portfolio separately from investment research. Understand asset risks, financial records and eligibility before taking action. A plan is not a completed investment.</p></div>
@@ -99,7 +101,7 @@ export default function HomePage() {
         </div>
       </div>
       </section>
-      <section className={styles.section} data-sovereign-plane="platinum" aria-labelledby="business-title">
+      <section className={styles.section} data-sovereign-plane="platinum" data-editorial-scene="business" aria-labelledby="business-title">
         <div className={styles.shell}>
           <div className={`${styles.split} ${styles.alignEnd}`}>
             <div><p className={styles.eyebrow}>Neptlium Treasury / For businesses</p><h2 id="business-title">Bring liquidity, payments and approvals into one operating view.</h2><p className={styles.sectionLead}>Explore how upcoming obligations, payment needs and the people responsible for them fit into the bigger financial picture.</p></div>
@@ -130,7 +132,7 @@ export default function HomePage() {
         </div>
       </div>
       </section>
-      <section className={styles.section} data-sovereign-plane="institutional" aria-labelledby="next-title">
+      <section className={styles.section} data-sovereign-plane="institutional" data-editorial-scene="institutional" aria-labelledby="next-title">
         <div className={`${styles.shell} ${styles.split}`}>
           <div><p className={styles.eyebrow}>Next steps</p><h2 id="next-title">Find the right direction for your finances.</h2></div>
           <div><p className={styles.lead}>Explore Personal or Business, review product eligibility, or speak with Neptlium about your requirements.</p><div className={styles.actions}><MarketingLink variant="primary" href={SITE.personalSignUpUrl}>Get started <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="secondary" href="/contact">Contact us</MarketingLink></div><div className={styles.relatedLinks}><MarketingLink variant="textLink" href={SITE.businessAppUrl}>Treasury access <MarketingIcon name="forward" /></MarketingLink><MarketingLink variant="textLink" href={SITE.personalSignInUrl}>Sign in <MarketingIcon name="forward" /></MarketingLink></div></div>
