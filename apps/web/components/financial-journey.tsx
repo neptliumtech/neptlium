@@ -4,6 +4,8 @@ import { SolutionArt } from './solution-art';
 import { CapabilityDiscovery } from './capability-discovery';
 import styles from '@/app/home-elite.module.css';
 
+import type { ReactNode } from 'react';
+
 type Action = { label: string; href: string };
 type JourneyProps = {
   eyebrow: string;
@@ -21,10 +23,11 @@ type JourneyProps = {
   action: Action;
   secondary: Action;
   closing: string;
+  workshop?: ReactNode;
 };
 
 /** Customer-led public journey. No illustration or CTA establishes service availability. */
-export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveTitle, objectives, audiences, steps, questions, availability, disclosures, action, secondary, closing }: JourneyProps) {
+export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveTitle, objectives, audiences, steps, questions, availability, disclosures, action, secondary, closing, workshop }: JourneyProps) {
   return <div className={styles.page}>
     <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane={plane} aria-labelledby="journey-title">
       <div className={`${styles.shell} ${styles.split}`}>
@@ -60,6 +63,7 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
         </div>
       </div>
     </section> : null}
+    {workshop && <section className={styles.section} aria-labelledby="journey-workshop"><div className={styles.shell}><p className={styles.eyebrow}>Illustrative discussion</p><h2 id="journey-workshop">Prepare for a requirements conversation.</h2>{workshop}</div></section>}
     <section className={styles.section} aria-labelledby="journey-steps">
       <div className={styles.shell}><p className={styles.eyebrow}>Your next steps</p><h2 id="journey-steps">A considered way to begin.</h2>
         <ol className={styles.steps}>{steps.map((step, index) => <li key={step.title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>

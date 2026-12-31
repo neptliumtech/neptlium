@@ -46,3 +46,7 @@
  .model dd{text-align:end;overflow-wrap:anywhere}
  .total{margin-block:var(--space-3)}
 }
+
+.readinessChecklist { display:grid; gap:var(--space-2); margin-block:var(--space-4); }
+.readinessChecklist label { display:flex; align-items:center; gap:var(--space-3); min-height:44px; margin:0; cursor:pointer; }
+.readinessChecklist input[type=checkbox] { width:20px; height:20px; min-height:20px; flex:0 0 20px; padding:0; accent-color:var(--color-text-primary); }

@@ -1,3 +1,4 @@
+import { InstitutionalReadiness } from '@/components/institutional-readiness';
 import { PageContext } from '@/components/page-context';
 import { FinancialJourney } from '@/components/financial-journey';
 import { createPageMetadata } from '@/lib/seo';
@@ -37,6 +38,7 @@ export default function InstitutionalPage() {
         { question: 'Who can express interest?', answer: 'Funds, family offices, asset managers and other professional organizations may contact Neptlium to discuss their requirements.' },
         { question: 'Does an inquiry create an account or mandate?', answer: 'No. A conversation is not onboarding, an investment mandate, a service agreement or a commitment.' },
       ]}
+      workshop={<InstitutionalReadiness />}
       closing="Discuss your institutional requirements."
       secondary={{ label: 'Trust and responsibility', href: '/trust' }}
       availability="Neptlium Institutional is planned, not a currently available institutional service. No institutional onboarding, execution, custody, brokerage or investment advisory service is represented as available. Contact Neptlium to discuss requirements."
