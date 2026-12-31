@@ -19,7 +19,7 @@ export function AccountSetupPrompt({ status }: { readonly status: AccountStatus 
       <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-text-secondary">
         <li>Sign in to Neptlium <span className="text-text-muted">· Complete</span></li>
         <li>
-          Complete your Capital profile
+          Complete your Wealth profile
           {status?.onboarding.state === 'IN_PROGRESS' ? (
             <span className="text-text-muted"> · In progress</span>
           ) : null}

@@ -435,7 +435,7 @@ test('onboarding keeps the form closed when the account API is unavailable', asy
     'next/navigation': mocksForPages['next/navigation'],
   }).default;
   const html = renderToStaticMarkup(await page());
-  assert.match(html, /Capital setup is unavailable/);
+  assert.match(html, /Wealth setup is unavailable/);
   assert.match(html, /Back to dashboard/);
   assert.doesNotMatch(html, /private upstream detail|fixture-wizard/);
   assert.ok(html.includes('/onboarding?next=' + encodeURIComponent(target)));
