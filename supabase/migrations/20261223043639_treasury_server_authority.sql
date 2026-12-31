@@ -73,7 +73,7 @@ begin
     return v_challenge;
   end if;
   select * into strict v_destination from public.treasury_destinations where id = p_destination_id for update;
-  if v_destination.custody_model <> 'self_custody' or v_destination.status <> 'inactive' or v_destination.verification_state <> 'pending_verification' then raise exception 'challenge unavailable'; end if;
+  if v_destination.custody_model <> 'self_custody' or v_destination.status <> 'inactive' or v_destination.verification_state <> 'pending_verification' then raise exception 'treasury_challenge_not_applicable'; end if;
   update public.treasury_destination_challenges set consumed_at = now()
    where treasury_destination_id = p_destination_id and purpose = 'NEPTLIUM_TREASURY_OWNERSHIP_VERIFICATION'
      and consumed_at is null and expires_at <= now();

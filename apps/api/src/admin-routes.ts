@@ -214,8 +214,16 @@ export async function handleAdminRoute(
   if (method === 'POST' && challengeVerify?.[1] && challengeVerify[2]) {
     assertObject(context.body);
     const idempotencyKey = requireIdempotencyKey(context);
-    const destinationId = decodeURIComponent(challengeVerify[1]);
-    const challengeId = decodeURIComponent(challengeVerify[2]);
+    // Previously only canonical lowercase IDs could pass the exact binding checks.
+    // Keep that same representation in existing receipt digests.
+    const canonicalId = (part: string) => {
+      const id = decodeURIComponent(part).toLowerCase();
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id))
+        throw new ApiError(422, 'validation_failed', 'Invalid Treasury identifier');
+      return id;
+    };
+    const destinationId = canonicalId(challengeVerify[1]);
+    const challengeId = canonicalId(challengeVerify[2]);
     const destination = await deps.treasuryRepository.get(destinationId, deps.environment.toLowerCase());
     if (destination.environment !== deps.environment.toLowerCase())
       throw new ApiError(404, 'treasury_destination_not_found', 'Treasury destination was not found');

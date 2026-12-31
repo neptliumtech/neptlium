@@ -213,11 +213,14 @@ test('Upgrade from JWT-only commands through PostgREST with real EVM proof', asy
   );
   const valid = { message, nonce, signature: await signer.signMessage({ message }) };
   for (let i = 0; i < 2; i++) {
-    const verified = await post(path, 'valid-signature', valid);
+    const verified = await post(i ? path.replace(id, id.toUpperCase()) : path, 'valid-signature', valid);
     assert.equal(verified.statusCode, 200);
     assert.equal(JSON.parse(verified.body).status, 'inactive');
     assert.equal(JSON.parse(verified.body).verification_state, 'verified');
   }
+  const conflict = await post(fresh.id + '/challenges', 'already-verified');
+  assert.equal(conflict.statusCode, 409);
+  assert.equal(JSON.parse(conflict.body).error?.code, 'treasury_challenge_not_applicable');
   assert.equal(
     await sql(
       `select count(*) from treasury_destination_events where treasury_destination_id='${fresh.id}' and operation='destination.verification_succeeded'`,

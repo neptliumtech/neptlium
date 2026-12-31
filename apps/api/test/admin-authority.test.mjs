@@ -439,7 +439,7 @@ test('Treasury only stages proof after checking signer, issuer, expiry and durab
   const { sha256 } = await import('../dist/treasury-destination-domain.js');
   const signer = privateKeyToAccount(generatePrivateKey());
   const destination = {
-    id: 'dest',
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     normalized_address: signer.address,
     address_format: 'evm',
     environment: 'test',
@@ -451,8 +451,8 @@ test('Treasury only stages proof after checking signer, issuer, expiry and durab
   const message = 'isolated challenge';
   const nonce = 'nonce';
   const challenge = {
-    id: 'proof',
-    treasury_destination_id: 'dest',
+    id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    treasury_destination_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     created_by: 'user-1',
     message,
     nonce,
@@ -470,7 +470,7 @@ test('Treasury only stages proof after checking signer, issuer, expiry and durab
         {
           ...base,
           method: 'POST',
-          url: '/v1/admin/treasury-destinations/dest/challenges/proof/verify',
+          url: '/v1/admin/treasury-destinations/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/challenges/BBBBBBBB-BBBB-4BBB-8BBB-BBBBBBBBBBBB/verify',
           headers: { ...base.headers, 'idempotency-key': 'command-test' },
           payload: JSON.stringify({ message, nonce, ...body }),
         },
@@ -554,6 +554,7 @@ test('Treasury reads and lifecycle changes stay in the runtime environment', asy
 test('Treasury filters before the PostgREST row cap and reports database race outcomes', async () => {
   const rows = [{ environment: 'live' }, { environment: 'test' }];
   for (const [code, status] of [
+    ['treasury_challenge_not_applicable', 409],
     ['treasury_challenge_expired', 410],
     ['treasury_challenge_consumed', 409],
     ['treasury_challenge_attempts_exceeded', 429],

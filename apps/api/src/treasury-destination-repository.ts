@@ -100,6 +100,8 @@ export class SupabaseTreasuryDestinationRepository implements TreasuryDestinatio
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
+      if (detail.includes('treasury_challenge_not_applicable'))
+        throw new ApiError(409, 'treasury_challenge_not_applicable', 'Destination is not awaiting ownership verification');
       if (detail.includes('treasury_challenge_expired'))
         throw new ApiError(410, 'treasury_challenge_expired', 'Ownership challenge has expired');
       if (detail.includes('treasury_challenge_consumed'))
