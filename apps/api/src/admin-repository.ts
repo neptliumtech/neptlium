@@ -26,6 +26,53 @@ export interface AdminRepository {
   listProviderWebhooks(query: URLSearchParams): Promise<Record<string, unknown>>;
   audit(actorId: string, operation: string, resourceType: string, resourceId: string | null, requestId: string, metadata?: Record<string, unknown>): Promise<void>;
   listRecentPlatformAuditEvents(limit: number): Promise<Record<string, unknown>[]>;
+  countProviderWebhooks(provider: WebhookIngressProvider, filter: ProviderWebhookCountFilter): Promise<number>;
+  providerWebhookBoundary(provider: WebhookIngressProvider, boundary: ProviderWebhookBoundary): Promise<string | null>;
+}
+
+export const WEBHOOK_INGRESS_PROVIDERS = ['stripe', 'alchemy'] as const;
+export type WebhookIngressProvider = (typeof WEBHOOK_INGRESS_PROVIDERS)[number];
+export const WEBHOOK_PROCESSING_STATES = ['received', 'processing', 'processed', 'failed', 'dead_letter'] as const;
+export type WebhookProcessingState = (typeof WEBHOOK_PROCESSING_STATES)[number];
+/** Rows that still need processing. `dead_letter` is terminal and reported separately. */
+export const UNPROCESSED_WEBHOOK_STATES: readonly WebhookProcessingState[] = ['received', 'processing', 'failed'];
+export type ProviderWebhookCountFilter =
+  | { readonly processing_state: WebhookProcessingState }
+  | { readonly environment: 'test' | 'live' }
+  | { readonly last_error_code: 'present' };
+export type ProviderWebhookBoundary = 'oldest_unprocessed_received_at' | 'latest_processed_at';
+
+function webhookIngressProvider(provider: string): WebhookIngressProvider {
+  if (!(WEBHOOK_INGRESS_PROVIDERS as readonly string[]).includes(provider))
+    throw new ApiError(422, 'validation_failed', 'Unsupported webhook ingress provider');
+  return provider as WebhookIngressProvider;
+}
+
+function providerWebhookCountFilter(filter: ProviderWebhookCountFilter): string {
+  if ('processing_state' in filter) {
+    if (!(WEBHOOK_PROCESSING_STATES as readonly string[]).includes(filter.processing_state))
+      throw new ApiError(422, 'validation_failed', 'Unsupported webhook processing state');
+    return `processing_state=eq.${filter.processing_state}`;
+  }
+  if ('environment' in filter) {
+    if (filter.environment !== 'test' && filter.environment !== 'live')
+      throw new ApiError(422, 'validation_failed', 'Unsupported provider environment');
+    return `environment=eq.${filter.environment}`;
+  }
+  if (filter.last_error_code === 'present') return 'last_error_code=not.is.null';
+  throw new ApiError(422, 'validation_failed', 'Unsupported webhook count filter');
+}
+
+/**
+ * Exact count from a PostgREST `Prefer: count=exact` response. A missing or
+ * malformed Content-Range is an unknown count and throws: UNKNOWN != ZERO.
+ */
+export function exactCount(response: Response): number {
+  const match = /^(?:\*|\d+-\d+)\/(\d+)$/.exec(response.headers.get('content-range')?.trim() ?? '');
+  const total = match ? Number(match[1]) : Number.NaN;
+  if (!Number.isSafeInteger(total) || total < 0)
+    throw new ApiError(503, 'admin_data_unavailable', 'An exact count could not be established');
+  return total;
 }
 
 export const MAX_RECENT_PLATFORM_AUDIT_EVENTS = 50;
@@ -63,6 +110,8 @@ export class DisabledAdminRepository implements AdminRepository {
   async listProviderWebhooks(): Promise<Record<string, unknown>> { return this.unavailable(); }
   async audit(): Promise<void> { return this.unavailable(); }
   async listRecentPlatformAuditEvents(): Promise<Record<string, unknown>[]> { return this.unavailable(); }
+  async countProviderWebhooks(): Promise<number> { return this.unavailable(); }
+  async providerWebhookBoundary(): Promise<string | null> { return this.unavailable(); }
 }
 
 export class SupabaseAdminRepository implements AdminRepository {
@@ -356,5 +405,42 @@ export class SupabaseAdminRepository implements AdminRepository {
     return this.rows<Row>(
       `platform_audit_events?select=${RECENT_PLATFORM_AUDIT_EVENT_COLUMNS}&${RECENT_PLATFORM_AUDIT_EVENT_FILTER}&order=created_at.desc&limit=${recentAuditEventLimit(limit)}`,
     );
+  }
+
+  /** Read-only exact count of inbox rows; HEAD request, no row data or payload is transferred. */
+  async countProviderWebhooks(provider: WebhookIngressProvider, filter: ProviderWebhookCountFilter) {
+    const response = await this.rest(
+      `provider_webhook_inbox?select=id&provider=eq.${webhookIngressProvider(provider)}&${providerWebhookCountFilter(filter)}`,
+      { method: 'HEAD', headers: { prefer: 'count=exact' } },
+    );
+    if (!response.ok) throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
+    return exactCount(response);
+  }
+
+  /**
+   * Read-only single timestamp: the oldest unprocessed `received_at` or the most
+   * recent `processed_at`. Only that one column is selected. `null` means no such
+   * row exists; a failed read throws so it is never mistaken for "none".
+   */
+  async providerWebhookBoundary(provider: WebhookIngressProvider, boundary: ProviderWebhookBoundary) {
+    const scope = `provider=eq.${webhookIngressProvider(provider)}`;
+    let column: 'received_at' | 'processed_at';
+    let path: string;
+    if (boundary === 'oldest_unprocessed_received_at') {
+      column = 'received_at';
+      path = `provider_webhook_inbox?select=received_at&${scope}&processing_state=in.(${UNPROCESSED_WEBHOOK_STATES.join(',')})&order=received_at.asc&limit=1`;
+    } else if (boundary === 'latest_processed_at') {
+      column = 'processed_at';
+      path = `provider_webhook_inbox?select=processed_at&${scope}&processing_state=eq.processed&processed_at=not.is.null&order=processed_at.desc&limit=1`;
+    } else {
+      throw new ApiError(422, 'validation_failed', 'Unsupported webhook boundary');
+    }
+    const rows = await this.rows<Row>(path);
+    if (!Array.isArray(rows)) throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
+    if (rows.length === 0) return null;
+    const value = rows[0]?.[column];
+    if (typeof value !== 'string' || Number.isNaN(Date.parse(value)))
+      throw new ApiError(503, 'admin_data_unavailable', 'Administrative data is unavailable');
+    return value;
   }
 }
