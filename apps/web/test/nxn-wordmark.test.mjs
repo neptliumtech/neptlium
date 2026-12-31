@@ -12,9 +12,8 @@ test('weighted uppercase wordmark is eight solid letters with a P counter', () =
   assert.match(NXN_WORDMARK_PATH, /M79\.1 2\.3H81\.95V17\.7H79\.1Z/);
 });
 
-test('runtime and distributed wordmarks use the identical filled contours', () => {
+test('historical NXN runtime and distributed wordmarks retain identical filled contours', () => {
   assert.match(read('../../../packages/ui/src/shell/NeptliumMark.tsx'), /<path d=\{NXN_WORDMARK_PATH\} fill="currentColor" \/>/);
-  assert.match(read('../app/opengraph-image.tsx'), /<path d=\{NXN_WORDMARK_PATH\} fill=\{NXN_COLORS\.white\} \/>/);
   for (const name of [
     'neptlium-wordmark.svg',
     'neptlium-lockup-horizontal-dark.svg', 'neptlium-lockup-horizontal-light.svg',
@@ -24,4 +23,11 @@ test('runtime and distributed wordmarks use the identical filled contours', () =
     assert.ok(asset.includes(`d="${NXN_WORDMARK_PATH}" fill="`), name);
     assert.doesNotMatch(asset, /stroke-width=/);
   }
+});
+
+test('public social identity uses canonical Keystone filled contours', () => {
+  const og = read('../app/opengraph-image.tsx');
+  assert.match(og, /<path fillRule="evenodd" d=\{KEYSTONE_WORDMARK_PATH\} fill=\{KEYSTONE_COLORS\.white\} \/>/);
+  assert.match(og, /viewBox=\{KEYSTONE_WORDMARK_VIEWBOX\}/);
+  assert.match(og, /d=\{KEYSTONE_MARK_PATH\}/);
 });

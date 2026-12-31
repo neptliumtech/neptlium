@@ -1,3 +1,4 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { EditorialPage } from '@/components/editorial-page';
@@ -36,6 +37,18 @@ function PortfolioPageContent() {
         { title: 'USDC', body: 'A dollar-denominated stablecoin issued by Circle. Holding USDC does not imply a direct Circle partnership or guaranteed redemption access.' },
         { title: 'EURC', body: 'A euro-denominated stablecoin. Network support and conversion eligibility must be verified separately.' },
         { title: 'Transfers', body: 'Confirm the asset, network, destination, fees and authorization before any transfer. Cross-chain availability is conditional.' },
+        { title: 'Stablecoin learning guide', body: 'Review reserve evidence, issuer terms, network identity and custody risks before considering any use.', href: '/learn#stablecoins', link: 'Read the stablecoin guide' },
+      ] },
+      { kind: 'rows', eyebrow: 'Issuer evidence', title: 'Know where the evidence comes from.', lead: 'Issuer publications describe the assets themselves, not Neptlium balances, custody or service availability.', tonal: true, items: [
+        { title: 'Reserve reporting', body: 'Circle publishes reserve composition and assurance reports for USDC and EURC. Review the reporting date and scope directly with the issuer.', href: 'https://www.circle.com/transparency', link: 'View issuer transparency' },
+        { title: 'Digital dollar use cases', body: 'Explore the issuer’s educational material about holding and transferring digital dollars. These examples do not establish availability through Neptlium.', href: 'https://www.usdc.com/', link: 'Explore USDC information' },
+        { title: 'Payment readiness', body: 'Before moving assets, distinguish a supported network from an authorized account and a completed settlement.', href: '/payments', link: 'Understand Payments' },
+      ] },
+      { kind: 'steps', eyebrow: 'Transfer readiness', title: 'Verify before moving digital assets.', lead: 'This educational sequence is not a transfer form and does not establish account eligibility.', items: [
+        { title: 'Asset identity', body: 'Confirm the issuer, token contract and network using authoritative records.' },
+        { title: 'Destination and custody', body: 'Verify the receiving address, supported network and who controls the wallet.' },
+        { title: 'Cost and authorization', body: 'Review applicable fees, account eligibility and required approvals before authorizing any movement.' },
+        { title: 'Confirmation and reconciliation', body: 'Distinguish submission, network confirmation and reconciled financial records. A pending transfer is not available liquidity.' },
       ] },
       { kind: 'steps', eyebrow: 'Change and activity', title: 'Understand what changed around the composition.', items: [
         { title: 'Composition', body: 'Exposure structure is reviewed as a whole.' },
@@ -49,5 +62,6 @@ function PortfolioPageContent() {
 }
 
 export default function PortfolioPage() {
-  return <><PortfolioPageContent /><ProductExperienceSection mode="portfolio" /><PageContext route="/portfolio" /></>;
+  return <>
+    <ProductNavigation route="/portfolio" /><PortfolioPageContent /><ProductExperienceSection mode="portfolio" /><PageContext route="/portfolio" /></>;
 }

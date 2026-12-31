@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "analyze": "ANALYZE=true next build --webpack",
+    "test:a11y": "playwright test accessibility.spec.ts",
     "start": "next start",
     "lint": "eslint app components lib unit vitest.config.ts --ext .ts,.tsx",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -16,21 +18,25 @@
     "@neptlium/ui": "workspace:*",
     "clsx": "2.1.1",
     "lucide-react": "1.24.0",
-    "next": "16.2.10",
+    "next": "16.5.3",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "tailwind-merge": "3.3.1"
+    "tailwind-merge": "3.3.1",
+    "web-vitals": "^6.2.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@next/bundle-analyzer": "16.5.3",
     "@playwright/test": "^1.63.0",
     "@tailwindcss/postcss": "4.3.2",
     "@types/node": "26.0.1",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
-    "postcss": "8.5.16",
+    "postcss": "8.5.35",
     "tailwindcss": "4.3.2",
     "typescript": "6.0.3",
-    "vitest": "5.0.2"
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "description": "Neptlium public website.",
   "type": "module"

@@ -1,0 +1,16 @@
+import { execFileSync } from 'node:child_process';
+import { statSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const file='apps/web/public/marketing/sovereign/sovereign-film.mp4';
+const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'}));
+assert.equal(info.streams.length,1);
+const video=info.streams[0];
+assert.equal(video.codec_name,'h264');
+assert.equal(video.width,1280);
+assert.equal(video.height,720);
+assert.equal(video.pix_fmt,'yuv420p');
+assert.equal(video.r_frame_rate,'25/1');
+assert.ok(Math.abs(Number(info.format.duration)-26)<0.15);
+assert.ok(statSync(file).size<=3_000_000,'Film exceeds 3 MB budget');
+execFileSync('ffmpeg',['-v','error','-xerror','-i',file,'-f','null','-']);
+console.log(JSON.stringify({duration:info.format.duration,bytes:statSync(file).size,codec:video.codec_name,width:video.width,height:video.height}));

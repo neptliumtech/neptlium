@@ -44,8 +44,9 @@ test('mobile menu exposes canonical product discovery and direct account actions
 });
 
 test('mobile navigation preserves visible acquisition and accessible targets', () => {
-  assert.match(css, /--header-marketing:4\.75rem/);
-  assert.match(css, /\.elite-header-entry\{min-height:3\.25rem/);
-  assert.match(css, /\.elite-menu-trigger\{width:3\.25rem;height:3\.25rem/);
+  // The NXS token cascade owns header height; compact controls retain 44px minimums.
+  assert.match(css, /height:\s*var\(--header-marketing\)/);
+  assert.match(css, /\.elite-header-entry\s*\{\s*min-height:2\.75rem/);
+  assert.match(css, /\.elite-menu-trigger,\s*\.mobile-command-head button\s*\{\s*width:2\.75rem;\s*height:2\.75rem/);
   assert.match(css, /var\(--color-accent-primary\)/);
 });

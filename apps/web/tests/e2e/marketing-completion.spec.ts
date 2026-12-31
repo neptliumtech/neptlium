@@ -35,8 +35,8 @@ test('contact destination topics have distinct email drafts and no false submiss
 test('learning guides link to real chapters and onward solution pages', async ({ page }) => {
   await page.goto('/learn');
   const library = page.getByRole('navigation', { name: 'Learning guides' });
-  await expect(library.getByRole('link')).toHaveCount(3);
-  for (const id of ['investing', 'portfolio', 'business-finances']) {
+  await expect(library.getByRole('link')).toHaveCount(4);
+  for (const id of ['investing', 'portfolio', 'stablecoins', 'business-finances']) {
     await expect(library.locator(`a[href="#${id}"]`)).toBeVisible();
     await expect(page.locator(`section#${id}`)).toBeVisible();
   }
@@ -54,4 +54,34 @@ test('Institutional distinguishes professional audiences without offering onboar
   await expect(audiences).toContainText('not available institutional products or services');
   await expect(audiences.locator('form, input, button, a')).toHaveCount(0);
   await expect(page.locator('[aria-labelledby="journey-close"] a').first()).toHaveAttribute('href', '/contact#institutional');
+});
+
+ test('investment search filters research, handles no results and restores the catalog', async ({ page }) => {
+  await page.goto('/investments');
+  const catalog = page.locator('#collections');
+  const search = catalog.getByRole('searchbox', { name: 'Search research themes' });
+  const cards = catalog.locator('a[href^="/investments/"]');
+  const total = await cards.count();
+  expect(total).toBeGreaterThan(1);
+  const title = await cards.first().getByRole('heading').innerText();
+  const href = await cards.first().getAttribute('href');
+  await search.fill(title);
+  await expect(catalog.locator('a[href="' + href + '"]')).toBeVisible();
+  await search.fill('zz-no-matching-theme-zz');
+  await expect(cards).toHaveCount(0);
+  await expect(catalog.getByRole('status')).toHaveText('0 collections');
+  await expect(catalog.getByText('No matching research themes. Try another search.')).toBeVisible();
+  await search.fill('');
+  await expect(cards).toHaveCount(total);
+  await expect(catalog.getByRole('status')).toHaveText(total + ' collections');
+});
+
+test('Treasury readiness guidance distinguishes authorization from settlement', async ({ page }) => {
+  await page.goto('/treasury');
+  const readiness = page.locator('summary').filter({ hasText: 'How should a business prepare for Treasury access?' });
+  await readiness.click();
+  await expect(readiness.locator('..')).toContainText('authorized representatives');
+  const settlement = page.locator('summary').filter({ hasText: 'How are payment requests different from settled payments?' });
+  await settlement.click();
+  await expect(settlement.locator('..')).toContainText('confirmed settlement are distinct states');
 });

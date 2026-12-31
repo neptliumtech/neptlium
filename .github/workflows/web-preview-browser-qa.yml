@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/web-preview-browser-qa.yml"
       - "apps/web/**"
+      - "scripts/generate-sovereign-film.sh"
+      - "scripts/validate-sovereign-film.mjs"
       - "packages/ui/**"
       - "package.json"
       - "docs/experience/DESIGN_SYSTEM.md"
@@ -18,8 +20,12 @@ permissions:
   contents: read
 
 jobs:
-  browser-qa:
-    name: Local production browser QA
+  browser-shards:
+    name: Web browser shard ${{ matrix.shard }} of 4
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 30
     env:
@@ -83,12 +89,12 @@ jobs:
           fi
       - name: Run Playwright release QA
         working-directory: apps/web
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4
       - name: Upload canonical route visual baseline
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-visual-baseline
+          name: neptlium-web-visual-baseline-${{ matrix.shard }}
           path: apps/web/test-results/baseline-*.png
           if-no-files-found: warn
           retention-days: 14
@@ -96,14 +102,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-playwright-report
+          name: neptlium-web-playwright-report-${{ matrix.shard }}
           path: apps/web/playwright-report/
           retention-days: 14
       - name: Upload canonical CSS visual baseline
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-css-visual-baseline
+          name: neptlium-web-css-visual-baseline-${{ matrix.shard }}
           path: apps/web/test-results/**/css-baseline-*.png
           if-no-files-found: warn
           retention-days: 14
@@ -111,13 +117,76 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-browser-failures
+          name: neptlium-web-browser-failures-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 14
       - name: Upload server log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-server-log
+          name: neptlium-web-server-log-${{ matrix.shard }}
           path: /tmp/neptlium-web.log
+          retention-days: 14
+
+  browser-qa:
+    name: Local production browser QA
+    if: always()
+    needs: browser-shards
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser shard to pass
+        run: test "${{ needs.browser-shards.result }}" = success
+
+  film-candidate:
+    name: Isolated Sovereign Film browser QA
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-placeholder
+      NEXT_PUBLIC_NEPTLIUM_FILM: candidate
+      NEPTLIUM_FILM_QA: "1"
+      NEPTLIUM_WEB_BASE_URL: http://127.0.0.1:3000
+      CI: "true"
+    steps:
+      - uses: useblacksmith/checkout@v1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Encode and validate local film
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          bash scripts/generate-sovereign-film.sh
+          node scripts/validate-sovereign-film.mjs
+      - run: pnpm --filter @neptlium/web build
+      - run: pnpm --filter @neptlium/web exec playwright install --with-deps chromium
+      - name: Start local candidate and test
+        run: |
+          set -euo pipefail
+          pnpm --filter @neptlium/web exec next start -H 127.0.0.1 -p 3000 > /tmp/neptlium-film.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/marketing/sovereign/sovereign-film.mp4 -o /tmp/served-film.mp4
+          cmp /tmp/served-film.mp4 apps/web/public/marketing/sovereign/sovereign-film.mp4
+          pnpm --filter @neptlium/web exec playwright test sovereign-film-candidate.spec.ts --project=desktop-1440 --project=mobile-390
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sovereign-film-rendered-evidence
+          path: |
+            apps/web/test-results/**/film-scene-*.png
+            apps/web/playwright-report/
+            /tmp/neptlium-film.log
+          if-no-files-found: warn
           retention-days: 14

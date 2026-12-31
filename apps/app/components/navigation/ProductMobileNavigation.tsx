@@ -1,5 +1,6 @@
 'use client';
 
+import { appIdentity } from '@/lib/brand-identity';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -23,8 +24,8 @@ export function ProductMobileNavigation({
 
   return <>
     <div className="product-mobile-header">
-      <NeptliumMark size={21} tone="teal" />
-      <div><NeptliumWordmark width={79} className="text-text-muted" decorative /><strong>{title}</strong></div>
+      <NeptliumMark identity={appIdentity} size={21} tone="teal" />
+      <div><NeptliumWordmark identity={appIdentity} width={79} className="text-text-muted" decorative /><strong>{title}</strong></div>
       <div className="product-mobile-profile">{profile}</div>
     </div>
     <nav className="product-mobile-bottom" aria-label="Primary navigation">

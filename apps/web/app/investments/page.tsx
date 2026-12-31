@@ -1,5 +1,8 @@
+import { ProductNavigation } from '@/components/product-navigation';
 import Link from 'next/link';
 import { SolutionArt } from '@/components/solution-art';
+import { ResearchComparison } from '@/components/research-comparison';
+import { ResearchReview } from '@/components/research-review';
 import { InvestCollections } from '@/components/invest-collections';
 import { COLLECTIONS, PLAN_FAMILIES, INVEST_FAQS } from '@/lib/content/invest';
 import { DISCLOSURES, SITE } from '@/lib/content/site';
@@ -14,6 +17,7 @@ export const metadata = createPageMetadata({
 export default function InvestmentsPage() {
   return (
     <div className={styles.page}>
+    <ProductNavigation route="/investments" />
       <section className={styles.discoveryHero} data-sovereign-plane="obsidian">
         <div className={`${styles.shell} ${styles.split}`}>
           <div>
@@ -56,6 +60,8 @@ export default function InvestmentsPage() {
           <InvestCollections />
         </div>
       </section>
+      <ResearchComparison />
+      <ResearchReview />
       <section id="plans" className={styles.section}>
         <div className={styles.shell}>
           <p className={styles.eyebrow}>Proposed plan families / Product concepts</p>

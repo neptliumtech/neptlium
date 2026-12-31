@@ -22,6 +22,9 @@ export default defineConfig({
     video: "retain-on-failure",
   },
   projects: [
+    { name: "transition-1024", use: { viewport: { width: 1024, height: 768 } } },
+    { name: "mobile-430", use: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true } },
+    { name: "mobile-320", use: { viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true } },
     { name: "desktop-1440", use: { viewport: { width: 1440, height: 1000 } } },
     { name: "laptop-1280", use: { viewport: { width: 1280, height: 900 } } },
     { name: "tablet-768", use: { viewport: { width: 768, height: 1024 } } },

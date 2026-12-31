@@ -3,6 +3,7 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ['@neptlium/ui'],
+  experimental: { optimizePackageImports: ['@neptlium/ui'] },
   async redirects() {
     return [
       { source: '/docs', destination: 'https://docs.neptlium.com', permanent: true },
@@ -34,4 +35,6 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default process.env.ANALYZE === 'true'
+  ? (await import('@next/bundle-analyzer')).default({ enabled: true, openAnalyzer: false })(nextConfig)
+  : nextConfig;

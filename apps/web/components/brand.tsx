@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { NeptliumMark, NeptliumWordmark, type NeptliumMarkTone } from '@neptlium/ui';
 
+import { websiteIdentity } from '@/lib/brand-identity';
+
 export function BrandMark({
   className = '',
   tone = 'current',
@@ -8,7 +10,7 @@ export function BrandMark({
   className?: string;
   tone?: NeptliumMarkTone;
 }) {
-  return <NeptliumMark className={className} size={36} tone={tone} decorative />;
+  return <NeptliumMark className={`${className} ${websiteIdentity === 'sovereign-flow-candidate' ? 'brand-mark-flow' : ''}`.trim()} size={36} tone={tone} identity={websiteIdentity} decorative />;
 }
 
 export function Brand({
@@ -23,7 +25,7 @@ export function Brand({
   return (
     <Link href="/" className="brand" aria-label="Neptlium home" onClick={onClick}>
       <BrandMark className="brand-mark" tone={tone} />
-      {!compact && <NeptliumWordmark width={116} className="brand-wordmark" decorative />}
+      {!compact && <NeptliumWordmark width={116} className="brand-wordmark" identity={websiteIdentity} decorative />}
     </Link>
   );
 }

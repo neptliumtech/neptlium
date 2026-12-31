@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 const capabilityRows = [
   ['Company research', 'Available', 'Identified public-source context. Not advice or execution.'],
   ['Thesis evaluation', 'Beta', 'User-directed evaluation with inputs and outcomes kept distinct.'],
@@ -50,7 +52,7 @@ export default function DeveloperDocsHome() {
     <div className="docs-shell">
       <aside className="docs-nav" aria-label="Documentation navigation">
         <a className="docs-brand" href="#start" aria-label="Neptlium Developers home">
-          NEPTLIUM<span>Developers</span>
+          {process.env.NEXT_PUBLIC_NEPTLIUM_IDENTITY === 'sovereign-flow-candidate' ? <Image src="/sovereign-flow-lockup.svg" alt="Neptlium" width={133} height={28} unoptimized /> : 'NEPTLIUM'}<span>Developers</span>
         </a>
         <nav>
           {navigation.map(([label, href]) => (
@@ -61,7 +63,7 @@ export default function DeveloperDocsHome() {
         </nav>
         <div className="docs-links">
           <a href="https://api.neptlium.com/v1/platform/capabilities">Capability contract</a>
-          <a href="https://status.neptlium.com">System status</a>
+          <a href="https://api.neptlium.com/v1/status">API status contract</a>
         </div>
       </aside>
       <main className="docs-main">

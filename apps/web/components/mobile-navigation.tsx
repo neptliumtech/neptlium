@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Brand } from './brand';
-import { NAVIGATION } from '@/lib/content/public-architecture';
+import { AUDIENCE_NAVIGATION, NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
 export function MobileNavigation({ path, onClose, triggerRef }: { path: string; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null>; }) {
@@ -16,6 +16,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
   const activeNavigation = activeSection
     ? NAVIGATION.find((section) => section.label === activeSection)
     : undefined;
+  const audienceLinks = AUDIENCE_NAVIGATION;
   const activeLinks = activeNavigation
     ? activeNavigation.links.filter((link) => link.href !== activeNavigation.href)
     : [];
@@ -31,12 +32,19 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
     const inertStates = siblings.map((node) => [node, node.inert] as const);
     siblings.forEach((node) => { node.inert = true; });
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { onClose(); return; }
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); return; }
       if (event.key !== 'Tab') return;
       const nodes = panelRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])');
       if (!nodes?.length) return;
       const first = nodes[0];
       const last = nodes[nodes.length - 1];
+      // Focus may be displaced when a detail view replaces the previous controls.
+      // Re-enter the dialog in the direction of travel rather than tabbing outside.
+      if (!panelRef.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
@@ -103,22 +111,18 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
           </div>
         ) : (
           <div className="mobile-nav-grid">
+            <div className="mobile-audience-entry" role="group" aria-label="Choose your financial journey">
+              {audienceLinks.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}<MarketingIcon name="next" /></Link>)}
+            </div>
             {NAVIGATION.map((section) => <section key={section.label}>
               <button className="mobile-section-label" type="button" onClick={(event) => { sectionTrigger.current = event.currentTarget.getAttribute('aria-label'); setActiveSection(section.label); }} aria-label={`Explore ${section.label}`}>
                 <span>{section.label}</span><MarketingIcon name="next" />
               </button>
               <div className="mobile-section-links">
-                {section.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                {section.links.filter((link) => section.label === 'Solutions' || link.href === '/company').map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
               </div>
             </section>)}
-            <div className="mobile-nav-index" aria-label="More from Neptlium">
-              {NAVIGATION.flatMap((section) => section.groups).map((group) => (
-                <div key={group.label}>
-                  <p>{group.label}</p>
-                  {group.links.map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
-                </div>
-              ))}
-            </div>
+
           </div>
         )}
         <div className="mobile-account-actions" aria-label="Account access">

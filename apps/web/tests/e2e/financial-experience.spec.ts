@@ -3,7 +3,7 @@ test('public financial experience switches scenarios and calculates synthetic pa
   await page.goto('/');
   const section = page.locator('section[aria-labelledby="experience-title"]');
   await expect(section.getByRole('heading', { name: 'Digital asset Portfolio' })).toBeVisible();
-  await expect(section.getByText('$25,000.00', { exact: true })).toBeVisible();
+  await expect(section.getByText('Total illustrative digital asset value', { exact: true }).locator('..').getByText('$25,000.00', { exact: true })).toBeVisible();
   await expect(section.getByText('(40.0%)', { exact: true })).toBeVisible();
   await expect(section.getByText('(60.0%)', { exact: true })).toBeVisible();
   // Decorative bars belong inside description-list values, not beside dt/dd elements.
@@ -27,7 +27,7 @@ test('price and obligation scenarios remain separate from baseline financial sta
   const section = page.locator('section[aria-labelledby="experience-title"]');
   await section.getByRole('button', { name: '-20%', exact: true }).click();
   await expect(section.getByLabel('Modeled digital asset value: $22,000.00')).toBeVisible();
-  await expect(section.getByText('$25,000.00', { exact: true }).first()).toBeVisible();
+  await expect(section.getByText('Total illustrative digital asset value', { exact: true }).locator('..').getByText('$25,000.00', { exact: true })).toBeVisible();
   await section.getByRole('button', { name: '+20%', exact: true }).click();
   await expect(section.getByLabel('Modeled digital asset value: $28,000.00')).toBeVisible();
   await section.getByRole('button', { name: 'Treasury', exact: true }).click();
@@ -48,7 +48,7 @@ test('stablecoin price deviation and other market changes combine without changi
   await expect(section.getByLabel('Modeled digital asset value: $24,000.00')).toBeVisible();
   await section.getByRole('button', { name: '-20%', exact: true }).click();
   await expect(section.getByLabel('Modeled digital asset value: $21,000.00')).toBeVisible();
-  await expect(section.getByText('$25,000.00', { exact: true }).first()).toBeVisible();
+  await expect(section.getByText('Total illustrative digital asset value', { exact: true }).locator('..').getByText('$25,000.00', { exact: true })).toBeVisible();
   await section.getByRole('button', { name: 'Reset price scenario' }).click();
   await expect(stablecoins.getByRole('button', { name: 'Stablecoin 0%', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(section.getByLabel('Modeled digital asset value: $25,000.00')).toBeVisible();

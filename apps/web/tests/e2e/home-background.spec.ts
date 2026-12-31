@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-  test(`NXN home background is static, decorative and responsive (${reducedMotion})`, async ({ page }) => {
+  test(`Sovereign Depth background is decorative, responsive and motion-safe (${reducedMotion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion });
     const mediaRequests: string[] = [];
     page.on('request', request => {
@@ -19,6 +19,11 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     await image.evaluate((node: HTMLImageElement) => node.decode());
     expect(await image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0);
     await expect(backdrop.locator('svg')).toHaveCount(0);
+    const depth = backdrop.locator('[data-cinematic-depth]');
+    await expect(depth).toHaveCount(1);
+    const motion = await depth.evaluate(node => ({name:getComputedStyle(node).animationName, iterations:getComputedStyle(node).animationIterationCount}));
+    if (reducedMotion === 'reduce') expect(motion.name).toBe('none');
+    else { expect(motion.name).not.toBe('none'); expect(motion.iterations).toBe('1'); }
     const hero = page.locator('section[aria-labelledby="home-title"]');
     const heroBounds = await hero.boundingBox();
     const artworkBounds = await image.boundingBox();

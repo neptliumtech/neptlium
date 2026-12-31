@@ -1,18 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ROUTE_POLICY } from '../../lib/content/public-architecture';
-import { publishedProfiles } from '../../lib/content/leadership';
-
-// Derive coverage from the public route authority, not a hand-maintained sample.
-// Published leadership entries are also represented in the sitemap.
-const releaseRoutes = [
-  ...Object.entries(ROUTE_POLICY)
-    .filter(([, classification]) =>
-      classification === 'canonical-indexable' || classification === 'public-supporting-noindex',
-    )
-    .map(([route]) => route),
-  ...publishedProfiles.map(({ slug }) => `/company/leadership/${slug}`),
-];
-
+import { releaseRoutes } from '../public-routes';
 
 const businessAppUrl = 'https://treasury.neptlium.com';
 
@@ -107,11 +95,20 @@ test.describe('Neptlium unified marketing release', () => {
         });
       });
       const permittedRoutes = new Set([...Object.keys(ROUTE_POLICY).filter(path => ROUTE_POLICY[path] !== 'dead-obsolete'), ...releaseRoutes]);
+      const candidateDownloads = new Set(["horizontal-light","horizontal-dark","stacked-light","stacked-dark","app-icon","horizontal-mono-dark","horizontal-mono-light","stacked-mono-dark","stacked-mono-light","mark-ink","mark-petroleum","mark-platinum","mark-white","wordmark","wordmark-white"].map(name => '/brand/keystone-candidate/'+name+'.svg'));
+      for (const name of ["horizontal-light","horizontal-dark","mark-light","mark-dark","wordmark-light","wordmark-dark","mark-mono-light","mark-mono-dark","app-icon","favicon"]) candidateDownloads.add('/brand/sovereign-flow-candidate/'+name+'.svg');
+      for (const link of linkInventory.filter(link => link.local && link.download && candidateDownloads.has(link.pathname))) {
+        const asset = await page.request.get(link.pathname);
+        expect(asset.status(), 'Candidate download '+link.pathname).toBe(200);
+        expect(asset.headers()['content-type']).toContain('image/svg+xml');
+        expect(await asset.text()).toContain('<svg');
+      }
       const linkIssues = linkInventory.flatMap(link => {
         if (!link.href.trim() || link.href === '#') return ['Empty or placeholder destination: ' + link.href];
         if (!['https:', 'http:', 'mailto:', 'tel:'].includes(link.protocol)) return ['Unexpected link protocol: ' + link.protocol];
         if (!link.local) return [];
         if (link.download && /^\/brand\/neptlium-[a-z0-9-]+\.(svg|png)$/.test(link.pathname)) return [];
+        if (link.download && candidateDownloads.has(link.pathname)) return [];
         if (!permittedRoutes.has(link.pathname)) return ['Unregistered or obsolete destination: ' + link.href];
         if (!link.fragmentExists) return ['Missing same-page fragment: ' + link.href];
         return [];
@@ -136,6 +133,25 @@ test.describe('Neptlium unified marketing release', () => {
           animations: 'disabled',
         });
       }
+      // Measurements support human density review; they are not benchmark scores.
+      const layoutEvidence = await page.evaluate(() => {
+        const measure = (selector: string) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return { width: Math.round(rect.width), height: Math.round(rect.height) };
+        };
+        return {
+          viewport: { width: innerWidth, height: innerHeight },
+          documentHeight: document.documentElement.scrollHeight,
+          masthead: measure('.site-header'),
+          main: measure('main'),
+          footer: measure('footer'),
+          headingCount: document.querySelectorAll('main h2').length,
+          fontStatus: document.fonts.status,
+        };
+      });
+      await testInfo.attach('route-layout-evidence', { body: JSON.stringify({ route, project: testInfo.project.name, ...layoutEvidence }), contentType: 'application/json' });
       // Exercise the actual keyboard journey on every registered public content route.
       const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
       await page.keyboard.press('Tab');
@@ -190,7 +206,7 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-    for (const label of ['Solutions', 'Company']) {
+    for (const label of ['Personal', 'Business', 'Solutions', 'Company']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
     for (const label of ['Products', 'Platform', 'Insights']) {
@@ -216,15 +232,39 @@ test.describe('Neptlium unified marketing release', () => {
     page,
   }, testInfo) => {
     test.skip(
-      !['mobile-390', 'mobile-360'].includes(testInfo.project.name),
+      !['mobile-390', 'mobile-360', 'mobile-320', 'mobile-430'].includes(testInfo.project.name),
       'Mobile navigation contract',
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const trigger = page.getByRole('button', { name: 'Open navigation' });
+    const masthead = page.locator('.site-header');
+    const acquisition = masthead.getByRole('link', { name: 'Get started', exact: true }).filter({ visible: true });
+    await expect(acquisition).toBeVisible();
+    await expect(acquisition).toHaveAttribute('href', 'https://app.neptlium.com/auth/sign-up');
+    for (const control of [trigger, acquisition]) {
+      const bounds = await control.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.width).toBeGreaterThanOrEqual(44);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
+    }
     await trigger.focus();
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
+    const close = dialog.getByRole('button', { name: 'Close navigation' });
+    await expect(close).toBeFocused();
+    const firstControl = dialog.getByRole('link', { name: 'Neptlium home' });
+    const lastControl = dialog.getByRole('link', { name: 'Contact us' });
+    await firstControl.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(lastControl).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(firstControl).toBeFocused();
+    const audience = dialog.getByRole('group', { name: 'Choose your financial journey' });
+    await expect(audience.getByRole('link', { name: 'Personal', exact: true })).toHaveAttribute('href', '/personal');
+    await expect(audience.getByRole('link', { name: 'Business', exact: true })).toHaveAttribute('href', '/business');
     await expect(dialog.getByRole('button', { name: 'Explore Company' })).toBeVisible();
     const solutions = dialog.getByRole('button', { name: 'Explore Solutions' });
     await solutions.click();

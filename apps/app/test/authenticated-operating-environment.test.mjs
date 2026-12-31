@@ -45,11 +45,11 @@ test('authenticated bootstrap refreshes without per-route blocking loaders', () 
   assert.match(provider, /router\.refresh\(\)/);
 });
 
-test('desktop and mobile navigation use the personal Capital hierarchy', () => {
+test('desktop and mobile navigation use the Personal hierarchy', () => {
   for (const label of [
     'Overview',
     'Portfolio',
-    'Invest',
+    'Investments',
     'Capital',
     'Activity',
     'Help & Support',
@@ -59,7 +59,7 @@ test('desktop and mobile navigation use the personal Capital hierarchy', () => {
   }
   assert.doesNotMatch(nav, /label: 'Treasury'/);
   assert.doesNotMatch(nav, /href: '\/dashboard\/treasury'/);
-  for (const label of ['Overview', 'Portfolio', 'Invest', 'Capital', 'Activity']) {
+  for (const label of ['Overview', 'Portfolio', 'Investments', 'Capital', 'Activity']) {
     assert.match(nav, new RegExp(`label: '${label}'`));
   }
   assert.doesNotMatch(nav, /label: 'More'/);

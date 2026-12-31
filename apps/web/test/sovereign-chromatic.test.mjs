@@ -20,8 +20,8 @@ test('public Web opts into the shared Sovereign palette alongside Wealth without
 
 test('live identity surfaces carry no retired ivory/carbon palette values', () => {
   const og = read('app/opengraph-image.tsx');
-  assert.doesNotMatch(og, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'Open Graph art composes NXN_COLORS only');
-  assert.match(og, /color: NXN_COLORS\.platinum/);
+  assert.doesNotMatch(og, /#[0-9a-f]{3,8}\b|rgba?\(/i, 'Open Graph art composes KEYSTONE_COLORS only');
+  assert.match(og, /color: KEYSTONE_COLORS\.platinum/);
   for (const route of ['infrastructure', 'products']) {
     assert.doesNotMatch(read(`app/${route}/page.tsx`), /data-npt-surface="ivory"/, route);
   }

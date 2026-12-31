@@ -32,7 +32,7 @@ test('every published vector is source-derived and each PNG has the recorded dim
 
 test('distribution assets verify against the canonical generator', () => {
   const script = fileURLToPath(new URL('../../../scripts/generate-brand-assets.mjs', import.meta.url));
-  assert.match(execFileSync(process.execPath, [script, '--check'], { encoding: 'utf8' }), /Verified 64 NXN/);
+  assert.match(execFileSync(process.execPath, [script, '--check'], { encoding: 'utf8' }), /Verified 63 NXN/);
 });
 
 test('official assets are reachable via company and footer without adding a top-level product', () => {

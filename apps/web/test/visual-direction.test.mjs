@@ -146,7 +146,7 @@ test('product destinations remain truthful while the footer is a complete direct
   assert.match(site, /payUrl:\s*'https:\/\/pay\.neptlium\.com'/);
   assert.match(site, /docsUrl:\s*'https:\/\/docs\.neptlium\.com'/);
   assert.match(footer, /Capital, intelligently managed/);
-  assert.match(footer, /System status/);
+  assert.doesNotMatch(footer, /System status/);
   assert.match(footer, /NAVIGATION\.map/);
   assert.match(footer, /FOOTER_UTILITY_LINKS\.map/);
 });

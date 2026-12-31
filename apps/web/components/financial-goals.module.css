@@ -1,9 +1,16 @@
 .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:var(--space-6);align-items:start}
 .choices{display:grid;gap:var(--space-2)}
-.choices button{font:inherit;text-align:left;min-height:48px;padding:16px;color:var(--color-text-primary);background:var(--color-canvas);border:1px solid var(--color-border-strong);cursor:pointer}
+.choices button{font:inherit;text-align:left;min-height:48px;padding:var(--space-4);color:var(--color-text-primary);background:var(--color-canvas);border:1px solid var(--color-border-strong);cursor:pointer}
 .choices button[aria-pressed=true]{background:var(--color-text-primary);color:var(--color-text-inverse)}
 .detail{min-width:0;padding:clamp(16px,4vw,40px);border:1px solid var(--color-border-strong);background:var(--color-canvas)}
 .detail a{display:inline-flex;align-items:center;min-height:44px;color:var(--color-text-primary);text-decoration:underline}
 .disclosure{font-size:var(--text-body-sm)}
 .choices button:focus-visible,.detail a:focus-visible{outline:2px solid var(--color-border-focus);outline-offset:4px}
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+@media(max-width:760px){
+ .layout{gap:var(--space-4)}
+ .choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+ .choices button{padding:var(--space-2) var(--space-3);font-size:var(--text-body-sm);min-height:48px;border-radius:var(--radius-md);overflow-wrap:anywhere}
+ .detail{padding:var(--space-4);border-radius:var(--radius-lg)}
+}

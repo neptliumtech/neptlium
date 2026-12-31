@@ -12,3 +12,20 @@ test('homepage hero keeps two focused brand and journey actions', () => {
   assert.match(page, /href="\/solutions"/);
   assert.doesNotMatch(page, /Explore the Platform|View Investment Solutions/);
 });
+
+test('homepage prioritizes audience discovery before detailed solutions', () => {
+ assert.ok(source.indexOf('aria-labelledby="audience-title"') < source.indexOf('aria-labelledby="solutions-title"'));
+ assert.match(source, /styles.homeLanding/);
+});
+
+test('homepage has eight primary sections and retains consolidated discovery regions',()=>{
+ assert.equal((source.match(/<section\b/g)??[]).length,8);
+ for(const id of ['goals','works','research','resources']) assert.match(source,new RegExp('<div role="region"[^>]*aria-labelledby="'+id+'-title"'));
+});
+
+test('research remains within Personal capital, not Business Treasury',()=>{
+ const personal=source.match(/<section[^>]*aria-labelledby="investors-title"[\s\S]*?<\/section>/)?.[0]??'';
+ const business=source.match(/<section[^>]*aria-labelledby="business-title"[\s\S]*?<\/section>/)?.[0]??'';
+ assert.match(personal,/aria-labelledby="research-title"/);
+ assert.doesNotMatch(business,/research-title/);
+});

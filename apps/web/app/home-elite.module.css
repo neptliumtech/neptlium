@@ -635,3 +635,82 @@
 .contactTopic:target h3 { color: var(--color-brand-emphasis); }
 /* Informational anchor destinations remain visible below the opaque masthead. */
 .page [id] { scroll-margin-top: calc(var(--header-marketing) + var(--space-5)); }
+
+/* Home summarizes capabilities; dedicated journey pages retain full editorial art. */
+.compactDiscovery article { border-top: 1px solid var(--color-border-strong); }
+.compactDiscovery .capitalDiscoveryCopy { padding-top: var(--space-3); }
+@media (max-width: 520px) { .compactDiscovery { gap: var(--space-4); } }
+
+/* Compact capability artwork retains editorial context without full-height mobile panels. */
+.compactDiscovery .solutionArt picture { aspect-ratio: 2 / 1; }
+@media (max-width: 520px) {
+  .compactDiscovery article { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .compactDiscovery .solutionArt picture { aspect-ratio: 3 / 1; }
+  .compactDiscovery .capitalDiscoveryCopy { padding-top: 0; }
+}
+
+/* Landing-only density: preserve dedicated product-page editorial spacing. */
+.homeLanding > .section { padding-block: clamp(2.5rem, 5vw, 4.5rem); }
+.homeLanding .capabilityGrid, .homeLanding .solutionStories { margin-top: var(--space-5); }
+.homeLanding .solutionStories { gap: var(--space-6); }
+.homeLanding .alignEnd { margin-bottom: var(--space-5); }
+.homeLanding .capabilityGrid { row-gap: var(--space-4); }
+.homeLanding .plannedStory { padding-block: var(--space-4); }
+@media (max-width:760px) { .homeLanding .sovereignHeroGrid { padding-bottom: 190px; } .homeLanding .split { gap: var(--space-4); } .homeLanding .solutionStory { gap: var(--space-3); } .homeLanding .solutionArt picture { aspect-ratio: 2 / 1; } }
+
+/* Opening depth is intentionally generous; subsequent sections remain compact. */
+.homeLanding .sovereignHeroGrid { min-height:clamp(520px,64vh,740px); }
+@media(max-width:760px) { .homeLanding .sovereignHeroGrid { min-height:0; padding-bottom:clamp(210px,32vh,300px); } }
+
+/* The opening flows into the audience index without a second hero. */
+.homeLanding [data-depth-transition] { position:relative; border-top:0; background:var(--color-surface-1); }
+.homeLanding [data-depth-transition]::before { content:""; position:absolute; inset:0 0 auto; height:3px; background:linear-gradient(90deg,#152B32,#829A96,#BFC5CB); }
+.homeLanding [data-depth-transition] .capabilityGrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media(max-width:760px) { .homeLanding [data-depth-transition] .capabilityGrid { grid-template-columns:1fr; } }
+
+/* Editorial audience index: artwork remains subordinate to the destination. */
+.audienceEditorial { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--web-grid-gap); }
+.audienceEditorialCard { min-width:0; border-bottom:1px solid var(--color-border-hairline); }
+.audienceEditorialCard .solutionArt { margin:0; }
+.audienceEditorialCard .solutionArt picture { aspect-ratio: 2.4 / 1; min-height:0; }
+.audienceEditorialCopy { padding-block:var(--space-4); }
+.audienceEditorialCopy p { margin:0; }
+.audienceEditorialCopy .textLink { margin-top:var(--space-2); }
+.institutionalIndex { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); padding-top:var(--space-5); }
+.institutionalIndex h3,.institutionalIndex p { margin:0; }
+@media(max-width:760px) { .audienceEditorial { grid-template-columns:1fr; gap:var(--space-4); } .institutionalIndex { align-items:flex-start; flex-direction:column; gap:var(--space-2); } }
+
+/* Corporate editorial rhythm: scoped to the shared page composition. */
+.editorialPage > .section:not(.editorialHero) { padding-block: var(--web-section-space, var(--space-8)); }
+.editorialPage .editorialHero .split > :only-child { grid-column: 1 / -1; max-width: 65ch; }
+.editorialPage .editorialHero .actions { flex-wrap: wrap; }
+.editorialPage .editorialRows article { min-width: 0; overflow-wrap: anywhere; }
+.editorialPage .solutionArt { min-width: 0; }
+.homeLanding > .section > [role="region"] { padding-block: var(--space-6) 0; margin-top: var(--space-6); border-top: 1px solid var(--color-border-hairline); }
+@media (max-width: 760px) {
+ .editorialPage .split { gap: var(--space-5); }
+ .editorialPage .alignEnd { margin-bottom: var(--space-5); }
+ .editorialPage .capabilityGrid, .editorialPage .steps { row-gap: var(--space-5); }
+ .homeLanding > .section > [role="region"] { padding-block-start: var(--space-4); margin-top: var(--space-4); }
+}
+
+/* Local journey navigation: all destinations wrap, including on narrow phones. */
+.journeyIndex { background: var(--color-canvas); color: var(--color-text-primary); border-block: 1px solid var(--color-border-hairline); }
+.journeyIndex ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); list-style: none; padding: 0; margin: 0; }
+.journeyIndex a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: .2em; }
+.journeyIndex a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+#product-example { scroll-margin-top: calc(var(--header-marketing) + var(--space-4)); }
+
+/* Decorative scene accents remain separate from readable content. */
+.homeLanding [data-editorial-scene] { position: relative; }
+.homeLanding [data-editorial-scene]::after {
+  content: ''; position: absolute; inset: 0 var(--page-gutter) auto; height: 1px;
+  background: linear-gradient(90deg, transparent, #829A96, transparent);
+  opacity: .35; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .homeLanding [data-editorial-entered='true']::after {
+    animation: editorial-accent var(--web-motion-editorial, 420ms) var(--web-motion-ease, ease-out) both;
+  }
+}
+@keyframes editorial-accent { from { transform: scaleX(.35); opacity: .15; } to { transform: scaleX(1); opacity: .35; } }

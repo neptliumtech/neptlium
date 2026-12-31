@@ -21,12 +21,23 @@ export function SiteFooter() {
   return (
     <footer className="neptlium-minimal-footer" data-sovereign-plane="obsidian" aria-label="Neptlium footer">
       <div className="neptlium-minimal-footer__shell">
-        <div className="neptlium-footer-directory">
+        <div className="footer-identity-rail">
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
-            <span>Financial technology for individuals and businesses, with a developing institutional direction.</span>
           </div>
+        <nav className="neptlium-minimal-footer__social" aria-label="Social media">
+          <strong>Connect</strong>
+          <div className="footer-social-links">
+            {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
+              <a key={label} href={href} rel="noopener noreferrer" aria-label={label} title={label}>
+                <SocialIcon name={icon} />
+              </a>
+            ))}
+          </div>
+        </nav>
+        </div>
+        <div className="neptlium-footer-directory">
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
               <strong>{group.label}</strong>
@@ -40,20 +51,10 @@ export function SiteFooter() {
           <nav className="footer-account-group" aria-label="Account access">
             <strong>Account access</strong>
             <a href={SITE.personalSignInUrl}>Sign in</a>
-            <a href={SITE.personalSignUpUrl}>Open Capital</a>
+            <a href={SITE.personalSignUpUrl}>Open personal account</a>
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
-        <nav className="neptlium-minimal-footer__social" aria-label="Social media">
-          <strong>Follow Neptlium</strong>
-          <div className="footer-social-links">
-            {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
-              <a key={label} href={href} aria-label={label} title={label}>
-                <SocialIcon name={icon} />
-              </a>
-            ))}
-          </div>
-        </nav>
         <p className="neptlium-minimal-footer__disclosure">{DISCLOSURES.general}</p>
         <div className="neptlium-minimal-footer__base">
           <nav className="neptlium-minimal-footer__legal" aria-label="Legal">
@@ -67,7 +68,6 @@ export function SiteFooter() {
             {FOOTER_UTILITY_LINKS.map(({ label, href }) => (
               <Link key={href} href={href}>{label}</Link>
             ))}
-            <a href={SITE.statusUrl}>System status</a>
           </nav>
           <AppearanceControl />
           <span className="neptlium-minimal-footer__copyright">

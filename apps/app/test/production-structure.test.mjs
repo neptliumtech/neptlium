@@ -23,14 +23,14 @@ test('authenticated application enforces neutral operating authority', () => {
   assert.doesNotMatch(global, /gradient|radial|crystalline|glow/i);
 });
 
-test('desktop authenticated navigation reflects the personal Capital hierarchy', () => {
+test('desktop authenticated navigation reflects the Personal hierarchy', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const expected = [
-    ['Overview', '/dashboard', 'Capital'],
-    ['Portfolio', '/dashboard/portfolio', 'Capital'],
-    ['Invest', '/dashboard/invest', 'Capital'],
-    ['Capital', '/dashboard/capital', 'Capital'],
-    ['Activity', '/dashboard/activity', 'Capital'],
+    ['Overview', '/dashboard', 'Personal'],
+    ['Portfolio', '/dashboard/portfolio', 'Personal'],
+    ['Investments', '/dashboard/invest', 'Personal'],
+    ['Capital', '/dashboard/capital', 'Personal'],
+    ['Activity', '/dashboard/activity', 'Personal'],
   ];
   for (const [label, href, group] of expected) {
     assert.match(
@@ -50,7 +50,7 @@ test('desktop authenticated navigation reflects the personal Capital hierarchy',
   assert.doesNotMatch(nav, /href: '\/dashboard\/treasury'/);
 });
 
-test('mobile navigation is Overview Portfolio Invest Capital Activity', () => {
+test('mobile navigation is Overview Portfolio Investments Capital Activity', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const primary = nav.slice(nav.indexOf('dashboardMobilePrimaryNavItems'));
   assert.deepEqual(
@@ -58,7 +58,7 @@ test('mobile navigation is Overview Portfolio Invest Capital Activity', () => {
     [
       ['Overview', '/dashboard'],
       ['Portfolio', '/dashboard/portfolio'],
-      ['Invest', '/dashboard/invest'],
+      ['Investments', '/dashboard/invest'],
       ['Capital', '/dashboard/capital'],
       ['Activity', '/dashboard/activity'],
     ],

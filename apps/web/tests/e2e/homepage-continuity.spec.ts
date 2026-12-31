@@ -48,7 +48,10 @@ for (const preference of ['light', 'dark', 'system'] as const) {
       await expect(action).toHaveCSS('outline-style', 'solid');
       await expect(action).toHaveCSS('outline-width', '2px');
     }
-    if (testInfo.project.use.viewport!.width >= 980) {
+    // The visual direction stylesheet switches to the disclosure at 68rem.
+    const compact = testInfo.project.use.viewport!.width <= 68 * 16;
+    await expect(page.getByRole('button', { name: 'Open navigation' })).toHaveCount(compact ? 1 : 0);
+    if (!compact) {
       const nav = page.getByRole('navigation', { name: 'Primary navigation' });
       const company = nav.getByRole('link', { name: 'Company', exact: true });
       const solutions = nav.getByRole('link', { name: 'Solutions', exact: true });
@@ -62,7 +65,14 @@ for (const preference of ['light', 'dark', 'system'] as const) {
     } else {
       const trigger = page.getByRole('button', { name: 'Open navigation' });
       await trigger.click();
-      await expect(page.getByRole('dialog', { name: 'Navigation' })).toBeVisible();
+      const dialog = page.getByRole('dialog', { name: 'Navigation' });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Explore Company' })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Explore Solutions' }).click();
+      for (const label of ['Capital', 'Treasury', 'Institutional']) {
+        await expect(dialog.locator('.mobile-nav-detail-links').getByRole('link', { name: new RegExp('^' + label) })).toBeVisible();
+      }
+      await dialog.getByRole('button', { name: /Back/ }).click();
       await page.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
     }
@@ -119,3 +129,14 @@ test('approved editorial planes survive appearance changes and Geist is loaded',
     }
   }
 });
+
+ test('homepage capability overview retains every route while dedicated journeys retain imagery', async ({ page }, testInfo) => {
+  await page.goto('/');
+  for (const [id, paths] of [['investors-title', ['/investments','/portfolio','/allocation','/intelligence']], ['business-title', ['/payments','/solutions/treasury-coordination','/solutions/capital-visibility']]] as const) {
+   const region=page.locator('section[aria-labelledby="'+id+'"]');
+   for (const path of paths) await expect(region.locator('[class*="compactDiscovery"]').locator('a[href="'+path+'"]')).toBeVisible();
+   await expect(region.locator('[class*="compactDiscovery"] img')).toHaveCount(0);
+  }
+  await testInfo.attach('homepage-density-observation', {body: JSON.stringify(await page.evaluate(()=>({width:innerWidth,height:document.documentElement.scrollHeight,sections:Array.from(document.querySelectorAll('main section[aria-labelledby]')).map(section=>({name:section.getAttribute('aria-labelledby'),height:Math.round(section.getBoundingClientRect().height)}))}))),contentType:'application/json'});
+  for (const route of ['/capital','/treasury']) { await page.goto(route); await expect(page.locator('section[aria-labelledby="journey-discovery"] img').first()).toBeVisible(); }
+ });

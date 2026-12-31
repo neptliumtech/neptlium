@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 const routes = [
-  ['/', ['capital', 'treasury', 'capital-investments', 'capital-portfolio', 'capital-allocation', 'capital-intelligence', 'treasury-payments', 'treasury-operations', 'treasury-visibility']],
+  ['/', ['capital', 'treasury']],
   ['/investments', ['capital-investments']],
   ['/portfolio', ['capital-portfolio']],
   ['/allocation', ['capital-allocation']],
@@ -41,6 +41,14 @@ for (const appearance of ['light', 'dark'] as const) {
           await expect(dialog).toBeHidden();
         }
         await expect(page.locator('footer')).toBeVisible();
+        if (route === '/') {
+          for (const audience of ['investors-title', 'business-title']) {
+            const overview = page.locator(`section[aria-labelledby="${audience}"] [class*="compactDiscovery"]`);
+            await expect(overview).toBeVisible();
+            await expect(overview.locator('figure')).toHaveCount(0);
+            expect(await overview.getByRole('link').count()).toBe(audience === 'investors-title' ? 4 : 3);
+          }
+        }
         for (const id of assets) {
           const figure = page.locator(`figure[data-kind="${id}"]`).first();
           await figure.scrollIntoViewIfNeeded();

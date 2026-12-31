@@ -11,7 +11,6 @@ const requiredPaths = [
   'apps/treasury',
   'apps/pay',
   'apps/docs',
-  'apps/status',
   'packages/types/src/product-family.ts',
   'docs/00_PRODUCT_HIERARCHY.md',
 ];
@@ -19,6 +18,8 @@ const requiredPaths = [
 for (const path of requiredPaths) {
   if (!existsSync(path)) throw new Error(`Missing required Neptlium product hierarchy path: ${path}`);
 }
+
+if (existsSync('apps/status')) throw new Error('Retired standalone status workspace must not exist.');
 
 if (existsSync(`apps/${legacyWorkspace}`)) {
   throw new Error('Legacy business workspace must not exist.');

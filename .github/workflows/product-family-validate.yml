@@ -32,6 +32,32 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Generate and verify Sovereign Flow candidate distribution
+        run: |
+          node scripts/generate-sovereign-flow-candidate.mjs
+          node scripts/generate-sovereign-flow-candidate.mjs --check
+      - name: Upload candidate identity assets for independent inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-flow-candidate-distribution
+          path: packages/ui/assets/brand/sovereign-flow-candidate/distribution/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Encode and validate five-scene Sovereign Film
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          bash scripts/generate-sovereign-film.sh
+          node scripts/validate-sovereign-film.mjs
+      - name: Publish cinematic film for independent review
+        uses: actions/upload-artifact@v4
+        with:
+          name: sovereign-film-candidate
+          path: apps/web/public/marketing/sovereign/sovereign-film.mp4
+          if-no-files-found: error
+          retention-days: 30
       - run: pnpm --filter @neptlium/types typecheck
       - run: pnpm --filter @neptlium/types lint
       - run: pnpm --filter @neptlium/treasury typecheck
@@ -46,10 +72,6 @@ jobs:
       - run: pnpm --filter @neptlium/docs lint
       - run: pnpm --filter @neptlium/docs test
       - run: pnpm --filter @neptlium/docs build
-      - run: pnpm --filter @neptlium/status typecheck
-      - run: pnpm --filter @neptlium/status lint
-      - run: pnpm --filter @neptlium/status test
-      - run: pnpm --filter @neptlium/status build
       - run: pnpm --filter @neptlium/web typecheck
       - run: pnpm --filter @neptlium/web lint
       - name: Web Node architecture and source contracts

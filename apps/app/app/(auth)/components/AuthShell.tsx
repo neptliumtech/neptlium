@@ -1,5 +1,6 @@
 "use client";
 
+import { appIdentity } from '@/lib/brand-identity';
 import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { TrustFooter } from "./TrustFooter";
@@ -13,10 +14,10 @@ export function AuthShell({ children }: AuthShellProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="neptlium-environment flex min-h-dvh flex-col px-5 py-6 text-text-primary sm:px-8 sm:py-7 lg:px-10">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-6 border-b border-border-hairline pb-5">
+        <header className="flex min-h-12 shrink-0 items-center justify-between gap-6 border-b border-border-hairline pb-5">
           <div className="flex items-center gap-2.5" aria-label="Neptlium">
-            <NeptliumMark size={25} tone="teal" />
-            <NeptliumWordmark width={98} decorative />
+            <NeptliumMark identity={appIdentity} size={25} tone="teal" />
+            <NeptliumWordmark identity={appIdentity} width={98} decorative />
           </div>
           <span className="hidden text-[11px] font-medium text-text-muted sm:block">Secure access</span>
         </header>
@@ -26,14 +27,14 @@ export function AuthShell({ children }: AuthShellProps) {
             <div className="hidden max-w-[31rem] lg:block">
               <p className="neptlium-meta mb-4">Neptlium</p>
               <h2 className="max-w-[28rem] text-[clamp(2.25rem,4vw,3.8rem)] font-medium leading-[.98] tracking-[-0.05em] text-text-primary">
-                Your capital intelligence, in one place.
+                Your financial world, in one place.
               </h2>
               <p className="mt-6 max-w-md text-sm leading-6 text-text-secondary">
-                Sign in or create an account to access your portfolio, company intelligence, thesis work, and capital activity.
+                Sign in or create an account to access your personal or business workspace.
               </p>
             </div>
 
-            <section className="w-full max-w-[400px] justify-self-end">{children}</section>
+            <section className="w-full max-w-[400px] justify-self-center lg:justify-self-end">{children}</section>
           </div>
         </main>
 
