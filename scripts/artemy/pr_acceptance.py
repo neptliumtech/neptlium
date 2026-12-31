@@ -336,8 +336,18 @@ def numbers_for_event(api, event):
         if SHA.fullmatch(str(sha or "")):
             matches=api.pages(root+"/commits/"+sha+"/pulls")
             return [int(x["number"]) for x in matches if x.get("state")=="open"][:10]
-    # Scheduled runs reevaluate the latest open PRs (bounded).
-    return [int(x["number"]) for x in api.pages(root+"/pulls?state=open")][:40]
+    # Discovery needs only the newest 40 PRs. Fetch that window directly so
+    # older PRs cannot exhaust the per-response budget before assessment.
+    window = api.get(root + "/pulls?state=open&sort=created&direction=desc&per_page=40&page=1")
+    if not isinstance(window, list) or len(window) > 40:
+        raise ValueError("invalid discovery window")
+    numbers = []
+    for item in window:
+        number = item.get("number") if isinstance(item, dict) else None
+        if type(number) is not int or number <= 0 or number in numbers:
+            raise ValueError("invalid discovery target")
+        numbers.append(number)
+    return numbers
 
 def main():
     try:
