@@ -36,6 +36,13 @@ test('corporate shell preserves distinct entrances and dark-plane brand colours'
 test('infrastructure directs visitors to integration resources, not retired status promotion', async ({page})=>{
   await page.goto('/infrastructure');
   const main = page.locator('main');
+  const hero = main.getByRole('region', { name: 'Build on Neptlium.' });
+  const products = main.getByRole('region', { name: 'Infrastructure products' });
+  for (const section of [hero, products]) {
+    const docs = section.getByRole('link', { name: 'Open documentation', exact: true });
+    await expect(docs).toBeVisible();
+    await expect(docs).toHaveAttribute('href', 'https://docs.neptlium.com');
+  }
   await expect(main.getByRole('link',{name:'Discuss integration'})).toHaveAttribute('href','/contact');
   await expect(main.getByRole('link',{name:'Explore Pay'})).toHaveAttribute('href','https://pay.neptlium.com');
   await expect(main.getByRole('link',{name:'Read API documentation'})).toHaveAttribute('href','https://docs.neptlium.com');
