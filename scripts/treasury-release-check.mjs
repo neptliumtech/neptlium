@@ -31,6 +31,25 @@ const check = readFileSync(new URL('../checks/treasury-cutover.sql', migrations)
 const pause = readFileSync(new URL('../checks/treasury-pause.sql', migrations), 'utf8');
 const cutover = '20261223043639';
 function generate(expected, phaseCheck) {
+  const forward = expected.includes(cutover) ? `
+  if exists (
+    select from (values
+      ('20261223043639', '${Object.values(pinned)[1]}', '96e42c532bca40e1beb570cf095c1bd2290d763f77832ed900c0fc68edc3f30b'),
+      ('20261228160000', '${Object.values(pinned)[2]}', 'ac65fea49096a3d1488c136d50a5db56ebae8e5875852e314153dba9da67f4e9')
+    ) as trusted(version, source_hash, cli_hash)
+    where not exists (
+      select from supabase_migrations.schema_migrations m
+      where m.version = trusted.version and array_ndims(m.statements) = 1
+        and array_lower(m.statements, 1) = 1 and array_position(m.statements, null) is null
+        and (
+          (cardinality(m.statements) = 1
+            and encode(sha256(convert_to(m.statements[1], 'UTF8')), 'hex') = trusted.source_hash)
+          or encode(sha256(convert_to(to_jsonb(m.statements)::text, 'UTF8')), 'hex') = trusted.cli_hash
+        )
+    )
+  ) then
+    raise exception 'Forward migration statement mismatch';
+  end if;` : '';
   return `begin isolation level repeatable read read only;
 set local row_security = off;
 set local lock_timeout = '2s';
@@ -55,7 +74,7 @@ begin
       )
   ) then
     raise exception 'Historical webhook migration mismatch';
-  end if;
+  end if;${forward}
 end
 $history$;
 ${pause}

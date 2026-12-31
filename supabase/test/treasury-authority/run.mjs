@@ -92,6 +92,12 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await sql("insert into supabase_migrations.schema_migrations(version) values ('20261223043639')");
   await assert.rejects(sql(releaseSql), /Migration version mismatch/);
   await sql("insert into supabase_migrations.schema_migrations(version) values ('20261228160000')");
+  for (const version of ['20261223043639', '20261228160000']) {
+    await assert.rejects(sql(releaseSql), /Forward migration statement mismatch/);
+    const source = await readFile(new URL(names.find((name) => name.startsWith(version)), migrations), 'utf8');
+    await sql(`update supabase_migrations.schema_migrations
+      set statements = array['${source.replaceAll("'", "''")}'] where version = '${version}'`);
+  }
   await sql(releaseSql);
   await assert.rejects(
     sql(`begin;
