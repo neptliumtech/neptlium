@@ -87,3 +87,20 @@ from 478,548 to 281,451 parsed bytes. Summing gzip level 9 per emitted file
 gave 280,612 to 212,870 bytes for homepage script sources and 437,647 to
 370,421 for all static JavaScript. These totals differ from network transfer.
 Recheck the experimental import optimization when upgrading Next.
+
+## Published implementation evidence
+
+[ff2f37c4fc082ff7f18d7f0761f35c40381260e5](https://github.com/neptliumtech/neptlium/commit/ff2f37c4fc082ff7f18d7f0761f35c40381260e5)
+passed frozen installation, Web typecheck, lint, 142 Node tests, 29 Vitest
+tests and a production build. [Browser QA](https://github.com/neptliumtech/neptlium/actions/runs/52891007638)
+reported 3,182 passes, 42 skips and no failures including 752 successful
+accessibility cases. [CodeQL](https://github.com/neptliumtech/neptlium/actions/runs/52891007681)
+passed. [Artemy](https://github.com/neptliumtech/neptlium/actions/runs/52891004923)
+repeated the public event restriction.
+
+[Semantic QA](https://github.com/neptliumtech/neptlium/actions/runs/52891007653)
+failed installing the canonical base offline because the candidate cache
+lacked csstype 3.2.3. Fetching the base lockfile before its frozen offline
+install passed locally against a separate archive of trusted main. The
+workflow keeps the same comparison, permissions and assertions. Check the
+subsequent head's run independently before acceptance.

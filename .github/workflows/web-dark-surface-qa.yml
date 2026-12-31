@@ -41,6 +41,8 @@ jobs:
         run: |
           set -euo pipefail
           git worktree add --detach /tmp/neptlium-visual-before "$BASE_SHA"
+          # The candidate store can omit packages pinned only by the trusted base.
+          pnpm --dir /tmp/neptlium-visual-before fetch
           pnpm --dir /tmp/neptlium-visual-before install --frozen-lockfile --offline
           pnpm --dir /tmp/neptlium-visual-before --filter @neptlium/web build
       - name: Start before and after production builds
