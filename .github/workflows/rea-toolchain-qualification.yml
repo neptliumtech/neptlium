@@ -1,0 +1,50 @@
+name: REA toolchain qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/rea-toolchain-qualification.yml'
+      - 'scripts/codex/rea_toolchain.py'
+      - 'scripts/codex/test_rea_toolchain.py'
+      - 'scripts/codex/rea-tools/**'
+      - 'scripts/codex/serena-requirements.txt'
+      - 'scripts/codex/serena-build-requirements.txt'
+      - 'docs/engineering/REA-TOOLCHAIN-QUALIFICATION.md'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    # This workflow has no environments, provider secrets, write permissions or release actions.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 25
+    steps:
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact first-attempt head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = neptliumtech/neptlium
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain)"
+      - name: Test fail-closed toolchain contract
+        run: python3 -B -m unittest discover -s scripts/codex -p 'test_rea_toolchain.py' -v
+      - name: Install and launch actual tools in isolated containers
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/codex/rea_toolchain.py \
+            --head "$EXPECTED_HEAD" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --output "$RUNNER_TEMP/rea-toolchain-qualification.json"
+          test -z "$(git status --porcelain)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: rea-toolchain-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/rea-toolchain-qualification.json
+          retention-days: 7
+          if-no-files-found: error
