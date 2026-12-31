@@ -1,0 +1,2 @@
+-- Review-only definition consolidated in 20261229053204_financial_integrity_and_account_concurrency.sql.
+-- See public.ensure_canonical_ledger_account and its grants in the full-schema rehearsal candidate.
