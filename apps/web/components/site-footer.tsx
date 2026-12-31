@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Brand } from './brand';
 import { SocialIcon } from './social-icon';
 import { AppearanceControl } from './appearance-control';
-import { AUDIENCE_NAVIGATION, FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
+import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE, FOOTER_SOCIAL_LINKS } from '@/lib/content/site';
 
 const legalLinks = [
@@ -17,22 +17,27 @@ const legalLinks = [
   ['Accessibility', '/accessibility'],
 ] as const;
 
-function MarketingAudienceLinks() {
-  return <div className="footer-audience-links" role="group" aria-label="Financial workspaces">
-    {AUDIENCE_NAVIGATION.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-  </div>;
-}
-
 export function SiteFooter() {
   return (
     <footer className="neptlium-minimal-footer" data-sovereign-plane="obsidian" aria-label="Neptlium footer">
       <div className="neptlium-minimal-footer__shell">
-        <div className="neptlium-footer-directory">
+        <div className="footer-identity-rail">
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
-            <MarketingAudienceLinks />
           </div>
+        <nav className="neptlium-minimal-footer__social" aria-label="Social media">
+          <strong>Connect</strong>
+          <div className="footer-social-links">
+            {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
+              <a key={label} href={href} rel="noopener noreferrer" aria-label={label} title={label}>
+                <SocialIcon name={icon} />
+              </a>
+            ))}
+          </div>
+        </nav>
+        </div>
+        <div className="neptlium-footer-directory">
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>
               <strong>{group.label}</strong>
@@ -50,16 +55,6 @@ export function SiteFooter() {
             <a href={SITE.businessAppUrl}>Treasury access</a>
           </nav>
         </div>
-        <nav className="neptlium-minimal-footer__social" aria-label="Social media">
-          <strong>Connect</strong>
-          <div className="footer-social-links">
-            {FOOTER_SOCIAL_LINKS.map(({ label, icon, href }) => (
-              <a key={label} href={href} rel="noopener noreferrer" aria-label={label} title={label}>
-                <SocialIcon name={icon} />
-              </a>
-            ))}
-          </div>
-        </nav>
         <p className="neptlium-minimal-footer__disclosure">{DISCLOSURES.general}</p>
         <div className="neptlium-minimal-footer__base">
           <nav className="neptlium-minimal-footer__legal" aria-label="Legal">

@@ -262,7 +262,7 @@ export const NAVIGATION = [
 ] as const;
 
 export const FOOTER_NAVIGATION = [
-  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, { label: 'Personal', href: '/personal' }, { label: 'Business', href: '/business' }, ...PRIMARY_SOLUTIONS] },
+  { label: 'Solutions', href: '/solutions', links: [{ label: 'All solutions', href: '/solutions' }, ...AUDIENCE_NAVIGATION, ...PRIMARY_SOLUTIONS] },
   { label: 'Capital', href: '/capital', links: CAPITAL_CAPABILITIES },
   { label: 'Treasury', href: '/treasury', links: TREASURY_CAPABILITIES },
   { label: 'Company', href: '/company', links: [

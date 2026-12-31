@@ -1942,17 +1942,17 @@ html[data-neptlium-surface='web'] .mobile-section-label {
   .footer-social-links { gap: 0; }
 }
 
-/* Match the distributed Sovereign Flow vectors without changing legacy marks. */
+/* Candidate colours follow the actual editorial plane, not the global theme alone. */
 .brand-mark-flow path:nth-child(1) { fill: #829A96; }
 .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
 .brand-mark-flow path:nth-child(3) { fill: #788489; }
-html[data-theme='light'] .brand-mark-flow path:nth-child(1) { fill: #152B32; }
-html[data-theme='light'] .brand-mark-flow path:nth-child(2) { fill: #829A96; }
-.site-header .brand-mark-flow path:nth-child(1) { fill: #829A96; }
-.site-header .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
-.site-header .brand-mark-flow path:nth-child(3) { fill: #788489; }
-html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(1) { fill: #829A96; }
-html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+html[data-theme='light'] .brand-mark-flow path:nth-child(1),
+:is([data-sovereign-plane='paper'],[data-sovereign-plane='platinum']) .brand-mark-flow path:nth-child(1) { fill: #152B32; }
+html[data-theme='light'] .brand-mark-flow path:nth-child(2),
+:is([data-sovereign-plane='paper'],[data-sovereign-plane='platinum']) .brand-mark-flow path:nth-child(2) { fill: #829A96; }
+html[data-neptlium-surface='web'] :is([data-sovereign-plane='obsidian'],[data-sovereign-plane='capital'],[data-sovereign-plane='institutional']) .brand-mark-flow path:nth-child(1) { fill: #829A96; }
+html[data-neptlium-surface='web'] :is([data-sovereign-plane='obsidian'],[data-sovereign-plane='capital'],[data-sovereign-plane='institutional']) .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+html[data-neptlium-surface='web'] .brand-mark-flow path:nth-child(3) { fill: #788489; }
 
 /* Corporate shell convergence: the canonical cascade owns compact rhythm. */
 @media (min-width: 68rem) {
@@ -1969,10 +1969,11 @@ html[data-neptlium-surface='web'] .neptlium-footer-directory nav { gap: 0; }
 html[data-neptlium-surface='web'] .neptlium-footer-directory nav a { line-height: 1.35; }
 html[data-neptlium-surface='web'] .neptlium-minimal-footer__shell { padding-block: clamp(2rem, 4vw, 3.5rem) var(--space-5); }
 .neptlium-minimal-footer__social { border-top: 0; padding-block: var(--space-2); }
-.footer-audience-links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.footer-audience-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--web-type-footer); text-decoration: underline; text-underline-offset: .2em; }
-.mobile-command-head .brand-mark-flow path:nth-child(1) { fill: #829A96; }
-.mobile-command-head .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
-.mobile-command-head .brand-mark-flow path:nth-child(3) { fill: #788489; }
-html[data-theme='light'] .mobile-command-head .brand-mark-flow path:nth-child(1) { fill: #829A96; }
-html[data-theme='light'] .mobile-command-head .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+/* Brand and social share a single rail, then the full directory follows. */
+.footer-identity-rail { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-4); }
+.footer-identity-rail .neptlium-minimal-footer__identity { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.footer-identity-rail .neptlium-minimal-footer__social { padding: 0; margin: 0; }
+@media (max-width: 640px) {
+  .footer-identity-rail { align-items: flex-start; flex-direction: column; }
+  .footer-identity-rail .neptlium-minimal-footer__social { gap: var(--space-1); }
+}
