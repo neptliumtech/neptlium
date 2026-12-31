@@ -35,11 +35,14 @@ async function loadAction() {
   );
   writeFileSync(
     join(dir, 'financial.mjs'),
-    `export const calls = { create: [], instructions: [] };
+    `export const calls = { create: [], instructions: [], transfers: [], capabilities: 0 };
     export const behavior = {};
     export async function createFundingIntent(input) { calls.create.push(input); return behavior.create(input); }
     export async function getDepositInstructionsForIntent(id) { calls.instructions.push(id); return behavior.instructions(id); }
-    export async function createTransferAlias() { throw new Error('unused'); }`,
+    export async function createTransferAlias() { throw new Error('unused'); }
+    export async function getTransferCapabilities() { calls.capabilities++; return behavior.capabilities(); }
+    export async function getTransferRequest(id) { return behavior.receipt(id); }
+    export async function createTransferRequest(input) { calls.transfers.push(input); return behavior.transfer(input); }`,
   );
   writeFileSync(
     join(dir, 'scope.mjs'),
@@ -320,4 +323,45 @@ test('operation scopes are opaque, per principal, and checked against the live s
   assert.equal(await scope.checkFundingOperationScope(a), 'NO_SESSION');
   session.state.fail = true;
   assert.equal(await scope.checkFundingOperationScope(a), 'UNVERIFIED');
+});
+
+test('movement fails closed for disabled routes and mismatched principals', async () => {
+  const { action, financial, scope } = await loadAction();
+  financial.behavior.capabilities = async () => ({ capabilities: [{ code: 'USDC_BASE', state: 'DISABLED' }] });
+  assert.equal((await action.requestMovementAction(SCOPE, 'USDC_BASE', INTENT_ID, '100', KEY)).ok, false);
+  assert.equal(financial.calls.transfers.length, 0);
+  scope.session.result = 'MISMATCH';
+  assert.equal((await action.requestMovementAction(SCOPE, 'USDC_BASE', INTENT_ID, '100', KEY)).ok, false);
+  assert.equal(financial.calls.capabilities, 1);
+  assert.equal(financial.calls.transfers.length, 0);
+});
+
+test('movement forwards exact atomic amount and stable request key without claiming settlement', async () => {
+  const { action, financial } = await loadAction();
+  financial.behavior.capabilities = async () => ({ capabilities: [{ code: 'USDC_BASE', state: 'ENABLED' }] });
+  financial.behavior.transfer = async () => ({ id: INTENT_ID, state: 'REQUESTED' });
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(await action.requestMovementAction(SCOPE, 'USDC_BASE', INTENT_ID, '9007199254740993', KEY), { ok: true, id: INTENT_ID, state: 'REQUESTED' });
+  }
+  assert.deepEqual(financial.calls.transfers, Array(2).fill({ capability: 'USDC_BASE', aliasId: INTENT_ID, amountAtomic: '9007199254740993', idempotencyKey: KEY }));
+});
+
+test('movement rejects invalid amounts without querying capabilities', async () => {
+  const { action, financial } = await loadAction();
+  for (const amount of ['0', '-1', '1.2', '1e3', '9'.repeat(79)]) {
+    assert.equal((await action.requestMovementAction(SCOPE, 'USDC_BASE', INTENT_ID, amount, KEY)).ok, false);
+  }
+  assert.equal(financial.calls.capabilities, 0);
+  assert.equal(financial.calls.transfers.length, 0);
+});
+
+test('receipt recovery is read only and bound to the authenticated principal', async () => {
+  const { action, financial, scope } = await loadAction();
+  let reads = 0;
+  financial.behavior.receipt = async id => { reads++; return { id, state: 'REQUESTED' }; };
+  assert.equal((await action.recoverMovementAction(SCOPE, INTENT_ID)).ok, true);
+  scope.session.result = 'MISMATCH';
+  assert.equal((await action.recoverMovementAction(SCOPE, INTENT_ID)).ok, false);
+  assert.equal(reads, 1);
+  assert.equal(financial.calls.transfers.length, 0);
 });

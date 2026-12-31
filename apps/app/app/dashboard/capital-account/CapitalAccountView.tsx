@@ -11,7 +11,7 @@ import type {
   TransferActivity,
   TransferAlias,
 } from '@/lib/api/financial';
-import { createTransferAliasAction } from './actions';
+import { createTransferAliasAction, requestMovementAction, recoverMovementAction } from './actions';
 import { useDepositInstructions } from './useDepositInstructions';
 import { signInToContinueHref } from '@/lib/funding/outcome';
 import {
@@ -199,6 +199,36 @@ export function CapitalAccountView({
   );
   const [selectedAliasId, setSelectedAliasId] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
+  const [movement, setMovement] = useState<{ key: string; capability: string; alias: string; amount: string; scope: string } | null>(null);
+  const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<TransferActivity | null>(null);
+  const [movementResult, setMovementResult] = useState('');
+  const [movementPending, startMovement] = useTransition();
+  const [movementRecorded, setMovementRecorded] = useState(false);
+  const [movementStorageReady, setMovementStorageReady] = useState(false);
+  const movementStorageKey = 'neptlium.movement.v1.' + operationScope;
+  useEffect(() => {
+    setMovementStorageReady(false);
+    setMovement(null);
+    setReceiptId(null);
+    setReceipt(null);
+    setMovementRecorded(false);
+    setMovementResult('');
+    try {
+      const raw = sessionStorage.getItem(movementStorageKey);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.scope !== operationScope || !/^[0-9a-f-]{36}$/i.test(saved.key) || !/^[0-9a-f-]{36}$/i.test(saved.alias) || !/^[1-9][0-9]{0,77}$/.test(saved.amount) || typeof saved.capability !== 'string') throw new Error('Invalid recovery record');
+        setMovement(saved);
+        const id = sessionStorage.getItem(movementStorageKey + '.receipt');
+        if (id && /^[0-9a-f-]{36}$/i.test(id)) { setReceiptId(id); setMovementRecorded(true); }
+        setMovementResult('An earlier movement request may exist. Review activity before retrying the same asset, destination and amount.');
+      }
+      setMovementStorageReady(true);
+    } catch {
+      setMovementResult('Request recovery is unavailable. No new movement can be submitted.');
+    }
+  }, [movementStorageKey, operationScope]);
 
   const [aliasName, setAliasName] = useState('');
   const [destinationType, setDestinationType] = useState('crypto_address');
@@ -247,6 +277,68 @@ export function CapitalAccountView({
       ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
     [fundingActivity, transferActivity],
   );
+  const decimals = selectedTransfer?.decimals;
+  const parts = transferAmount.match(/^(\d{1,78})(?:\.(\d+))?$/);
+  const atomicAmount = parts && decimals !== undefined && Number.isInteger(decimals) && decimals >= 0 && decimals <= 78 && (parts[2]?.length ?? 0) <= decimals
+    ? (parts[1] + (parts[2] ?? '').padEnd(decimals, '0')).replace(/^0+/, '') : '';
+  const canReviewMovement = movementStorageReady && !balanceError && !aliasError && !transferCapabilityError && selectedTransfer?.state === 'ENABLED' && !!selectedAlias && !!selectedTransferBalance && selectedTransferBalance.decimals === decimals && /^[1-9][0-9]{0,77}$/.test(atomicAmount) && /^\d+$/.test(selectedTransferBalance.available_atomic) && BigInt(atomicAmount) <= BigInt(selectedTransferBalance.available_atomic);
+  function submitMovement() {
+    if (!canReviewMovement || !selectedTransfer || !selectedAlias || movementRecorded || movementPending) return;
+    const request = movement ?? { key: crypto.randomUUID(), capability: selectedTransfer.code, alias: selectedAlias.id, amount: atomicAmount, scope: operationScope };
+    if (request.scope !== operationScope || request.capability !== selectedTransfer.code || request.alias !== selectedAlias.id || request.amount !== atomicAmount) {
+      setMovementResult('An earlier request may exist. Review activity before starting another request.');
+      return;
+    }
+    try {
+      const raw = sessionStorage.getItem(movementStorageKey);
+      if (raw && raw !== JSON.stringify(request)) throw new Error('Existing request');
+      sessionStorage.setItem(movementStorageKey, JSON.stringify(request));
+      if (sessionStorage.getItem(movementStorageKey) !== JSON.stringify(request)) throw new Error('Recovery write failed');
+    } catch {
+      setMovementResult('Request reference could not be safely stored. No request sent.');
+      return;
+    }
+    setMovement(request);
+    startMovement(async () => {
+      try {
+        const result = await requestMovementAction(request.scope, request.capability, request.alias, request.amount, request.key);
+        setMovementResult(result.ok ? 'Request recorded: ' + result.id + ' · ' + result.state + '. This does not confirm settlement.' : result.error);
+        if (result.ok) {
+          setMovementRecorded(true);
+          setReceiptId(result.id);
+          sessionStorage.setItem(movementStorageKey + '.receipt', result.id);
+        }
+      } catch {
+        setMovementResult('Outcome unknown. Review activity or retry the same request reference.');
+      }
+    });
+  }
+  function refreshReceipt() {
+    if (!receiptId || !movement || movement.scope !== operationScope || movementPending) return;
+    startMovement(async () => {
+      try {
+        const result = await recoverMovementAction(operationScope, receiptId);
+        if (result.ok && result.receipt.alias_id === movement.alias && result.receipt.amount_atomic === movement.amount && result.receipt.rail === movement.capability) {
+          setReceipt(result.receipt);
+          setMovementResult('Request status retrieved. Settlement is shown only when recorded by the API.');
+        } else setMovementResult('Receipt could not be verified against the original request.');
+      } catch { setMovementResult('Receipt unavailable. Try again.'); }
+    });
+  }
+  function startAnotherMovement() {
+    if (!receipt || receipt.id !== receiptId || movementPending || movement?.scope !== operationScope) return;
+    try {
+      sessionStorage.removeItem(movementStorageKey + '.receipt');
+      sessionStorage.removeItem(movementStorageKey);
+      if (sessionStorage.getItem(movementStorageKey) !== null) throw new Error('Recovery record retained');
+      setMovement(null);
+      setReceipt(null);
+      setReceiptId(null);
+      setMovementRecorded(false);
+      setTransferAmount('');
+      setMovementResult('');
+    } catch { setMovementResult('Could not clear the recorded request safely.'); }
+  }
   const latestFunding = fundingActivity[0];
   const latestTransfer = transferActivity[0];
 
@@ -854,9 +946,26 @@ export function CapitalAccountView({
                   </ProductStateMessage>
                 ) : (
                   <ProductStateMessage state="READY" title="Movement capability enabled" compact>
-                    The current backend capability response permits this route. No execution action is exposed here.
+                    The current backend capability response permits this route. A request does not confirm approval or settlement.
                   </ProductStateMessage>
                 )}
+                <Button className="mt-4" disabled={!canReviewMovement || movementPending || movementRecorded} onClick={submitMovement}>
+                  {movementPending ? 'Recording request…' : movementRecorded ? 'Request recorded' : movement ? 'Retry same request' : 'Confirm movement request'}
+                </Button>
+                {receiptId && movement?.scope === operationScope && (
+                  <div className="mt-4 space-y-3 border-y border-border-hairline py-4">
+                    <p className="break-all text-sm">Request reference: {receiptId}</p>
+                    <Button disabled={movementPending} onClick={refreshReceipt}>Refresh receipt</Button>
+                    {receipt && <div className="space-y-2">
+                      <p className="text-sm">Recorded status: {receipt.state}</p>
+                      <p className="text-sm">Amount: <FinancialValue valueAtomic={receipt.amount_atomic} asset={receipt.asset} /></p>
+                      <p className="text-xs text-text-muted">Created: {receipt.created_at}</p>
+                      <Button disabled={movementPending} onClick={startAnotherMovement}>Start another request</Button>
+                    </div>}
+                  </div>
+                )}
+                {movementResult && <p className="mt-3 break-all text-sm" role="status">{movementResult}</p>}
+                <p className="mt-2 text-xs text-text-muted">Review the destination and amount before confirming. Fees are not quoted here. Execution remains subject to server authorization.</p>
               </div>
             </div>
           </div>

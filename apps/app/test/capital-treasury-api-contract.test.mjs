@@ -53,7 +53,13 @@ test('withdrawal submission remains inert until governed reservation authority e
   const capitalAccount = read('app/dashboard/capital-account/CapitalAccountView.tsx');
 
   assert.match(capitalAccount, /productStateFromCapability/);
-  assert.match(capitalAccount, /No execution action is exposed here/);
+  const actions = read('app/dashboard/capital-account/actions.ts');
+  assert.match(capitalAccount, /selectedTransfer\?\.state === 'ENABLED'/);
+  assert.match(capitalAccount, /disabled=\{!canReviewMovement \|\| movementPending \|\| movementRecorded\}/);
+  assert.match(actions, /checkFundingOperationScope\(scope\) !== 'MATCH'/);
+  assert.match(actions, /route\.state === 'ENABLED'/);
+  assert.match(actions, /createTransferRequest\(\{ capability, aliasId, amountAtomic, idempotencyKey: key \}\)/);
+  assert.doesNotMatch(actions, /settleTransfer|submitToProvider|approveTransfer/);
   assert.match(capitalAccount, /Reviewing a movement does not reserve or move capital/);
   assert.doesNotMatch(capitalAccount, /<Button[^>]*>\s*Request movement\s*<\/Button>/);
 });

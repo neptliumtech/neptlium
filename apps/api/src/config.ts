@@ -11,7 +11,7 @@ function providerEnvironment(value: string | undefined, name: string): ProviderR
   return value;
 }
 
-const DEV_SUPABASE_ORIGIN = 'https://ntbaoylcrwkowqqvzkno.supabase.co';
+export const DEV_SUPABASE_ORIGIN = 'https://ntbaoylcrwkowqqvzkno.supabase.co';
 
 function assertPreviewIsolation(env: NodeJS.ProcessEnv, publicKey?: string, serverKey?: string) {
   if (env.SUPABASE_URL !== DEV_SUPABASE_ORIGIN && env.SUPABASE_URL !== DEV_SUPABASE_ORIGIN + '/')

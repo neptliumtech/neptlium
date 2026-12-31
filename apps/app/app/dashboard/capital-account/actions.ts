@@ -5,6 +5,9 @@ import { ApiClientError } from '@/lib/api/client';
 import {
   createFundingIntent,
   createTransferAlias,
+  createTransferRequest,
+  getTransferCapabilities,
+  getTransferRequest,
   getDepositInstructionsForIntent,
   type TransferAlias,
 } from '@/lib/api/financial';
@@ -165,5 +168,39 @@ export async function createTransferAliasAction(
       };
     }
     return { ok: false, error: 'The governed destination could not be saved.' };
+  }
+}
+
+export async function requestMovementAction(scope: string, capability: string, aliasId: string, amountAtomic: string, key: string) {
+  if (!isOperationKey(key) || !/^[0-9a-f-]{36}$/i.test(aliasId) || !/^[1-9][0-9]{0,77}$/.test(amountAtomic)) {
+    return { ok: false as const, error: 'Invalid movement request.' };
+  }
+  if (await checkFundingOperationScope(scope) !== 'MATCH') {
+    return { ok: false as const, error: 'Account session could not be verified. No request sent.' };
+  }
+  try {
+    const routes = await getTransferCapabilities();
+    if (!routes.capabilities.some(route => route.code === capability && route.state === 'ENABLED')) {
+      return { ok: false as const, error: 'Movement requests are not enabled for this route.' };
+    }
+    const result = await createTransferRequest({ capability, aliasId, amountAtomic, idempotencyKey: key });
+    revalidatePath('/dashboard/capital-account');
+    revalidatePath('/dashboard/activity');
+    return { ok: true as const, id: result.id, state: result.state };
+  } catch {
+    return { ok: false as const, error: 'Request outcome could not be confirmed. Review activity before retrying with the same reference.' };
+  }
+}
+
+export async function recoverMovementAction(scope: string, id: string) {
+  if (!isFundingIntentId(id) || await checkFundingOperationScope(scope) !== 'MATCH') {
+    return { ok: false as const, error: 'Account or request reference could not be verified.' };
+  }
+  try {
+    const receipt = await getTransferRequest(id);
+    if (receipt.id !== id) throw new Error('Receipt mismatch');
+    return { ok: true as const, receipt };
+  } catch {
+    return { ok: false as const, error: 'Request status unavailable. Try again without creating another request.' };
   }
 }
