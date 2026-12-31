@@ -62,6 +62,14 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -c "select pg_get_userbyid(relowner),relrowsecurity,relacl from pg_class where oid='public.provider_webhook_inbox'::regclass"
           node "$root/scripts/treasury-release-check.mjs" --before > "$work/before.sql"
           psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
+          # Disposable fixture only. Unmodified replay must fail the operator gate.
+          if psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql" >"$work/inherited" 2>&1; then
+            echo "Expected inherited inbox privileges were not detected"
+            exit 1
+          fi
+          grep -F 'Webhook table drift for service_role on provider_webhook_inbox' "$work/inherited"
+          echo 'CI fixture only: simulate least privilege before testing upgrade. Hosted remediation remains unverified.'
+          psql -X -v ON_ERROR_STOP=1 -c 'revoke truncate, references, trigger, maintain on public.provider_webhook_inbox from service_role'
           psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
           mv "$work"/20261223043639_*.sql "$work"/20261228160000_*.sql supabase/migrations/
           "$cli" migration up --local

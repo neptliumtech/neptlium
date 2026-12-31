@@ -59,7 +59,7 @@ begin
     foreach actor in array array['anon','authenticated','service_role'] loop
       if has_table_privilege(actor,target,'SELECT') <> (actor = 'service_role')
          or has_table_privilege(actor,target,'INSERT') <> (actor = 'service_role' and target = inbox)
-         or has_table_privilege(actor,target,'UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+         or has_table_privilege(actor,target,'UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES,MAINTAIN')
          or ((actor <> 'service_role' or target <> inbox) and has_any_column_privilege(actor,target,'INSERT'))
          or has_any_column_privilege(actor,target,'UPDATE,REFERENCES')
          or (actor <> 'service_role' and has_any_column_privilege(actor,target,'SELECT')) then
