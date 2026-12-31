@@ -18,6 +18,8 @@ const pinned = {
     'd79a76860a84e91489296f0adffdb276783492d20a689bbd5d8e33af63c790f9',
   '20261223043639_treasury_server_authority.sql':
     'd1984ec3a5728932c65da07a15e1b79b8ceb36e8d05fe3716eb85499d961d8bd',
+  '20261228160000_alchemy_completion_scope.sql':
+    '5d6d8ec599cb3df6b29b82c86f77f4422f6cd7e91bbffaab7dd003c827f1c7c4',
 };
 for (const [file, digest] of Object.entries(pinned)) {
   const bytes = readFileSync(new URL(file, migrations));
@@ -71,7 +73,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.length > 1 || (args.length && args[0] !== '--before'))
     throw new Error('Expected no argument or --before');
-  const catalog = readFileSync(new URL('../checks/webhook-catalog.sql', migrations), 'utf8');
+  const afterCatalog = readFileSync(new URL('../checks/webhook-catalog.sql', migrations), 'utf8');
+  const afterDigest = '0eb0b9cd86b95e57c5abcb7df2bf21167b94189c212ece668b12137de495bb96';
+  const beforeDigest = 'd91335f93f5638ee9eb694c67625c104613917f78352864ce4842dbe9cb3dabf';
+  if (afterCatalog.split(afterDigest).length !== 2) throw new Error('Completion check missing');
+  const catalog = args.length ? afterCatalog.replace(afterDigest, beforeDigest) : afterCatalog;
   const phase = args.length ? preflightSql : releaseSql;
   if (!phase.endsWith('rollback;')) throw new Error('Missing read-only transaction boundary');
   process.stdout.write(phase.slice(0, -'rollback;'.length) + catalog + 'rollback;\n');

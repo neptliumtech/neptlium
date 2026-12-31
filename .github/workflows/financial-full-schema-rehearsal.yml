@@ -44,6 +44,8 @@ jobs:
           trap '"$cli" stop --no-backup' EXIT
           mkdir -p supabase/migrations
           cp "$root"/supabase/migrations/*.sql supabase/migrations/
+          mv supabase/migrations/20261223043639_*.sql "$work/"
+          mv supabase/migrations/20261228160000_*.sql "$work/"
           sha256sum supabase/migrations/*.sql
           "$cli" start --exclude inbucket
           "$cli" migration list --help
@@ -57,6 +59,14 @@ jobs:
           actual=$(psql -XAt -v ON_ERROR_STOP=1 -c "$identity")
           test "$actual" = "$expected"
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
+          node "$root/scripts/treasury-release-check.mjs" --before > "$work/before.sql"
+          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(array_to_string(statements, E'\n'),'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
+          psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
+          mv "$work"/20261223043639_*.sql "$work"/20261228160000_*.sql supabase/migrations/
+          "$cli" migration up --local
+          node "$root/scripts/treasury-release-check.mjs" > "$work/after.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$work/after.sql"
+          psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/treasury-authority/alchemy-scope.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/treasury-cutover.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/checks/webhook-catalog.sql"
@@ -71,13 +81,6 @@ jobs:
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable row level security' 'Webhook RLS disabled'
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable trigger provider_observations_no_update_delete' 'Observation evidence protection drift'
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_evidence_check' 'Observation evidence protection drift'
-          for phase in --before post; do
-            args=()
-            if [[ "$phase" == --before ]]; then args+=(--before); fi
-            node "$root/scripts/treasury-release-check.mjs" "${args[@]}" > "$work/$phase.sql"
-            grep -q 'Webhook routine drift' "$work/$phase.sql"
-            grep -q '^rollback;$' "$work/$phase.sql"
-          done
           candidate=supabase/migrations/20261229053204_financial_integrity_and_account_concurrency.sql
           cp "$root/docs/financial/20261229053204_financial_integrity_and_account_concurrency.sql" "$candidate"
           sha256sum "$candidate"

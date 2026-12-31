@@ -66,3 +66,7 @@ Before applying 20261223043639, use `node scripts/treasury-release-check.mjs --b
 ### Sparse Base observation batches
 
 The worker walks from the confirmation head through every receipt height in a single lease. The maximum depth is 256 blocks. Larger or older batches require operator reconciliation. The worker records `provider_capability_unavailable` through the existing failure path and emits no partial evidence. Do not rely on automatic retries to repair an unsupported span. Keep automation disabled until a durable operator queue and archived-block recovery are verified. Observations do not authorize ledger posting.
+
+### Alchemy completion scope
+
+Migration `20261228160000` follows Treasury authority. It requires the reviewed predecessor body and changes only the Alchemy branch of the fenced completion routine. The environment must be live even for an empty list. The historical webhook migration remains immutable. The before and after checks pin different routine bodies. Test the complete sequence on disposable PostgreSQL only. A successful rehearsal does not authorize a hosted migration, provider activation, merge or release.

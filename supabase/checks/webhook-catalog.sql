@@ -5,7 +5,7 @@ begin
   for item in select * from (values
     ('public.claim_provider_webhook_v2(text,public.provider_environment,text)'::regprocedure, '4da190c975263e20f1e26d6e1c6174495d12e22e0b9bf4e7037480967bb5252d'),
     ('public.renew_provider_webhook_v2(text,public.provider_environment,text,uuid)'::regprocedure, 'db7c9b24777cc85254c2e30100d64be1be49a5aeec1c947da443ab7ec24ca736'),
-    ('public.finish_provider_webhook_v2(text,public.provider_environment,text,uuid,jsonb)'::regprocedure, 'd91335f93f5638ee9eb694c67625c104613917f78352864ce4842dbe9cb3dabf'),
+    ('public.finish_provider_webhook_v2(text,public.provider_environment,text,uuid,jsonb)'::regprocedure, '0eb0b9cd86b95e57c5abcb7df2bf21167b94189c212ece668b12137de495bb96'),
     ('public.fail_provider_webhook_v2(text,public.provider_environment,text,uuid,text)'::regprocedure, '5fd82a1f890bf11b1a705fa9c9f9f671809f774accf7896a2be02677a77a859a'),
     ('public.due_provider_webhooks_v2(integer)'::regprocedure, '974565791014974024b96947b355b661f7bb9229962b08b4cd90531e14ead635'),
     ('public.due_scoped_provider_webhooks_v2(integer,text,public.provider_environment)'::regprocedure, '944c4b887ea735a38106090e0c6c1260762502b1e9a287b3538c2c9a670af965'),

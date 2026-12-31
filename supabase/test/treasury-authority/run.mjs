@@ -55,7 +55,7 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
   await sql(`update supabase_migrations.schema_migrations
     set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
-  await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
+  await sql("delete from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')");
   await sql(preflightSql);
   // A second database session holds a writer lock without modifying any row.
   const writer = sql(
@@ -84,6 +84,8 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   );
   await assert.rejects(sql(preflightSql), /Unexpected partial Treasury cutover/);
   await sql("insert into supabase_migrations.schema_migrations(version) values ('20261223043639')");
+  await assert.rejects(sql(releaseSql), /Migration version mismatch/);
+  await sql("insert into supabase_migrations.schema_migrations(version) values ('20261228160000')");
   await sql(releaseSql);
   await assert.rejects(
     sql(`begin;
