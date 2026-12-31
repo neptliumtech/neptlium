@@ -353,9 +353,21 @@ class AssuranceContract(unittest.TestCase):
         self.assertEqual(nea.screen(b"print('hello')"), "print('hello')")
 
     def test_paths(self):
+        for route in ("apps/app/app/(auth)/sign-in/page.tsx",
+                      "apps/app/app/dashboard/research/company/[ticker]/page.tsx",
+                      "apps/treasury/app/dashboard/[[...section]]/page.tsx"):
+            self.assertTrue(nea.safe_path(route))
         for bad in ("../a.py", "/tmp/f", ".env", "dir/.env.production",
-                    "private.key", "foo\nbar"):
+                    "private.key", "foo\nbar", ":(glob)source.ts", "dir/../[ticker]"):
             self.assertFalse(nea.safe_path(bad))
+
+    def test_git_blob_resolves_framework_paths_literally(self):
+        path = "apps/app/app/(site)/[ticker]/page.tsx"
+        sha = "a" * 40
+        with patch.object(nea, "run", side_effect=[b"100644 blob 000\t" + path.encode(), b"page\n"]) as run:
+            self.assertEqual(nea.git_blob(sha, path), "page\n")
+        self.assertEqual(run.call_args_list[0].args,
+                         ("git", "--literal-pathspecs", "ls-tree", sha, "--", path))
 
     def test_approved_model_policy(self):
         with patch.dict(os.environ, {

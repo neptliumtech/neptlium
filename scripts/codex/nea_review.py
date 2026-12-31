@@ -23,7 +23,7 @@ MAX_PATHS = 40
 # Reasoning tokens count against max_output_tokens. High effort over a bounded
 # context of up to MAX_CONTEXT bytes needs headroom above the final report.
 MAX_OUTPUT_TOKENS = 32000
-PATH_RE = re.compile(r"[A-Za-z0-9_.@/+-]+")
+PATH_RE = re.compile(r"[A-Za-z0-9_.@/+()\[\]-]+")
 SHA_RE = re.compile(r"[0-9a-f]{40}")
 # Approved review models are immutable dated snapshots, or an undated ID that
 # OpenAI publishes as the model's only identifier and that has been reviewed
@@ -262,7 +262,8 @@ def run(*args, token=None):
 
 def git_blob(sha, path):
     try:
-        entry = run("git", "ls-tree", sha, "--", path).decode()
+        # Resolve framework route segments as literal paths, including Git glob syntax.
+        entry = run("git", "--literal-pathspecs", "ls-tree", sha, "--", path).decode()
         if not entry:
             return None
         require(entry.split(" ", 1)[0] == "100644")
