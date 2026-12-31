@@ -1,0 +1,209 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import worker from "./worker/index.js";
+import {createHash} from "node:crypto";
+const sha=x=>createHash("sha256").update(x).digest("hex");
+function setup(){
+ const db=new DatabaseSync(":memory:");
+ db.exec(readFileSync("drizzle/0001_assurance.sql","utf8"));
+ const env={DB:{prepare(q){return {bind(...args){const s=db.prepare(q);return {first:()=>s.get(...args)??null,run:()=>({meta:s.run(...args)})}}}}}};
+ const rpc=async(method,params,user="A",id=1)=>{
+   const response=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{"content-type":"application/json","oai-authenticated-user-id":user},body:JSON.stringify({jsonrpc:"2.0",method,params,id})}),env);
+   return response.json();
+ };
+ const invoke=async(name,user)=>JSON.parse((await rpc("tools/call",{name},user)).result.content[0].text);
+ return {env,rpc,invoke,db};
+}
+async function fixture(operation="privy.policy.create",age=0){
+ const ctx=setup(),{env,invoke}=ctx;
+ const {operatorCode,policyDigest}=await invoke("assurance_status");
+ const kp=await crypto.subtle.generateKey("Ed25519",true,["sign","verify"]);
+ const app="fixture_app",reviewer="other_reviewer",request=crypto.randomUUID(),issued=Math.floor(Date.now()/1000)-age,expires=issued+300;
+ const msg=JSON.stringify(["NPT-PRIVY-MCP-006","production",operation,sha(app),operatorCode,reviewer,request,policyDigest,issued,expires]);
+ const signature=Buffer.from(await crypto.subtle.sign("Ed25519",kp.privateKey,Buffer.from(msg))).toString("base64");
+ Object.assign(env,{PRIVY_PROD_APP_ID:app,PRODUCTION_APP_SHA256:sha(app),PRIVY_PROD_POLICY_ID:"bound_policy",PRIVY_PROD_WRITE_SECRET:"write-only",PRIVY_PROD_READ_SECRET:"test-only",OPERATOR_CODE:operatorCode,PROVIDER_MODE:"production",REVIEWER_CODE:reviewer,REVIEWER_PUBLIC_KEY:Buffer.from(await crypto.subtle.exportKey("raw",kp.publicKey)).toString("base64"),PRODUCTION_PROBE_APPROVAL:JSON.stringify({reviewer,request,issued,expires,signature}),PRODUCTION_PROBE_ENABLED:"yes"});
+ return ctx;
+}
+function baseline(url,o){
+ if(url==="https://api.privy.io/v1/policies/bound_policy"){
+   assert.equal(o.method,"GET");
+   assert.equal(o.headers.authorization,"Basic "+btoa("fixture_app:test-only"));
+   return Response.json({id:"bound_policy",chain_type:"ethereum",version:"1.0",rules:[]});
+ }
+}
+const post="privy_create_probe",read="privy_read_policy";
+test("discovery, strict inputs, missing identity and no credentials",async()=>{
+ const {rpc,invoke}=setup();
+ assert.equal((await rpc("server/discover")).result.supportedVersions[0],"2026-07-28");
+ assert.equal((await rpc("tools/list")).result.tools.length,5);
+ assert.equal((await rpc("tools/call",{name:read,arguments:{url:"override"}})).error.code,-32602);
+ assert.equal((await rpc("tools/call",{name:"sign"})).error.code,-32602);
+ assert.equal((await invoke(read,"")).error,"identity_required");
+ assert.equal((await invoke(post)).error,"production_access_locked");
+});
+test("private receipt readable only by originating operator",async()=>{
+ const {invoke}=setup();
+ const proof=await invoke("assurance_self_test");
+ assert.ok(proof.receipt);
+ assert.equal((await invoke("assurance_status")).local.receipt,proof.receipt);
+ assert.equal((await invoke("assurance_status","B")).local,null);
+});
+test("no write for unapproved actor, wrong app, preview, or changed grant",async t=>{
+ const {env,invoke}=await fixture();
+ const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
+ assert.ok((await invoke(post,"other")).error);
+ for(const [k,v] of Object.entries({PRODUCTION_APP_SHA256:"other_app",PROVIDER_MODE:"preview",PRODUCTION_PROBE_ENABLED:"no",PRODUCTION_PROBE_APPROVAL:"",REVIEWER_CODE:env.OPERATOR_CODE,REVIEWER_PUBLIC_KEY:"invalid"})){
+   const orig=env[k]; env[k]=v;assert.ok((await invoke(post)).error);env[k]=orig;
+ }
+ env.PRODUCTION_PROBE_APPROVAL=env.PRODUCTION_PROBE_APPROVAL.replace(JSON.parse(env.PRODUCTION_PROBE_APPROVAL).request,crypto.randomUUID());
+ assert.equal((await invoke(post)).error,"independent_approval_required");
+ assert.equal(f.mock.callCount(),0);
+});
+test("one concurrent claim, fixed POST, GET verification and no credentials in result",async t=>{
+ const {invoke}=await fixture();let p;const methods=[];
+ t.mock.method(globalThis,"fetch",async(url,o)=>{
+   const first=baseline(url,o);
+   if(first) return first;
+   assert.equal(o.headers.authorization,"Basic "+btoa("fixture_app:"+(o.method==="POST"?"write-only":"test-only")));
+   methods.push(o.method);
+   assert.equal(o.redirect,"error");
+   assert.equal(url,"https://api.privy.io/v1/policies"+(o.method==="POST"?"":"/test_policy"));
+   if(o.method==="POST")p={id:"test_policy",...JSON.parse(o.body)};
+   return Response.json(p);
+ });
+ const results=await Promise.all([invoke(post),invoke(post)]);
+ assert.equal(results.filter(r=>r.write==="verified").length,1);
+ assert.equal((await invoke(read)).read,"verified");
+ assert.deepEqual(methods,["POST","GET"]);
+ assert.ok(!JSON.stringify(results).includes("test-only"));
+});
+for(const mode of ["network","bad_id","rule_drift","denied"])test(mode+" remains uncertain without retry",async t=>{
+ const {invoke}=await fixture();
+ let p;
+ const f=t.mock.method(globalThis,"fetch",async(url,o)=>{
+   const first=baseline(url,o);if(first)return first;
+   if(mode==="network")throw Error("test-only");
+   if(mode==="denied")return Response.json({message:"test-only"},{status:403});
+   if(o.body)p={id:"test_policy",...JSON.parse(o.body)};
+   else if(mode==="bad_id")p.id="different_policy";else p.rules[0].action="ALLOW";
+   return Response.json(p);
+ });
+ assert.equal((await invoke(post)).error,"uncertain_reconcile_manually");
+ assert.equal((await invoke(post)).error,"already_claimed_do_not_retry");
+ assert.equal((await invoke("assurance_status")).probe,"uncertain");
+ assert.equal(f.mock.calls.filter(x=>x.arguments[1].method==="POST").length,1);
+});
+test("missing read access stops the operation before any provider write",async t=>{
+ const {invoke,db}=await fixture();
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({},{status:401}));
+ assert.ok((await invoke(post)).error);
+ assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM journal").get().n,0);
+});
+test("legacy settings and shared credentials cannot unlock production",async t=>{
+ const {env,invoke}=await fixture();
+ const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
+ env.PRIVY_PROD_WRITE_SECRET=env.PRIVY_PROD_READ_SECRET;
+ assert.equal((await invoke(post)).error,"writes_disabled");
+ env.PROVIDER_MODE="development";
+ assert.equal((await invoke(read)).error,"production_access_locked");
+ assert.equal((await invoke("assurance_status")).productionWrite,"locked");
+ assert.equal(f.mock.callCount(),0);
+});
+test("read check alone never grants policy access or writes and discards the body",async t=>{
+ const {invoke,env}=await fixture();
+ env.READ_CHECK_OPERATOR=env.OPERATOR_CODE;
+ delete env.OPERATOR_CODE;
+ delete env.PRIVY_PROD_POLICY_ID;
+ let cancelled=false;
+ const f=t.mock.method(globalThis,"fetch",async(url,o)=>{
+   assert.equal(url,"https://api.privy.io/v1/wallets?limit=1");
+   assert.equal(o.method,"GET");
+   assert.equal(o.redirect,"error");
+   assert.equal(o.headers.authorization,"Basic "+btoa("fixture_app:test-only"));
+   return new Response(new ReadableStream({cancel(){cancelled=true}}),{headers:{"content-type":"application/json"}});
+ });
+ assert.equal((await invoke("privy_verify_read")).read,"verified");
+ assert.ok(cancelled);
+ for(const name of [read,post]) assert.equal((await invoke(name)).error,"production_access_locked");
+ assert.ok((await invoke("privy_verify_read","other")).error);
+ env.PRODUCTION_APP_SHA256="bad";
+ assert.ok((await invoke("privy_verify_read")).error);
+ assert.equal(f.mock.callCount(),1);
+});
+test("authentication failures, redirects and unexpected content never prove read access",async t=>{
+ const {invoke,env}=await fixture();
+ env.READ_CHECK_OPERATOR=env.OPERATOR_CODE;
+ for(const status of [401,403,302,429,500,200]){
+   const f=t.mock.method(globalThis,"fetch",async()=>new Response("private",{status}));
+   const r=await invoke("privy_verify_read");
+   assert.ok(r.error);
+   assert.ok(!JSON.stringify(r).includes("private"));
+   f.mock.restore();
+ }
+});
+const initial="privy.policy.create.first.unattached";
+async function emptyFixture(operation=initial,age=0){
+ const x=await fixture(operation,age);
+ delete x.env.PRIVY_PROD_POLICY_ID;
+ x.env.READ_CHECK_OPERATOR=x.env.OPERATOR_CODE;
+ x.env.FIRST_POLICY_MODE="confirmed-empty";
+ return x;
+}
+test("first policy needs distinct approval, current read operator and unambiguous scope",async t=>{
+ const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
+ for(const changes of [{FIRST_POLICY_MODE:undefined},{PRIVY_PROD_POLICY_ID:"bound_policy"},
+   {PRIVY_PROD_POLICY_ID:""},{READ_CHECK_OPERATOR:"other"},{OPERATOR_CODE:"other"},
+   {PRODUCTION_PROBE_ENABLED:undefined},{PRIVY_PROD_WRITE_SECRET:undefined},
+   {REVIEWER_CODE:undefined},{PRODUCTION_PROBE_APPROVAL:undefined}]){
+   const {env,invoke}=await emptyFixture();
+   Object.assign(env,changes);
+   assert.ok((await invoke(post)).error);
+ }
+ for(const x of [await emptyFixture("privy.policy.create"),await emptyFixture(initial,600),
+   await fixture(initial)]) assert.equal((await x.invoke(post)).error,"independent_approval_required");
+ assert.equal(f.mock.callCount(),0);
+});
+test("first-policy read failure prevents claim and write",async t=>{
+ const {invoke,db}=await emptyFixture();
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({},{status:403}));
+ assert.equal((await invoke(post)).error,"read_denied");
+ assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
+ assert.equal(db.prepare("select count(*) n from journal").get().n,0);
+});
+for(const mode of ["ok","lost_response","readback_mismatch"])test("first-policy journal and replay "+mode,async t=>{
+ const {invoke,db}=await emptyFixture();
+ let p,writes=0,reads=0;
+ t.mock.method(globalThis,"fetch",async(url,o)=>{
+   assert.equal(o.redirect,"error");
+   assert.equal(o.headers.authorization,"Basic "+btoa("fixture_app:"+(o.method==="POST"?"write-only":"test-only")));
+   if(url==="https://api.privy.io/v1/wallets?limit=1"){
+     assert.equal(o.method,"GET");
+     return Response.json({data:[]});
+   }
+   if(o.method==="POST"){
+     assert.equal(url,"https://api.privy.io/v1/policies");
+     assert.equal(db.prepare("select outcome from journal").get().outcome,"claimed");
+     writes++;
+     if(mode==="lost_response")throw Error();
+     p={id:"policy_fixture",...JSON.parse(o.body)};
+     assert.equal(p.rules[0].action,"DENY");
+     return Response.json(p);
+   }
+   reads++;
+   assert.equal(url,"https://api.privy.io/v1/policies/policy_fixture");
+   if(mode==="readback_mismatch")p.rules[0].action="ALLOW";
+   return Response.json(p);
+ });
+ const results=await Promise.all([invoke(post),invoke(post)]);
+ assert.equal(results.filter(r=>r.write==="verified").length,mode==="ok"?1:0);
+ assert.equal((await invoke(post)).error,"already_claimed_do_not_retry");
+ assert.equal(writes,1);
+ assert.equal(reads,mode==="lost_response"?0:1);
+ const row=db.prepare("select * from journal").get();
+ assert.equal(row.outcome,mode==="ok"?"verified":"uncertain");
+ assert.equal(row.digest,(await invoke("assurance_status")).policyDigest);
+ assert.ok(row.finished);
+});

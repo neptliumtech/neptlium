@@ -1,0 +1,1 @@
+{"version":"1.0","name":"NPT production assurance 006","chain_type":"ethereum","rules":[{"name":"Reject transfer to zero","method":"eth_sendTransaction","conditions":[{"field_source":"ethereum_transaction","field":"to","operator":"eq","value":"0x0000000000000000000000000000000000000000"}],"action":"DENY"}]}
