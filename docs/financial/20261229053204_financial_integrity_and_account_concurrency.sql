@@ -25,7 +25,7 @@ begin
   if p_owner_id is null or p_source_type is null or length(trim(p_source_type)) = 0 or p_request_id is null then
     raise exception 'journal identity is incomplete';
   end if;
-  if jsonb_typeof(p_postings) <> 'array' or jsonb_array_length(p_postings) < 2 then
+  if jsonb_typeof(p_postings) is distinct from 'array' or jsonb_array_length(p_postings) < 2 then
     raise exception 'balanced journal requires at least two postings';
   end if;
   select count(*) into v_invalid_count
@@ -37,7 +37,8 @@ begin
      or a.asset is distinct from p.value->>'asset'
      or coalesce(a.network, '') is distinct from coalesce(p.value->>'network', '')
      or p.value->>'direction' not in ('debit','credit')
-     or (p.value->>'amount_atomic')::numeric <= 0;
+     or p.value->>'direction' is null
+     or coalesce(p.value->>'amount_atomic','') !~ '^[1-9][0-9]{0,77}$';
   if v_invalid_count <> 0 then
     raise exception 'invalid ledger account, ownership, asset, network, direction or amount';
   end if;
@@ -54,6 +55,21 @@ begin
   if p_reversal_of is not null and not exists (
     select 1 from public.ledger_journals where id = p_reversal_of and owner_id = p_owner_id
   ) then raise exception 'reversal journal does not belong to owner'; end if;
+  -- Compare multisets, including repeated lines. Account identity binds network.
+  if p_reversal_of is not null and exists (
+    with expected as (
+      select account_id, case direction when 'debit' then 'credit' else 'debit' end,
+             amount_atomic, asset::text
+      from public.ledger_postings where journal_id = p_reversal_of
+    ), actual as (
+      select (value->>'account_id')::uuid, value->>'direction',
+             (value->>'amount_atomic')::numeric, value->>'asset'
+      from jsonb_array_elements(p_postings)
+    )
+    (select * from expected except all select * from actual)
+    union all
+    (select * from actual except all select * from expected)
+  ) then raise exception 'reversal must invert original postings'; end if;
   insert into public.ledger_journals(owner_id, source_type, source_id, reversal_of, request_id)
   values (p_owner_id, p_source_type, p_source_id, p_reversal_of, p_request_id)
   returning id into v_journal_id;
@@ -89,6 +105,10 @@ declare
   v_reservation uuid;
   v_from_state public.transfer_execution_state;
 begin
+  -- The post-lock balance query must acquire a fresh snapshot.
+  if current_setting('transaction_isolation') <> 'read committed' then
+    raise exception 'reservation requires read committed' using errcode = '25000';
+  end if;
   select * into v_transfer from public.transfer_executions where id = p_transfer_execution_id for update;
   if v_transfer.id is null then raise exception 'transfer not found'; end if;
 

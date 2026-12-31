@@ -197,7 +197,7 @@ jobs:
     steps:
       - uses: useblacksmith/checkout@v1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
