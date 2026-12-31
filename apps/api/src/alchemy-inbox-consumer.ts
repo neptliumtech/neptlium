@@ -1,6 +1,6 @@
 import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
-import { BASE_MAINNET_USDC_CONTRACT, type AlchemyTransferObservation } from './alchemy-observer.js';
+import { BASE_RAILS, matchesAlchemyOrigin, type AlchemyTransferObservation } from './alchemy-observer.js';
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
 import { recoverWebhooks, SupabaseFencedWebhookStore } from './webhook-assurance.js';
 
@@ -19,6 +19,7 @@ const unavailable = () =>
 export class AlchemyInboxConsumer {
   constructor(
     private readonly config: {
+      rail?: 'TEST' | 'LIVE';
       rpcUrl: string;
       supabaseUrl: string;
       serviceRoleKey: string;
@@ -26,15 +27,13 @@ export class AlchemyInboxConsumer {
     },
     private readonly request: typeof fetch = fetch,
   ) {
-    const url = new URL(config.rpcUrl);
-    if (
-      url.protocol !== 'https:' ||
-      url.hostname !== 'base-mainnet.g.alchemy.com' ||
-      url.username ||
-      url.password
-    )
-      throw unavailable();
+    const rail = config.rail === undefined ? 'LIVE' : config.rail;
+    if ((rail !== 'LIVE' && rail !== 'TEST') || !matchesAlchemyOrigin(config.rpcUrl, rail)) throw unavailable();
+    if (rail === 'TEST' && config.supabaseUrl !== 'https://ntbaoylcrwkowqqvzkno.supabase.co') throw unavailable();
+    this.rail = BASE_RAILS[rail];
+    this.config = Object.freeze({ ...config });
   }
+  private readonly rail: (typeof BASE_RAILS)[keyof typeof BASE_RAILS];
   private async rpc(method: string, params: unknown[], renew?: () => Promise<void>) {
     await renew?.();
     const response = await this.request(this.config.rpcUrl, {
@@ -56,11 +55,11 @@ export class AlchemyInboxConsumer {
     const rpc = (method: string, params: unknown[]) => this.rpc(method, params, renew);
     validateAlchemyEnvelope(payload, {
       webhookId: this.config.webhookId,
-      environment: 'production',
+      environment: this.rail.environment,
     });
     const activity = (payload.event as { activity: Array<{ hash?: string }> }).activity;
     if (activity.length > 100) throw unavailable();
-    if ((await rpc('eth_chainId', [])) !== '0x2105') throw unavailable();
+    if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16)) throw unavailable();
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
@@ -107,7 +106,7 @@ export class AlchemyInboxConsumer {
         if (seen.has(index)) throw unavailable();
         seen.add(index);
         if (
-          log.address.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
+          log.address.toLowerCase() !== this.rail.contract ||
           log.topics[0]?.toLowerCase() !== transferTopic
         ) continue;
         if (
@@ -121,7 +120,7 @@ export class AlchemyInboxConsumer {
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();
         const response = await this.request(
-          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.live&network=eq.BASE&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
+          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.${this.rail.scope}&network=eq.${this.rail.network}&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
           {
             headers: {
               ...supabaseServerHeaders(this.config.serviceRoleKey),
@@ -145,10 +144,10 @@ export class AlchemyInboxConsumer {
         const amountAtomic = BigInt(log.data).toString();
         if (amountAtomic === '0') continue;
         result.push({
-          chainId: 8453,
+          chainId: this.rail.chainId,
           txHash,
           asset: 'USDC',
-          network: 'BASE',
+          network: this.rail.network,
           from,
           to,
           amountAtomic,
@@ -158,7 +157,7 @@ export class AlchemyInboxConsumer {
           blockHash: receipt.blockHash,
           confirmations: Number(confirmations),
           transferType: 'ERC20',
-          tokenContract: BASE_MAINNET_USDC_CONTRACT,
+          tokenContract: this.rail.contract,
           tokenDecimals: 6,
           logIndex: Number(BigInt(log.logIndex)),
           observedAt: String(payload.createdAt),
@@ -172,6 +171,8 @@ export class AlchemyInboxConsumer {
     return result;
   }
   recover(limit = 25) {
+    // The existing fenced worker consumes live events only.
+    if (this.rail.scope !== 'live') throw unavailable();
     return recoverWebhooks(
       new SupabaseFencedWebhookStore(
         this.config.supabaseUrl,
