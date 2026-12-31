@@ -12,6 +12,16 @@ Supabase is server-side data infrastructure where configured: PostgreSQL persist
 
 Supabase service-role access is infrastructure authority only. It is never a customer/operator browser credential or financial authorization mechanism.
 
+## Privy — customer-only ownership evidence (NPT-PRIVY-001B)
+
+**TRANSITION (candidate source only):** [the unmounted quorum evidence validator](../../apps/api/src/privy-customer-quorum-evidence.ts) is a pure, credential-free check for provider responses bound to an already approved Dev customer wallet. It complements the separate read-only adapter candidate (#302) without changing its revision. It does not call Privy, read binding storage, mint a session, create a wallet, sign, move value, or post a ledger entry.
+
+- Require the exact server-verified Supabase principal and subject, expected Dev app, provider user DID, wallet ID, EVM address, owner quorum ID and expected policy ID set. Do not obtain these from request-supplied identifiers.
+- The intended provider integration uses the documented read-only [wallet GET](https://docs.privy.io/api-reference/wallets/get) and [key quorum GET](https://docs.privy.io/api-reference/key-quorums/get), scoped to the same verified Dev app and authenticated read-only credential. Require a single expected user in a 1-of-1 quorum, no external authorization keys, nested quorum, additional signer, automation, incompatible attribution, or custodial/derived/imported/exported/archived wallet. Required lifecycle and membership data must be explicit. Permit absent optional fields only according to the currently documented response contract; ambiguous attribution fails closed, including an unverified identifier format.
+- Exact policy identifier equality is not policy-content validation. The result explicitly remains noncanonical, non-authorizing and not durable-binding or signing/funding evidence. Rechecking secure storage, current app configuration, provider response compatibility, user-controlled signing/recovery policy contents, freshness, and independent custody acceptance is required before any session creation or financial use.
+
+This is a source-only milestone, not a completed integration or a claim of real customer wallet ownership. Source tests use synthetic provider objects, not provider credentials or live responses. Reconcile with #302 after independent review; connect to reviewed server-owned binding storage and recheck current provider responses before mounting. No migration, provider configuration, environment change, release, or production activation is authorized here.
+
 ## Circle
 
 **TRANSITION (local, unreleased):** Wallets v2 signature verification and evidence-only inbox ingress are implemented behind explicit subscription/environment/key bindings. No configuration is enabled. Fenced consumption depends on unapplied [Gate 01B proposals](../engineering/proposals/gate-01b/README.md); source does not establish deployed verification or provider capability.
