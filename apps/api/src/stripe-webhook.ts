@@ -185,7 +185,8 @@ export function verifyStripeWebhook(input: {
     throw new ApiError(401, 'invalid_webhook', 'Missing Stripe-Signature header');
 
   const components = input.signatureHeader.split(',').map((part) => part.trim());
-  const timestamp = components.find((part) => part.startsWith('t='))?.slice(2);
+  const timestamps = components.filter((part) => part.startsWith('t='));
+  const timestamp = timestamps.length === 1 ? timestamps[0]?.slice(2) : undefined;
   const signatures = components
     .filter((part) => part.startsWith('v1='))
     .map((part) => part.slice(3));
@@ -220,7 +221,7 @@ export function verifyStripeWebhook(input: {
 
   let payload: unknown;
   try {
-    payload = JSON.parse(input.rawBody.toString('utf8'));
+    payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(input.rawBody));
   } catch {
     throw new ApiError(422, 'invalid_webhook', 'Stripe webhook payload is not valid JSON');
   }

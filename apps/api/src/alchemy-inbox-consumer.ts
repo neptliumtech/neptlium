@@ -1,12 +1,17 @@
 import { supabaseServerHeaders } from './supabase-server-headers.js';
 import { ApiError } from './errors.js';
-import { BASE_MAINNET_USDC_CONTRACT, type AlchemyTransferObservation } from './alchemy-observer.js';
+import { BASE_RAILS, matchesAlchemyOrigin, type AlchemyTransferObservation } from './alchemy-observer.js';
 import { validateAlchemyEnvelope } from './alchemy-observation.js';
 import { recoverWebhooks, SupabaseFencedWebhookStore } from './webhook-assurance.js';
 
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const hash = /^0x[0-9a-f]{64}$/i;
-const quantity = /^0x[0-9a-f]+$/i;
+function normalizedHash(value: unknown): string {
+  if (typeof value !== 'string' || !hash.test(value)) throw unavailable();
+  return value.toLowerCase();
+}
+const quantity = /^0x(?:0|[1-9a-f][0-9a-f]*)$/i;
+const addressTopic = /^0x0{24}[0-9a-f]{40}$/i;
 const unavailable = () =>
   new ApiError(503, 'provider_response_invalid', 'Chain observation could not be verified');
 
@@ -14,6 +19,7 @@ const unavailable = () =>
 export class AlchemyInboxConsumer {
   constructor(
     private readonly config: {
+      rail?: 'TEST' | 'LIVE';
       rpcUrl: string;
       supabaseUrl: string;
       serviceRoleKey: string;
@@ -21,15 +27,13 @@ export class AlchemyInboxConsumer {
     },
     private readonly request: typeof fetch = fetch,
   ) {
-    const url = new URL(config.rpcUrl);
-    if (
-      url.protocol !== 'https:' ||
-      url.hostname !== 'base-mainnet.g.alchemy.com' ||
-      url.username ||
-      url.password
-    )
-      throw unavailable();
+    const rail = config.rail === undefined ? 'LIVE' : config.rail;
+    if ((rail !== 'LIVE' && rail !== 'TEST') || !matchesAlchemyOrigin(config.rpcUrl, rail)) throw unavailable();
+    if (rail === 'TEST' && config.supabaseUrl !== 'https://ntbaoylcrwkowqqvzkno.supabase.co') throw unavailable();
+    this.rail = BASE_RAILS[rail];
+    this.config = Object.freeze({ ...config });
   }
+  private readonly rail: (typeof BASE_RAILS)[keyof typeof BASE_RAILS];
   private async rpc(method: string, params: unknown[], renew?: () => Promise<void>) {
     await renew?.();
     const response = await this.request(this.config.rpcUrl, {
@@ -51,22 +55,24 @@ export class AlchemyInboxConsumer {
     const rpc = (method: string, params: unknown[]) => this.rpc(method, params, renew);
     validateAlchemyEnvelope(payload, {
       webhookId: this.config.webhookId,
-      environment: 'production',
+      environment: this.rail.environment,
     });
     const activity = (payload.event as { activity: Array<{ hash?: string }> }).activity;
     if (activity.length > 100) throw unavailable();
-    if ((await rpc('eth_chainId', [])) !== '0x2105') throw unavailable();
+    if ((await rpc('eth_chainId', [])) !== '0x' + this.rail.chainId.toString(16)) throw unavailable();
     const head: unknown = await rpc('eth_blockNumber', []);
     if (typeof head !== 'string' || !quantity.test(head)) throw unavailable();
     const result: AlchemyTransferObservation[] = [];
-    const hashes = [...new Set(activity.map((item) => item.hash))];
+    const seen = new Set<string>();
+    const hashes = [...new Set(activity.map((item) => normalizedHash(item?.hash)))];
     for (const txHash of hashes) {
-      if (!txHash || !hash.test(txHash)) throw unavailable();
       const receipt = await rpc('eth_getTransactionReceipt', [txHash]);
       if (
         !receipt ||
-        receipt.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
+        normalizedHash(receipt.transactionHash) !== txHash ||
         receipt.status !== '0x1' ||
+        typeof receipt.blockHash !== 'string' ||
+        typeof receipt.blockNumber !== 'string' ||
         !hash.test(receipt.blockHash) ||
         !quantity.test(receipt.blockNumber) ||
         !Array.isArray(receipt.logs)
@@ -74,7 +80,7 @@ export class AlchemyInboxConsumer {
         throw unavailable();
       const block = await rpc('eth_getBlockByNumber', [receipt.blockNumber, false]);
       if (
-        block?.hash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
+        normalizedHash(block?.hash) !== receipt.blockHash.toLowerCase() ||
         block.number !== receipt.blockNumber
       )
         throw unavailable();
@@ -83,28 +89,38 @@ export class AlchemyInboxConsumer {
         throw unavailable();
       for (const log of receipt.logs) {
         if (
-          log.address?.toLowerCase() !== BASE_MAINNET_USDC_CONTRACT ||
-          log.topics?.[0]?.toLowerCase() !== transferTopic
-        )
-          continue;
+          !log || typeof log.address !== 'string' || !/^0x[0-9a-f]{40}$/i.test(log.address) ||
+          !Array.isArray(log.topics) ||
+          !log.topics.every((topic: unknown) => typeof topic === 'string' && hash.test(topic))
+        ) throw unavailable();
         if (
-          log.removed === true ||
-          log.transactionHash?.toLowerCase() !== txHash.toLowerCase() ||
-          log.blockHash?.toLowerCase() !== receipt.blockHash.toLowerCase() ||
+          (log.removed !== undefined && log.removed !== false) ||
+          normalizedHash(log.transactionHash) !== txHash ||
+          normalizedHash(log.blockHash) !== receipt.blockHash.toLowerCase() ||
           log.blockNumber !== receipt.blockNumber ||
-          log.topics.length !== 3 ||
-          !hash.test(log.topics[1]) ||
-          !hash.test(log.topics[2]) ||
-          !hash.test(log.data) ||
+          typeof log.logIndex !== 'string' ||
           !quantity.test(log.logIndex) ||
           BigInt(log.logIndex) > BigInt(Number.MAX_SAFE_INTEGER)
-        )
-          throw unavailable();
+        ) throw unavailable();
+        const index = receipt.blockHash.toLowerCase() + ':' + BigInt(log.logIndex).toString();
+        if (seen.has(index)) throw unavailable();
+        seen.add(index);
+        if (
+          log.address.toLowerCase() !== this.rail.contract ||
+          log.topics[0]?.toLowerCase() !== transferTopic
+        ) continue;
+        if (
+          log.topics.length !== 3 ||
+          !addressTopic.test(log.topics[1]) ||
+          !addressTopic.test(log.topics[2]) ||
+          typeof log.data !== 'string' ||
+          !hash.test(log.data)
+        ) throw unavailable();
         const to = `0x${log.topics[2].slice(-40)}`.toLowerCase();
         const from = `0x${log.topics[1].slice(-40)}`.toLowerCase();
         await renew?.();
         const response = await this.request(
-          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.live&network=eq.BASE&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
+          `${this.config.supabaseUrl}/rest/v1/deposit_routes?environment=eq.${this.rail.scope}&network=eq.${this.rail.network}&asset=eq.USDC&deposit_address=ilike.${encodeURIComponent(to)}&select=id,funding_intent_id,treasury_destination_id,status&limit=2`,
           {
             headers: {
               ...supabaseServerHeaders(this.config.serviceRoleKey),
@@ -128,10 +144,10 @@ export class AlchemyInboxConsumer {
         const amountAtomic = BigInt(log.data).toString();
         if (amountAtomic === '0') continue;
         result.push({
-          chainId: 8453,
+          chainId: this.rail.chainId,
           txHash,
           asset: 'USDC',
-          network: 'BASE',
+          network: this.rail.network,
           from,
           to,
           amountAtomic,
@@ -141,7 +157,7 @@ export class AlchemyInboxConsumer {
           blockHash: receipt.blockHash,
           confirmations: Number(confirmations),
           transferType: 'ERC20',
-          tokenContract: BASE_MAINNET_USDC_CONTRACT,
+          tokenContract: this.rail.contract,
           tokenDecimals: 6,
           logIndex: Number(BigInt(log.logIndex)),
           observedAt: String(payload.createdAt),
@@ -155,6 +171,8 @@ export class AlchemyInboxConsumer {
     return result;
   }
   recover(limit = 25) {
+    // The existing fenced worker consumes live events only.
+    if (this.rail.scope !== 'live') throw unavailable();
     return recoverWebhooks(
       new SupabaseFencedWebhookStore(
         this.config.supabaseUrl,
