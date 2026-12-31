@@ -8,9 +8,11 @@ interface PaginationRowProps {
   readonly page: number;
   readonly total: number;
   readonly pageSize: number;
+  /** Search param holding this list's page, for pages with more than one paginated list. */
+  readonly param?: string;
 }
 
-export function PaginationRow({ page, total, pageSize }: PaginationRowProps) {
+export function PaginationRow({ page, total, pageSize, param = "page" }: PaginationRowProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -21,7 +23,7 @@ export function PaginationRow({ page, total, pageSize }: PaginationRowProps) {
 
   function navigate(newPage: number) {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("page", String(newPage));
+    params.set(param, String(newPage));
     router.push(`${pathname}?${params.toString()}`);
   }
 
