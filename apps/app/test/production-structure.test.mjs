@@ -26,9 +26,9 @@ test('authenticated application enforces neutral operating authority', () => {
 test('desktop authenticated navigation reflects the personal Capital hierarchy', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const expected = [
-    ['Overview', '/dashboard', 'Capital'],
+    ['Home', '/dashboard', 'Capital'],
     ['Portfolio', '/dashboard/portfolio', 'Capital'],
-    ['Invest', '/dashboard/invest', 'Capital'],
+    ['Investments', '/dashboard/invest', 'Capital'],
     ['Capital', '/dashboard/capital', 'Capital'],
     ['Activity', '/dashboard/activity', 'Capital'],
   ];
@@ -50,15 +50,15 @@ test('desktop authenticated navigation reflects the personal Capital hierarchy',
   assert.doesNotMatch(nav, /href: '\/dashboard\/treasury'/);
 });
 
-test('mobile navigation is Overview Portfolio Invest Capital Activity', () => {
+test('mobile navigation is Home Portfolio Investments Capital Activity', () => {
   const nav = read('components/navigation/dashboardNav.tsx');
   const primary = nav.slice(nav.indexOf('dashboardMobilePrimaryNavItems'));
   assert.deepEqual(
     [...primary.matchAll(/label: '([^']+)',\s*href: '([^']+)'/g)].map(([, label, href]) => [label, href]),
     [
-      ['Overview', '/dashboard'],
+      ['Home', '/dashboard'],
       ['Portfolio', '/dashboard/portfolio'],
-      ['Invest', '/dashboard/invest'],
+      ['Investments', '/dashboard/invest'],
       ['Capital', '/dashboard/capital'],
       ['Activity', '/dashboard/activity'],
     ],

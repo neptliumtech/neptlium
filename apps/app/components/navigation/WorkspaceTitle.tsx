@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 
 const titles: readonly [string, string][] = [
   ['/dashboard/listings', 'Neptlium Listings'],
-  ['/dashboard/invest', 'Invest'],
+  ['/dashboard/invest', 'Investments'],
   ['/dashboard/capital', 'Capital'],
   ['/dashboard/capital-account', 'Capital'],
   ['/dashboard/treasury', 'Treasury'],
@@ -23,7 +23,7 @@ const titles: readonly [string, string][] = [
   ['/dashboard/deposit', 'Add funds'],
   ['/dashboard/transfer', 'Transfer'],
   ['/dashboard/withdrawals', 'Withdrawals'],
-  ['/dashboard', 'Overview'],
+  ['/dashboard', 'Financial Overview'],
 ];
 
 export function WorkspaceTitle() {
