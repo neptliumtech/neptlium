@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "repository": "neptliumtech/neptlium",
+  "branch": "refs/heads/main",
+  "status": "PROPOSED_NOT_APPLIED",
+  "owner_identity": "BLOCKED_NEEDS_INDEPENDENT_HUMAN",
+  "codex_automatic_review": "BLOCKED_NEEDS_VERIFIED_GITHUB_APP",
+  "current_baseline_sha": "eec52a40d6918759ad269eb3d10593faab9eea37",
+  "preserve_rulesets": [
+    25513250,
+    25505655
+  ],
+  "required_status_checks": [
+    "retired-auth-contract",
+    "validate-stripe-ingress",
+    "validate-app",
+    "validate-canonical-balances",
+    "validate-admin",
+    "validate-web",
+    "validate-profile-authority",
+    "validate-legacy-browser-authority",
+    "validate-product-family",
+    "CodeQL (actions)",
+    "CodeQL (javascript-typescript)",
+    "CodeQL (python)"
+  ],
+  "review": {
+    "required_approving_review_count": 1,
+    "require_code_owner_review": true,
+    "dismiss_stale_reviews_on_push": true,
+    "require_last_push_approval": true,
+    "required_conversation_resolution": true
+  },
+  "owner_patterns": [
+    "/.github/**",
+    "/AGENTS.md",
+    "/apps/api/**",
+    "/apps/treasury/**",
+    "/apps/pay/**",
+    "/apps/admin/**",
+    "/apps/app/**",
+    "/supabase/**",
+    "/packages/**",
+    "/scripts/**",
+    "/docs/financial/**"
+  ],
+  "required_evidence": [
+    "main SHA and PR exact head",
+    "valid CODEOWNERS committed to target branch",
+    "reviewer natural-person independence",
+    "GitHub ruleset active and no bypass for implementer",
+    "all exact-head required checks passing",
+    "Codex identity and completion mapping verified",
+    "separate human approval"
+  ],
+  "safety": "NO_RULESET_OR_REVIEWER_PERMISSION_MUTATION_AUTORIZED_BY_THIS_PROPOSAL"
+}
