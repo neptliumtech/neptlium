@@ -19,6 +19,17 @@ type MembershipRow = {
   status: 'active' | 'suspended' | 'revoked';
 };
 
+export interface BusinessAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly role: OrganizationRole;
+}
+
+type BusinessMembershipRow = {
+  role: OrganizationRole;
+  organization: { id: string; name: string };
+};
+
 export interface ResolvedPlatformOwner {
   readonly platformOwnerId: string;
   readonly owner: PlatformOwnerRef;
@@ -80,6 +91,33 @@ export class SupabasePlatformCoreRepository implements PlatformCoreRepository {
     if (!row) throw new ApiError(404, 'platform_owner_not_found', 'Individual financial owner is not provisioned');
     if (row.status !== 'active') throw new ApiError(403, 'platform_owner_inactive', 'Individual financial owner is not active');
     return { platformOwnerId: row.id, owner: { type: 'individual', id: userId } };
+  }
+
+  async listBusinessAccounts(userId: string, organizationId?: string): Promise<BusinessAccount[]> {
+    const pageSize = 100;
+    const query = new URLSearchParams({
+      select: 'role,organization:organizations!inner(id,name,platform_owners!inner(id))',
+      user_id: `eq.${userId}`,
+      status: 'eq.active',
+      'organization.platform_owners.owner_type': 'eq.organization',
+      'organization.platform_owners.status': 'eq.active',
+      order: 'organization_id.asc',
+      limit: String(pageSize),
+    });
+    if (organizationId) query.set('organization_id', `eq.${organizationId}`);
+
+    const accounts: BusinessAccount[] = [];
+    for (let offset = 0; ; offset += pageSize) {
+      query.set('offset', String(offset));
+      const rows = await this.rows<BusinessMembershipRow>(
+        `organization_memberships?${query}`,
+        'Business accounts are unavailable',
+      );
+      for (const { role, organization } of rows) {
+        accounts.push({ id: organization.id, name: organization.name, role });
+      }
+      if (rows.length < pageSize) return accounts;
+    }
   }
 
   async resolveOrganization(userId: string, organizationId: string): Promise<{ owner: ResolvedPlatformOwner; membership: OrganizationMembership }> {

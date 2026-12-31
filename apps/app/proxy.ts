@@ -7,7 +7,7 @@ import {
   safeInternalPath,
 } from './app/(auth)/auth-utils';
 
-const protectedPrefixes = ['/dashboard', '/onboarding'];
+const protectedPrefixes = ['/dashboard', '/onboarding', '/business'];
 
 function isProtected(pathname: string) {
   return protectedPrefixes.some(

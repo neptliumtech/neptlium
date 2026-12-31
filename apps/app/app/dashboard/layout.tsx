@@ -26,11 +26,16 @@ export default async function DashboardLayout({ children }: { readonly children:
   const displayName =
     profile.fullName ?? profile.displayName ?? profile.email ?? user.email ?? 'Account';
   const profileMenu = (
-    <ProfileMenu
-      name={displayName}
-      email={profile.email ?? user.email ?? ''}
-      verified={isIdentityVerified(status?.identity_verification)}
-    />
+    <div className="flex items-center gap-2">
+      <Link className="op-button" href="/business">
+        Switch to Business
+      </Link>
+      <ProfileMenu
+        name={displayName}
+        email={profile.email ?? user.email ?? ''}
+        verified={isIdentityVerified(status?.identity_verification)}
+      />
+    </div>
   );
   const bootstrap = await getAuthenticatedProductBootstrap({
     id: user.id,

@@ -23,6 +23,7 @@ export type ReturnSearchParams =
 
 // Actual App page routes, not an origin allowlist or a grant of target access.
 const dashboardPages = new Set([
+  '/business',
   '/dashboard',
   '/dashboard/activity',
   '/dashboard/administration',
