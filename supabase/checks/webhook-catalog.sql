@@ -46,16 +46,22 @@ do $tables$
 declare
   target regclass;
   actor text;
+  inbox regclass := 'public.provider_webhook_inbox'::regclass;
   evidence regclass := 'public.provider_observation_evidence_v2'::regclass;
 begin
-  foreach target in array array['public.stripe_subscription_bindings'::regclass,evidence] loop
+  foreach target in array array['public.stripe_subscription_bindings'::regclass,evidence,inbox] loop
+    if (select relowner from pg_catalog.pg_class where oid=target) <> 'postgres'::regrole then
+      raise exception 'Webhook owner drift on %', target;
+    end if;
     if not (select relrowsecurity from pg_catalog.pg_class where oid = target) then
       raise exception 'Webhook RLS disabled on %', target;
     end if;
     foreach actor in array array['anon','authenticated','service_role'] loop
       if has_table_privilege(actor,target,'SELECT') <> (actor = 'service_role')
-         or has_table_privilege(actor,target,'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
-         or has_any_column_privilege(actor,target,'INSERT,UPDATE,REFERENCES')
+         or has_table_privilege(actor,target,'INSERT') <> (actor = 'service_role' and target = inbox)
+         or has_table_privilege(actor,target,'UPDATE,DELETE,TRUNCATE,TRIGGER,REFERENCES')
+         or ((actor <> 'service_role' or target <> inbox) and has_any_column_privilege(actor,target,'INSERT'))
+         or has_any_column_privilege(actor,target,'UPDATE,REFERENCES')
          or (actor <> 'service_role' and has_any_column_privilege(actor,target,'SELECT')) then
         raise exception 'Webhook table drift for % on %', actor, target;
       end if;
@@ -66,6 +72,20 @@ begin
     where conrelid = evidence and contype = 'c' and convalidated
       and pg_catalog.pg_get_constraintdef(oid) =
         $expected$CHECK ((((evidence -> 'canonical'::text) = 'false'::jsonb) IS TRUE))$expected$
+  ) or not exists (
+    select from pg_catalog.pg_constraint c
+    join pg_catalog.pg_index i on i.indexrelid = c.conindid
+    where c.conrelid = evidence and c.contype = 'u' and c.convalidated and not c.condeferrable
+      and i.indisvalid and i.indisready and i.indisunique and i.indimmediate
+      and pg_catalog.pg_get_constraintdef(c.oid) = 'UNIQUE (inbox_id, tx_hash, log_index)'
+  ) or not exists (
+    select from pg_catalog.pg_proc p where p.oid = 'public.reject_ledger_mutation()'::regprocedure
+      and p.proowner = 'postgres'::regrole and not p.prosecdef and not p.proleakproof
+      and p.prorettype = 'trigger'::regtype and p.prokind = 'f' and p.provolatile = 'v'
+      and p.proparallel = 'u' and not p.proisstrict and not p.proretset
+      and p.proconfig = array['search_path=public, pg_temp']
+      and p.prolang = (select oid from pg_catalog.pg_language where lanname='plpgsql')
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex') = '72171fe484875c383e314a001041aa0c569277b78757deb5a026e185a42f5b32'
   ) or not exists (
     select from pg_catalog.pg_trigger
     where tgrelid = evidence and tgname = 'provider_observations_no_update_delete'

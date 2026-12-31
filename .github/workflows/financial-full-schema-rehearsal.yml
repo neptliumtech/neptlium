@@ -59,11 +59,13 @@ jobs:
           actual=$(psql -XAt -v ON_ERROR_STOP=1 -c "$identity")
           test "$actual" = "$expected"
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
+          psql -X -v ON_ERROR_STOP=1 -c "select pg_get_userbyid(relowner),relrowsecurity,relacl from pg_class where oid='public.provider_webhook_inbox'::regclass"
           node "$root/scripts/treasury-release-check.mjs" --before > "$work/before.sql"
           psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version='20261206120000'"
           psql -X -v ON_ERROR_STOP=1 -f "$work/before.sql"
           mv "$work"/20261223043639_*.sql "$work"/20261228160000_*.sql supabase/migrations/
           "$cli" migration up --local
+          psql -X -v ON_ERROR_STOP=1 -c "select version, cardinality(statements), encode(sha256(convert_to(to_jsonb(statements)::text,'UTF8')),'hex') from supabase_migrations.schema_migrations where version in ('20261223043639','20261228160000')"
           node "$root/scripts/treasury-release-check.mjs" > "$work/after.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$work/after.sql"
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/treasury-authority/alchemy-scope.sql"
@@ -81,6 +83,10 @@ jobs:
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable row level security' 'Webhook RLS disabled'
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 disable trigger provider_observations_no_update_delete' 'Observation evidence protection drift'
           expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_evidence_check' 'Observation evidence protection drift'
+          expect_catalog_rejection 'grant update(lease_token) on provider_webhook_inbox to authenticated' 'Webhook table drift'
+          expect_catalog_rejection 'alter table provider_webhook_inbox disable row level security' 'Webhook RLS disabled'
+          expect_catalog_rejection 'alter table provider_observation_evidence_v2 drop constraint provider_observation_evidence_v2_inbox_id_tx_hash_log_index_key' 'Observation evidence protection drift'
+          expect_catalog_rejection 'alter function public.reject_ledger_mutation() security definer' 'Observation evidence protection drift'
           candidate=supabase/migrations/20261229053204_financial_integrity_and_account_concurrency.sql
           cp "$root/docs/financial/20261229053204_financial_integrity_and_account_concurrency.sql" "$candidate"
           sha256sum "$candidate"

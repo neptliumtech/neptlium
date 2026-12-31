@@ -74,6 +74,7 @@ test('an inconsistent or unrecognised zero claim fails closed', () => {
       balances: [usdc({ available_atomic: '1', total_atomic: '1' })],
     }),
     response({ state: 'ZERO', reporting: { ...zeroReporting, currency: 'usd' } }),
+    response({ state: 'ZERO', reporting: { ...zeroReporting, currency: ['USD'] } }),
     response({ state: 'NOT_INITIALIZED', balances: [usdc()] }),
     response({ state: 'VALUE' }),
     response({ state: 'SOMETHING_NEW' }),

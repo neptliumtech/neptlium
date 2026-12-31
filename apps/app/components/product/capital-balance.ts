@@ -34,7 +34,7 @@ export function formatReportingMinor(
 ): string | null {
   if (!/^\d+$/.test(minor) || !Number.isInteger(decimals) || decimals < 0 || decimals > 6)
     return null;
-  if (!/^[A-Z]{3}$/.test(currency)) return null;
+  if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) return null;
   const padded = minor.padStart(decimals + 1, '0');
   const whole = (decimals ? padded.slice(0, -decimals) : padded).replace(/^0+(?=\d)/, '');
   const fraction = decimals ? `.${padded.slice(-decimals)}` : '';
