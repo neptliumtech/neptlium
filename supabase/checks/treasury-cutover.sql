@@ -19,6 +19,15 @@ begin
       is distinct from 'postgres'::regrole::oid then
     raise exception 'Treasury ticket owner drift';
   end if;
+  if exists (select from public.treasury_command_tickets where expires_at > clock_timestamp()) then
+    raise exception 'Outstanding Treasury tickets';
+  end if;
+  if exists (select from pg_catalog.pg_locks where locktype = 'relation'
+      and database = (select oid from pg_catalog.pg_database where datname = current_database())
+      and relation = 'public.treasury_command_tickets'::regclass
+      and mode <> 'AccessShareLock' and pid is distinct from pg_backend_pid()) then
+    raise exception 'Concurrent Treasury ticket lock';
+  end if;
   -- Pin pg_proc.prosrc bytes from the two reviewed Treasury migrations.
   -- A recorded version or unchanged signature cannot certify a function body.
   for fn in
@@ -40,6 +49,9 @@ begin
          join pg_catalog.pg_language l on l.oid = p.prolang
          where p.pronamespace = 'public'::regnamespace and p.proname = fn.name
            and p.prokind = 'f' and not p.proleakproof
+           and p.proparallel = 'u' and not p.proretset
+           and p.proisstrict = (fn.name = 'treasury_ownership_message')
+           and p.provolatile::text = case when fn.name = 'treasury_ownership_message' then 's' else 'v' end
            and p.prosecdef = (fn.name <> 'treasury_ownership_message')
            and l.lanname = case when fn.name = 'treasury_ownership_message' then 'sql' else 'plpgsql' end
            and p.proconfig = array['search_path=' || fn.path]

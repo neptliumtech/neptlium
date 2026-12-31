@@ -100,6 +100,12 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
       ${check} rollback;`),
     /Treasury definition drift for stage_treasury_command/,
   );
+  await assert.rejects(
+    sql(`begin;
+      insert into public.treasury_command_tickets(operation, arguments) values ('test','{}');
+      ${check} rollback;`),
+    /Outstanding Treasury tickets/,
+  );
   // Change only the body, preserving owner, configuration, grants and version.
   await assert.rejects(
     sql(`begin;
@@ -126,6 +132,7 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
   await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
   await assert.rejects(sql(releaseSql), /Migration version mismatch/);
   for (const drift of [
+    'alter function public.stage_treasury_command(text,jsonb) stable',
     'alter function public.execute_treasury_command(uuid) security invoker',
     'grant execute on function public.stage_treasury_command(text,jsonb) to public',
     'revoke execute on function public.execute_treasury_command(uuid) from authenticated',

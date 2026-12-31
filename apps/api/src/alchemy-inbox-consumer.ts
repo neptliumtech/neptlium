@@ -40,10 +40,6 @@ export class AlchemyInboxConsumer {
     this.config = Object.freeze({ ...config });
   }
   private readonly rail: (typeof BASE_RAILS)[keyof typeof BASE_RAILS];
-  // A cursor contains only verified ancestry. Never cache attribution, leases or amounts.
-  // Eviction or process restart forces a safe replay from the highest receipt.
-  private readonly ancestry = new Map<string, { height: bigint; expected: string }>();
-
   private async rpc(method: string, params: unknown[], renew?: () => Promise<void>) {
     await renew?.();
     const response = await this.request(this.config.rpcUrl, {
@@ -201,27 +197,18 @@ export class AlchemyInboxConsumer {
         if (result.length > 100) throw unavailable();
       }
     }
-    // Anchor all observed heights to the highest receipt block. Walk the
-    // canonical headers backwards, including gaps, and reject mixed forks.
-    // Bound extra requests even for a sparse event. Never post financial state.
+    // Walk from the confirmation anchor itself. Hand off unsupported spans
+    // for reconciliation instead of consuming retries as a continuation mechanism.
     if (blockHashes.size > 0) {
-      const heights = [...blockHashes.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-      const high = heights[heights.length - 1]!;
-      const low = heights[0]!;
-      const key = heights.map((h) => h.toString() + ':' + blockHashes.get(h)).join(',');
-      const cursor = this.ancestry.get(key);
-      let expected = cursor?.expected ?? blockHashes.get(high)!;
-      const start = cursor?.height ?? high;
-      // Each invocation verifies at most 100 headers plus a fresh anchor read.
-      // Retry the entire event under a new lease. Re-fetch all receipts and routes.
-      for (let height = start; height >= low; height--) {
-        if (start - height === 100n) {
-          if (this.ancestry.size >= 32) this.ancestry.clear();
-          this.ancestry.set(key, { height, expected });
-          throw unavailable();
-        }
+      const low = [...blockHashes.keys()].reduce((a, b) => (a < b ? a : b));
+      if (BigInt(head) - low > 256n)
+        throw new ApiError(503, 'provider_capability_unavailable', 'Operator reconciliation required');
+      let expected = anchorHash;
+      for (let height = BigInt(head); height >= low; height--) {
         const number = '0x' + height.toString(16);
-        const header = await rpc('eth_getBlockByNumber', [number, false]);
+        const header = height === BigInt(head)
+          ? anchor
+          : await rpc('eth_getBlockByNumber', [number, false]);
         const actual = normalizedHash(header?.hash);
         if (
           header.number !== number ||
@@ -231,13 +218,6 @@ export class AlchemyInboxConsumer {
           throw unavailable();
         if (height > low) expected = normalizedHash(header.parentHash);
       }
-      if (cursor) {
-        const number = '0x' + high.toString(16);
-        const tip = await rpc('eth_getBlockByNumber', [number, false]);
-        if (normalizedHash(tip?.hash) !== blockHashes.get(high) || tip.number !== number)
-          throw unavailable();
-      }
-      this.ancestry.delete(key);
     }
     // Hold the confirmation height fixed across receipts, lookups and ancestry checks.
     const finalAnchor = await rpc('eth_getBlockByNumber', [head, false]);

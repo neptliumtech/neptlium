@@ -28,6 +28,7 @@ function fixture({
   mutate = () => {},
   separateBlocks = false,
   span = 1,
+  disconnected = false,
   competingFork = false,
   changeBlock = () => {},
   changeReceipt = () => {},
@@ -65,7 +66,16 @@ function fixture({
       case 'eth_getBlockByNumber':
         assert.equal(body.params[1], false);
         if (body.params[0] === tip) {
-          result = { number: '0x15', hash: secondHash };
+          result = {
+            number: tip,
+            hash: secondHash,
+            parentHash: disconnected ? secondHash : at(Number(tip) - 1),
+          };
+          break;
+        }
+        if (Number(body.params[0]) > Number(upper)) {
+          const height = Number(body.params[0]);
+          result = { number: body.params[0], hash: at(height), parentHash: at(height - 1) };
           break;
         }
         blockReads++;
@@ -160,7 +170,7 @@ test('receipt and governed route establish exact noncanonical USDC observation, 
   assert.equal(evidence.finalityState, 'CONFIRMING');
   assert.equal(evidence.recipient, recipient);
   assert.equal(evidence.fundingIntentId, 'intent-1');
-  assert.equal(renewals, 8);
+  assert.equal(renewals, 12);
   assert.doesNotMatch(JSON.stringify(calls), /eth_send|ledger_|settle|make_funding_available/);
 });
 
@@ -340,13 +350,20 @@ test('a single receipt displaced during route lookup cannot produce evidence', a
   assert.equal(reads, 2);
 });
 
-test('sparse receipts resume without emitting partial evidence at the header budget', async () => {
+test('the same head hash cannot certify receipts on a disconnected fork', async () => {
+  await assert.rejects(fixture({ disconnected: true }).consumer.resolve(payload), {
+    code: 'provider_response_invalid',
+  });
+});
+
+test('sparse receipts complete in one lease or require operator reconciliation', async () => {
   const batch = structuredClone(payload);
   batch.event.activity.push({ hash: secondHash });
-  for (const span of [99, 100]) {
+  for (const span of [99, 100, 252]) {
     const { consumer } = fixture({ separateBlocks: true, span });
-    if (span === 100)
-      await assert.rejects(consumer.resolve(batch), { code: 'provider_response_invalid' });
     assert.equal((await consumer.resolve(batch)).length, 2);
   }
+  await assert.rejects(fixture({ separateBlocks: true, span: 253 }).consumer.resolve(batch), {
+    code: 'provider_capability_unavailable',
+  });
 });

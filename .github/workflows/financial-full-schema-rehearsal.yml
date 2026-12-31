@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/financial-full-schema-rehearsal.yml'
       - 'supabase/migrations/**'
+      - 'supabase/checks/**'
+      - 'scripts/treasury-release-check.mjs'
+      - 'supabase/test/treasury-authority/**'
       - 'supabase/test/ledger-integrity/**'
       - 'docs/financial/**'
 permissions:
