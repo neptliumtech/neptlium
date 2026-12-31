@@ -16,3 +16,9 @@ test('status page exposes only public service categories', () => {
   for (const service of ['Neptlium Website','Neptlium Capital','Neptlium Treasury','Neptlium API','Neptlium Pay','Provider Ingress','Notifications','Documents']) assert.match(page, new RegExp(service));
   assert.doesNotMatch(page, /postgres|supabase|vercel function|circle api key|alchemy key/i);
 });
+
+test('status header renders the shared NXN lockup rather than a text logo', () => {
+  assert.match(page, /from '@neptlium\/ui'/);
+  assert.match(page, /<NeptliumMark[^>]*\/><NeptliumWordmark/);
+  assert.doesNotMatch(page, />NEPTLIUM</);
+});

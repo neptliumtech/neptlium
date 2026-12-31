@@ -1,3 +1,4 @@
+import { NeptliumMark, NeptliumWordmark } from '@neptlium/ui';
 const capabilityRows = [
   ['Company research', 'Available', 'Identified public-source context. Not advice or execution.'],
   ['Thesis evaluation', 'Beta', 'User-directed evaluation with inputs and outcomes kept distinct.'],
@@ -50,7 +51,8 @@ export default function DeveloperDocsHome() {
     <div className="docs-shell">
       <aside className="docs-nav" aria-label="Documentation navigation">
         <a className="docs-brand" href="#start" aria-label="Neptlium Developers home">
-          NEPTLIUM<span>Developers</span>
+          <NeptliumMark size={24} decorative />
+          <span><NeptliumWordmark width={98} decorative /><small>Developers</small></span>
         </a>
         <nav>
           {navigation.map(([label, href]) => (

@@ -13,7 +13,7 @@
 body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 .pay-shell { min-height: 100vh; display: grid; place-items: center; padding: 28px; }
 .pay-card { width: min(620px, 100%); border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 28px; }
-.pay-brand { font-size: 12px; letter-spacing: .12em; font-weight: 700; }
+.pay-brand { display: flex; align-items: center; gap: 10px; }
 .pay-kicker { margin-top: 36px; color: var(--teal); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
 .pay-title { margin: 8px 0 8px; font-size: 32px; letter-spacing: -.03em; }
 .pay-copy { color: var(--muted); line-height: 1.6; }

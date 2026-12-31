@@ -14,7 +14,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--canvas); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
 .status-shell { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 42px 0 80px; }
-.status-brand { font-size: 13px; letter-spacing: .08em; font-weight: 700; }
+.status-brand { display: flex; align-items: center; gap: 10px; }
 .status-title { margin: 34px 0 8px; font-size: 38px; letter-spacing: -.035em; }
 .status-copy { color: var(--muted); line-height: 1.6; }
 .status-overall { margin-top: 28px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }

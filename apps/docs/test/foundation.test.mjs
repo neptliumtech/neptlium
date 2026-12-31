@@ -33,3 +33,9 @@ test('developer docs preserve the complete authority and financial-state sequenc
   ])
     assert.match(page, new RegExp(distinction));
 });
+
+test('docs navigation renders the shared NXN lockup rather than a text logo', () => {
+  assert.match(page, /from '@neptlium\/ui'/);
+  assert.match(page, /<NeptliumMark[\s\S]*?<NeptliumWordmark/);
+  assert.doesNotMatch(page, /NEPTLIUM<span>/);
+});
