@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Brand } from './brand';
 import { MobileNavigation } from './mobile-navigation';
-import { NAVIGATION } from '@/lib/content/public-architecture';
+import { AUDIENCE_NAVIGATION, NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
 export function SiteHeader() {
@@ -77,6 +77,11 @@ export function SiteHeader() {
             onPointerDownCapture={(event) => { lastPointerType.current = event.pointerType; }}
             onKeyDownCapture={() => { lastPointerType.current = null; }}
           >
+            {AUDIENCE_NAVIGATION.map((item) => (
+              <Link className="desktop-domain-link" key={item.href} href={item.href} aria-current={path === item.href ? 'page' : undefined} onFocus={() => setOpenMenu(null)} onPointerEnter={() => setOpenMenu(null)}>
+                {item.label}
+              </Link>
+            ))}
             {NAVIGATION.map((item) => {
               const hasMenu = item.links.length > 1;
               const menuId = `command-nav-menu-${item.label.toLowerCase()}`;

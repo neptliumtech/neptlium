@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Brand } from './brand';
 import { SocialIcon } from './social-icon';
 import { AppearanceControl } from './appearance-control';
-import { FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
+import { AUDIENCE_NAVIGATION, FOOTER_UTILITY_LINKS, FOOTER_NAVIGATION } from '@/lib/content/public-architecture';
 import { DISCLOSURES, SITE, FOOTER_SOCIAL_LINKS } from '@/lib/content/site';
 
 const legalLinks = [
@@ -17,6 +17,12 @@ const legalLinks = [
   ['Accessibility', '/accessibility'],
 ] as const;
 
+function MarketingAudienceLinks() {
+  return <div className="footer-audience-links" role="group" aria-label="Financial workspaces">
+    {AUDIENCE_NAVIGATION.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
+  </div>;
+}
+
 export function SiteFooter() {
   return (
     <footer className="neptlium-minimal-footer" data-sovereign-plane="obsidian" aria-label="Neptlium footer">
@@ -25,6 +31,7 @@ export function SiteFooter() {
           <div className="neptlium-minimal-footer__identity">
             <Brand />
             <p>Capital, intelligently managed.</p>
+            <MarketingAudienceLinks />
           </div>
           {FOOTER_NAVIGATION.map((group) => (
             <nav className="footer-desktop-group" key={group.label} aria-label={group.label}>

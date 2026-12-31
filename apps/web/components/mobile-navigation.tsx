@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { MarketingIcon } from '@/components/marketing-icon';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Brand } from './brand';
-import { NAVIGATION } from '@/lib/content/public-architecture';
+import { AUDIENCE_NAVIGATION, NAVIGATION } from '@/lib/content/public-architecture';
 import { SITE } from '@/lib/content/site';
 
 export function MobileNavigation({ path, onClose, triggerRef }: { path: string; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null>; }) {
@@ -16,7 +16,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
   const activeNavigation = activeSection
     ? NAVIGATION.find((section) => section.label === activeSection)
     : undefined;
-  const audienceLinks = NAVIGATION.flatMap((section) => section.groups.flatMap((group) => group.links)).filter((link) => link.href === '/personal' || link.href === '/business');
+  const audienceLinks = AUDIENCE_NAVIGATION;
   const activeLinks = activeNavigation
     ? activeNavigation.links.filter((link) => link.href !== activeNavigation.href)
     : [];
@@ -119,7 +119,7 @@ export function MobileNavigation({ path, onClose, triggerRef }: { path: string; 
                 <span>{section.label}</span><MarketingIcon name="next" />
               </button>
               <div className="mobile-section-links">
-                {section.links.filter((link) => section.label === 'Solutions' || link.href === '/company' || link.href === '/contact').map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
+                {section.links.filter((link) => section.label === 'Solutions' || link.href === '/company').map((link) => <Link key={link.href} href={link.href} onClick={onClose} aria-current={path === link.href ? 'page' : undefined}>{link.label}</Link>)}
               </div>
             </section>)}
 

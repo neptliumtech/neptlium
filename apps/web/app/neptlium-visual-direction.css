@@ -1953,3 +1953,26 @@ html[data-theme='light'] .brand-mark-flow path:nth-child(2) { fill: #829A96; }
 .site-header .brand-mark-flow path:nth-child(3) { fill: #788489; }
 html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(1) { fill: #829A96; }
 html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+
+/* Corporate shell convergence: the canonical cascade owns compact rhythm. */
+@media (min-width: 68rem) {
+  .capital-command-bar .nav-shell { gap: clamp(.75rem, 1.3vw, 1.5rem); }
+  .desktop-command-nav { gap: clamp(.25rem, .8vw, .75rem); }
+  .desktop-command-nav > .desktop-domain-link { padding-inline: .4rem; white-space: nowrap; }
+}
+html[data-neptlium-surface='web'] .mobile-audience-entry { padding: var(--space-3) var(--space-5); }
+html[data-neptlium-surface='web'] .mobile-section-label { min-height: 44px; font-size: var(--text-body-lg); }
+html[data-neptlium-surface='web'] .mobile-nav-grid section { padding-block: var(--space-2); }
+html[data-neptlium-surface='web'] .mobile-nav-detail-group { margin-top: var(--space-4); }
+html[data-neptlium-surface='web'] .neptlium-footer-directory { gap: var(--space-4); padding-block: 0 var(--space-4); }
+html[data-neptlium-surface='web'] .neptlium-footer-directory nav { gap: 0; }
+html[data-neptlium-surface='web'] .neptlium-footer-directory nav a { line-height: 1.35; }
+html[data-neptlium-surface='web'] .neptlium-minimal-footer__shell { padding-block: clamp(2rem, 4vw, 3.5rem) var(--space-5); }
+.neptlium-minimal-footer__social { border-top: 0; padding-block: var(--space-2); }
+.footer-audience-links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.footer-audience-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--web-type-footer); text-decoration: underline; text-underline-offset: .2em; }
+.mobile-command-head .brand-mark-flow path:nth-child(1) { fill: #829A96; }
+.mobile-command-head .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+.mobile-command-head .brand-mark-flow path:nth-child(3) { fill: #788489; }
+html[data-theme='light'] .mobile-command-head .brand-mark-flow path:nth-child(1) { fill: #829A96; }
+html[data-theme='light'] .mobile-command-head .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }

@@ -206,7 +206,7 @@ test.describe('Neptlium unified marketing release', () => {
     );
     await page.goto('/', { waitUntil: 'networkidle' });
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
-    for (const label of ['Solutions', 'Company']) {
+    for (const label of ['Personal', 'Business', 'Solutions', 'Company']) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible();
     }
     for (const label of ['Products', 'Platform', 'Insights']) {

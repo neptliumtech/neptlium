@@ -236,13 +236,19 @@ export const LEARNING_RESOURCES = [
   { label: 'Brand assets', href: '/company/brand', description: 'Official logo, wordmark and icon downloads.' },
 ] as const satisfies readonly NavigationLink[];
 
+// The audience entrances are shared across desktop and mobile discovery.
+export const AUDIENCE_NAVIGATION = [
+  { label: 'Personal', href: '/personal', description: 'Explore your personal financial workspace.' },
+  { label: 'Business', href: '/business', description: 'Explore business financial operations.' },
+] as const satisfies readonly NavigationLink[];
+
 export type NavigationGroup = { readonly label: string; readonly links: readonly NavigationLink[] };
 
 // Insights has no published original articles; it is not a primary destination.
 export const NAVIGATION = [
   { label: 'Solutions', href: '/solutions', description: 'Find the financial experience that fits you.', links: PRIMARY_SOLUTIONS, groups: [
-    { label: 'For individuals', links: [{ label: 'Personal', href: '/personal', description: 'Explore your personal financial workspace.' }, ...CAPITAL_CAPABILITIES] },
-    { label: 'For businesses', links: [{ label: 'Business', href: '/business', description: 'Explore business financial operations.' }, ...TREASURY_CAPABILITIES] },
+    { label: 'For individuals', links: [AUDIENCE_NAVIGATION[0], ...CAPITAL_CAPABILITIES] },
+    { label: 'For businesses', links: [AUDIENCE_NAVIGATION[1], ...TREASURY_CAPABILITIES] },
   ] as readonly NavigationGroup[] },
   { label: 'Company', href: '/company', description: 'Discover Neptlium and our approach.', links: [
     { label: 'About Neptlium', href: '/company', description: 'Our purpose and direction.' },

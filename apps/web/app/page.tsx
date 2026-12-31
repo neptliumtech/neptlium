@@ -40,7 +40,7 @@ export default function HomePage() {
           <div>
             <p className={styles.eyebrow}>NEPTLIUM / Financial technology</p>
             <h1 id="home-title" data-npt-nts="hero">A clearer way forward in finance.</h1>
-            <p className={styles.lead}>Explore digital asset Portfolio and investment research for individuals, and payments and Treasury for businesses.</p>
+            <p className={styles.lead}>Explore your digital assets and investment ideas. Understand business liquidity, payments and financial operations. One Neptlium, two distinct financial workspaces.</p>
             <div className={styles.actions}>
               <MarketingLink variant="primary" href="/solutions">Explore solutions <MarketingIcon name="forward" /></MarketingLink>
               <MarketingLink variant="secondary" href="/company">About Neptlium</MarketingLink>
@@ -53,7 +53,7 @@ export default function HomePage() {
         <div className={styles.shell}>
           <h2 id="audience-title">Choose your financial workspace.</h2>
           <div className={styles.audienceEditorial}>
-            {([{ label: 'Personal', href: '/personal', kind: 'capital', description: 'Digital asset Portfolio and investment research, with clear financial records.' }, { label: 'Business', href: '/business', kind: 'treasury', description: 'Payments, liquidity and governed Treasury operations.' }] as const).map(item => <article key={item.href} className={styles.audienceEditorialCard}>
+            {([{ label: 'Personal', href: '/personal', kind: 'capital', description: 'Explore digital asset exposure, research investment ideas and understand financial records.' }, { label: 'Business', href: '/business', kind: 'treasury', description: 'Explore liquidity needs, payment workflows and the controls that govern business finances.' }] as const).map(item => <article key={item.href} className={styles.audienceEditorialCard}>
               <SolutionArt kind={item.kind} wide />
               <div className={styles.audienceEditorialCopy}><h3>{item.label}</h3><p>{item.description}</p><MarketingLink variant="textLink" href={item.href}>Explore {item.label} <MarketingIcon name="forward" /></MarketingLink></div>
             </article>)}
