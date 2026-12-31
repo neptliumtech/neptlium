@@ -27,3 +27,11 @@ test('local vitals report only metric names and values during development', () =
   assert.ok(source.includes("console.debug('[web-vitals]', name, value)"));
   assert.doesNotMatch(source, /fetch\s*\(|sendBeacon|XMLHttpRequest|WebSocket|localStorage|sessionStorage|document\.|location\./);
 });
+
+test('Web pins the Vitest server peer to a reviewed development dependency', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.match(manifest.devDependencies.vite, /^\d+\.\d+\.\d+$/);
+  assert.equal(manifest.dependencies.vite, undefined);
+  const installed = JSON.parse(readFileSync(new URL('../node_modules/vite/package.json', import.meta.url), 'utf8'));
+  assert.equal(installed.version, manifest.devDependencies.vite);
+});

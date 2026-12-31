@@ -12,6 +12,8 @@ test('homepage uses a full-bleed motion-safe architectural artwork, not a repeat
   assert.match(art, /<picture/);
   assert.match(art, /alt="" fill/);
   assert.match(art, /fetchPriority="high"/);
+  assert.ok(art.includes('href="/marketing/sovereign/digital-infrastructure-1280.webp" media="(width > 760px)"'));
+  assert.ok(css.includes('digital-infrastructure-1280.webp'));
   assert.match(art, /aria-hidden="true"/);
   assert.doesNotMatch(art, /NXN_MARK_PATH|NXN_OUTLINE|<svg|animate|requestAnimationFrame|<video|<iframe/);
   assert.match(css, /\.art\s*\{[\s\S]*?inset: 0/);

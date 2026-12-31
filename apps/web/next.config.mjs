@@ -3,6 +3,7 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   transpilePackages: ['@neptlium/ui'],
+  experimental: { optimizePackageImports: ['@neptlium/ui'] },
   async redirects() {
     return [
       { source: '/docs', destination: 'https://docs.neptlium.com', permanent: true },

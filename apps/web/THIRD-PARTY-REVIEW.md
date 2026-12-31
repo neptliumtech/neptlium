@@ -62,3 +62,22 @@ real pnpm lockfile regeneration, refreshed advisory inventory and exact-head
 regression evidence as release prerequisites. Do not assume that 16.5.2
 resolves every advisory or that hosting mitigates every affected code path.
 This is an upstream checkpoint, not a package upgrade or vulnerability clearance.
+
+## Release hardening 023
+
+The [disposition register](./web-advisory-dispositions.csv) supersedes the
+vulnerable versions recorded above. Next and its analyzer now use 16.5.3
+(MIT). PostCSS 8.5.35, Vitest 5.1.2 and Vite 8.4.6 are MIT licensed.
+Vite is an explicit development pin for the existing Vitest peer. The shared
+UI's existing Next peer range accepts the same 16.5.3 lock resolution.
+Other applications retain their own framework pins. The lockfile is shared.
+
+Three parent-specific pnpm overrides constrain only Babel 7.29.7 build
+tooling to compatible Browserslist and semver versions. Remove those pins
+once a regenerated lock resolves safe versions and the audit is repeated.
+
+At review time the Web inventory contained 192 installed name/version pairs.
+All 51 historical findings cleared their patched floors and no installed
+pair matched an affected version in the fresh full audit. There were 84
+workspace findings outside this graph, including eight critical and 44 high.
+This snapshot cannot substitute for a fresh check before release.

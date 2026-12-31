@@ -21,6 +21,11 @@ function filesUnder(root) {
 
 function routeExists(href) {
   const pathname = href.split('#')[0].split('?')[0] || '/';
+  // Image preloads use href too. Verify the actual public asset and its format.
+  if (/^\/marketing\/[a-z0-9/-]+\.webp$/.test(pathname)) {
+    const asset = readFileSync(join(webRoot, 'public', pathname));
+    return asset.toString('ascii', 0, 4) === 'RIFF' && asset.toString('ascii', 8, 12) === 'WEBP';
+  }
   if (pathname.startsWith('/investments/')) return existsSync(join(appRoot, 'investments/[slug]/page.tsx'));
   if (pathname === '/') return existsSync(join(appRoot, 'page.tsx'));
   return existsSync(join(appRoot, pathname.replace(/^\//, ''), 'page.tsx'));
