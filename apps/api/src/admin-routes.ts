@@ -265,6 +265,8 @@ export async function handleAdminRoute(
         sha256(signature),
       ]),
     );
+    if (Number(challenge.verification_attempts) >= 5 && destination.verification_state !== 'verified')
+      throw new ApiError(429, 'treasury_challenge_attempts_exceeded', 'Ownership challenge verification attempts are exhausted');
     const replay = Boolean(challenge.consumed_at);
     if (!replay)
       assertChallengeUsable({

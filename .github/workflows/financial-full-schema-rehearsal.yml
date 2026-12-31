@@ -31,7 +31,8 @@ jobs:
           cli="$work/supabase"
           mkdir "$work/project"
           cd "$work/project"
-          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DATABASE_URL PGHOST PGPORT PGUSER PGPASSWORD PGSERVICE PGOPTIONS
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD DATABASE_URL
+          for variable in ${!PG@}; do unset "$variable"; done
           "$cli" --version
           "$cli" init --help
           "$cli" init
@@ -45,6 +46,13 @@ jobs:
           "$cli" migration list --help
           "$cli" migration list --local
           export PGHOST=127.0.0.1 PGPORT=54322 PGUSER=postgres PGPASSWORD=postgres PGDATABASE=postgres
+          export PGHOSTADDR=127.0.0.1
+          # Compare the forwarded server against the container created by this project.
+          identity='select system_identifier from pg_control_system()'
+          expected=$(docker exec supabase_db_project psql -U postgres -d postgres -XAt -v ON_ERROR_STOP=1 -c "$identity")
+          [[ "$expected" =~ ^[0-9]+$ ]]
+          actual=$(psql -XAt -v ON_ERROR_STOP=1 -c "$identity")
+          test "$actual" = "$expected"
           psql -X -v ON_ERROR_STOP=1 -c 'select version()'
           psql -X -v ON_ERROR_STOP=1 -f "$root/supabase/test/ledger-integrity/full-schema-grants.sql"
           candidate=supabase/migrations/20261229053204_financial_integrity_and_account_concurrency.sql

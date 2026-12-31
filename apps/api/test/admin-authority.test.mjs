@@ -508,7 +508,16 @@ test('Treasury only stages proof after checking signer, issuer, expiry and durab
   assert.equal(verified[0].p_actor_id, 'user-1');
   assert.equal(verified[0].p_expires_at, expiry);
   assert.match(verified[0].p_evidence_digest, /^[a-f0-9]{64}$/);
+  challenge.verification_attempts = 4;
+  assert.equal(await submit({ signature: '0x00' }), 400);
+  assert.equal(failures.length, 2);
+  challenge.verification_attempts = 5;
   challenge.consumed_at = new Date().toISOString();
+  assert.equal(await submit({ signature: '0x00' }), 429);
+  assert.equal(await submit({ signature }), 429);
+  assert.equal(failures.length, 2);
+  assert.equal(verified.length, 1);
+  destination.verification_state = 'verified';
   assert.equal(await submit({ signature: await signer.signMessage({ message: 'other' }) }), 400);
   assert.equal(verified.length, 1);
   assert.equal(await submit({ signature }), 200);

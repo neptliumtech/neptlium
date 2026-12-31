@@ -12,6 +12,7 @@ declare
   postings jsonb := '[{"account_id":"10000000-0000-4000-8000-000000000001","direction":"debit","amount_atomic":"100","asset":"USDC","network":"ethereum"},{"account_id":"10000000-0000-4000-8000-000000000002","direction":"credit","amount_atomic":"100","asset":"USDC","network":"ethereum"}]';
   invalid jsonb;
   amount text;
+  failed_constraint text;
 begin
   begin
     perform public.post_balanced_journal(owner,'test',gen_random_uuid(),'test',null,null);
@@ -48,6 +49,8 @@ begin
     perform public.post_balanced_journal(owner,'reversal',gen_random_uuid(),'test',original,postings);
     raise exception 'FAIL: duplicate reversal accepted';
   exception when unique_violation then
+    get stacked diagnostics failed_constraint = constraint_name;
+    if failed_constraint is distinct from 'ledger_journals_single_full_reversal' then raise; end if;
     if not exists(select 1 from public.ledger_journals where reversal_of=original) then raise; end if;
   end;
   if (select count(*) from public.ledger_journals where owner_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb') <> 2 then raise exception 'FAIL: journal rollback'; end if;
