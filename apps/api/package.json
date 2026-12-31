@@ -19,7 +19,7 @@
   "dependencies": {
     "@circle-fin/developer-controlled-wallets": "^10.8.0",
     "bip322-js": "3.0.0",
-    "bitcoinjs-lib": "7.0.1",
+    "bitcoinjs-lib": "7.0.5",
     "bs58": "6.0.0",
     "viem": "2.55.19"
   },
