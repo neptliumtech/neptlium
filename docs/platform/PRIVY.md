@@ -8,6 +8,12 @@ Supabase Auth authenticates the customer. Neptlium resolves the immutable princi
 
 PR #361 combines #300, #302, #304 and #355 (including #351). The source adapters are development-scoped and unmounted. The Personal binding SQL is a rehearsal. Do not treat these as deployed production capability. PR #326 remains historical architecture evidence; reconcile its other documentation changes separately.
 
+### Authenticated evidence reads
+
+The unmounted development adapter `observePrivyDevelopmentPolicyEvidence` resolves the Supabase subject through the Privy custom-auth lookup. It reads the [wallet](https://docs.privy.io/api-reference/wallets/get.md), [key quorum](https://docs.privy.io/api-reference/key-quorums/get.md) and each [policy](https://docs.privy.io/api-reference/policies/get.md) under one server credential. Only identifiers from the trusted binding select endpoints. It checks customer-only ownership and compares complete responses against independently approved server snapshots. Missing evidence or policy drift blocks verification.
+
+These sequential reads cannot establish an atomic snapshot, durable ownership, app mode or transaction approval. Keep production credentials out of this adapter. Policy changes require independent review before replacing pinned snapshots.
+
 ## Production activation sequence
 
 1. Verify production Privy app identity, custom-auth issuer/JWKS, server-only credential scope and actual wallet/quorum/policy responses. Do not expose secrets or customer records.

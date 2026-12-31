@@ -1,3 +1,4 @@
+import { observePrivyDevelopmentPolicyEvidence } from '../dist/privy-wallet-observation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyPrivyCustomerQuorumEvidence, verifyPrivyPolicyEvidence } from '../dist/privy-customer-quorum-evidence.js';
@@ -146,4 +147,71 @@ test('rejects policy drift, missing coverage and malformed approvals', () => {
   const invalid = structuredClone(snapshots);
   invalid[0].rules = [];
   assert.throws(() => policies(invalid, invalid), { code: 'provider_wallet_conflict' });
+});
+
+const credentials = { ...scope, readOnlyAppSecret: 'fixture-only' };
+function reader(replies, onRead = () => {}) {
+  const calls = [];
+  return {
+    calls,
+    request: async (url, init) => {
+      calls.push({ url, init });
+      onRead();
+      const reply = replies.shift();
+      return reply instanceof Response ? reply : Response.json(reply);
+    },
+  };
+}
+const customer = { id: binding.privyUserId, is_guest: false };
+
+test('uses one authenticated read scope and pinned identities throughout policy observation', async () => {
+  const config = { ...credentials };
+  const expected = structuredClone(binding);
+  const { calls, request } = reader([customer, wallet, quorum, ...snapshots], () => {
+    config.appId = 'other';
+    expected.expectedPolicyIds[0] = 'other';
+  });
+  const evidence = await observePrivyDevelopmentPolicyEvidence(config, principal, expected, snapshots, request);
+  assert.equal(evidence.policyContentVerified, true);
+  assert.equal(evidence.signingAuthorized, false);
+  assert.equal(evidence.canonical, false);
+  assert.deepEqual(calls.map(call => call.url), [
+    'users/custom_auth/id', 'wallets/test-wallet', 'key_quorums/test-quorum',
+    'policies/policy-a', 'policies/policy-b',
+  ].map(path => 'https://api.privy.io/v1/' + path));
+  assert.deepEqual(calls.map(call => call.init.method), ['POST', 'GET', 'GET', 'GET', 'GET']);
+  for (const { init } of calls) {
+    assert.equal(init.headers['privy-app-id'], scope.appId);
+    assert.equal(init.headers.authorization, 'Basic ' + Buffer.from('test-app:fixture-only').toString('base64'));
+    assert.equal(init.redirect, 'error');
+    assert.equal(init.cache, 'no-store');
+  }
+  assert.doesNotMatch(JSON.stringify(evidence), /fixture-only|eth_sendTransaction/);
+});
+
+test('refuses mismatched scope or unsafe identifiers before provider contact', async () => {
+  const { calls, request } = reader([]);
+  for (const patch of [
+    { environment: 'production' }, { appId: 'other' }, { expectedPolicyIds: ['../other', 'a'] },
+    { expectedPolicyIds: ['a', 'a'] }, { ownerQuorumId: ['invalid'] },
+  ]) {
+    await assert.rejects(observePrivyDevelopmentPolicyEvidence(
+      credentials, principal, { ...binding, ...patch }, snapshots, request,
+    ));
+  }
+  assert.equal(calls.length, 0);
+});
+
+test('fails closed on changed ownership, swapped response IDs, drift and partial reads', async () => {
+  for (const replies of [
+    [{ ...quorum, user_ids: [] }],
+    [quorum, snapshots[1], snapshots[0]],
+    [quorum, snapshots[0], { ...snapshots[1], owner_id: 'other' }],
+    [quorum, snapshots[0], new Response('private-response', { status: 503 })],
+  ]) {
+    const { request } = reader([customer, wallet, ...replies]);
+    await assert.rejects(observePrivyDevelopmentPolicyEvidence(credentials, principal, binding, snapshots, request),
+      error => ['provider_wallet_conflict', 'provider_unavailable'].includes(error.code) &&
+        !error.message.includes('private-response'));
+  }
 });

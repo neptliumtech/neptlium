@@ -247,3 +247,7 @@ Read-only inspection of the previously designated merchant confirmed charges and
 ### Stripe crypto onramp preparation
 
 An isolated server-only prefill boundary is prepared for USDC/Base. It builds locked Stripe wallet parameters only for an authenticated owner's authorized funding intent with an active matching deposit route. This is not a live onramp integration, nor a provider or custody approval. Session minting, durable ownership mapping, provider-event verification, independent delivery evidence, reconciliation and release remain separate gates. See [Funding](../financial/FUNDING.md#stripe-crypto-onramp--proposed-integration-2026-12-16).
+
+### Stripe inbox identity checks
+
+For platform subscription changes, validate the event resource type and mode and any expanded customer or subscription objects before generating a command. An expanded Checkout subscription must agree with the session customer when supplied. Older snapshots without expansions remain supported. Contradictions fail on first delivery and on inbox recovery.

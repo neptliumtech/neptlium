@@ -160,6 +160,34 @@ function classifyStripeEvent(event: VerifiedStripeEvent): Exclude<StripeIngressD
   return { action: 'ignored', reason: 'unsupported_event_type' };
 }
 
+// Older inbox snapshots may omit expansion fields. Never discard contradictory
+// identity or mode evidence when reducing expanded resources to IDs.
+function validateSubscriptionSnapshot(event: VerifiedStripeEvent, command: StripeSubscriptionMutation) {
+  function check(resource: unknown, kind: string) {
+    if (!resource || typeof resource !== 'object' || Array.isArray(resource)) return;
+    const record = resource as Record<string, unknown>;
+    if (
+      ('object' in record && record.object !== kind) ||
+      ('livemode' in record && record.livemode !== event.payload.livemode)
+    )
+      throw new ApiError(422, 'invalid_webhook', 'Stripe resource type or mode mismatch');
+    return record;
+  }
+
+  const snapshot = eventObject(event);
+  const checkout = command.kind === 'activate_checkout';
+  check(snapshot, checkout ? 'checkout.session' : 'subscription');
+  check(snapshot?.customer, 'customer');
+  if (!checkout) return;
+
+  const subscription = check(snapshot?.subscription, 'subscription');
+  if (subscription && 'customer' in subscription) {
+    check(subscription.customer, 'customer');
+    if (idFromExpandable(subscription.customer) !== command.customerId)
+      throw new ApiError(422, 'invalid_webhook', 'Stripe subscription customer mismatch');
+  }
+}
+
 export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngressDisposition {
   if (event.payload.id !== event.id || event.payload.livemode !== (event.environment === 'live') ||
       !Number.isSafeInteger(event.payload.created) || Number(event.payload.created) < 0)
@@ -169,6 +197,7 @@ export function stripeIngressDisposition(event: VerifiedStripeEvent): StripeIngr
   if (event.payload.account != null || event.payload.context != null)
     return { action: 'ignored', reason: 'unsupported_stripe_account_scope' };
   const result = classifyStripeEvent(event);
+  if (result.action === 'subscription_update') validateSubscriptionSnapshot(event, result.command);
   return result.action === 'subscription_update' ? { ...result, command: { ...result.command,
     eventCreated: Number(event.payload.created), eventId: event.id, environment: event.environment } } : result;
 }

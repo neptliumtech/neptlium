@@ -260,3 +260,44 @@ test('signed scoped Stripe events are retained without changing platform subscri
   const platform = await run({ ...base, account: null, context: null });
   assert.equal(finish(platform.calls).p_disposition.command.kind, 'activate_checkout');
 });
+
+test('Stripe snapshot route, mode and expanded customer must agree before activation', async () => {
+  const customer = { object: 'customer', id: 'cus_test', livemode: false };
+  const subscription = { object: 'subscription', id: 'sub_test', livemode: false, customer };
+  const checkout = {
+    ...base.data.object,
+    object: 'checkout.session',
+    livemode: false,
+    customer,
+    subscription,
+  };
+  const session = (changes) => ({ ...base, data: { object: { ...checkout, ...changes } } });
+  const valid = await run(session({}));
+  assert.equal(finish(valid.calls).p_disposition.command.subscriptionId, 'sub_test');
+  for (const changes of [
+    { object: 'subscription' },
+    { livemode: true },
+    { customer: { ...customer, livemode: true } },
+    { subscription: { ...subscription, object: 'invoice' } },
+    { subscription: { ...subscription, customer: 'cus_other' } },
+    { subscription: { ...subscription, customer: { ...customer, livemode: true } } },
+  ]) {
+    const { calls } = await run(session(changes));
+    assert.equal(finish(calls), undefined);
+    assert.ok(calls.some((call) => call.url.endsWith('/rpc/fail_provider_webhook_v2')));
+  }
+  const replay = await run(base, {
+    claim: {
+      acquired: true,
+      state: 'processing',
+      token: 'retry',
+      payload: {
+        ...base,
+        type: 'customer.subscription.updated',
+        data: { object: { ...subscription, status: 'active', livemode: true } },
+      },
+    },
+  });
+  assert.equal(finish(replay.calls), undefined);
+  assert.ok(replay.calls.some((call) => call.body.p_token === 'retry'));
+});

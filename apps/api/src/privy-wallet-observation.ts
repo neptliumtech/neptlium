@@ -1,4 +1,9 @@
 import type { AuthenticatedPrincipal } from './authentication.js';
+import {
+  verifyPrivyCustomerQuorumEvidence,
+  verifyPrivyPolicyEvidence,
+  type PrivyQuorumExpectedBinding,
+} from './privy-customer-quorum-evidence.js';
 import { ApiError } from './errors.js';
 
 /**
@@ -66,13 +71,27 @@ export async function observePrivyDevelopmentWallet(
   binding: PrivyWalletBinding,
   request: typeof fetch = fetch,
 ): Promise<PrivyWalletObservation> {
+  const { observation } = await readWallet({ ...config }, { ...principal }, { ...binding }, request);
+  return observation;
+}
+
+async function readWallet(
+  config: PrivyObservationConfig,
+  principal: AuthenticatedPrincipal,
+  binding: PrivyWalletBinding,
+  request: typeof fetch,
+) {
   if (config.environment !== 'development' || binding.environment !== 'development')
     throw new ApiError(403, 'provider_environment_mismatch', 'Privy observation is restricted to development');
 
-  if (!PROVIDER_ID.test(config.appId) || !config.readOnlyAppSecret || config.readOnlyAppSecret !== config.readOnlyAppSecret.trim())
+  if (typeof config.appId !== 'string' || !PROVIDER_ID.test(config.appId) ||
+      typeof config.readOnlyAppSecret !== 'string' || !config.readOnlyAppSecret || config.readOnlyAppSecret !== config.readOnlyAppSecret.trim())
     throw new ApiError(503, 'provider_not_configured', 'Privy read-only credentials are not configured');
 
   if (
+    typeof principal.id !== 'string' || typeof principal.providerSubject !== 'string' ||
+    typeof binding.walletId !== 'string' || typeof binding.ownerQuorumId !== 'string' ||
+    typeof binding.privyUserId !== 'string' || typeof binding.address !== 'string' ||
     principal.provider !== 'SUPABASE_AUTH' ||
     !UUID.test(principal.id) ||
     !UUID.test(principal.providerSubject) ||
@@ -99,6 +118,7 @@ export async function observePrivyDevelopmentWallet(
           accept: 'application/json',
         },
         redirect: 'error',
+        cache: 'no-store',
         signal: AbortSignal.timeout(8_000),
       });
     } catch {
@@ -141,7 +161,7 @@ export async function observePrivyDevelopmentWallet(
   // Confirming a previously approved owner quorum reference is not proof that
   // the quorum is still user-only. A separate ownership/policy recheck and
   // bank/chain/Stripe evidence gate must precede any financial use.
-  return {
+  const observation: PrivyWalletObservation = {
     provider: 'privy',
     environment: 'development',
     principalId: principal.id,
@@ -154,4 +174,37 @@ export async function observePrivyDevelopmentWallet(
     canonical: false,
     fundingAuthorized: false,
   };
+  return { observation, wallet, lookup };
+}
+
+/** Read the full evidence set under one server credential and an immutable
+ * snapshot of the server-resolved binding. No provider-supplied ID selects a URL.
+ */
+export async function observePrivyDevelopmentPolicyEvidence(
+  config: PrivyObservationConfig,
+  principal: AuthenticatedPrincipal,
+  binding: PrivyQuorumExpectedBinding,
+  approvedSnapshots: readonly unknown[],
+  request: typeof fetch = fetch,
+) {
+  const ids = binding.expectedPolicyIds;
+  if (!Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length ||
+      !Array.from(ids).every(id => typeof id === 'string' && PROVIDER_ID.test(id)) ||
+      !Array.isArray(approvedSnapshots) || approvedSnapshots.length !== ids.length)
+    throw conflict();
+
+  const scope = { ...config };
+  const customer = { ...principal };
+  const expected = { ...binding, expectedPolicyIds: [...ids] };
+  const approved = structuredClone(approvedSnapshots);
+  const { wallet, lookup } = await readWallet(scope, customer, expected, request);
+  const quorum = await lookup('/v1/key_quorums/' + expected.ownerQuorumId, { method: 'GET' });
+  verifyPrivyCustomerQuorumEvidence(scope, customer, expected, wallet, quorum);
+  const policies = [];
+  for (const id of expected.expectedPolicyIds) {
+    const policy = await lookup('/v1/policies/' + id, { method: 'GET' });
+    if (policy.id !== id) throw conflict();
+    policies.push(policy);
+  }
+  return verifyPrivyPolicyEvidence(scope, customer, expected, wallet, quorum, approved, policies);
 }
