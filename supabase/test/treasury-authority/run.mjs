@@ -1,5 +1,8 @@
 // Run only on a disposable local PostgreSQL 17 cluster as postgres.
-import { preflightSql, releaseSql } from '../../../scripts/treasury-release-check.mjs';
+import {
+  treasuryOnlyBefore as preflightSql,
+  treasuryOnlyAfter as releaseSql,
+} from '../../../scripts/treasury-release-check.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';

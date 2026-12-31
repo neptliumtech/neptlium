@@ -50,8 +50,8 @@ begin
           and encode(sha256(convert_to(statements[1], 'UTF8')), 'hex') = '${Object.values(pinned)[0]}')
         -- Pinned CLI 3.8.0 splits the same checked source in a clean replay.
         or (cardinality(statements) = 45
-          and encode(sha256(convert_to(array_to_string(statements, chr(10)), 'UTF8')), 'hex')
-            = 'afb564fd8ae620325027e728f4aaed9d9528d7e2db99378c8b6c8b3033525593')
+          and encode(sha256(convert_to(to_jsonb(statements)::text, 'UTF8')), 'hex')
+            = '5c57017a8647f3854fa90b81aca6e6fb3dcca0ebd3f23d2a28cafa1a6a4377cd')
       )
   ) then
     raise exception 'Historical webhook migration mismatch';
@@ -63,8 +63,9 @@ ${phaseCheck}
 rollback;`;
 }
 
-export const releaseSql = generate(versions, check);
-export const preflightSql = generate(
+// The reduced Treasury fixture does not install the webhook schema.
+export const treasuryOnlyAfter = generate(versions, check);
+export const treasuryOnlyBefore = generate(
   versions.filter((version) => version < cutover),
   `do $before$
 begin
@@ -77,16 +78,21 @@ begin
 end
 $before$;`,
 );
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const args = process.argv.slice(2);
-  if (args.length > 1 || (args.length && args[0] !== '--before'))
-    throw new Error('Expected no argument or --before');
+function completePhase(phase, before) {
   const afterCatalog = readFileSync(new URL('../checks/webhook-catalog.sql', migrations), 'utf8');
   const afterDigest = '0eb0b9cd86b95e57c5abcb7df2bf21167b94189c212ece668b12137de495bb96';
   const beforeDigest = 'd91335f93f5638ee9eb694c67625c104613917f78352864ce4842dbe9cb3dabf';
   if (afterCatalog.split(afterDigest).length !== 2) throw new Error('Completion check missing');
-  const catalog = args.length ? afterCatalog.replace(afterDigest, beforeDigest) : afterCatalog;
-  const phase = args.length ? preflightSql : releaseSql;
+  const catalog = before ? afterCatalog.replace(afterDigest, beforeDigest) : afterCatalog;
   if (!phase.endsWith('rollback;')) throw new Error('Missing read-only transaction boundary');
-  process.stdout.write(phase.slice(0, -'rollback;'.length) + catalog + 'rollback;\n');
+  return phase.slice(0, -'rollback;'.length) + catalog + 'rollback;\n';
+}
+
+export const preflightSql = completePhase(treasuryOnlyBefore, true);
+export const releaseSql = completePhase(treasuryOnlyAfter, false);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.length > 1 || (args.length && args[0] !== '--before'))
+    throw new Error('Expected no argument or --before');
+  process.stdout.write(args.length ? preflightSql : releaseSql);
 }
