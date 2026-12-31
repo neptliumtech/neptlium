@@ -145,6 +145,25 @@ test.describe('Neptlium unified marketing release', () => {
           animations: 'disabled',
         });
       }
+      // Measurements support human density review; they are not benchmark scores.
+      const layoutEvidence = await page.evaluate(() => {
+        const measure = (selector: string) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
+          const rect = element.getBoundingClientRect();
+          return { width: Math.round(rect.width), height: Math.round(rect.height) };
+        };
+        return {
+          viewport: { width: innerWidth, height: innerHeight },
+          documentHeight: document.documentElement.scrollHeight,
+          masthead: measure('.site-header'),
+          main: measure('main'),
+          footer: measure('footer'),
+          headingCount: document.querySelectorAll('main h2').length,
+          fontStatus: document.fonts.status,
+        };
+      });
+      await testInfo.attach('route-layout-evidence', { body: JSON.stringify({ route, project: testInfo.project.name, ...layoutEvidence }), contentType: 'application/json' });
       // Exercise the actual keyboard journey on every registered public content route.
       const skip = page.getByRole('link', { name: 'Skip to content', exact: true });
       await page.keyboard.press('Tab');
