@@ -16,11 +16,13 @@ Browser applications use only the Supabase project URL and publishable client ke
 ## Capital authentication journeys
 
 - [Signup and sign-in](../../apps/app/app/%28auth%29/components/SupabaseAuthForm.tsx) use Supabase email/password authentication. When no session is returned on signup, the user enters the email verification flow.
-- [Confirmation callback](../../apps/app/app/auth/callback/route.ts) exchanges the returned authorization code for a session. On the inspected main baseline, no typed verification OTP is handled by that form. A separately reviewed OTP candidate needs integration and exact-deployment acceptance.
+- [Confirmation callback](../../apps/app/app/auth/callback/route.ts) exchanges the returned authorization code for a session. Capital also accepts a six-digit signup code through Supabase Auth and preserves the validated return destination on either path. Verify both paths and delivery against the target Dev deployment.
 - [Password recovery callback](../../apps/app/app/auth/recovery/route.ts) exchanges the recovery code. The [reset action](../../apps/app/app/%28auth%29/reset-password/actions.ts) updates the password and attempts global sign-out. Test both the reset and subsequent sign-in on the target release.
 - Session cookies and refresh follow the owning Supabase clients and proxies. Capital exposes local, other-device and global sign-out through [session controls](../../apps/app/components/settings/SessionControls.tsx). Server authorization remains required after every session transition.
 
 Record delivery, confirmation, onboarding, session renewal, recovery, re-entry and negative tenant/operator checks against the exact deployment in an isolated environment. A prepared email template or configured project does not certify these journeys.
+
+If the Capital deployment lacks the Supabase project URL or publishable key, the request proxy serves a branded, non-cacheable outage page for browser navigation. API requests and account mutations receive HTTP 503. The outage response does not forward requests to protected routes or account actions.
 
 ## Historical identity experiments
 
@@ -118,3 +120,9 @@ Allowed persistence uses include repositories, RLS/constraints, provider inboxes
 - Session loss, mapping ambiguity, storage failure, or identity-provider outage fails closed for privileged operations.
 - Identity migration never changes canonical financial ownership UUIDs.
 - No browser application may receive the Supabase service-role key.
+
+## Isolated Capital acceptance
+
+Use an authorized Neptlium Dev Supabase project and a dedicated test mailbox that can receive confirmation and recovery messages. Set the Dev project URL and publishable key through environment settings before building the App. Verify the project and deployment identities, confirm the allowed Dev signup and recovery callback URLs, and confirm that SMTP delivers to the test mailbox. Keep mailbox credentials and email tokens out of screenshots and test logs.
+
+Use separate disposable identities for the confirmation-link and typed-code paths. Verify the post-confirmation destination and onboarding, then exercise recovery, expired-session return, and sign-out in a second browser context. Record the exact revision and deployment, the mail client used, and whether the brand and action are legible with images blocked. Test customer MFA only where the isolated project and implementation support it. Admin AAL2 evidence belongs to the Admin acceptance path.

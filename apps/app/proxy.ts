@@ -23,6 +23,17 @@ function withRefreshedCookies(target: NextResponse, refreshed: NextResponse) {
 }
 
 export default async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const unavailable = '/auth-unavailable';
+  if (pathname === unavailable) return NextResponse.next();
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    const headers = { 'Cache-Control': 'no-store' };
+    if (request.method !== 'GET' || /^\/(api|trpc)(\/|$)/.test(pathname)) {
+      return new NextResponse('Account access is temporarily unavailable.', { status: 503, headers });
+    }
+    return NextResponse.rewrite(new URL(unavailable, request.url), { headers });
+  }
   // Never trust a caller-supplied return header. Set it before session refresh creates
   // its forwarded request response, preserving the existing refreshed-cookie handling.
   request.headers.delete(ACCOUNT_RETURN_HEADER);
@@ -33,7 +44,6 @@ export default async function proxy(request: NextRequest) {
     );
   }
   const { response, user } = await refreshSupabaseSession(request);
-  const { pathname, search } = request.nextUrl;
 
   if (!user && isProtected(pathname)) {
     const signIn = new URL(accountEntryHref('sign-in', `${pathname}${search}`), request.url);
