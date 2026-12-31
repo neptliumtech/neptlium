@@ -232,14 +232,14 @@ export async function handleFinancialRoute(
     path === '/v1/webhooks/alchemy' &&
     durableAlchemyIngressConfigured
   ) {
-    if (!deps.config.SUPABASE_URL || !deps.config.SUPABASE_SERVICE_ROLE_KEY)
+    if (deps.config.SUPABASE_URL !== 'https://udghxwlhztwxvkjaefjh.supabase.co' || !deps.config.SUPABASE_SERVICE_ROLE_KEY)
       throw new ApiError(
         503,
         'financial_storage_unavailable',
         'Durable webhook storage is not configured',
       );
 
-    if (!deps.config.ALCHEMY_ENVIRONMENT || !deps.config.ALCHEMY_WEBHOOK_SIGNING_KEY)
+    if (!deps.config.ALCHEMY_ENVIRONMENT || !deps.config.ALCHEMY_WEBHOOK_SIGNING_KEY?.trim())
       throw new ApiError(
         503,
         'provider_not_configured',
@@ -252,9 +252,15 @@ export async function handleFinancialRoute(
       signingKey: deps.config.ALCHEMY_WEBHOOK_SIGNING_KEY,
     });
 
-    assertObject(context.body);
+    let signedBody: unknown;
+    try {
+      signedBody = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(context.rawBody));
+    } catch {
+      throw new ApiError(422, 'invalid_webhook', 'Malformed Alchemy event');
+    }
+    assertObject(signedBody);
 
-    const envelope = validateAlchemyEnvelope(context.body, { webhookId: deps.config.ALCHEMY_WEBHOOK_ID, environment: deps.config.ALCHEMY_ENVIRONMENT });
+    const envelope = validateAlchemyEnvelope(signedBody, { webhookId: deps.config.ALCHEMY_WEBHOOK_ID, environment: deps.config.ALCHEMY_ENVIRONMENT });
     const providerEventId = envelope.id;
 
     const operations = new SupabaseFinancialOperations(
@@ -268,7 +274,7 @@ export async function handleFinancialRoute(
         deps.config.ALCHEMY_ENVIRONMENT === 'production' ? 'live' : 'test',
       providerEventId,
       payloadDigest: createHash('sha256').update(context.rawBody).digest('hex'),
-      payload: context.body,
+      payload: signedBody,
       signatureVerifiedAt: new Date().toISOString(),
     });
 

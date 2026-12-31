@@ -200,7 +200,10 @@ export async function buildApp(deps: Dependencies = {}) {
           governed_financial_storage: readiness.governed_financial_storage,
           providers: {
             alchemy:
-              config.alchemyConfigured && Boolean(config.ALCHEMY_WEBHOOK_SIGNING_KEY)
+              config.alchemyConfigured && config.ALCHEMY_ENVIRONMENT === 'production' &&
+              config.SUPABASE_URL === 'https://udghxwlhztwxvkjaefjh.supabase.co' &&
+              Boolean(config.SUPABASE_SERVICE_ROLE_KEY && config.ALCHEMY_WEBHOOK_ID?.trim() &&
+                config.ALCHEMY_WEBHOOK_SIGNING_KEY?.trim())
                 ? 'configured_observation_only'
                 : 'not_configured',
             circle: capitalProvider.readiness(),
@@ -601,7 +604,7 @@ export async function buildApp(deps: Dependencies = {}) {
       input.payload === undefined
         ? Buffer.alloc(0)
         : Buffer.from(
-            typeof input.payload === 'string' ? input.payload : JSON.stringify(input.payload),
+            Buffer.isBuffer(input.payload) || typeof input.payload === 'string' ? input.payload : JSON.stringify(input.payload),
           );
     const responseHeaders = {
       ...jsonHeaders,
@@ -617,7 +620,9 @@ export async function buildApp(deps: Dependencies = {}) {
         throw new ApiError(413, 'payload_too_large', 'Request body exceeds 1 MiB');
       let body: unknown;
       try {
-        body = rawBody.length ? JSON.parse(rawBody.toString('utf8')) : undefined;
+        // Production Address Activity authenticates bytes before decoding in financial-routes.
+        if (!(target.pathname === '/v1/webhooks/alchemy' && config.ALCHEMY_ENVIRONMENT === 'production'))
+          body = rawBody.length ? JSON.parse(rawBody.toString('utf8')) : undefined;
       } catch {
         throw new ApiError(422, 'validation_failed', 'Malformed JSON');
       }
@@ -743,7 +748,7 @@ export async function buildApp(deps: Dependencies = {}) {
       headers: Object.fromEntries(
         Object.entries(req.headers).filter(([, v]) => typeof v === 'string'),
       ) as Record<string, string>,
-      payload: Buffer.concat(chunks).toString() || undefined,
+      payload: Buffer.concat(chunks),
       clientAddress: req.socket?.remoteAddress ?? 'unknown',
     });
     res.writeHead(response.statusCode, response.headers);

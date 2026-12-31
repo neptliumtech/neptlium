@@ -11,7 +11,7 @@ type CanonicalApplication = {
     method: string;
     url: string;
     headers: Record<string, string>;
-    payload?: string;
+    payload?: string | Buffer;
     clientAddress: string;
   }): Promise<InjectionResponse>;
 };
@@ -35,7 +35,8 @@ export function createServerlessHandler(application: Promise<CanonicalApplicatio
     const headers = Object.fromEntries(
       Object.entries(req.headers).flatMap(([key, value]) => typeof value === 'string' ? [[key, value]] : []),
     );
-    const payload = chunks.length ? Buffer.concat(chunks).toString('utf8') : undefined;
+    const raw = Buffer.concat(chunks);
+    const payload = raw.length ? raw.toString('utf8') : undefined;
     const clientAddress = req.socket?.remoteAddress ?? 'serverless';
 
     if (new URL(url, 'http://localhost').pathname.startsWith('/v1/admin')) {
@@ -56,7 +57,8 @@ export function createServerlessHandler(application: Promise<CanonicalApplicatio
       method: req.method ?? 'GET',
       url,
       headers,
-      ...(payload ? { payload } : {}),
+      ...(new URL(url, 'http://localhost').pathname === '/v1/webhooks/alchemy'
+        ? { payload: raw } : payload ? { payload } : {}),
       clientAddress,
     });
     res.writeHead(response.statusCode, response.headers);

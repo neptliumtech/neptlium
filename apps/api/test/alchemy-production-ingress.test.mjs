@@ -12,7 +12,7 @@ const config = loadConfig({
   API_ALLOWED_ORIGINS: 'http://localhost',
   ENABLE_MAINNET: 'true',
 
-  SUPABASE_URL: 'https://example.supabase.co',
+  SUPABASE_URL: 'https://udghxwlhztwxvkjaefjh.supabase.co',
   SUPABASE_ANON_KEY: 'anon',
   SUPABASE_SERVICE_ROLE_KEY: 'service',
 
@@ -41,9 +41,7 @@ const payload = {
 };
 
 const rawBody = Buffer.from(JSON.stringify(payload));
-const signature = createHmac('sha256', signingKey)
-  .update(rawBody)
-  .digest('hex');
+const signature = createHmac('sha256', signingKey).update(rawBody).digest('hex');
 
 test('Alchemy verifier implements the official raw-body HMAC contract', () => {
   assert.doesNotThrow(() =>
@@ -100,10 +98,7 @@ test('Alchemy production ingress verifies and durably records payload event iden
     assert.equal(calls[0].body.provider, 'alchemy');
     assert.equal(calls[0].body.environment, 'live');
     assert.equal(calls[0].body.provider_event_id, payload.id);
-    assert.equal(
-      calls[0].body.payload_digest,
-      createHash('sha256').update(rawBody).digest('hex'),
-    );
+    assert.equal(calls[0].body.payload_digest, createHash('sha256').update(rawBody).digest('hex'));
     assert.equal(calls[0].body.processing_state, 'received');
   } finally {
     globalThis.fetch = originalFetch;
@@ -168,9 +163,74 @@ test('production Alchemy ingress never falls back to the legacy injected verifie
   });
 
   assert.equal(response.statusCode, 503);
-  assert.equal(
-    response.json().error.code,
-    'financial_storage_unavailable',
-  );
+  assert.equal(response.json().error.code, 'financial_storage_unavailable');
   assert.equal(legacyVerifierCalls, 0);
+});
+
+import { Readable } from 'node:stream';
+import { createServerlessHandler } from '../dist/serverless.js';
+import { buildThesisApp } from '../dist/thesis-app.js';
+
+test('serverless authenticates original bytes before UTF-8 decoding and never acknowledges lost storage', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(null, { status: 503 });
+  };
+  const handler = createServerlessHandler(buildThesisApp({ config }));
+  async function send(bytes, signed = bytes) {
+    const req = Readable.from([bytes.subarray(0, 3), bytes.subarray(3)]);
+    req.url = '/v1/webhooks/alchemy';
+    req.method = 'POST';
+    req.headers = {
+      'x-alchemy-signature': createHmac('sha256', signingKey).update(signed).digest('hex'),
+    };
+    let code;
+    await handler(req, {
+      writeHead(status) {
+        code = status;
+      },
+      end() {},
+    });
+    return code;
+  }
+  const malformed = Buffer.concat([
+    Buffer.from('{"extra":"'),
+    Buffer.from([255]),
+    Buffer.from('",'),
+    rawBody.subarray(1),
+  ]);
+  assert.equal(await send(malformed, Buffer.from(malformed.toString('utf8'))), 401);
+  assert.equal(await send(malformed), 422);
+  assert.equal(await send(Buffer.from('bad json'), rawBody), 401);
+  assert.equal(calls, 0);
+  assert.equal(await send(rawBody), 503);
+  assert.equal(calls, 1);
+});
+
+test('live ingress cannot persist to the development project', async (t) => {
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(null, { status: 201 });
+  };
+  const app = await buildApp({
+    config: { ...config, SUPABASE_URL: 'https://ntbaoylcrwkowqqvzkno.supabase.co' },
+  });
+  const result = await app.inject({
+    method: 'POST',
+    url: '/v1/webhooks/alchemy',
+    headers: { 'x-alchemy-signature': signature },
+    payload: rawBody,
+  });
+  assert.equal(result.statusCode, 503);
+  assert.equal(calls, 0);
 });

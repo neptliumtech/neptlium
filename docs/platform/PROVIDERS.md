@@ -34,6 +34,8 @@ See [Privy production convergence](PRIVY.md) for the current integration sequenc
 
 ## Alchemy
 
+The production Address Activity path verifies the exact request bytes before UTF-8 decoding and acknowledges only persisted events or digest-matched duplicates. Recovery selects only signed live Alchemy events through `due_scoped_provider_webhooks_v2`. A malformed or mixed batch blocks the entire scan before claiming. Event identity must match the acquired claim. See the [operator procedure](../operations/runbooks/provider-webhook-fencing.md) for recovery and governed address changes.
+
 The Base USDC inbox consumer pins the database origin to the network environment. It verifies the returned route, rejects memo-dependent attribution and rereads each distinct block height under the claim lease after route lookup. A changed block invalidates the batch. This adds one RPC per distinct height and cannot establish finality or detect a later reorganization. Live worker scheduling and reconciliation require separate operational acceptance.
 
 **TRANSITION (local, unreleased):** ingress binds webhook identity, event type and network. An unscheduled read-only Base USDC consumer validates receipt/log/block and route evidence before proposed durable observation storage. This does not establish settlement or available capital. See [Gate 01B dependencies](../engineering/proposals/gate-01b/README.md).

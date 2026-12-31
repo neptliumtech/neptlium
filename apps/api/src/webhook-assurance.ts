@@ -29,7 +29,7 @@ export interface FencedWebhookStore {
     disposition: StripeIngressDisposition | EvidenceDisposition,
   ): Promise<void>;
   fail(scope: WebhookScope, token: string, code: string): Promise<void>;
-  due(limit: number): Promise<WebhookScope[]>;
+  due(limit: number, alchemyOnly?: boolean): Promise<WebhookScope[]>;
   renew?(scope: WebhookScope, token: string): Promise<void>;
 }
 
@@ -69,10 +69,12 @@ export async function processStoredWebhook(
           'provider_not_configured',
           'Alchemy evidence consumer is unavailable',
         );
-      validateAlchemyEnvelope(claim.payload, {
+      const envelope = validateAlchemyEnvelope(claim.payload, {
         webhookId: alchemy.webhookId,
         environment: 'production',
       });
+      if (envelope.id !== scope.providerEventId)
+        throw new ApiError(422, 'invalid_webhook', 'Claimed event identity mismatch');
       const observations = await alchemy.resolve(claim.payload, async () => {
         await store.renew?.(scope, claim.token);
       });
@@ -108,7 +110,10 @@ export async function recoverWebhooks(
   if (!Number.isInteger(limit) || limit < 1 || limit > 100)
     throw new Error('Invalid recovery batch size');
   const result = { processed: 0, deferred: 0, failed: 0 };
-  for (const scope of await store.due(limit)) {
+  const batch = await store.due(limit, Boolean(alchemy));
+  if (alchemy && batch.some((row) => row.provider !== 'alchemy' || row.environment !== 'live'))
+    throw new ApiError(503, 'webhook_inbox_unavailable', 'Unexpected Alchemy recovery scope');
+  for (const scope of batch) {
     try {
       const outcome = await processStoredWebhook(store, scope, alchemy);
       if (outcome === 'processed') result.processed++;
@@ -120,7 +125,7 @@ export async function recoverWebhooks(
   return result;
 }
 
-/** Requires the un-applied v2 SQL proposal. No fallback to unfenced legacy functions. */
+/** Requires the fenced v2 database contract. No fallback to unfenced legacy functions. */
 export class SupabaseFencedWebhookStore implements FencedWebhookStore {
   constructor(
     private readonly url: string,
@@ -135,6 +140,7 @@ export class SupabaseFencedWebhookStore implements FencedWebhookStore {
         'content-type': 'application/json',
       },
       body: JSON.stringify(body),
+      redirect: 'error',
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok)
@@ -179,15 +185,25 @@ export class SupabaseFencedWebhookStore implements FencedWebhookStore {
     if (value?.state !== 'processing')
       throw new ApiError(409, 'webhook_replay_detected', 'Webhook lease ownership was lost');
   }
-  async due(limit: number): Promise<WebhookScope[]> {
-    const values: unknown = await this.rpc('due_provider_webhooks_v2', { p_limit: limit });
+  async due(limit: number, alchemyOnly?: boolean): Promise<WebhookScope[]> {
+    const values: unknown = alchemyOnly
+      ? await this.rpc('due_scoped_provider_webhooks_v2', {
+          p_limit: limit,
+          p_provider: 'alchemy',
+          p_environment: 'live',
+        })
+      : await this.rpc('due_provider_webhooks_v2', { p_limit: limit });
     if (!Array.isArray(values) || values.length > limit)
       throw new ApiError(503, 'webhook_inbox_unavailable', 'Invalid webhook recovery contract');
     return values.map((value: Record<string, unknown>) => {
       if (
-        !['stripe', 'alchemy', 'circle'].includes(String(value.provider)) ||
+        !value ||
+        typeof value.provider !== 'string' ||
+        typeof value.environment !== 'string' ||
+        !['stripe', 'alchemy', 'circle'].includes(value.provider) ||
         !['test', 'live'].includes(String(value.environment)) ||
-        typeof value.provider_event_id !== 'string'
+        typeof value.provider_event_id !== 'string' ||
+        (alchemyOnly && !/^[A-Za-z0-9_-]{1,200}$/.test(value.provider_event_id))
       )
         throw new ApiError(503, 'webhook_inbox_unavailable', 'Invalid webhook recovery scope');
       return {

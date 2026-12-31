@@ -119,7 +119,11 @@ function fixture({
     }
     return Response.json({ jsonrpc: '2.0', id: 1, result });
   };
-  return { calls, consumer: new AlchemyInboxConsumer(testnet ? sandbox : config, request) };
+  return {
+    calls,
+    request,
+    consumer: new AlchemyInboxConsumer(testnet ? sandbox : config, request),
+  };
 }
 
 test('receipt and governed route establish exact noncanonical USDC observation, never a ledger action', async () => {
@@ -403,4 +407,159 @@ test('rechecks reject cross-scope and duplicate baselines and propagate lease fa
     /lost lease/,
   );
   assert.equal(calls.length, 0);
+});
+
+import { recoverAlchemyBatch } from '../dist/alchemy-recovery.js';
+import { createHmac, createHash } from 'node:crypto';
+import { buildApp } from '../dist/app.js';
+import { loadConfig } from '../dist/config.js';
+const workerEnv = {
+  NODE_ENV: 'production',
+  ENABLE_MAINNET: 'true',
+  ALCHEMY_ENVIRONMENT: 'production',
+  ALCHEMY_RPC_URL: config.rpcUrl,
+  ALCHEMY_API_KEY: 'test-only',
+  ALCHEMY_WEBHOOK_ID: config.webhookId,
+  SUPABASE_URL: config.supabaseUrl,
+  SUPABASE_SERVICE_ROLE_KEY: config.serviceRoleKey,
+  SUPABASE_ANON_KEY: 'fixture-anon',
+};
+const due = { provider: 'alchemy', environment: 'live', provider_event_id: payload.id };
+
+test('signed delivery, durable duplicate handling and scoped worker use one inbox identity', async (t) => {
+  const chain = fixture();
+  let row,
+    finish,
+    renewals = 0,
+    claims = 0;
+  const original = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const request = async (url, init) => {
+    if (url === config.rpcUrl || url.includes('/deposit_routes?')) return chain.request(url, init);
+    assert.ok(url.startsWith(config.supabaseUrl + '/rest/v1/'));
+    assert.equal(init.redirect, 'error');
+    const args = init.body && JSON.parse(init.body);
+    if (url.endsWith('/provider_webhook_inbox')) {
+      if (row) return new Response(null, { status: 409 });
+      row = args;
+      return new Response(null, { status: 201 });
+    }
+    if (url.includes('/provider_webhook_inbox?'))
+      return Response.json([{ payload_digest: row.payload_digest }]);
+    if (url.endsWith('/due_scoped_provider_webhooks_v2')) {
+      assert.deepEqual(args, { p_limit: 2, p_provider: 'alchemy', p_environment: 'live' });
+      return Response.json(finish ? [] : [due]);
+    }
+    assert.equal(args.p_provider_event_id, row.provider_event_id);
+    assert.equal(args.p_environment, 'live');
+    assert.equal(args.p_provider, 'alchemy');
+    if (url.endsWith('/claim_provider_webhook_v2')) {
+      claims++;
+      return Response.json({
+        state: 'processing',
+        acquired: true,
+        token: 'lease',
+        payload: row.payload,
+      });
+    }
+    assert.equal(args.p_token, 'lease');
+    if (url.endsWith('/renew_provider_webhook_v2')) {
+      renewals++;
+      return Response.json({ state: 'processing' });
+    }
+    if (url.endsWith('/finish_provider_webhook_v2')) {
+      finish = args.p_disposition;
+      return Response.json({ state: 'processed' });
+    }
+    assert.fail('unexpected RPC');
+  };
+  globalThis.fetch = request;
+  const signingKey = 'fixture-signing-key';
+  const app = await buildApp({
+    config: loadConfig({ ...workerEnv, NODE_ENV: 'test', ALCHEMY_WEBHOOK_SIGNING_KEY: signingKey }),
+  });
+  const deliver = (bytes) =>
+    app.inject({
+      method: 'POST',
+      url: '/v1/webhooks/alchemy',
+      payload: bytes,
+      headers: {
+        'x-alchemy-signature': createHmac('sha256', signingKey).update(bytes).digest('hex'),
+      },
+    });
+  const raw = Buffer.from(JSON.stringify(payload, null, 2) + '\n');
+  assert.equal((await deliver(raw)).statusCode, 200);
+  assert.equal(row.payload_digest, createHash('sha256').update(raw).digest('hex'));
+  assert.equal((await deliver(raw)).json().duplicate, true);
+  assert.equal((await deliver(Buffer.from(JSON.stringify(payload)))).statusCode, 409);
+  assert.equal(claims, 0);
+  assert.deepEqual(await recoverAlchemyBatch(workerEnv, 2, request), {
+    processed: 1,
+    failed: 0,
+    deferred: 0,
+  });
+  assert.equal(finish.action, 'evidence_recorded');
+  assert.equal(finish.observations.length, 1);
+  assert.equal(finish.observations[0].canonical, false);
+  assert.equal(finish.observations[0].rawAtomicAmount, '1000000');
+  assert.ok(renewals > 0);
+  assert.equal((await recoverAlchemyBatch(workerEnv, 2, request)).processed, 0);
+  assert.equal(claims, 1);
+});
+
+test('worker rejects another provider, environment or malformed event before any claim', async () => {
+  for (const patch of [
+    { provider: 'stripe' },
+    { provider: 'circle' },
+    { environment: 'test' },
+    { provider_event_id: '' },
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      recoverAlchemyBatch(workerEnv, 2, async () => {
+        calls++;
+        return Response.json([due, { ...due, ...patch }]);
+      }),
+      { code: 'webhook_inbox_unavailable' },
+    );
+    assert.equal(calls, 1);
+  }
+  for (const patch of [
+    { NODE_ENV: 'development' },
+    { SUPABASE_URL: sandbox.supabaseUrl },
+    { ALCHEMY_WEBHOOK_ID: '' },
+    { VERCEL_ENV: 'preview' },
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      recoverAlchemyBatch({ ...workerEnv, ...patch }, 1, async () => {
+        calls++;
+      }),
+    );
+    assert.equal(calls, 0);
+  }
+});
+
+test('a mismatched claimed event cannot trigger RPC resolution or completion', async () => {
+  let failed = false;
+  await assert.rejects(
+    processStoredWebhook(
+      {
+        claim: async () => ({ acquired: true, state: 'processing', token: 'lease', payload }),
+        fail: async () => {
+          failed = true;
+        },
+        finish: async () => assert.fail('unexpected completion'),
+      },
+      { provider: 'alchemy', environment: 'live', providerEventId: 'another' },
+      {
+        webhookId: config.webhookId,
+        resolve: async () => assert.fail('unexpected resolution'),
+      },
+    ),
+    { code: 'invalid_webhook' },
+  );
+  assert.equal(failed, true);
 });
