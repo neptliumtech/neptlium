@@ -8,7 +8,8 @@ import { CAPITAL_LINKS, PRODUCTS, TREASURY_LINKS } from '@/lib/content/public-ar
 export const metadata = createPageMetadata({
   title: 'Products — Neptlium',
   description: 'Explore Neptlium Capital for individuals and Neptlium Treasury for businesses.',
-  path: '/products', index: false,
+  path: '/products',
+  index: false,
 });
 
 function ProductsPageContent() {

@@ -60,6 +60,8 @@ async function expectNoApplicationRuntimeErrors(page: Page, route: string) {
     return issues;
   }));
   expect(imageIssues, 'Image accessibility and loaded asset integrity on ' + route).toEqual([]);
+  const title = await page.title();
+  expect(title.match(/\bNeptlium\b/gi) ?? [], `Expected one brand occurrence in title: ${route}`).toHaveLength(1);
   await expectNoHorizontalOverflow(page);
   expect(runtimeErrors, `Unhandled browser errors on ${route}`).toEqual([]);
   expect(
@@ -174,11 +176,64 @@ test.describe('Neptlium unified marketing release', () => {
     await expect(h1).toHaveText(/Give your capital a clearer purpose\./);
   });
 
-  test('Docs and Status Web routes hand off to their canonical products', async ({ page }) => {
-    await page.goto('/docs');
-    await expect(page).toHaveURL(/^https:\/\/docs\.neptlium\.com\/?$/);
-    await page.goto('/status');
-    await expect(page).toHaveURL(/^https:\/\/status\.neptlium\.com\/?$/);
+  test('pricing uses its own canonical social URL and stays out of the sitemap', async ({ page, request }) => {
+    await page.goto('/pricing');
+    const canonical = 'https://neptlium.com/pricing';
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', canonical);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', canonical);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+    const sitemap = await request.get('/sitemap.xml');
+    expect(sitemap.ok()).toBe(true);
+    const locations = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => new URL(loc));
+    expect(locations.length).toBeGreaterThan(0);
+    for (const location of locations) expect(location.origin).toBe('https://neptlium.com');
+    const pathnames = locations.map(location => location.pathname.replace(/\/+$/, '') || '/');
+    expect(pathnames).not.toContain('/pricing');
+  });
+
+  test('public route policy and framing restrictions reach the rendered server', async ({ page }) => {
+    for (const route of ['/products', '/products/performance', '/products/capital-universe']) {
+      const response = await page.goto(route);
+      expect(response?.status()).toBe(200);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      expect(response!.headers()['x-frame-options']).toBe('DENY');
+      const directives = response!.headers()['content-security-policy'].split(';').map(value => value.trim());
+      expect(directives).toEqual(expect.arrayContaining(["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'"]));
+    }
+  });
+
+  for (const [route, policy] of Object.entries(ROUTE_POLICY)) {
+    if (policy !== 'public-supporting-noindex') continue;
+    test(`${route} renders an effective noindex directive`, async ({ page }) => {
+      const response = await page.goto(route);
+      expect(response?.status(), route).toBe(200);
+      await expect(page.locator('meta[name="robots"]'), route).toHaveAttribute(
+        'content',
+        /(?:^|,\s*)noindex(?:\s*,|$)/i,
+      );
+    });
+  }
+
+  test('legacy marketing routes return their canonical redirect before following it', async ({ request }) => {
+    for (const [route, destination] of [
+      ['/about', '/company'],
+      ['/performance', '/products/performance'],
+      ['/capital-universe', '/products/capital-universe'],
+    ]) {
+      const response = await request.get(route, { maxRedirects: 0 });
+      expect(response.status(), route).toBe(308);
+      expect(new URL(response.headers().location, response.url()).href, route).toBe(
+        new URL(destination, response.url()).href,
+      );
+    }
+  });
+
+  test('Docs and Status Web routes hand off to their canonical products', async ({ request }) => {
+    for (const service of ['docs', 'status']) {
+      const response = await request.get(`/${service}`, { maxRedirects: 0 });
+      expect(response.status()).toBe(308);
+      expect(new URL(response.headers().location).href).toBe(`https://${service}.neptlium.com/`);
+    }
   });
 
   test('desktop primary navigation exposes the unified product family', async ({

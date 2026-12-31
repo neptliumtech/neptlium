@@ -1,12 +1,15 @@
 import { PageContext } from '@/components/page-context';
-import type { Metadata } from 'next';
+import { createPageMetadata } from '@/lib/seo';
 import { EditorialPage } from '@/components/editorial-page';
 import { SITE } from '@/lib/content/site';
 
-export const metadata: Metadata = {
-  title: 'Access and Availability | Neptlium',
-  description: 'Current access information for the Neptlium platform.',
-  alternates: { canonical: '/pricing' },
+export const metadata = {
+  ...createPageMetadata({
+    title: 'Access and Availability | Neptlium',
+    description: 'Current access information for the Neptlium platform.',
+    path: '/pricing',
+    index: false,
+  }),
   robots: { index: false, follow: true },
 };
 
