@@ -106,7 +106,7 @@ test("one concurrent claim, fixed POST, GET verification and no credentials in r
  });
  const results=await Promise.all([invoke(post),invoke(post)]);
  assert.equal(results.filter(r=>r.write==="verified").length,1);
- assert.equal((await invoke(read)).read,"verified");
+ assert.equal((await invoke(read)).read,"envelope_only");
  assert.deepEqual(methods,["POST","GET"]);
  assert.ok(!JSON.stringify(results).includes("test-only"));
 });
@@ -265,7 +265,7 @@ test("a successful wallet read alone never grants first-policy authority",async 
    const {env,invoke,db}=await emptyFixture();
    const reserve=env.AUTHORITY.reservePolicyCreation;
    env.AUTHORITY.reservePolicyCreation=async(...args)=>({...await reserve(...args),...change});
-   assert.equal((await invoke(post)).error,"governance_evidence_required");
+   assert.equal((await invoke(post)).error,"reconcile_required_do_not_retry");
    assert.equal(db.prepare("select count(*) n from journal").get().n,0);
  }
  assert.ok(f.mock.calls.every(x=>x.arguments[1].method==="GET"));
@@ -360,7 +360,7 @@ test("approved policy artifact exactly matches outgoing bytes and journal digest
 test("one subject cannot use another tenant's configured policy",async t=>{
  const {env,invoke}=await fixture();
  const f=t.mock.method(globalThis,"fetch",async(url,o)=>baseline(url,o));
- assert.equal((await invoke(read)).read,"verified");
+ assert.equal((await invoke(read)).read,"envelope_only");
  const authorize=env.AUTHORITY.authorize;
  env.AUTHORITY.authorize=async(...args)=>({...await authorize(...args),tenant:"tenant_b"});
  assert.equal((await invoke(read)).error,"policy_access_denied");
@@ -382,7 +382,7 @@ test("reservation must match the complete approval",async t=>{
    const {env,invoke,db}=await emptyFixture();
    const reserve=env.AUTHORITY.reservePolicyCreation;
    env.AUTHORITY.reservePolicyCreation=async(...args)=>({...await reserve(...args),[key]:null});
-   assert.equal((await invoke(post)).error,"governance_evidence_required");
+   assert.equal((await invoke(post)).error,"reconcile_required_do_not_retry");
    assert.equal(db.prepare("select count(*) n from journal").get().n,0);
  }
  assert.ok(f.mock.calls.every(x=>x.arguments[1].method==="GET"));
@@ -438,3 +438,39 @@ for(const mode of ["zero","exception"])test("reservation followed by failed jour
  assert.equal(db.prepare("select count(*) n from journal").get().n,0);
  assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
 });
+test("self-test advertises replacement of an existing receipt",async()=>{
+ const {rpc}=setup();
+ const tools=(await rpc("tools/list")).result.tools;
+ assert.equal(tools.find(x=>x.name==="assurance_self_test").annotations.destructiveHint,true);
+});
+for(const state of ["lost","rejected","incomplete","wrong_request"])
+ test("reservation outcome "+state,async t=>{
+   const {env,invoke,db}=await emptyFixture();
+   const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+   env.AUTHORITY.reservePolicyCreation=async(_,c)=>{
+     if(state==="lost")throw Error();
+     if(state==="incomplete")return null;
+     return {request:state==="wrong_request"?"other_request":c.request,app:c.app,decision:"rejected",committed:false};
+   };
+   assert.deepEqual(await invoke(post),{error:state==="rejected"?"reservation_rejected_no_hold":"reconcile_required_do_not_retry"});
+   assert.equal(db.prepare("select count(*) n from journal").get().n,0);
+   assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
+ });
+for(const mode of ["finalization","all_updates"])
+ test("policy reference checkpoint before readback "+mode,async t=>{
+   const {invoke,db}=await emptyFixture();
+   db.exec("CREATE TRIGGER no_final BEFORE UPDATE "+(mode==="finalization"?"OF outcome ":"")+"ON journal BEGIN SELECT RAISE(ABORT,'offline'); END");
+   let p;
+   const f=t.mock.method(globalThis,"fetch",async(url,o)=>{
+     if(url.includes("/wallets?"))return Response.json({data:[]});
+     if(o.body)p=responsePolicy("checkpoint_policy",o.body);
+     else assert.equal(db.prepare("select policy from journal").get().policy,p.id);
+     return Response.json(p);
+   });
+   assert.equal((await invoke(post)).error,"uncertain_reconcile_manually");
+   const row=db.prepare("select * from journal").get();
+   assert.equal(row.outcome,"claimed");
+   assert.equal(row.policy,mode==="finalization"?"checkpoint_policy":null);
+   assert.equal((await invoke(post)).error,"already_claimed_do_not_retry");
+   assert.equal(f.mock.callCount(),mode==="finalization"?3:2);
+ });

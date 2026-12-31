@@ -1,4 +1,4 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc5"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc6"};
 const bytes = s=>new TextEncoder().encode(s);
 const hash = async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes(s))),n=>n.toString(16).padStart(2,"0")).join("");
 const decode = s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -35,7 +35,7 @@ async function provider(env,id,remember) {
   });
   if(!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get("content-type")||"")) throw Error();
   const p=await response.json();
-  if(id===undefined && valid(p?.id)) remember(p.id);
+  if(id===undefined && valid(p?.id)) await remember(p.id);
   if(!valid(p?.id) || (id && p.id!==id) || p.version!=="1.0" || !Array.isArray(p.rules) ||
      typeof p.chain_type!=="string") throw Error();
   return p;
@@ -104,7 +104,7 @@ async function call(name,principal,env) {
     if(!valid(id)) return fail("no_bound_policy");
     if(!policyAccess) return fail("policy_access_denied");
     const p=await provider(env,id);
-    return result({read:"verified",policyFingerprint:await hash(p.id),ruleCount:p.rules.length,probeMatches:matches(p)});
+    return result({read:"envelope_only",policyFingerprint:await hash(p.id),ruleCount:p.rules.length,probeMatches:matches(p)});
   }
   if(name!=="privy_create_probe"||!writeReady) return fail("writes_disabled");
   const grant=await approval(env,actor,app,digest,firstPolicy,principal);
@@ -121,12 +121,19 @@ async function call(name,principal,env) {
   // Trusted API must consume this approval and reserve all creation paths for
   // the app until reconciliation. A wallet list response is never that proof.
   const command=Object.freeze({...grant,actor,app,digest});
-  const held=await env.AUTHORITY.reservePolicyCreation(principal.authorization,command);
+  let held;
+  try {
+    held=await env.AUTHORITY.reservePolicyCreation(principal.authorization,command);
+  } catch {return fail("reconcile_required_do_not_retry")}
+  if(exact(held,["request","app","decision","committed"]) &&
+     held.request===grant.request && held.app===app &&
+     held.decision==="rejected" && held.committed===false)
+    return fail("reservation_rejected_no_hold");
   if(!object(held) || !valid(held.reservation) || held.exclusive!==true ||
      held.reviewerAuthorized!==true || held.policyReadback!==true ||
      (firstPolicy && held.emptyInventory!==true) ||
      !Object.entries(command).every(([key,value])=>held[key]===value))
-    return fail("governance_evidence_required");
+    return fail("reconcile_required_do_not_retry");
   try {
     const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,operation,tenant,release,reservation,created,expires,outcome) SELECT ?,?,?,?,?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
     grant.request,app,actor,grant.reviewer,digest,grant.operation,grant.tenant,grant.release,held.reservation,grant.expires,grant.expires).run();
@@ -140,7 +147,12 @@ async function call(name,principal,env) {
     // The authority must never release it on timeout or a lost response.
     if(await env.AUTHORITY.confirmSubmission(principal.authorization,held.reservation,command)!==true ||
        now()>=grant.expires) throw Error();
-    const created=await provider(env,undefined,reference=>{policy=reference});
+    const created=await provider(env,undefined,async reference=>{
+      policy=reference;
+      const saved=await query("UPDATE journal SET policy=? WHERE request=? AND outcome='claimed' AND policy IS NULL",
+        reference,grant.request).run();
+      if(saved.meta.changes!==1) throw Error();
+    });
     if(matches(created)) {
       const fetched=await provider(env,policy);
       if(matches(fetched) && created.rules[0].id===fetched.rules[0].id &&
@@ -148,7 +160,7 @@ async function call(name,principal,env) {
     }
   } catch { /* No automatic retries. */ }
   try {
-    const done=await query("UPDATE journal SET outcome=?,policy=?,finished=unixepoch() WHERE request=? AND outcome='claimed'",outcome,policy,grant.request).run();
+    const done=await query("UPDATE journal SET outcome=?,policy=coalesce(policy,?),finished=unixepoch() WHERE request=? AND outcome='claimed'",outcome,policy,grant.request).run();
     if(done.meta.changes===1 && outcome==="verified")
       return result({write:"verified",readBack:"verified",attachment:"unverified",policyFingerprint:await hash(policy)});
   } catch { /* The original claim still blocks duplicate requests. */ }

@@ -1,14 +1,14 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc5"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc6"};
 const protocols=["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 const tools = [
   ["assurance_status","Read this caller's last local receipt, operator code and configuration gates. No Privy request.",true,false],
   ["assurance_self_test","Save and read back a fresh private connector receipt. Replaces only your prior test receipt. Does not contact Privy.",false,false],
   ["privy_verify_read","Check production read authentication with GET /v1/wallets?limit=1. Discards the response body. No wallet details returned or retained.",true,true],
-  ["privy_read_policy","Inspect only the configured production policy by ID. No wallet access.",true,true],
+  ["privy_read_policy","Check the configured policy response envelope only. No wallet access.",true,true],
   ["privy_create_probe","Create one policy without requesting attachment. Check the policy response with GET. This does not verify attachment state. Requires independent signed approval. Never retry an uncertain result.",false,true]
 ].map(([name,description,readOnlyHint,openWorldHint])=>({
   name,description,inputSchema:{type:"object",properties:{},additionalProperties:false},
-  annotations:{readOnlyHint,openWorldHint,destructiveHint:name==="privy_create_probe",idempotentHint:readOnlyHint}
+  annotations:{readOnlyHint,openWorldHint,destructiveHint:!readOnlyHint,idempotentHint:readOnlyHint}
 }));
 const object=x=>x!==null && typeof x==="object" && !Array.isArray(x);
 const fail=error=>({content:[{type:"text",text:JSON.stringify({error})}],isError:true});

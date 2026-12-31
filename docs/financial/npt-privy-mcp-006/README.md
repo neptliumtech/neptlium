@@ -1,6 +1,6 @@
 # NPT-PRIVY-MCP-006 · Independent review requested
 
-31 December 2026 · Candidate 0.4.0-rc5 · No release or write authorization
+31 December 2026 · Candidate 0.4.0-rc6 · No release or write authorization
 Base Site commit b9a3666bb743c7eed55fe838302ffba8cb19e17d, deployed version 0.3.0.
 
 ## Proposed decision
@@ -54,3 +54,7 @@ AUTHORITY.authorize must enforce all RC2 requirements and resolve policyId and p
 ## RC5 · reconciliation
 
 Review 172 blocked RC4. If a successful create returns a valid identifier with an unexpected body, the identifier is retained only as an unverified reconciliation reference. No automatic retries are allowed. After reservation, a rejected or failed claim requires manual reconciliation with the governed service even if no local row exists. The authority must retain the hold and its audit record. Wired protocol tests include a valid dispatch and a missing proof case. Production controls and integration evidence remain outstanding.
+
+## RC6 · reservation ambiguity and reference persistence
+
+Only an explicit no-commit rejection from the trusted authority matching the request and app can confirm no hold. All ambiguous responses require manual reconciliation. A valid create ID is checkpointed before read-back. If both checkpointing and finalization fail, freeze the operation, preserve the original claim, and reconcile the authority request, app and submission time with independent Privy records. Never infer absence or resubmit. Configured policy reads report envelope checks only. The self-test declares replacement of the prior receipt.
