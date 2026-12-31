@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/artemy-policy-tests.yml"
       - ".github/workflows/artemy-pr-acceptance.yml"
+      - ".github/workflows/artemy-pr-signal.yml"
       - "scripts/artemy/**"
       - "AGENTS.md"
       - "docs/engineering/ARTEMY_PR_ACCEPTANCE.md"
