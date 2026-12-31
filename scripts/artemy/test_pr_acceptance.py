@@ -190,6 +190,25 @@ class ArtemyAcceptanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             artemy.collect(MovingAPI(),42,{"codex_login":None})
 
+    def test_discovery_fetches_only_the_review_window(self):
+        class Window:
+            def get(self, path):
+                self.path = path
+                return [{"number": n} for n in range(80, 40, -1)]
+        api = Window()
+        self.assertEqual(artemy.numbers_for_event(api, {}), list(range(80, 40, -1)))
+        self.assertEqual(api.path, "/repos/" + artemy.REPO +
+                         "/pulls?state=open&sort=created&direction=desc&per_page=40&page=1")
+
+    def test_discovery_rejects_invalid_or_duplicate_targets(self):
+        class Invalid:
+            def get(self, path):
+                return response
+        for response in ({}, [None], [{"number": True}], [{"number": 0}],
+                         [{"number": 1}] * 2, [{"number": n} for n in range(1, 42)]):
+            with self.assertRaises(ValueError):
+                artemy.numbers_for_event(Invalid(), {})
+
     def test_pr_event_targeting(self):
         class Fake:
             def pages(self,*_): return []
