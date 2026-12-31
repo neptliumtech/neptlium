@@ -357,6 +357,21 @@ class AssuranceContract(unittest.TestCase):
                     "private.key", "foo\nbar"):
             self.assertFalse(nea.safe_path(bad))
 
+    def test_nextjs_route_groups_are_literal_safe_segments(self):
+        for valid in ("apps/admin/app/(auth)/login/page.tsx",
+                      "apps/admin/app/(admin)/(nested-group)/page.tsx"):
+            self.assertTrue(nea.safe_path(valid))
+
+    def test_route_group_path_rejects_traversal_and_unsafe_syntax(self):
+        for path in ("apps/(auth)/../x", "apps/(auth)/./x", "apps/(auth)//x",
+                     "apps/(auth)/.env.production", "apps/(auth)/private.key",
+                     "apps/(auth;id)/x", "apps/(auth)/a\\b", "apps/((auth))/x",
+                     "apps/prefix(auth)/x", "apps/(auth)suffix/x", "apps/(..)/x",
+                     "apps/(auth/x", "apps/()/x", "apps/$(auth)/x", "apps/(auth)/x\n",
+                     "/apps/(auth)/x"):
+            with self.subTest(path=path):
+                self.assertFalse(nea.safe_path(path))
+
     def test_approved_model_policy(self):
         with patch.dict(os.environ, {
             "NEA_MODEL": MODEL, "NEA_APPROVED_MODELS": MODEL + ",gpt-6.2-2026-11-21"
