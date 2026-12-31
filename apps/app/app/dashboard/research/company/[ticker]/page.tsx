@@ -15,12 +15,13 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { getComparableCompanies, getCompanyProfile } from '@/lib/company-intelligence';
 import { ProductStateMessage } from '@/components/product/ProductState';
+import { COMPANY_INTELLIGENCE_PATH, companyHref, comparableTickers, readResearchQuery } from '@/lib/research/query';
 
 export const dynamic = 'force-dynamic';
 
 type Props = {
   params: Promise<{ ticker: string }>;
-  searchParams: Promise<{ compare?: string }>;
+  searchParams: Promise<{ compare?: string | string[] }>;
 };
 
 function money(value: number, unit: string) {
@@ -56,18 +57,27 @@ function filingLabel(
 
 export default async function CompanyPage({ params, searchParams }: Props) {
   await requireUser();
-  const [{ ticker }, { compare = '' }] = await Promise.all([params, searchParams]);
-  const company = await getCompanyProfile(decodeURIComponent(ticker));
-  if (!company) notFound();
+  const [{ ticker }, query] = await Promise.all([params, searchParams]);
+  const compare = readResearchQuery(query.compare);
+  // Next.js passes decoded route params. Use the ticker as received.
+  const company = await getCompanyProfile(ticker).catch(() => undefined);
+  if (company === null) notFound();
+  if (company === undefined) {
+    return (
+      <div className="op-stack">
+        <Link className="op-inline-link" href={COMPANY_INTELLIGENCE_PATH}>Back to company intelligence</Link>
+        <h1>Company intelligence</h1>
+        <ProductStateMessage state="UNAVAILABLE" title="Company records are temporarily unavailable">
+          <a className="underline" href={companyHref(ticker, compare)}>Try this company again</a>.
+        </ProductStateMessage>
+      </div>
+    );
+  }
 
-  const compareTickers = compare
-    .split(',')
-    .map((item) => item.trim().toUpperCase())
-    .filter((item) => item && item !== company.ticker)
-    .slice(0, 4);
-  const comparables = compareTickers.length
+  const compareTickers = comparableTickers(compare, company.ticker);
+  const { companies: comparables, unresolved } = compareTickers.length
     ? await getComparableCompanies(compareTickers, company.sic)
-    : [];
+    : { companies: [], unresolved: [] };
 
   const detailRows = [
     ['Legal name', company.name],
@@ -87,7 +97,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   return (
     <div className="space-y-7">
       <Link
-        href="/dashboard/company-intelligence"
+        href={COMPANY_INTELLIGENCE_PATH}
         className="inline-flex items-center gap-2 text-sm font-medium text-text-secondary transition hover:text-text-primary"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
@@ -234,18 +244,18 @@ export default async function CompanyPage({ params, searchParams }: Props) {
               Latest five SEC-resolved annual period ends
             </p>
           </div>
-          <Card className="overflow-x-auto p-0">
+          <Card className="overflow-x-auto p-0 focus-visible:outline-2 focus-visible:outline-border-focus" role="region" aria-label="Annual financial records" tabIndex={0}>
             <table className="min-w-[920px] w-full text-left">
               <thead className="border-b border-border-hairline bg-surface-secondary text-[11px] uppercase tracking-[0.08em] text-text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Period</th>
-                  <th className="px-4 py-3 font-medium">Revenue</th>
-                  <th className="px-4 py-3 font-medium">Gross profit</th>
-                  <th className="px-4 py-3 font-medium">Operating income</th>
-                  <th className="px-4 py-3 font-medium">Net income</th>
-                  <th className="px-4 py-3 font-medium">Assets</th>
-                  <th className="px-4 py-3 font-medium">Liabilities</th>
-                  <th className="px-4 py-3 font-medium">Cash</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Period</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Revenue</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Gross profit</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Operating income</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Net income</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Assets</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Liabilities</th>
+                  <th scope="col" className="px-4 py-3 font-medium">Cash</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-hairline text-sm">
@@ -295,6 +305,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
                 id="compare"
                 name="compare"
                 defaultValue={compare}
+                maxLength={100}
                 placeholder="GOOGL, META, AMZN"
                 className="mt-2 h-10 w-full rounded-lg border border-border-hairline bg-surface-primary px-3 text-sm text-text-primary outline-none focus:border-text-muted"
               />
@@ -311,22 +322,32 @@ export default async function CompanyPage({ params, searchParams }: Props) {
             </button>
           </form>
 
+          {compare && compareTickers.length === 0 ? (
+            <p className="mt-4 text-sm text-text-muted" role="status">Enter at least one different SEC ticker to compare.</p>
+          ) : null}
+          {unresolved.length ? (
+            <ul className="mt-4 grid gap-2 text-sm text-text-muted" aria-label="Unresolved comparables">
+              {unresolved.map(({ ticker, reason }) => (
+                <li key={ticker}>{ticker} · {reason === 'not_found' ? 'No SEC listing matched' : 'Records temporarily unavailable'}</li>
+              ))}
+            </ul>
+          ) : null}
           {comparables.length ? (
-            <div className="mt-5 overflow-x-auto border-t border-border-hairline pt-5">
+            <div className="mt-5 overflow-x-auto border-t border-border-hairline pt-5 focus-visible:outline-2 focus-visible:outline-border-focus" role="region" aria-label="Comparable financial records" tabIndex={0}>
               <table className="min-w-[800px] w-full text-left">
                 <thead className="text-[11px] uppercase tracking-[0.08em] text-text-muted">
                   <tr>
-                    <th className="pb-3 font-medium">Company</th>
-                    <th className="pb-3 font-medium">Industry context</th>
-                    <th className="pb-3 font-medium">Revenue</th>
-                    <th className="pb-3 font-medium">Revenue growth</th>
-                    <th className="pb-3 font-medium">Net margin</th>
-                    <th className="pb-3 font-medium">Assets</th>
+                    <th scope="col" className="pb-3 font-medium">Company</th>
+                    <th scope="col" className="pb-3 font-medium">Industry context</th>
+                    <th scope="col" className="pb-3 font-medium">Revenue</th>
+                    <th scope="col" className="pb-3 font-medium">Revenue growth</th>
+                    <th scope="col" className="pb-3 font-medium">Net margin</th>
+                    <th scope="col" className="pb-3 font-medium">Assets</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border-hairline text-sm">
                   {comparables.map((peer) => (
-                    <tr key={peer.cik}>
+                    <tr key={peer.ticker}>
                       <td className="py-3">
                         <p className="font-medium text-text-primary">{peer.name}</p>
                         <p className="mt-1 text-xs text-text-muted">
