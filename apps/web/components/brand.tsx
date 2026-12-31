@@ -10,7 +10,7 @@ export function BrandMark({
   className?: string;
   tone?: NeptliumMarkTone;
 }) {
-  return <NeptliumMark className={className} size={36} tone={tone} identity={websiteIdentity} decorative />;
+  return <NeptliumMark className={`${className} ${websiteIdentity === 'sovereign-flow-candidate' ? 'brand-mark-flow' : ''}`.trim()} size={36} tone={tone} identity={websiteIdentity} decorative />;
 }
 
 export function Brand({

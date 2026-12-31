@@ -1941,3 +1941,15 @@ html[data-neptlium-surface='web'] .mobile-section-label {
   .neptlium-minimal-footer__social { flex-direction: column; align-items: flex-start; }
   .footer-social-links { gap: 0; }
 }
+
+/* Match the distributed Sovereign Flow vectors without changing legacy marks. */
+.brand-mark-flow path:nth-child(1) { fill: #829A96; }
+.brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+.brand-mark-flow path:nth-child(3) { fill: #788489; }
+html[data-theme='light'] .brand-mark-flow path:nth-child(1) { fill: #152B32; }
+html[data-theme='light'] .brand-mark-flow path:nth-child(2) { fill: #829A96; }
+.site-header .brand-mark-flow path:nth-child(1) { fill: #829A96; }
+.site-header .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
+.site-header .brand-mark-flow path:nth-child(3) { fill: #788489; }
+html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(1) { fill: #829A96; }
+html[data-theme='light'] .site-header .brand-mark-flow path:nth-child(2) { fill: #BFC5CB; }
