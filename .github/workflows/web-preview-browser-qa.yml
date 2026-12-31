@@ -20,8 +20,12 @@ permissions:
   contents: read
 
 jobs:
-  browser-qa:
-    name: Local production browser QA
+  browser-shards:
+    name: Web browser shard ${{ matrix.shard }} of 4
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 30
     env:
@@ -85,12 +89,12 @@ jobs:
           fi
       - name: Run Playwright release QA
         working-directory: apps/web
-        run: pnpm exec playwright test
+        run: pnpm exec playwright test --shard=${{ matrix.shard }}/4
       - name: Upload canonical route visual baseline
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-visual-baseline
+          name: neptlium-web-visual-baseline-${{ matrix.shard }}
           path: apps/web/test-results/baseline-*.png
           if-no-files-found: warn
           retention-days: 14
@@ -98,14 +102,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-playwright-report
+          name: neptlium-web-playwright-report-${{ matrix.shard }}
           path: apps/web/playwright-report/
           retention-days: 14
       - name: Upload canonical CSS visual baseline
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-css-visual-baseline
+          name: neptlium-web-css-visual-baseline-${{ matrix.shard }}
           path: apps/web/test-results/**/css-baseline-*.png
           if-no-files-found: warn
           retention-days: 14
@@ -113,16 +117,26 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-browser-failures
+          name: neptlium-web-browser-failures-${{ matrix.shard }}
           path: apps/web/test-results/
           retention-days: 14
       - name: Upload server log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: neptlium-web-server-log
+          name: neptlium-web-server-log-${{ matrix.shard }}
           path: /tmp/neptlium-web.log
           retention-days: 14
+
+  browser-qa:
+    name: Local production browser QA
+    if: always()
+    needs: browser-shards
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 5
+    steps:
+      - name: Require every browser shard to pass
+        run: test "${{ needs.browser-shards.result }}" = success
 
   film-candidate:
     name: Isolated Sovereign Film browser QA

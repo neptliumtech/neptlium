@@ -1,18 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ROUTE_POLICY } from '../../lib/content/public-architecture';
-import { publishedProfiles } from '../../lib/content/leadership';
-
-// Derive coverage from the public route authority, not a hand-maintained sample.
-// Published leadership entries are also represented in the sitemap.
-const releaseRoutes = [
-  ...Object.entries(ROUTE_POLICY)
-    .filter(([, classification]) =>
-      classification === 'canonical-indexable' || classification === 'public-supporting-noindex',
-    )
-    .map(([route]) => route),
-  ...publishedProfiles.map(({ slug }) => `/company/leadership/${slug}`),
-];
-
+import { releaseRoutes } from '../public-routes';
 
 const businessAppUrl = 'https://treasury.neptlium.com';
 
@@ -244,7 +232,7 @@ test.describe('Neptlium unified marketing release', () => {
     page,
   }, testInfo) => {
     test.skip(
-      !['mobile-390', 'mobile-360'].includes(testInfo.project.name),
+      !['mobile-390', 'mobile-360', 'mobile-320', 'mobile-430'].includes(testInfo.project.name),
       'Mobile navigation contract',
     );
     await page.goto('/', { waitUntil: 'networkidle' });

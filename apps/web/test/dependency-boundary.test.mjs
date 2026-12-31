@@ -5,7 +5,10 @@ import config from '../next.config.mjs';
 
 test('public runtime dependency boundary requires deliberate review for expansion', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['@neptlium/ui','clsx','lucide-react','next','react','react-dom','tailwind-merge'].sort());
+  assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['@neptlium/ui','clsx','lucide-react','next','react','react-dom','tailwind-merge','web-vitals'].sort());
+  assert.equal(manifest.devDependencies['@next/bundle-analyzer'], manifest.dependencies.next);
+  assert.ok(manifest.devDependencies['@axe-core/playwright']);
+  assert.equal(manifest.devDependencies['web-vitals'], undefined);
 });
 
 test('existing public security header contract remains intact', async () => {
@@ -15,4 +18,12 @@ test('existing public security header contract remains intact', async () => {
   assert.equal(headers.get('X-Content-Type-Options'), 'nosniff');
   assert.equal(headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
   assert.equal(headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=()');
+});
+
+test('local vitals report only metric names and values during development', () => {
+  const source = readFileSync(new URL('../instrumentation-client.ts', import.meta.url), 'utf8');
+  assert.match(source, /if \(process.env.NODE_ENV === 'development'\) \{\s*void import\('web-vitals'\)/);
+  for (const name of ['CLS', 'INP', 'LCP']) assert.ok(source.includes('on' + name + '(report)'));
+  assert.ok(source.includes("console.debug('[web-vitals]', name, value)"));
+  assert.doesNotMatch(source, /fetch\s*\(|sendBeacon|XMLHttpRequest|WebSocket|localStorage|sessionStorage|document\.|location\./);
 });
