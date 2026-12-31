@@ -15,6 +15,10 @@ Treasury is the read and intelligence layer over canonical ledger, reservations,
 
 This is groundwork, not an operational treasury system. Database rows or UI labels do not prove liquidity, reservation, custody, settlement, or execution.
 
+### Identity entry and account continuity
+
+Treasury sign-in retains an exact allowlisted organization onboarding or dashboard destination across session entry. Unrecognized, duplicated, external, query-bearing or ambiguous return values resolve to the Treasury overview. This navigation contract never establishes membership, permissions or execution authority. In production, account registration and password recovery link to the existing Neptlium identity flows in Capital; users return to Treasury separately. Non-production builds do not expose those production identity links.
+
 ## TARGET liquidity model
 
 For every supported scope—account, asset, network, legal entity, or strategy—Treasury distinguishes:
