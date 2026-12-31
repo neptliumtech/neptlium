@@ -52,3 +52,13 @@ Shared ESLint 10.6.0 exceeds the declared peer ranges of eslint-plugin-import
 2.32.0, eslint-plugin-react 7.37.5 and eslint-plugin-jsx-a11y 6.10.2.
 The latest checked versions still stop at ESLint 9. Keep peer warnings visible
 pending upstream support or coordinated shared tooling review.
+
+## December 30, 2026 upstream security checkpoint
+
+The [December 15 Next.js security release](https://nextjs.org/blog/december-2026-security-release)
+identifies 16.5.2 as the patched active-LTS version. The candidate still pins
+16.2.10 for Next and the bundle analyzer. Treat a compatible security upgrade,
+real pnpm lockfile regeneration, refreshed advisory inventory and exact-head
+regression evidence as release prerequisites. Do not assume that 16.5.2
+resolves every advisory or that hosting mitigates every affected code path.
+This is an upstream checkpoint, not a package upgrade or vulnerability clearance.

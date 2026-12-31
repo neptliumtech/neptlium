@@ -3,13 +3,14 @@ import { expect, test } from '@playwright/test';
 test('reviewer captures navigation and footer interaction states', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const mobile = info.project.name.startsWith('mobile');
+  const compact = !['desktop-1440', 'laptop-1280'].includes(info.project.name);
   const capture = async (name: string) => {
     await info.attach(name, { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
   };
   await capture('masthead');
-  if (mobile) {
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+  if (compact) {
+    const trigger = page.getByRole('button', { name: 'Open navigation' });
+    await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'Navigation' });
     await expect(dialog).toBeVisible();
     await capture('mobile-navigation');
@@ -17,6 +18,7 @@ test('reviewer captures navigation and footer interaction states', async ({ page
     await capture('mobile-solutions');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
   } else if (['desktop-1440', 'laptop-1280'].includes(info.project.name)) {
     const nav = page.getByRole('navigation', { name: 'Primary navigation' });
     await nav.getByRole('link', { name: 'Solutions', exact: true }).focus();
