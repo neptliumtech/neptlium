@@ -1,4 +1,6 @@
 // Run only on a disposable local PostgreSQL 17 cluster as postgres.
+import { releaseSql } from '../../../scripts/treasury-release-check.mjs';
+import { readdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -41,6 +43,38 @@ test('Treasury command grants, identity, evidence, concurrent consumption and in
       new URL('../../migrations/20261223043639_treasury_server_authority.sql', import.meta.url),
     ),
   );
+  const check = await readFile(
+    new URL('../../checks/treasury-cutover.sql', import.meta.url),
+    'utf8',
+  );
+  const migrations = new URL('../../migrations/', import.meta.url);
+  const names = (await readdir(migrations)).filter((name) => name.endsWith('.sql'));
+  const webhook = await readFile(
+    new URL('20261206120000_fenced_provider_webhooks_and_nxn_membership.sql', migrations),
+    'utf8',
+  );
+  await sql(`create schema supabase_migrations;
+    create table supabase_migrations.schema_migrations(version text primary key, statements text[]);
+    insert into supabase_migrations.schema_migrations(version)
+    select unnest(array['${names.map((name) => name.slice(0, 14)).join("','")}']);
+  `);
+  await assert.rejects(sql(releaseSql), /Historical webhook migration mismatch/);
+  await sql(`update supabase_migrations.schema_migrations
+    set statements = array['${webhook.replaceAll("'", "''")}'] where version = '20261206120000'`);
+  await sql(releaseSql);
+  await sql("delete from supabase_migrations.schema_migrations where version = '20261223043639'");
+  await assert.rejects(sql(releaseSql), /Migration version mismatch/);
+  for (const drift of [
+    'grant execute on function public.stage_treasury_command(text,jsonb) to public',
+    'revoke execute on function public.execute_treasury_command(uuid) from authenticated',
+    'grant select (arguments) on public.treasury_command_tickets to service_role',
+    'alter table public.treasury_command_tickets disable row level security',
+  ]) {
+    await assert.rejects(
+      sql(`begin; ${drift}; ${check} rollback;`),
+      /Unexpected Treasury authority|Direct ticket access|Ticket RLS disabled/,
+    );
+  }
   await sql(
     `update identity_provider_subjects set provider_subject='${subject}' where principal_id='${actor}'`,
   );
