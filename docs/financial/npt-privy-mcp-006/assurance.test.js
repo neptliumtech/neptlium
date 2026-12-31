@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
+import {createCommands} from "./api/commands.js";
 import worker from "./worker/index.js";
 import {createHash} from "node:crypto";
 const sha=x=>createHash("sha256").update(x).digest("hex");
@@ -13,20 +14,26 @@ function setup(){
  db.exec(readFileSync("drizzle/0002_review_fixture.sql","utf8"));
  const env={DB:{prepare(q){return {bind(...args){const s=db.prepare(q);return {first:()=>s.get(...args)??null,run:()=>({meta:s.run(...args)})}}}}}};
  env.PRODUCTION_APP_SHA256=sha("fixture_app");
- env.NEPTLIUM_API={
+ env.AUTHORITY={
    async authorize(proof,tool){
      if(!["Bearer simulated-A","Bearer simulated-B"].includes(proof)) return null;
      return {environment:"production",app:sha("fixture_app"),tool,authorization:"fixture_handle",
-       subject:sha(proof),tenant:"fixture_tenant",release:sha("reviewed"),member:true,releaseVerified:true};
+       subject:sha(proof),tenant:"fixture_tenant",release:sha("reviewed"),member:true,releaseVerified:true,policyId:"bound_policy",policyTenant:"fixture_tenant"};
+   },
+   async confirmSubmission(handle,hold,command){
+     return handle==="fixture_handle" && hold==="fixture_hold" && command.signature.length===88;
    },
    async reservePolicyCreation(handle,command){
+     assert.equal(typeof command.issued,"number");
+     assert.equal(command.signature.length,88);
      assert.equal(handle,"fixture_handle");
      return {...command,reservation:"fixture_hold",exclusive:true,reviewerAuthorized:true,
        policyReadback:true,emptyInventory:true};
    }
  };
+ const transport={NEPTLIUM_API:createCommands(env)};
  const rpc=async(method,params,user="A",id=1)=>{
-   const response=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{"content-type":"application/json","oai-authenticated-user-id":"A",authorization:"Bearer simulated-"+user},body:JSON.stringify({jsonrpc:"2.0",method,params,id})}),env);
+   const response=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{"content-type":"application/json","oai-authenticated-user-id":"A",authorization:"Bearer simulated-"+user},body:JSON.stringify({jsonrpc:"2.0",method,params,id})}),transport);
    return response.json();
  };
  const invoke=async(name,user)=>JSON.parse((await rpc("tools/call",{name},user)).result.content[0].text);
@@ -233,20 +240,20 @@ for(const mode of ["ok","lost_response","readback_mismatch"])test("first-policy 
 });
 test("a direct caller header is insufficient, even for receipts",async()=>{
  const {env,invoke}=await fixture();
- const original=env.NEPTLIUM_API.authorize;
+ const original=env.AUTHORITY.authorize;
  for(const override of [{member:false},{releaseVerified:false},{app:sha("other")},{tool:"wrong"}]){
-   env.NEPTLIUM_API.authorize=async(...args)=>({...await original(...args),...override});
+   env.AUTHORITY.authorize=async(...args)=>({...await original(...args),...override});
    assert.equal((await invoke("assurance_self_test")).error,"identity_required");
  }
- delete env.NEPTLIUM_API;
+ delete env.AUTHORITY;
  assert.equal((await invoke(post)).error,"identity_required");
 });
 test("identity, tenant and release are part of approval",async t=>{
  const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
  for(const change of [{tenant:"other_tenant"},{release:sha("other")}]) {
    const {env,invoke}=await emptyFixture();
-   const original=env.NEPTLIUM_API.authorize;
-   env.NEPTLIUM_API.authorize=async(...args)=>({...await original(...args),...change});
+   const original=env.AUTHORITY.authorize;
+   env.AUTHORITY.authorize=async(...args)=>({...await original(...args),...change});
    assert.equal((await invoke(post)).error,"independent_approval_required");
  }
  assert.equal(f.mock.callCount(),0);
@@ -256,8 +263,8 @@ test("a successful wallet read alone never grants first-policy authority",async 
  for(const change of [{exclusive:false},{reviewerAuthorized:false},{policyReadback:false},
    {emptyInventory:false},{app:sha("other")},{reservation:null},{operation:"wrong"}]) {
    const {env,invoke,db}=await emptyFixture();
-   const reserve=env.NEPTLIUM_API.reservePolicyCreation;
-   env.NEPTLIUM_API.reservePolicyCreation=async(...args)=>({...await reserve(...args),...change});
+   const reserve=env.AUTHORITY.reservePolicyCreation;
+   env.AUTHORITY.reservePolicyCreation=async(...args)=>({...await reserve(...args),...change});
    assert.equal((await invoke(post)).error,"governance_evidence_required");
    assert.equal(db.prepare("select count(*) n from journal").get().n,0);
  }
@@ -291,9 +298,9 @@ for(const mode of ["ok","extra_rule","extra_policy","owner","different_rule_id"]
  });
 test("receipts separate one identity across two memberships",async()=>{
  const {env,invoke}=setup();
- const auth=env.NEPTLIUM_API.authorize;
+ const auth=env.AUTHORITY.authorize;
  let tenant="tenant_a";
- env.NEPTLIUM_API.authorize=async(...args)=>({...await auth(...args),tenant});
+ env.AUTHORITY.authorize=async(...args)=>({...await auth(...args),tenant});
  const a=await invoke("assurance_self_test");
  tenant="tenant_b";
  assert.equal((await invoke("assurance_status")).local,null);
@@ -305,16 +312,16 @@ test("receipts separate one identity across two memberships",async()=>{
 });
 test("no foreign claim disclosure or second app write across tenants",async t=>{
  const {env,invoke,db}=await emptyFixture();
- const auth=env.NEPTLIUM_API.authorize;
+ const auth=env.AUTHORITY.authorize;
  const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
- env.NEPTLIUM_API.authorize=async(...args)=>({...await auth(...args),tenant:"other_tenant"});
+ env.AUTHORITY.authorize=async(...args)=>({...await auth(...args),tenant:"other_tenant"});
  const before=await invoke(post);
  assert.equal(before.error,"independent_approval_required");
  const subject=(await invoke("assurance_status")).operatorCode;
  db.prepare("INSERT INTO journal(request,app,actor,tenant,reviewer,digest,created,expires,outcome) VALUES(?,?,?,?,?,?,1,2,'verified')")
    .run("previous",env.PRODUCTION_APP_SHA256,subject,"unrelated_tenant","independent",reviewedDigest);
  assert.deepEqual(await invoke(post),before);
- env.NEPTLIUM_API.authorize=auth;
+ env.AUTHORITY.authorize=auth;
  assert.equal((await invoke("assurance_status")).probe,"not disclosed");
  assert.equal((await invoke(post)).error,"governance_evidence_required");
  assert.equal(db.prepare("SELECT COUNT(*) n FROM journal").get().n,1);
@@ -322,7 +329,7 @@ test("no foreign claim disclosure or second app write across tenants",async t=>{
 });
 test("invalid MCP versions fail before authorization and side effects",async t=>{
  const {env,db}=setup();
- const f=t.mock.method(env.NEPTLIUM_API,"authorize");
+ const f=t.mock.method(env.AUTHORITY,"authorize");
  for(const version of ["","bad","2025-03-26, 2025-11-25","2099-12-31"]){
    const r=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{
      "MCP-Protocol-Version":version,authorization:"Bearer simulated-A","content-type":"application/json"},
@@ -341,4 +348,55 @@ test("approved policy artifact exactly matches outgoing bytes and journal digest
  assert.equal(writes.length,1);
  assert.deepEqual(Buffer.from(writes[0].arguments[1].body),reviewedPolicy);
  assert.equal(db.prepare("SELECT digest FROM journal").get().digest,reviewedDigest);
+});
+test("one subject cannot use another tenant's configured policy",async t=>{
+ const {env,invoke}=await fixture();
+ const f=t.mock.method(globalThis,"fetch",async(url,o)=>baseline(url,o));
+ assert.equal((await invoke(read)).read,"verified");
+ const authorize=env.AUTHORITY.authorize;
+ env.AUTHORITY.authorize=async(...args)=>({...await authorize(...args),tenant:"tenant_b"});
+ assert.equal((await invoke(read)).error,"policy_access_denied");
+ assert.equal(f.mock.callCount(),1);
+});
+test("non-string release never reaches storage or provider",async t=>{
+ const {env,invoke}=await fixture();
+ const authorize=env.AUTHORITY.authorize;
+ env.AUTHORITY.authorize=async(...args)=>({...await authorize(...args),release:[sha("reviewed")]});
+ const sql=t.mock.method(env.DB,"prepare");
+ const f=t.mock.method(globalThis,"fetch",()=>{throw Error()});
+ assert.equal((await invoke(post)).error,"identity_required");
+ assert.equal(sql.mock.callCount(),0);
+ assert.equal(f.mock.callCount(),0);
+});
+test("reservation must match the complete approval",async t=>{
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+ for(const key of ["signature","issued","expires","digest","request","tenant","release","reviewer"]){
+   const {env,invoke,db}=await emptyFixture();
+   const reserve=env.AUTHORITY.reservePolicyCreation;
+   env.AUTHORITY.reservePolicyCreation=async(...args)=>({...await reserve(...args),[key]:null});
+   assert.equal((await invoke(post)).error,"governance_evidence_required");
+   assert.equal(db.prepare("select count(*) n from journal").get().n,0);
+ }
+ assert.ok(f.mock.calls.every(x=>x.arguments[1].method==="GET"));
+});
+test("lost exclusive reservation prevents submission after durable claim",async t=>{
+ const {env,invoke,db}=await emptyFixture();
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+ env.AUTHORITY.confirmSubmission=async()=>false;
+ assert.equal((await invoke(post)).error,"uncertain_reconcile_manually");
+ assert.equal(db.prepare("select outcome from journal").get().outcome,"uncertain");
+ assert.equal((await invoke(post)).error,"already_claimed_do_not_retry");
+ assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
+});
+test("separate API command instances share the app claim",async t=>{
+ const {env}=await emptyFixture();
+ let p;
+ const f=t.mock.method(globalThis,"fetch",async(url,o)=>{
+   if(url.includes("/wallets?"))return Response.json({data:[]});
+   if(o.body)p=responsePolicy("fixture_policy",o.body);
+   return Response.json(p);
+ });
+ const out=await Promise.all([createCommands(env),createCommands(env)].map(api=>api.execute("Bearer simulated-A",post)));
+ assert.equal(out.filter(x=>!x.isError).length,1);
+ assert.equal(f.mock.calls.filter(x=>x.arguments[1].method==="POST").length,1);
 });
