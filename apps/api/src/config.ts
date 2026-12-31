@@ -1,3 +1,4 @@
+import { matchesAlchemyOrigin } from './alchemy-observer.js';
 import { parseProductHealthTargets } from './product-health.js';
 
 export type Environment = 'development' | 'test' | 'preview' | 'production';
@@ -75,9 +76,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   const ALCHEMY_RPC_URL = validUrl(env.ALCHEMY_RPC_URL, 'ALCHEMY_RPC_URL');
   if ((env.ALCHEMY_API_KEY || ALCHEMY_RPC_URL) && (!env.ALCHEMY_API_KEY || !ALCHEMY_RPC_URL || !ALCHEMY_ENVIRONMENT))
     throw new Error('Alchemy requires ALCHEMY_API_KEY, ALCHEMY_RPC_URL, and ALCHEMY_ENVIRONMENT');
-  if (ALCHEMY_ENVIRONMENT === 'production' && ALCHEMY_RPC_URL && !/\/base-mainnet\.g\.alchemy\.com\//.test(ALCHEMY_RPC_URL))
+  if (ALCHEMY_ENVIRONMENT === 'production' && ALCHEMY_RPC_URL && !matchesAlchemyOrigin(ALCHEMY_RPC_URL, 'LIVE'))
     throw new Error('Alchemy production runtime requires the Base mainnet RPC endpoint');
-  if (ALCHEMY_ENVIRONMENT === 'testnet' && ALCHEMY_RPC_URL && !/\/base-sepolia\.g\.alchemy\.com\//.test(ALCHEMY_RPC_URL))
+  if (ALCHEMY_ENVIRONMENT === 'testnet' && ALCHEMY_RPC_URL && !matchesAlchemyOrigin(ALCHEMY_RPC_URL, 'TEST'))
     throw new Error('Alchemy testnet runtime requires the Base Sepolia RPC endpoint');
 
   const webhookToleranceSeconds = Number(env.WEBHOOK_TOLERANCE_SECONDS ?? 300);

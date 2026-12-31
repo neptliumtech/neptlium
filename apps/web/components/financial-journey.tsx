@@ -13,6 +13,7 @@ type JourneyProps = {
   plane: 'capital' | 'platinum' | 'institutional';
   objectiveTitle: string;
   objectives: readonly { title: string; description: string }[];
+  audiences?: readonly { title: string; description: string; considerations: readonly string[] }[];
   steps: readonly { title: string; description: string }[];
   questions: readonly { question: string; answer: string }[];
   availability: string;
@@ -23,7 +24,7 @@ type JourneyProps = {
 };
 
 /** Customer-led public journey. No illustration or CTA establishes service availability. */
-export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveTitle, objectives, steps, questions, availability, disclosures, action, secondary, closing }: JourneyProps) {
+export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveTitle, objectives, audiences, steps, questions, availability, disclosures, action, secondary, closing }: JourneyProps) {
   return <div className={styles.page}>
     <section className={`${styles.section} ${styles.editorialHero}`} data-sovereign-plane={plane} aria-labelledby="journey-title">
       <div className={`${styles.shell} ${styles.split}`}>
@@ -44,6 +45,21 @@ export function FinancialJourney({ eyebrow, title, intro, art, plane, objectiveT
     {art !== 'institutional' && <section className={styles.section} data-sovereign-plane={plane} aria-labelledby="journey-discovery">
       <div className={styles.shell}><p className={styles.eyebrow}>Discover the experience</p><h2 id="journey-discovery">{art === 'capital' ? 'Explore your financial world.' : 'Explore your business finances.'}</h2><CapabilityDiscovery audience={art} /></div>
     </section>}
+    {audiences?.length ? <section className={styles.section} aria-labelledby="journey-audiences">
+      <div className={styles.shell}>
+        <p className={styles.eyebrow}>Professional requirements / Inquiry only</p>
+        <h2 id="journey-audiences">Different organizations, different responsibilities.</h2>
+        <p className={styles.lead}>Use these questions to prepare a discussion. They describe possible requirements, not available institutional products or services.</p>
+        <div className={styles.capabilityGrid}>
+          {audiences.map((audience) => <article key={audience.title}>
+            <h3>{audience.title}</h3><p>{audience.description}</p>
+            <ul className={styles.topicList} aria-label={audience.title + ' discussion topics'}>
+              {audience.considerations.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </article>)}
+        </div>
+      </div>
+    </section> : null}
     <section className={styles.section} aria-labelledby="journey-steps">
       <div className={styles.shell}><p className={styles.eyebrow}>Your next steps</p><h2 id="journey-steps">A considered way to begin.</h2>
         <ol className={styles.steps}>{steps.map((step, index) => <li key={step.title}><span className={styles.stepNumber}>{String(index + 1).padStart(2, '0')}</span><h3>{step.title}</h3><p>{step.description}</p></li>)}</ol>

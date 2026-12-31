@@ -9,9 +9,10 @@ const appCss = readFileSync(resolve(root, 'apps/app/app/global.css'), 'utf8');
 const treasuryCss = readFileSync(resolve(root, 'apps/treasury/app/global.css'), 'utf8');
 
 test('canonical token authority contains approved Neptlium palette and semantics', () => {
-  for (const value of ['#090c11', '#0c1625', '#10151e', '#eef0f3', '#9ca8b8', '#006e65', '#70c9b9', '#f1f2f3']) {
+  for (const value of ['#101214', '#152b32', '#bfc5cb', '#ffffff', '#788489', '#829a96']) {
     assert.match(tokens.toLowerCase(), new RegExp(value));
   }
+  assert.doesNotMatch(tokens, /#(?:f5f2e9|005c57|70c9b9|006e65)\b/i);
   for (const token of [
     '--color-background',
     '--color-surface-interactive',

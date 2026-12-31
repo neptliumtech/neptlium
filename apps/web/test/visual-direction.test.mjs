@@ -53,12 +53,13 @@ test('homepage is a distinct brand story rather than a copied product index', ()
 });
 
 test('authoritative semantic surfaces exist and major marketing routes do not collapse into one canvas', () => {
-  for (const surface of ['carbon', 'white', 'ivory', 'cloud', 'mineral', 'mineral-light'])
+  for (const surface of ['carbon', 'white', 'cloud', 'mineral', 'mineral-light'])
     assert.match(surfaces, new RegExp(`data-npt-surface=['"]${surface}['"]`, 'i'));
+  assert.doesNotMatch(personal + business, /data-npt-surface="ivory"/);
   assert.match(home, /styles.tonal/);
   assert.match(homeElite, /var\(--color-surface-1\)/);
   for (const [name, source, required] of [
-    ['personal', personal, ['ivory', 'white', 'cloud', 'mineral', 'carbon']],
+    ['personal', personal, ['white', 'cloud', 'mineral', 'carbon']],
     ['business', business, ['mineral', 'white', 'carbon', 'cloud', 'mineral-light']],
   ]) {
     const routeSurfaces = surfacesFor(source);
@@ -74,8 +75,8 @@ test('authoritative semantic surfaces exist and major marketing routes do not co
 });
 
 test('personal and business journeys remain differentiated but share product truth', () => {
-  assert.equal((personal.match(/<h1/g) ?? []).length, 0);
-  assert.equal((business.match(/<h1/g) ?? []).length, 0);
+  assert.equal((personal.match(/<h1/g) ?? []).length, 1);
+  assert.equal((business.match(/<h1/g) ?? []).length, 1);
   for (const copy of [
     'Neptlium Capital',
     'Capital',

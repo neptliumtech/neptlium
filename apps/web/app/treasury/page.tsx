@@ -1,3 +1,4 @@
+import { ProductExperienceSection } from '@/components/product-experience-section';
 import { PageContext } from '@/components/page-context';
 import { FinancialJourney } from '@/components/financial-journey';
 import { SITE } from '@/lib/content/site';
@@ -40,6 +41,6 @@ export default function TreasuryPage() {
       disclosures={[{ label: 'Terms', href: '/terms' }, { label: 'Risk disclosures', href: '/risk-disclosure' }, { label: 'Treasury access', href: SITE.businessAppUrl }]}
       action={{ label: 'Discuss your business needs', href: '/contact#treasury' }}
     />
-    <PageContext route="/treasury" />
+    <ProductExperienceSection mode="treasury" /><PageContext route="/treasury" />
   </>;
 }

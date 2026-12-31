@@ -1,3 +1,4 @@
+import { ProductComparison } from '@/components/product-comparison';
 import { PageContext } from '@/components/page-context';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -7,7 +8,7 @@ import { CAPITAL_LINKS, PRODUCTS, TREASURY_LINKS } from '@/lib/content/public-ar
 export const metadata = createPageMetadata({
   title: 'Products — Neptlium',
   description: 'Explore Neptlium Capital for individuals and Neptlium Treasury for businesses.',
-  path: '/products',
+  path: '/products', index: false,
 });
 
 function ProductsPageContent() {
@@ -44,5 +45,5 @@ function ProductsPageContent() {
 }
 
 export default function ProductsPage() {
-  return <><ProductsPageContent /><PageContext route="/products" /></>;
+  return <><ProductsPageContent /><ProductComparison /><PageContext route="/products" /></>;
 }
