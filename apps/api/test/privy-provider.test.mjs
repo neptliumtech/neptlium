@@ -57,3 +57,47 @@ test('transport errors and invalid JSON never expose upstream details', async ()
     });
   }
 });
+
+test('personal inspection verifies the session and rechecks the binding after provider lookup', async () => {
+  const { inspectPersonalPrivyWallet } = await import('../dist/privy-personal.js');
+  const { DEV_SUPABASE_ORIGIN } = await import('../dist/config.js');
+  const config = { NODE_ENV: 'test', SUPABASE_URL: DEV_SUPABASE_ORIGIN,
+    SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_fixture', SUPABASE_ANON_KEY: 'public-fixture', ENABLE_MAINNET: false };
+  const owner = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const subject = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const row = { ...binding, ownerId: owner };
+  for (const mode of ['success', 'ambiguous', 'invalid', 'revoked', 'wrong-owner', 'production']) {
+    const calls = [];
+    const request = async (url, options) => {
+      const path = new URL(url).pathname;
+      calls.push(path);
+      assert.equal(options.redirect, 'error');
+      if (path === '/auth/v1/user') {
+        assert.equal(options.headers.authorization, 'Bearer user-session');
+        return Response.json({ id: subject }, { status: mode === 'invalid' ? 401 : 200 });
+      }
+      if (path.endsWith('identity_provider_subjects')) return Response.json([{ principal_id: owner }]);
+      if (path.endsWith('identity_principals')) return Response.json([{ id: owner, status: 'ACTIVE' }]);
+      if (path.endsWith('inspect_personal_privy_binding')) {
+        assert.deepEqual(JSON.parse(options.body), { p_subject: subject, p_principal: owner,
+          p_application: 'test-app', p_wallet: 'wallet_1' });
+        assert.equal(options.headers.apikey, config.SUPABASE_SERVICE_ROLE_KEY);
+        if (mode === 'ambiguous') return Response.json([row, row]);
+        if (mode === 'wrong-owner') return Response.json([binding]);
+        if (mode === 'revoked' && calls.includes('/v1/wallets/wallet_1')) return Response.json([]);
+        return Response.json([row]);
+      }
+      assert.equal(url, 'https://api.privy.io/v1/wallets/wallet_1');
+      assert.equal(options.headers.apikey, undefined);
+      return Response.json({ id: 'wallet_1', address, chain_type: 'ethereum' });
+    };
+    const operation = inspectPersonalPrivyWallet(
+      mode === 'production' ? { ...config, NODE_ENV: 'production' } : config,
+      credentials, 'user-session', 'wallet_1', request);
+    if (mode === 'success') assert.equal((await operation).status, 'disabled');
+    else await assert.rejects(operation, { status: mode === 'invalid' ? 401 : 503 });
+    assert.equal(calls.filter(path => path.startsWith('/v1/wallets')).length,
+      ['success', 'revoked'].includes(mode) ? 1 : 0);
+    if (mode === 'production') assert.equal(calls.length, 0);
+  }
+});

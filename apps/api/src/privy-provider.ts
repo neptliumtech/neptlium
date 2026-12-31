@@ -23,11 +23,15 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
   async inspectBoundWallet(walletId: string, verifiedOwnerId: string): Promise<ProviderWalletLink> {
     const invalid = () => new ApiError(503, 'provider_response_invalid', 'Wallet binding could not be verified');
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(walletId)) throw invalid();
-    const binding = await this.resolveBinding(walletId);
-    if (!binding || binding.providerWalletId !== walletId || !verifiedOwnerId || binding.ownerId !== verifiedOwnerId ||
-        binding.appId !== this.credentials.appId || binding.environment !== 'testnet' ||
-        binding.chainId !== 84532 || /^0x0{40}$/i.test(binding.address) ||
-        !/^0x[0-9a-fA-F]{40}$/.test(binding.address)) throw invalid();
+    const verify = async () => {
+      const binding = await this.resolveBinding(walletId).catch(() => { throw invalid(); });
+      if (!binding || binding.providerWalletId !== walletId || !verifiedOwnerId || binding.ownerId !== verifiedOwnerId ||
+          binding.appId !== this.credentials.appId || binding.environment !== 'testnet' ||
+          binding.chainId !== 84532 || /^0x0{40}$/i.test(binding.address) ||
+          typeof binding.address !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(binding.address)) throw invalid();
+      return binding.address.toLowerCase();
+    };
+    const address = await verify();
     if (!/^[a-zA-Z0-9_-]{1,128}$/.test(this.credentials.appId) || !this.credentials.appSecret?.trim()) throw invalid();
     let wallet;
     try {
@@ -46,10 +50,11 @@ export class PrivyReadOnlyProvider extends DisabledCapitalProvider implements Ca
       throw invalid();
     }
     if (!wallet || wallet.id !== walletId || wallet.chain_type !== 'ethereum' ||
-        typeof wallet.address !== 'string' || wallet.address.toLowerCase() !== binding.address.toLowerCase()) throw invalid();
+        typeof wallet.address !== 'string' || wallet.address.toLowerCase() !== address ||
+        (await verify()) !== address) throw invalid();
     return {
       provider: 'privy', providerWalletId: walletId, accountType: 'EOA',
-      blockchain: 'BASE-SEPOLIA', address: binding.address.toLowerCase(),
+      blockchain: 'BASE-SEPOLIA', address,
       environment: 'testnet', status: 'disabled',
     };
   }
