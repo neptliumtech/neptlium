@@ -323,21 +323,29 @@ test("no foreign claim disclosure or second app write across tenants",async t=>{
  assert.deepEqual(await invoke(post),before);
  env.AUTHORITY.authorize=auth;
  assert.equal((await invoke("assurance_status")).probe,"not disclosed");
- assert.equal((await invoke(post)).error,"governance_evidence_required");
+ assert.equal((await invoke(post)).error,"reconcile_required_do_not_retry");
  assert.equal(db.prepare("SELECT COUNT(*) n FROM journal").get().n,1);
  assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
 });
-test("invalid MCP versions fail before authorization and side effects",async t=>{
+test("protocol and delegated proof checks precede dispatch on a wired Worker",async t=>{
  const {env,db}=setup();
- const f=t.mock.method(env.AUTHORITY,"authorize");
- for(const version of ["","bad","2025-03-26, 2025-11-25","2099-12-31"]){
-   const r=await worker.fetch(new Request("https://example.test/mcp",{method:"POST",headers:{
-     "MCP-Protocol-Version":version,authorization:"Bearer simulated-A","content-type":"application/json"},
-     body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"assurance_self_test"}})}),env);
-   assert.equal(r.status,400);
- }
- assert.equal(f.mock.callCount(),0);
+ const execute=t.mock.fn(createCommands(env).execute);
+ const transport={NEPTLIUM_API:{execute}};
+ const send=(version,proof=true)=>worker.fetch(new Request("https://example.test/mcp",{
+   method:"POST",headers:{"MCP-Protocol-Version":version,"oai-authenticated-user-id":"A",
+     ...(proof?{authorization:"Bearer simulated-A"}:{}),"content-type":"application/json"},
+   body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"assurance_self_test"}})
+ }),transport);
+ for(const version of ["","bad","2025-03-26, 2025-11-25","2099-12-31"])
+   assert.equal((await send(version)).status,400);
+ const missing=await (await send("2026-07-28",false)).json();
+ assert.equal(JSON.parse(missing.result.content[0].text).error,"identity_required");
+ assert.equal(execute.mock.callCount(),0);
  assert.equal(db.prepare("select count(*) n from tenant_checks").get().n,0);
+ const good=await (await send("2026-07-28")).json();
+ assert.equal(JSON.parse(good.result.content[0].text).connector,"verified");
+ assert.equal(execute.mock.callCount(),1);
+ assert.equal(db.prepare("select count(*) n from tenant_checks").get().n,1);
 });
 test("approved policy artifact exactly matches outgoing bytes and journal digest",async t=>{
  const {invoke,db}=await emptyFixture();
@@ -399,4 +407,34 @@ test("separate API command instances share the app claim",async t=>{
  const out=await Promise.all([createCommands(env),createCommands(env)].map(api=>api.execute("Bearer simulated-A",post)));
  assert.equal(out.filter(x=>!x.isError).length,1);
  assert.equal(f.mock.calls.filter(x=>x.arguments[1].method==="POST").length,1);
+});
+for(const mode of ["missing_rules","unexpected_version","invalid_id"])
+ test("malformed create response retains only a valid unverified reference "+mode,async t=>{
+   const {invoke,db}=await emptyFixture();
+   const f=t.mock.method(globalThis,"fetch",async(url,o)=>{
+     if(o.method==="GET") return Response.json({data:[]});
+     const p=responsePolicy("unverified_reference",o.body);
+     if(mode==="missing_rules")delete p.rules;
+     if(mode==="unexpected_version")p.version="2.0";
+     if(mode==="invalid_id")p.id="bad/id";
+     return Response.json(p);
+   });
+   const r=await invoke(post);
+   assert.deepEqual(r,{error:"uncertain_reconcile_manually"});
+   const j=db.prepare("select policy,outcome from journal").get();
+   assert.equal(j.outcome,"uncertain");
+   assert.equal(j.policy,mode==="invalid_id"?null:"unverified_reference");
+   assert.equal((await invoke(post)).error,"already_claimed_do_not_retry");
+   assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET","POST"]);
+ });
+for(const mode of ["zero","exception"])test("reservation followed by failed journal claim "+mode,async t=>{
+ const {env,invoke,db}=await emptyFixture();
+ db.exec("CREATE TRIGGER fail_claim BEFORE INSERT ON journal BEGIN SELECT RAISE("+
+   (mode==="zero"?"IGNORE":"ABORT,'storage unavailable'")+"); END");
+ const held=t.mock.method(env.AUTHORITY,"reservePolicyCreation");
+ const f=t.mock.method(globalThis,"fetch",async()=>Response.json({data:[]}));
+ assert.deepEqual(await invoke(post),{error:"reconcile_required_do_not_retry"});
+ assert.equal(held.mock.callCount(),1);
+ assert.equal(db.prepare("select count(*) n from journal").get().n,0);
+ assert.deepEqual(f.mock.calls.map(x=>x.arguments[1].method),["GET"]);
 });

@@ -1,4 +1,4 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc4"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc5"};
 const bytes = s=>new TextEncoder().encode(s);
 const hash = async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes(s))),n=>n.toString(16).padStart(2,"0")).join("");
 const decode = s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
@@ -26,7 +26,7 @@ function matches(policy) {
     exact(rule.conditions[0],Object.keys(wanted.conditions[0])) &&
     Object.entries(wanted.conditions[0]).every(([k,v])=>rule.conditions[0][k]===v);
 }
-async function provider(env,id) {
+async function provider(env,id,remember) {
   if(id!==undefined && !valid(id)) throw Error();
   const response=await fetch("https://api.privy.io/v1/policies"+(id?"/"+id:""),{
     method:id?"GET":"POST",redirect:"error",signal:AbortSignal.timeout(6000),
@@ -35,6 +35,7 @@ async function provider(env,id) {
   });
   if(!response.ok || !/^application\/json(?:;|$)/i.test(response.headers.get("content-type")||"")) throw Error();
   const p=await response.json();
+  if(id===undefined && valid(p?.id)) remember(p.id);
   if(!valid(p?.id) || (id && p.id!==id) || p.version!=="1.0" || !Array.isArray(p.rules) ||
      typeof p.chain_type!=="string") throw Error();
   return p;
@@ -126,17 +127,20 @@ async function call(name,principal,env) {
      (firstPolicy && held.emptyInventory!==true) ||
      !Object.entries(command).every(([key,value])=>held[key]===value))
     return fail("governance_evidence_required");
-  const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,operation,tenant,release,reservation,created,expires,outcome) SELECT ?,?,?,?,?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
+  try {
+    const claim=await query("INSERT OR IGNORE INTO journal(request,app,actor,reviewer,digest,operation,tenant,release,reservation,created,expires,outcome) SELECT ?,?,?,?,?,?,?,?,?,unixepoch(),?,'claimed' WHERE unixepoch() < ?",
     grant.request,app,actor,grant.reviewer,digest,grant.operation,grant.tenant,grant.release,held.reservation,grant.expires,grant.expires).run();
-  if(claim.meta.changes!==1) return fail("governance_evidence_required");
+    if(claim.meta.changes!==1) return fail("reconcile_required_do_not_retry");
+  } catch {
+    return fail("reconcile_required_do_not_retry");
+  }
   let policy=null, outcome="uncertain";
   try {
     // Revalidate the non-expiring exclusive hold after the durable claim.
     // The authority must never release it on timeout or a lost response.
     if(await env.AUTHORITY.confirmSubmission(principal.authorization,held.reservation,command)!==true ||
        now()>=grant.expires) throw Error();
-    const created=await provider(env);
-    policy=created.id;
+    const created=await provider(env,undefined,reference=>{policy=reference});
     if(matches(created)) {
       const fetched=await provider(env,policy);
       if(matches(fetched) && created.rules[0].id===fetched.rules[0].id &&

@@ -1,4 +1,4 @@
-const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc4"};
+const service = {name:"neptlium-privy-assurance",version:"0.4.0-rc5"};
 const protocols=["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 const tools = [
   ["assurance_status","Read this caller's last local receipt, operator code and configuration gates. No Privy request.",true,false],
