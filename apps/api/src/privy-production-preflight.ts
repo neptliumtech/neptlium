@@ -1,0 +1,190 @@
+import { supabaseServerHeaders } from './supabase-server-headers.js';
+import { isDeepStrictEqual } from 'node:util';
+import { createPrincipalAuthenticator } from './authentication.js';
+import type { Config } from './config.js';
+import { ApiError } from './errors.js';
+import { SupabaseIdentityPrincipalResolver } from './identity-principal.js';
+import type { PrivyQuorumExpectedBinding } from './privy-customer-quorum-evidence.js';
+
+const project = 'https://udghxwlhztwxvkjaefjh.supabase.co';
+const issuer = project + '/auth/v1';
+const identifier = /^[a-zA-Z0-9_-]{1,128}$/;
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const denied = () =>
+  new ApiError(403, 'provider_wallet_conflict', 'Production wallet evidence unavailable');
+
+type Binding = Omit<PrivyQuorumExpectedBinding, 'environment'> & {
+  environment: 'production';
+  accountKind: 'personal';
+  revokedAt: null;
+  verifiedAt: string;
+};
+interface ProductionEvidenceSources {
+  /** Server-only repository must join active Personal ownership to the approved wallet. */
+  activePersonalBindings(
+    query: Readonly<{
+      project: string;
+      principalId: string;
+      subject: string;
+      appId: string;
+    }>,
+  ): Promise<readonly Binding[]>;
+  /** Independently reviewed control-plane settings, never client input. */
+  approvedApplication: {
+    appId: string;
+    issuer: string;
+    audience: string;
+    jwksUrl: string;
+    subjectClaim: string;
+    environment: 'production';
+    policyIds: readonly string[];
+  };
+}
+
+/** No provider calls or financial authority. Only the bearer token comes from the caller. */
+export function createPrivyProductionPreflight(
+  runtime: Config,
+  configuredAppId: string,
+  sources: ProductionEvidenceSources,
+  request: typeof fetch = fetch,
+) {
+  const config = { ...runtime };
+  const approved = structuredClone(sources.approvedApplication);
+  const lookup = sources.activePersonalBindings.bind(sources);
+  if (
+    config.NODE_ENV !== 'production' ||
+    config.SUPABASE_URL !== project ||
+    !config.SUPABASE_SERVICE_ROLE_KEY ||
+    !config.SUPABASE_ANON_KEY ||
+    approved.environment !== 'production' ||
+    approved.issuer !== issuer ||
+    approved.jwksUrl !== issuer + '/.well-known/jwks.json' ||
+    approved.audience !== 'authenticated' ||
+    approved.subjectClaim !== 'sub' ||
+    typeof configuredAppId !== 'string' ||
+    !identifier.test(configuredAppId) ||
+    configuredAppId !== approved.appId ||
+    !Array.isArray(approved.policyIds) ||
+    !approved.policyIds.length ||
+    new Set(approved.policyIds).size !== approved.policyIds.length ||
+    !Array.from(approved.policyIds).every((id) => typeof id === 'string' && identifier.test(id))
+  )
+    throw denied();
+
+  const read: typeof fetch = async (url, init) => {
+    if (typeof url !== 'string' || new URL(url).origin !== project) throw denied();
+    return request(url, { ...init, redirect: 'error', cache: 'no-store' });
+  };
+  const resolver = new SupabaseIdentityPrincipalResolver(
+    project,
+    config.SUPABASE_SERVICE_ROLE_KEY,
+    read,
+  );
+  const authenticate = createPrincipalAuthenticator(config, resolver, read);
+
+  return async (token: string) => {
+    try {
+      const principal = await authenticate(token);
+      if (
+        !principal ||
+        principal.assuranceLevel !== 'aal2' ||
+        !uuid.test(principal.id) ||
+        !uuid.test(principal.providerSubject)
+      )
+        throw denied();
+      // Read claims only after Supabase verified this exact bearer token.
+      const claims = JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8'));
+      if (
+        claims.iss !== issuer ||
+        claims.aud !== approved.audience ||
+        claims.sub !== principal.providerSubject ||
+        claims.is_anonymous !== false
+      )
+        throw denied();
+      const rows = await lookup(
+        Object.freeze({
+          project,
+          principalId: principal.id,
+          subject: principal.providerSubject,
+          appId: configuredAppId,
+        }),
+      );
+      const row = rows[0];
+      if (
+        !Array.isArray(rows) ||
+        rows.length !== 1 ||
+        !row ||
+        row.environment !== 'production' ||
+        row.accountKind !== 'personal' ||
+        row.state !== 'verified' ||
+        row.revokedAt !== null ||
+        typeof row.verifiedAt !== 'string' ||
+        !(Date.parse(row.verifiedAt) <= Date.now()) ||
+        row.principalId !== principal.id ||
+        row.supabaseSubject !== principal.providerSubject ||
+        row.appId !== configuredAppId ||
+        typeof row.privyUserId !== 'string' ||
+        !/^did:privy:[a-zA-Z0-9_-]{1,128}$/.test(row.privyUserId) ||
+        typeof row.walletId !== 'string' ||
+        !identifier.test(row.walletId) ||
+        typeof row.ownerQuorumId !== 'string' ||
+        !identifier.test(row.ownerQuorumId) ||
+        typeof row.address !== 'string' ||
+        !/^0x[0-9a-f]{40}$/i.test(row.address) ||
+        /^0x0{40}$/i.test(row.address) ||
+        !Array.isArray(row.expectedPolicyIds) ||
+        !isDeepStrictEqual([...row.expectedPolicyIds].sort(), [...approved.policyIds].sort())
+      )
+        throw denied();
+      return {
+        environment: 'production',
+        personalBindingMatched: true,
+        providerEvidenceVerified: false,
+        signingAuthorized: false,
+        fundingAuthorized: false,
+        canonical: false,
+      } as const;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'provider_wallet_conflict') throw denied();
+      throw new ApiError(503, 'provider_unavailable', 'Production wallet preflight unavailable');
+    }
+  };
+}
+
+/** Server composition for the reviewed RPC. No binding can be supplied by a customer. */
+export function productionPrivyBindingCheck(
+  runtime: Config,
+  appId: string,
+  approvedApplication: ProductionEvidenceSources['approvedApplication'],
+  request: typeof fetch = fetch,
+) {
+  const key = runtime.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw denied();
+  return createPrivyProductionPreflight(
+    runtime,
+    appId,
+    {
+      approvedApplication,
+      async activePersonalBindings(query) {
+        const response = await request(
+          project + '/rest/v1/rpc/inspect_production_personal_privy_binding',
+          {
+            method: 'POST',
+            redirect: 'error',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000),
+            headers: { ...supabaseServerHeaders(key), 'content-type': 'application/json' },
+            body: JSON.stringify({
+              p_subject: query.subject,
+              p_principal: query.principalId,
+              p_application: query.appId,
+            }),
+          },
+        );
+        if (response.status !== 200) throw new Error('Privy binding unavailable');
+        return response.json();
+      },
+    },
+    request,
+  );
+}

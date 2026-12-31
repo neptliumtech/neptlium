@@ -6,13 +6,19 @@ Supabase Auth authenticates the customer. Neptlium resolves the immutable princi
 
 ## Current candidate
 
-PR #361 combines #300, #302, #304 and #355 (including #351). The source adapters are development-scoped and unmounted. The Personal binding SQL is a rehearsal. Do not treat these as deployed production capability. PR #326 remains historical architecture evidence; reconcile its other documentation changes separately.
+PR #361 combines #300, #302, #304 and #355 (including #351). The provider read adapters are development-scoped and unmounted. The Personal binding SQL is a rehearsal. Do not treat these as deployed production capability. PR #326 remains historical architecture evidence; reconcile its other documentation changes separately.
 
 ### Authenticated evidence reads
 
 The unmounted development adapter `observePrivyDevelopmentPolicyEvidence` resolves the Supabase subject through the Privy custom-auth lookup. It reads the [wallet](https://docs.privy.io/api-reference/wallets/get.md), [key quorum](https://docs.privy.io/api-reference/key-quorums/get.md) and each [policy](https://docs.privy.io/api-reference/policies/get.md) under one server credential. Only identifiers from the trusted binding select endpoints. It checks customer-only ownership and compares complete responses against independently approved server snapshots. Missing evidence or policy drift blocks verification.
 
 These sequential reads cannot establish an atomic snapshot, durable ownership, app mode or transaction approval. Keep production credentials out of this adapter. Policy changes require independent review before replacing pinned snapshots.
+
+### Production identity preflight
+
+The unmounted `createPrivyProductionPreflight` accepts trusted server configuration and a repository for active Personal bindings. Only the bearer token comes from the customer. It pins production Supabase, uses the existing Auth verifier and active principal resolver, requires a nonanonymous AAL2 session and checks issuer, audience and subject. It compares the independently approved [Supabase JWKS configuration](https://docs.privy.io/recipes/authentication/using-supabase-for-custom-auth.md) and policy identifiers with the expected production scope. No credentials or wallet identifiers are returned.
+
+The server adapter `productionPrivyBindingCheck` reads a single current Personal binding from the service-only RPC in the [disposable SQL candidate](../financial/privy-personal-review.sql). It joins active Supabase subject, principal, portfolio, wallet and address records. A distinct production record must pin the verified owner, subject, Base address, application, quorum and policy identifiers. Testnet evidence cannot qualify. No applied migration was modified. A deployment still needs reviewed dashboard evidence, approved provisioning and revocation paths, and an independently reviewed forward migration. Keep this entry point unmounted until those dependencies and independent acceptance are complete. It does not call Privy or establish policy contents, signing rights or account balances. Remove the caller to roll back without changing stored evidence.
 
 ## Production activation sequence
 
