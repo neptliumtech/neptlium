@@ -83,9 +83,9 @@ Presents canonical customer capital and its available, reserved, and pending sta
 
 ### Portfolio
 
-Presents reconciled investment valuation and positions when the canonical portfolio projection supports them. Missing valuation, performance history, allocation, or positions remain explicitly unavailable; the UI never substitutes decorative charts or fabricated zeros.
+Portfolio presents recorded digital asset balances by asset and network. The App uses the canonical balance projection and the API's exact-pair digital asset classification. Customers can search their own recorded balances, open a trusted asset detail, and reach existing funding, withdrawals, activity and records routes. Investment discovery has its own destination.
 
-The individual Portfolio information architecture is **Overview → Positions → Allocation → Performance → Income → Documents**. These sections may coexist on one responsive route until the available record volume justifies dedicated child routes. Capital balances are not automatically investment positions, public research coverage is not ownership, and a recorded position is not a valuation without the required pricing and reconciliation evidence.
+Funding capability and public research never create a recorded holding. Market prices, value-based allocation and performance require verified market and historical data. Missing data stays unavailable.
 
 ### Allocation
 

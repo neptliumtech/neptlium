@@ -18,6 +18,7 @@ export interface CanonicalBalance {
   /** Governed precision for this exact asset and network; null when not governed. */
   readonly decimals: number | null;
   readonly atomic_precision?: number | null;
+  readonly digital_asset?: { readonly name: string } | null;
   readonly total_atomic: string;
   readonly available_atomic: string;
   readonly reserved_atomic: string;

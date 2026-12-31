@@ -170,11 +170,15 @@ export function canonicalBalancesV2(summary: CanonicalBalanceSummary, asOf = new
     },
     balances: summary.balances.map((item) => {
       const precision = governedAtomicPrecision(item.asset, item.network);
+      const digitalAsset = publicFundingDefinitions().find(
+        (definition) => definition.asset === item.asset && definition.network === item.network,
+      );
       return {
         asset: item.asset,
         network: item.network,
         atomic_precision: precision,
         decimals: precision,
+        digital_asset: digitalAsset ? { name: digitalAsset.displayName } : null,
         total_atomic: item.totalAtomic,
         available_atomic: item.availableAtomic,
         reserved_atomic: item.reservedAtomic,

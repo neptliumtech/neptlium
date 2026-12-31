@@ -75,6 +75,7 @@ test('non-zero balances carry governed precision and are never priced by assumpt
   assert.equal(data.reporting.total_minor, null);
   assert.equal(data.reporting.valuation, 'UNAVAILABLE');
   assert.equal(data.balances[0].atomic_precision, 6);
+  assert.equal(typeof data.balances[0].digital_asset?.name, 'string');
   assert.equal(data.balances[0].decimals, 6);
   assert.equal(data.balances[0].available_atomic, '1000000');
 });
@@ -87,6 +88,7 @@ test('an asset without governed precision reports null precision, not a guess', 
   const data = await read(repository);
   assert.equal(data.state, 'VALUE');
   assert.equal(data.balances[0].atomic_precision, null);
+  assert.equal(data.balances[0].digital_asset, null);
   assert.equal(data.balances[0].decimals, null);
 });
 

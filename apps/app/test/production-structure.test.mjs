@@ -74,8 +74,8 @@ test('destinations outside the mobile bar stay discoverable in context', () => {
     return experience.slice(start, experience.indexOf('\nexport function ', start + 1));
   };
   assert.match(section('OverviewExperience'), /href="\/dashboard\/notifications"/);
-  assert.match(section('PortfolioExperience'), /href="\/dashboard\/documents"/);
-  assert.match(section('PortfolioExperience'), /href="\/dashboard\/allocation"/);
+  assert.match(read('components/product/PortfolioExperience.tsx'), /href="\/dashboard\/documents"/);
+  assert.match(read('components/product/PortfolioExperience.tsx'), /href="\/dashboard\/allocation"/);
   assert.match(section('InvestExperience'), /href="\/dashboard\/companies"/);
   assert.match(read('components/navigation/ProfileMenu.tsx'), /href="\/dashboard\/settings"/);
   assert.doesNotMatch(experience, /href=['"]\/dashboard\/treasury['"]/);
@@ -159,12 +159,12 @@ test('Capital financial actions remain capability-driven and failure-aware', () 
 
 test('Portfolio remains evidence-aware and contains no execution authority', () => {
   const page = read('app/dashboard/portfolio/page.tsx');
-  const experience = read('components/product/OperatingExperience.tsx');
+  const experience = read('components/product/PortfolioExperience.tsx');
   assert.match(page, /PortfolioExperience/);
-  assert.match(experience, /Your portfolio value is not available to display right now/);
-  assert.match(experience, /<PerformanceHistory state={performanceState}/);
-  assert.match(experience, /Your investments could not be loaded/);
-  assert.match(experience, /Your portfolio breakdown will appear when your investments have verified values/);
+  assert.match(experience, /Digital asset balances unavailable/);
+  assert.match(experience, /Market value and performance/);
+  assert.match(experience, /Balances by network/);
+  assert.match(experience, /allocation by value and historical performance are currently unavailable/);
   assert.doesNotMatch(experience, />Buy<|>Sell<|>Trade<|Execute allocation/);
 });
 
